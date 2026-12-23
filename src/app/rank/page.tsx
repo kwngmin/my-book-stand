@@ -41,8 +41,8 @@ function RankFallback() {
 }
 
 async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams">) {
+  await io(); // 빌드할 때는 여기서 멈춘다 — 저장소 설정과 오늘 날짜는 요청마다 읽는다
   const [query, viewer, repository] = await Promise.all([searchParams, getViewer(), getRepository()]);
-  await io(); // 오늘 날짜는 요청마다 새로 읽는다
   const thisYear = currentYear();
   const years = [...new Set([thisYear, ...(await repository.listRankingYears())])].sort((a, b) => b - a);
   const asked = Number(query.year);
