@@ -1,0 +1,35 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { cache } from "react";
+import { DEMO_COOKIE } from "@/features/demo/session";
+import { isDemoMode } from "@/lib/demo";
+import { getRepository } from "@/lib/repository";
+import type { Profile } from "@/lib/repository/types";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/** 검증된 로그인 사용자의 인증 id. 쿠키를 그대로 믿지 않고 서명을 확인한다(getClaims). */
+export const getAuthUserId = cache(async (): Promise<string | null> => {
+  if (isDemoMode()) return (await cookies()).get(DEMO_COOKIE)?.value ?? null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.sub ?? null;
+});
+
+/** 지금 보고 있는 사람. 로그인하지 않았거나 탈퇴했으면 null */
+export const getViewer = cache(async (): Promise<Profile | null> => {
+  const id = await getAuthUserId();
+  if (!id) return null;
+  return (await getRepository()).findProfile(id);
+});
+
+export class NotSignedInError extends Error {}
+
+/**
+ * 데이터를 바꾸는 모든 Server Action 의 첫 줄에서 부른다.
+ * Prisma 는 RLS 를 우회하므로, 여기서 돌려준 본인 id 로만 기록을 찾고 고친다.
+ */
+export async function requireOwner(): Promise<Profile> {
+  const viewer = await getViewer();
+  if (!viewer) throw new NotSignedInError("로그인이 필요합니다");
+  return viewer;
+}

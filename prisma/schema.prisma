@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// 사용자. id 는 Supabase Auth 사용자 id 와 같다. 밖으로는 publicId 만 드러낸다.
+model Profile {
+  id          String       @id @db.Uuid
+  /// 책장 주소에 쓰는 짧은 무작위 ID. 가입할 때 한 번 만들고 바꾸지 않는다.
+  publicId    String       @unique @map("public_id")
+  /// 본인 화면에만 보인다. 공개 책장에는 내보내지 않는다.
+  displayName String       @map("display_name")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries     ShelfEntry[]
+
+  @@map("profiles")
+}
+
+/// 책장 기록. 예스24 약관에 따라 ISBN13 · 상품번호 · 사용자가 쓴 값만 보관한다(제목 · 저자 · 이미지는 두지 않는다).
+model ShelfEntry {
+  id         String    @id @default(uuid()) @db.Uuid
+  profileId  String    @map("profile_id") @db.Uuid
+  isbn13     String    @db.Char(13)
+  itemId     Int       @map("item_id")
+  year       Int       @db.SmallInt
+  finishedOn DateTime? @map("finished_on") @db.Date
+  rating     Int?      @db.SmallInt
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, year, isbn13])
+  @@index([year, isbn13])
+  @@map("shelf_entries")
+}

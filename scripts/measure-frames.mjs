@@ -1,0 +1,188 @@
+// 100권 책장의 프레임을 잰다. 서버를 먼저 띄운다: pnpm demo:build && pnpm demo:start -p 3112
+//   BASE=http://127.0.0.1:3112 node scripts/measure-frames.mjs
+// 두 가지를 함께 잰다.
+//  - rAF 간격: 메인 스레드가 막혀 늦어진 프레임(설계 문서와 같은 34ms 기준)
+//  - 화면 프레임(PipelineReporter): 브라우저가 실제로 버린 프레임. 그리기 · 합성이 밀린 것까지 잡힌다
+import { chromium } from "@playwright/test";
+
+const BASE = process.env.BASE ?? "http://127.0.0.1:3112";
+const THROTTLE = Number(process.env.THROTTLE ?? 4);
+const DEVICES = {
+  휴대폰: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  데스크톱: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+};
+
+const recorder = () => {
+  const state = { on: false, deltas: [], last: 0 };
+  window.__frames = state;
+  const tick = (now) => {
+    if (state.on && state.last) state.deltas.push(now - state.last);
+    state.last = now;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
+
+const wait = (page, ms) => page.waitForTimeout(ms);
+
+/** 손가락으로 미는 것과 같은 간격(16ms)으로 끈다. path 는 [거리, 걸음 수] 의 목록 */
+async function drag(page, path, touch) {
+  const { width, height } = page.viewportSize();
+  const cdp = page.cdp;
+  let x = width / 2;
+  const y = height * 0.62;
+  const send = (type) =>
+    touch
+      ? cdp.send("Input.dispatchTouchEvent", {
+          type: { down: "touchStart", move: "touchMove", up: "touchEnd" }[type],
+          touchPoints: type === "up" ? [] : [{ x, y }],
+        })
+      : cdp.send("Input.dispatchMouseEvent", {
+          type: { down: "mousePressed", move: "mouseMoved", up: "mouseReleased" }[type],
+          x,
+          y,
+          button: "left",
+          buttons: type === "up" ? 0 : 1,
+          clickCount: type === "move" ? 0 : 1,
+        });
+  await send("down");
+  for (const [distance, steps] of path) {
+    for (let i = 0; i < steps; i++) {
+      x += distance / steps;
+      await Promise.all([send("move"), wait(page, 14)]);
+    }
+  }
+  await send("up");
+}
+
+const year = (page, n) =>
+  page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
+
+const SCENARIOS = {
+  "방향키로 20권 넘기기": async (page) => {
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("ArrowRight");
+      await wait(page, 110);
+    }
+    await wait(page, 500);
+  },
+  "빠르게 끌기 · 방향 바꾸기": async (page, touch) => {
+    for (let i = 0; i < 4; i++) {
+      await drag(page, [[-170, 6]], touch);
+      await wait(page, 160);
+    }
+    await drag(
+      page,
+      [
+        [-160, 8],
+        [300, 10],
+        [-150, 6],
+      ],
+      touch,
+    );
+    await wait(page, 700);
+  },
+  "펼치는 중 다시 밀기": async (page, touch) => {
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press("ArrowLeft");
+      await wait(page, 170);
+      await drag(page, [[60, 5]], touch);
+      await wait(page, 240);
+    }
+    await wait(page, 500);
+  },
+  "연도 전환(연달아)": async (page) => {
+    for (const n of [1, 0, 2, 1, 0]) {
+      await year(page, n);
+      await wait(page, n === 2 ? 90 : 520);
+    }
+    await wait(page, 600);
+  },
+  "보기 전환": async (page) => {
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: "목록으로 보기" }).click();
+      await wait(page, 350);
+      await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+      await wait(page, 350);
+    }
+  },
+  "창 크기 바꾸기": async (page) => {
+    const { width, height } = page.viewportSize();
+    for (let i = 1; i <= 12; i++) {
+      await page.setViewportSize({ width: width - i * 4, height: height - i * 6 });
+      await wait(page, 30);
+    }
+    await page.setViewportSize({ width, height });
+    await wait(page, 400);
+  },
+  "책 빼기 · 꽂기": async (page) => {
+    await page
+      .getByRole("button", { name: /책장에서 빼기$/ })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "책 빼기" }).click();
+    await wait(page, 900);
+    await page.getByRole("button", { name: "책 꽂기" }).click();
+    await page.getByRole("searchbox").fill(process.env.ADD_QUERY ?? "데미안 4");
+    await page.keyboard.press("Enter");
+    await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
+    await page.getByRole("button", { name: /년에 꽂기$/ }).click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await wait(page, 1300);
+  },
+};
+
+const summarize = (deltas, trace) => {
+  const sorted = deltas.toSorted((a, b) => a - b);
+  const late = deltas.filter((d) => d > 34).length;
+  const reports = trace
+    .filter((e) => e.name === "PipelineReporter" && e.args?.frame_reporter)
+    .map((e) => e.args.frame_reporter)
+    .filter((r) => r.state !== "STATE_NO_UPDATE_DESIRED");
+  const dropped = reports.filter((r) => r.state === "STATE_DROPPED").length;
+  const blank = reports.filter((r) => r.has_missing_content).length;
+  return {
+    프레임: deltas.length,
+    "34ms 초과": `${late} (${((late / Math.max(1, deltas.length)) * 100).toFixed(1)}%)`,
+    "95%": `${(sorted[Math.floor(sorted.length * 0.95)] ?? 0).toFixed(1)}ms`,
+    최대: `${(sorted.at(-1) ?? 0).toFixed(1)}ms`,
+    "버린 화면 프레임": `${dropped}/${reports.length} (${((dropped / Math.max(1, reports.length)) * 100).toFixed(1)}%)`,
+    "덜 그려진 프레임": blank,
+  };
+};
+
+const browser = await chromium.launch({ channel: "chrome" });
+console.log(`Chrome ${browser.version()} · CPU ${THROTTLE}배 감속 · ${BASE}`);
+for (const [device, options] of Object.entries(DEVICES)) {
+  if (process.env.DEVICE && process.env.DEVICE !== device) continue;
+  const context = await browser.newContext({ ...options, locale: "ko-KR" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(recorder);
+  await page.goto(`${BASE}/login`);
+  await page.getByRole("button", { name: /시작하기/ }).click();
+  await page.getByRole("option").first().waitFor();
+  await wait(page, 1500);
+  page.cdp = await context.newCDPSession(page);
+  await page.cdp.send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
+  const rows = {};
+  for (const [name, run] of Object.entries(SCENARIOS)) {
+    await page.getByRole("listbox").focus();
+    await wait(page, 200);
+    await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
+    await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0 }));
+    await run(page, options.hasTouch === true);
+    const deltas = await page.evaluate(() => {
+      window.__frames.on = false;
+      return window.__frames.deltas;
+    });
+    const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+    rows[name] = summarize(deltas, trace);
+  }
+  console.log(
+    `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,
+  );
+  console.table(rows);
+  await context.close();
+}
+await browser.close();
