@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBook, searchForBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
-import { MIN_YEAR } from "@/features/bookshelf/limits";
+import { MIN_YEAR, today } from "@/features/bookshelf/limits";
 import type { ShelfYear } from "@/features/bookshelf/types";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
@@ -194,7 +194,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
               className={cn(field, "text-foreground")}
               value={finishedOn}
               min={`${year}-01-01`}
-              max={`${year}-12-31`}
+              max={[`${year}-12-31`, today()].toSorted()[0]}
               onChange={(event) => setFinishedOn(event.target.value)}
             />
           </label>

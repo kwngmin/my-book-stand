@@ -42,7 +42,7 @@ test("평점은 새로고침해도 남고, 같은 점수를 다시 누르면 지
   await expect(four).toHaveAttribute("aria-pressed", "false");
 });
 
-test("빼고 다시 꽂는다", async ({ page }) => {
+test("빼고 다시 꽂고, 목록에서도 뺀다", async ({ page }) => {
   await signIn(page, "?year=2024");
   await expect(page.getByText("2024년 4권")).toBeVisible();
   const title = await activeTitle(page).textContent();
@@ -50,6 +50,7 @@ test("빼고 다시 꽂는다", async ({ page }) => {
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(page.getByText("2024년 3권")).toBeVisible();
   await expect(activeTitle(page)).not.toHaveText(title!);
+  await expect(page.getByRole("listbox")).toBeFocused();
   await page.getByRole("button", { name: "책 꽂기" }).click();
   await page.getByRole("searchbox").fill(title!);
   await page.keyboard.press("Enter");
@@ -57,6 +58,15 @@ test("빼고 다시 꽂는다", async ({ page }) => {
   await page.getByRole("button", { name: "2024년에 꽂기" }).click();
   await expect(page.getByText("2024년 4권")).toBeVisible();
   await expect(activeTitle(page)).toHaveText(title!);
+
+  // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
+  await page.getByRole("button", { name: "목록으로 보기" }).click();
+  const remove = page.locator("[data-row]").getByRole("button", { name: /책장에서 빼기$/ });
+  const next = await remove.nth(1).getAttribute("aria-label");
+  await remove.first().click();
+  await page.getByRole("button", { name: "책 빼기" }).click();
+  await expect(remove.first()).toHaveAttribute("aria-label", next!);
+  await expect(remove.first()).toBeFocused();
 });
 
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
@@ -92,6 +102,7 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
 for (const size of [
   { width: 1366, height: 650 },
   { width: 390, height: 664 },
+  { width: 844, height: 390 }, // 가로로 든 휴대폰 — 책 이름은 책 옆에 놓인다
 ]) {
   test(`${size.width}×${size.height} 에서 연도와 탭이 화면 안에 있고 책과 겹치지 않는다`, async ({
     page,
@@ -103,7 +114,9 @@ for (const size of [
     expect(box.y + box.height).toBeLessThanOrEqual(size.height);
     const links = (await page.locator("main a", { hasText: "알라딘" }).first().boundingBox())!;
     const book = (await selected(page).boundingBox())!;
-    expect(links.y + links.height).toBeLessThanOrEqual(book.y);
+    const beside = links.x + links.width <= book.x;
+    expect(beside || links.y + links.height <= book.y).toBe(true);
+    expect(links.y + links.height).toBeLessThanOrEqual(size.height);
   });
 }
 
@@ -166,4 +179,53 @@ test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", a
   await expect(page.getByText("4위", { exact: true })).toBeVisible();
   for (const label of ["예스24", "알라딘"])
     await expect(page.getByRole("link", { name: label })).toHaveCount(10);
+});
+
+test("목록으로 바꾸면 커버플로우에서 보던 책이 보인다", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("listbox").focus();
+  await page.keyboard.press("End");
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "100");
+  await page.getByRole("button", { name: "목록으로 보기" }).click();
+  await expect(page.locator("[data-row]").last()).toBeInViewport();
+});
+
+test("마우스 휠 한 칸에 한 권씩 넘어간다", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("listbox").hover();
+  for (const n of [2, 3]) {
+    await page.mouse.wheel(0, 120);
+    await expect(selected(page)).toHaveAttribute("aria-posinset", String(n));
+    await page.waitForTimeout(400);
+  }
+  await page.mouse.wheel(0, -120);
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "2");
+});
+
+test("저장에 실패하면 되돌린다", async ({ page }) => {
+  await signIn(page, "?year=2025");
+  await expect(page.getByText("2025년 36권")).toBeVisible();
+  const title = await activeTitle(page).textContent();
+  await page.route("**/s/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await page.getByRole("button", { name: `${title} 책장에서 빼기` }).click();
+  await page.getByRole("button", { name: "책 빼기" }).click();
+  await expect(page.getByText("책을 빼지 못했습니다")).toBeVisible();
+  await expect(page.getByText("2025년 36권")).toBeVisible();
+});
+
+test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("button", { name: "2015", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "rank" }).click();
+  await page
+    .getByRole("button", { name: /내 책장에 꽂기$/ })
+    .first()
+    .click();
+  await page.getByLabel("읽은 연도").selectOption("2015");
+  await page.getByRole("button", { name: "2015년에 꽂기" }).click();
+  await expect(page.getByText("꽂았습니다")).toBeVisible();
+  await page.getByRole("link", { name: "stand" }).click();
+  await expect(page.getByRole("button", { name: "2015", exact: true })).toBeVisible();
 });

@@ -27,6 +27,10 @@ export interface CoverFlowHandle {
   dismiss: (id: string) => Promise<void>;
   /** 움직임이 멎을 때까지 기다린다 */
   whenIdle: () => Promise<void>;
+  /** 보고 있는 책 */
+  currentId: () => string | null;
+  /** 키보드 초점을 받을 책장 */
+  focusTarget: () => HTMLElement | null;
 }
 
 interface CoverFlowProps {
@@ -41,8 +45,8 @@ interface CoverFlowProps {
 
 export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift } = fitStage(size.width, size.height, books);
-  const geometry = buildGeometry(books, scale);
+  const { scale, lift, maxHeight, maxWidth } = fitStage(size.width, size.height);
+  const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -67,6 +71,8 @@ export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: Co
       show: () => controller.showRow(),
       dismiss: (id) => controller.dismiss(id),
       whenIdle: () => controller.whenIdle(),
+      currentId: () => controller.currentId,
+      focusTarget: () => scrollerRef.current,
     }),
     [controller],
   );
@@ -82,7 +88,8 @@ export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: Co
   const [lastActive, setLastActive] = useState(active);
   if (active && active !== lastActive) setLastActive(active);
   const caption = active ?? books[indexOf(lastActive?.id ?? null)];
-  const tallest = Math.max(0, ...geometry.heights);
+  // 책 이름은 보통 책이 올라선 윗변 위에 둔다. 책을 넣고 빼도 자리가 바뀌지 않는다
+  const captionTop = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
 
   return (
     <>
@@ -121,7 +128,7 @@ export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: Co
       <div
         className={styles.caption}
         data-on={active ? "" : undefined}
-        style={{ ["--caption-bottom" as string]: `calc(var(--plank) + ${tallest + lift + 10}px)` }}
+        style={{ ["--caption-bottom" as string]: `calc(var(--plank) + ${captionTop + lift + 6}px)` }}
       >
         {caption && (
           <>

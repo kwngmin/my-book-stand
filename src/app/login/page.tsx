@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { BottomTabs } from "@/components/BottomTabs";
 import { Screen } from "@/components/Screen";
@@ -20,7 +21,6 @@ const SPINES = [
 ] as const;
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
-  const demo = isDemoMode();
   return (
     <Screen>
       <main className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-10 text-center">
@@ -38,7 +38,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             <Notice searchParams={searchParams} />
           </Suspense>
           <Button type="submit" className="h-12 bg-[#fee500] text-base text-[#191600] hover:bg-[#f2da00]">
-            {demo ? "예시 계정으로 시작하기" : "카카오로 시작하기"}
+            <Suspense fallback="카카오로 시작하기">
+              <SignInLabel />
+            </Suspense>
           </Button>
           <p className="text-[13px] break-keep text-muted-foreground">
             가입하면 내 책장은 누구나 볼 수 있게 공개됩니다
@@ -48,6 +50,11 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <BottomTabs standHref="/" />
     </Screen>
   );
+}
+
+async function SignInLabel() {
+  await io(); // 빌드한 때가 아니라 요청받은 때의 설정을 읽는다
+  return isDemoMode() ? "예시 계정으로 시작하기" : "카카오로 시작하기";
 }
 
 async function Notice({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {

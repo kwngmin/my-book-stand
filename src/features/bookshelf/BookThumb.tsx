@@ -11,19 +11,20 @@ interface BookThumbProps {
 /** 목록 · 순위의 앞표지. 이미지가 없거나 받지 못하면 색과 제목으로 그린다 */
 export function BookThumb({ book, className }: BookThumbProps) {
   const [failed, setFailed] = useState(false);
+  const coverUrl = failed ? null : book.coverUrl;
   return (
     <span
       className={cn("relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px]", className)}
-      style={{ background: book.color, color: book.ink }}
+      style={coverUrl ? undefined : { background: book.color, color: book.ink }}
     >
-      {book.coverUrl && !failed ? (
+      {coverUrl ? (
         <img
-          src={book.coverUrl}
+          src={coverUrl}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 size-full object-cover"
+          className="absolute inset-0 size-full object-contain object-top"
           onError={() => setFailed(true)}
         />
       ) : (

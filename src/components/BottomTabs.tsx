@@ -11,14 +11,14 @@ const TABS = [
 export function BottomTabs({ current, standHref }: { current?: "stand" | "rank"; standHref: string }) {
   return (
     <nav aria-label="주 메뉴" className="shrink-0 border-t bg-floor pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex h-14 max-w-md">
+      <ul className="mx-auto flex h-14 max-w-md low:h-11">
         {TABS.map(({ key, label, Icon }) => (
           <li key={key} className="flex-1">
             <Link
               href={key === "stand" ? standHref : "/rank"}
               aria-current={current === key ? "page" : undefined}
               className={cn(
-                "flex h-full flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted-foreground -outline-offset-4 hover:text-foreground",
+                "flex h-full flex-col items-center justify-center gap-0.5 low:flex-row low:gap-1.5 text-xs font-medium text-muted-foreground -outline-offset-4 hover:text-foreground",
                 current === key && "text-gold hover:text-gold",
               )}
             >

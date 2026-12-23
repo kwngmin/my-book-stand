@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
-import { loadShelfYear } from "@/features/bookshelf/shelf-data";
+import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
+import type { ShelfResponse } from "@/features/bookshelf/types";
 import { getViewer } from "@/lib/auth/viewer";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
@@ -17,6 +18,11 @@ export async function GET(
   if (!profile) return NextResponse.json({ message: "책장을 찾을 수 없습니다" }, { status: 404 });
 
   const viewer = await getViewer();
-  const shelf = await loadShelfYear(profile.id, year, viewer?.id === profile.id);
-  return NextResponse.json(shelf, { headers: { "Cache-Control": "private, no-store" } });
+  const [shelf, years] = await Promise.all([
+    loadShelfYear(profile.id, year, viewer?.id === profile.id),
+    loadShelfYears(profile.id),
+  ]);
+  return NextResponse.json({ ...shelf, years } satisfies ShelfResponse, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }

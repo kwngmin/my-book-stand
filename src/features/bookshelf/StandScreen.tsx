@@ -3,6 +3,7 @@
 import { GalleryHorizontal, LayoutList, LoaderCircle, Plus } from "lucide-react";
 import Link from "next/link";
 import { Activity, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { SourceNote } from "@/components/SourceNote";
 import {
   AlertDialog,
@@ -24,7 +25,8 @@ import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { MAX_BOOKS_PER_YEAR } from "./limits";
 import { ShareButton } from "./ShareButton";
-import { ShelfList } from "./ShelfList";
+import { fitStage } from "./shelf-geometry";
+import { ShelfList, type ShelfListHandle } from "./ShelfList";
 import type { ShelfBook, ShelfYear } from "./types";
 import { useElementSize } from "./use-element-size";
 import { useShelfYear } from "./use-shelf-year";
@@ -45,6 +47,9 @@ interface StandScreenProps {
   demo: boolean;
 }
 
+/** 선반의 두께(px) */
+const PLANK = 28;
+
 const VIEWS = [
   { kind: "flow", label: "커버플로우로 보기", Icon: GalleryHorizontal },
   { kind: "list", label: "목록으로 보기", Icon: LayoutList },
@@ -53,16 +58,19 @@ const VIEWS = [
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, ownerName, viewerHref, demo } = props;
   const isOwner = ownerName !== null;
-  const [years, setYears] = useState(props.years);
   const [view, setView] = useState<ShelfViewKind>(props.initialView);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ShelfBook | null>(null);
   const { toast, notify } = useToast();
   const stageRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<CoverFlowHandle>(null);
-  const size = useElementSize(stageRef);
-  const { shelf, selected, focusId, waiting, select, prepare, edit, refresh, accept } = useShelfYear({
+  const listRef = useRef<ShelfListHandle>(null);
+  const measured = useElementSize(stageRef);
+  const size = measured && { width: measured.width, height: measured.height - PLANK };
+  const side = size !== null && fitStage(size.width, size.height).side;
+  const { shelf, years, selected, focusId, waiting, select, prepare, edit, refresh, accept } = useShelfYear({
     shelfId,
+    years: props.years,
     initial: props.initial,
     flow: flowRef,
     isFlowVisible: () => view === "flow",
@@ -80,9 +88,11 @@ export function StandScreen(props: StandScreenProps) {
     const { year } = shelf;
     const apply = (value: number | null) =>
       edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, rating: value } : b)));
+    const before = book.rating;
     apply(rating);
     const result = await rateBook({ entryId: book.id, rating }).catch(() => null);
     if (!result?.ok) {
+      apply(before);
       notify(result?.message ?? "평점을 저장하지 못했습니다");
       void refresh(year);
     }
@@ -91,14 +101,28 @@ export function StandScreen(props: StandScreenProps) {
   const remove = async (book: ShelfBook) => {
     const { year } = shelf;
     const saving = removeBook({ entryId: book.id }).catch(() => null);
+    const index = shelf.books.findIndex((b) => b.id === book.id);
     if (view === "flow") await flowRef.current?.dismiss(book.id);
-    edit(year, (books) => books.filter((b) => b.id !== book.id));
+    listRef.current?.capture();
+    // 확인 창이 닫히며 초점을 옮길 때 다음 줄이 이미 제자리에 있게 한다
+    flushSync(() => edit(year, (books) => books.filter((b) => b.id !== book.id)));
     const result = await saving;
     if (!result?.ok) {
-      // 서버에 남아 있는 책이 제자리에 다시 꽂힌다
+      // 지우지 못한 책은 있던 자리에 다시 꽂는다
+      listRef.current?.capture();
+      edit(year, (books) => (books.some((b) => b.id === book.id) ? books : books.toSpliced(index, 0, book)));
       notify(result?.message ?? "책을 빼지 못했습니다");
       void refresh(year);
     }
+  };
+
+  /** 책을 빼면 누른 버튼도 사라진다. 닫히는 확인 창이 초점을 책장이나 다음 줄로 옮긴다 */
+  const removedIndex = useRef<number | null>(null);
+  const focusAfterRemoval = () => {
+    const index = removedIndex.current;
+    removedIndex.current = null;
+    if (index === null) return true;
+    return (view === "flow" ? flowRef.current?.focusTarget() : listRef.current?.focusTarget(index)) ?? true;
   };
 
   const count = shelf.books.length;
@@ -107,7 +131,7 @@ export function StandScreen(props: StandScreenProps) {
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-4">
+      <header className="flex h-14 shrink-0 low:h-11 items-center justify-between gap-2 bg-background pr-2 pl-4">
         <div className="min-w-0">
           <h1 className="truncate text-base leading-tight font-bold">
             {isOwner ? `${ownerName}님의 책장` : "공개 책장"}
@@ -165,17 +189,14 @@ export function StandScreen(props: StandScreenProps) {
         </div>
       </header>
 
-      <main ref={stageRef} className={styles.stage} style={{ ["--plank" as string]: "28px" }}>
+      <main
+        ref={stageRef}
+        className={styles.stage}
+        data-side={side ? "" : undefined}
+        style={{ ["--plank" as string]: `${PLANK}px` }}
+      >
         <div className={styles.pane} data-hidden={view === "list" ? "" : undefined}>
-          {size && (
-            <CoverFlow
-              shelf={shelf}
-              size={{ width: size.width, height: size.height - 28 }}
-              focusId={focusId}
-              handle={flowRef}
-              {...editing}
-            />
-          )}
+          {size && <CoverFlow shelf={shelf} size={size} focusId={focusId} handle={flowRef} {...editing} />}
           <div className={styles.plank}>
             <SourceNote demo={demo} />
           </div>
@@ -183,7 +204,14 @@ export function StandScreen(props: StandScreenProps) {
 
         <Activity mode={view === "list" ? "visible" : "hidden"}>
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">
-            <ShelfList shelf={shelf} demo={demo} {...editing} />
+            <ShelfList
+              shelf={shelf}
+              demo={demo}
+              waiting={waiting}
+              getRevealId={() => flowRef.current?.currentId() ?? null}
+              handle={listRef}
+              {...editing}
+            />
           </div>
         </Activity>
 
@@ -200,7 +228,7 @@ export function StandScreen(props: StandScreenProps) {
         {waiting && (
           <p
             role="status"
-            className="absolute inset-x-0 top-1/2 flex justify-center gap-2 text-sm text-muted-foreground"
+            className="absolute inset-x-0 top-1/2 mx-auto flex w-fit items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm"
           >
             <LoaderCircle className="size-5 animate-spin" aria-hidden />
             {selected}년 책장을 불러오는 중
@@ -228,12 +256,12 @@ export function StandScreen(props: StandScreenProps) {
             currentYear={currentYear}
             demo={demo}
             onAdded={(entryId, next) => {
-              setYears((prev) => [...new Set([...prev, next.year])].sort((a, b) => b - a));
+              if (next.year === shelf.year) listRef.current?.capture();
               accept(next, entryId);
             }}
           />
           <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
-            <AlertDialogContent>
+            <AlertDialogContent finalFocus={focusAfterRemoval}>
               <AlertDialogHeader>
                 <AlertDialogTitle>이 책을 책장에서 뺄까요?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -244,7 +272,10 @@ export function StandScreen(props: StandScreenProps) {
                 <AlertDialogCancel>그대로 두기</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    if (removing) void remove(removing);
+                    if (removing) {
+                      removedIndex.current = shelf.books.indexOf(removing);
+                      void remove(removing);
+                    }
                     setRemoving(null);
                   }}
                 >

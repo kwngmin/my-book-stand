@@ -183,6 +183,48 @@ describe("움직임", () => {
     expect(motion.openId).toBe("b0");
   });
 
+  test("끄는 도중에 목록이 바뀌어도 손을 따라 이어진다", () => {
+    const { books, motion } = shelf();
+    motion.goTo("b30");
+    run(motion, 3000);
+    motion.grab();
+    motion.beginDrag();
+    motion.dragBy(12);
+    const before = snapshot(motion);
+    motion.update(
+      buildGeometry(
+        books.filter((b) => b.id !== "b2"),
+        2,
+      ),
+    );
+    expect(motion.isHeld).toBe(true);
+    expect(maxJump(before, snapshot(motion))).toBeLessThan(0.6);
+    const from = motion.position;
+    motion.dragBy(10);
+    expect(motion.position - from).toBeCloseTo(10, 5);
+  });
+
+  test("뒤늦게 크기를 알게 된 책은 튀지 않고 새 크기로 커진다", () => {
+    const { books, motion } = shelf(10);
+    run(motion, 2000);
+    const shownHeight = () => {
+      const pose = motion.poses({ first: 3, end: 4 })[0]!;
+      return pose.scaleY * motion.geometry.heights[3]!;
+    };
+    const height = shownHeight();
+    const before = snapshot(motion);
+    motion.update(
+      buildGeometry(
+        books.map((b) => (b.id === "b3" ? { ...b, heightMm: 240, thicknessMm: 50 } : b)),
+        2,
+      ),
+    );
+    expect(maxJump(before, snapshot(motion))).toBeLessThan(0.6);
+    expect(shownHeight()).toBeCloseTo(height, 3);
+    run(motion, 3000);
+    expect(shownHeight()).toBe(480);
+  });
+
   test("빈 책장은 돌지 않는다", () => {
     const { motion } = shelf(0);
     motion.land();
@@ -246,9 +288,14 @@ describe("자리 계산", () => {
     [320, 380],
   ])("%i×%i 에서 책과 책 이름이 함께 들어간다", (width, height) => {
     const books = makeBooks(20);
-    const { scale, lift } = fitStage(width, height, books);
-    const tallest = Math.max(...books.map((b) => b.heightMm)) * scale;
+    // 지도책처럼 유난히 큰 책이 있어도 넘치지 않는다
+    const all = [...books, { id: "atlas", widthMm: 300, heightMm: 420, thicknessMm: 30 }];
+    const { scale, lift, maxHeight, maxWidth } = fitStage(width, height);
+    const geometry = buildGeometry(all, scale, maxHeight, maxWidth);
+    const tallest = Math.max(...geometry.heights);
+    // 큰 책 한 권 때문에 다른 책이 작아지지 않는다
+    expect(geometry.heights.slice(0, 20)).toEqual(buildGeometry(books, scale, maxHeight, maxWidth).heights);
     expect(tallest + lift + 150).toBeLessThanOrEqual(height);
-    expect(Math.max(...books.map((b) => b.widthMm)) * scale).toBeLessThan(width * 0.7);
+    expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
   });
 });

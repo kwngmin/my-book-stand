@@ -26,7 +26,7 @@ export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
       ref={listRef}
       role="group"
       aria-label="연도"
-      className="relative flex h-14 shrink-0 items-center gap-2 overflow-x-auto bg-floor px-4 [scrollbar-width:none]"
+      className="relative flex h-14 shrink-0 low:h-11 items-center gap-2 overflow-x-auto bg-floor px-4 [scrollbar-width:none]"
     >
       {years.map((year) => (
         <button
@@ -37,7 +37,7 @@ export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
           onPointerEnter={() => onIntent?.(year)}
           onFocus={() => onIntent?.(year)}
           className={cn(
-            "h-9 shrink-0 rounded-full border border-input px-4 text-sm font-semibold text-muted-foreground tabular-nums first:ml-auto last:mr-auto hover:bg-accent",
+            "h-9 shrink-0 low:h-8 rounded-full border border-input px-4 text-sm font-semibold text-muted-foreground tabular-nums first:ml-auto last:mr-auto hover:bg-accent",
             year === selected && "border-foreground bg-foreground text-background hover:bg-foreground",
           )}
         >

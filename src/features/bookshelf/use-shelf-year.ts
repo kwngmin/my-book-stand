@@ -10,6 +10,7 @@ const PENDING_RETRIES = 12;
 
 interface Options {
   shelfId: string;
+  years: number[];
   initial: ShelfYear;
   flow: RefObject<CoverFlowHandle | null>;
   /** 커버플로우가 화면에 보이는 중인지. 목록에서는 책을 치우는 움직임을 기다리지 않는다 */
@@ -21,7 +22,15 @@ interface Options {
  * 보고 있는 연도의 책과, 연도를 바꾸는 순서를 맡는다.
  * 책을 치우는 움직임과 새 책을 받는 일을 함께 시작해 둘 다 끝났을 때 바꾼다.
  */
-export function useShelfYear({ shelfId, initial, flow, isFlowVisible, onError }: Options) {
+export function useShelfYear({
+  shelfId,
+  years: initialYears,
+  initial,
+  flow,
+  isFlowVisible,
+  onError,
+}: Options) {
+  const [years, setYears] = useState(initialYears);
   const [shelf, setShelf] = useState(initial);
   const [selected, setSelected] = useState(initial.year);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -40,10 +49,20 @@ export function useShelfYear({ shelfId, initial, flow, isFlowVisible, onError }:
     setShelf(next);
   };
 
+  const receive = async (year: number): Promise<ShelfYear> => {
+    const { years: latest, ...next } = await fetchShelfYear(shelfId, year);
+    // 지금 고른 연도는 마지막 책을 빼도 남겨 둔다
+    setYears((prev) => {
+      const merged = [...new Set([...latest, shown.current.year])].sort((a, b) => b - a);
+      return merged.join() === prev.join() ? prev : merged;
+    });
+    return next;
+  };
+
   const load = (year: number) => {
     const running = loading.current.get(year);
     if (running) return running;
-    const request = fetchShelfYear(shelfId, year).finally(() => loading.current.delete(year));
+    const request = receive(year).finally(() => loading.current.delete(year));
     loading.current.set(year, request);
     return request;
   };
@@ -106,7 +125,7 @@ export function useShelfYear({ shelfId, initial, flow, isFlowVisible, onError }:
   /** 서버의 책장과 다시 맞춘다. 움직이는 중이면 멎은 뒤에 바꾼다 */
   const refresh = async (year: number) => {
     const seen = edits.current;
-    const next = await fetchShelfYear(shelfId, year).catch(() => null);
+    const next = await receive(year).catch(() => null);
     if (!next) return;
     await flow.current?.whenIdle();
     if (seen !== edits.current) return;
@@ -118,6 +137,7 @@ export function useShelfYear({ shelfId, initial, flow, isFlowVisible, onError }:
   // 새 책을 꽂아 돌아왔을 때 — 다른 연도였으면 그 연도로 넘어가고, 같은 연도면 그 자리에 떨어진다
   const accept = (next: ShelfYear, entryId: string) => {
     edits.current++;
+    setYears((prev) => [...new Set([...prev, next.year])].sort((a, b) => b - a));
     if (shown.current.year === next.year && selected === next.year) commit(next, entryId);
     else void select(next.year, next, entryId);
   };
@@ -150,5 +170,5 @@ export function useShelfYear({ shelfId, initial, flow, isFlowVisible, onError }:
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 다시 나타날 때만 돈다
   }, []);
 
-  return { shelf, selected, focusId, waiting, select, prepare, edit, refresh, accept };
+  return { shelf, years, selected, focusId, waiting, select, prepare, edit, refresh, accept };
 }

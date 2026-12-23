@@ -9,6 +9,7 @@ import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AddFromRank } from "@/features/ranking/AddFromRank";
 import { loadRanking, type RankItem } from "@/features/ranking/ranking-data";
+import { RefreshPending } from "@/features/ranking/RefreshPending";
 import { RankYears } from "@/features/ranking/RankYears";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
@@ -68,6 +69,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
                   <SmallCard key={item.book.isbn13} item={item} {...shared} />
                 ))}
               </ol>
+              {items.some(({ book }) => book.status === "pending") && <RefreshPending />}
               <SourceNote demo={shared.demo} className="pt-8 text-center" />
             </>
           )}
@@ -96,11 +98,11 @@ function Stats({ item }: { item: RankItem }) {
   );
 }
 
-function Actions({ item, year, currentYear, signedIn, demo }: CardProps) {
+function Actions({ item, year, currentYear, signedIn, demo, compact }: CardProps & { compact?: boolean }) {
   const { book, aladinUrl } = item;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <StoreLinks title={book.title} yes24Url={book.link} aladinUrl={aladinUrl} />
+      <StoreLinks title={book.title} yes24Url={book.link} aladinUrl={aladinUrl} compact={compact} />
       <AddFromRank
         book={{ isbn13: book.isbn13, title: book.title, author: book.author, coverUrl: book.coverUrl }}
         {...{ year, currentYear, signedIn, demo }}
@@ -120,7 +122,10 @@ function TopCard(props: CardProps) {
         first && "bg-[#352c1d]",
       )}
     >
-      <BookThumb book={item.book} className={cn("w-24 md:w-32", first && "w-28 md:w-40")} />
+      <BookThumb
+        book={item.book}
+        className={cn("w-24 md:w-32 md:[&_img]:object-bottom-left", first && "w-28 md:w-40")}
+      />
       <div className="grid min-w-0 flex-1 gap-1.5 md:w-full md:content-start">
         <p className={cn("text-3xl leading-none font-extrabold tabular-nums", first && "text-5xl text-gold")}>
           {item.rank}
@@ -153,7 +158,7 @@ function SmallCard(props: CardProps) {
           <Stats item={item} />
         </div>
       </div>
-      <Actions {...props} />
+      <Actions compact {...props} />
     </li>
   );
 }

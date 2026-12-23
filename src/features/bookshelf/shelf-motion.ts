@@ -65,6 +65,16 @@ export interface BookPose {
   /** 0 = 책등, 1 = 앞표지 */
   open: number;
   opacity: number;
+  /** 크기가 바뀌는 동안의 가로 · 세로 비율. 평소에는 1 */
+  scaleX: number;
+  scaleY: number;
+}
+
+/** 크기가 바뀐 책의 옛 크기 ÷ 새 크기 − 1 */
+interface Resize {
+  thickness: number;
+  cover: number;
+  height: number;
 }
 
 /** 펼친 정도에 따른 책등과 표지의 가로 비율 */
@@ -87,6 +97,9 @@ export class ShelfMotion {
   private target = 0;
   private omega = LAND;
   private held = false;
+  /** 손가락이 가리키는 자리. 끝을 넘으면 실제 자리(pos)는 덜 따라간다 */
+  private finger = 0;
+  private resizes = new Map<string, Resize>();
   private readonly opens = new Map<string, Spring>();
   private readonly drops = new Map<string, Spring>();
   private readonly leaving = new Map<string, Spring>();
@@ -107,6 +120,9 @@ export class ShelfMotion {
   }
   get velocity() {
     return this.pos.v;
+  }
+  get isHeld() {
+    return this.held;
   }
   get isEmpty() {
     return this.geometry.ids.length === 0;
@@ -155,6 +171,14 @@ export class ShelfMotion {
     return x;
   }
 
+  /** 크기가 바뀐 책은 slide 를 따라 새 크기로 간다. 옆 책과의 틈이 벌어지거나 겹치지 않는다 */
+  private stretch(id: string, open: number) {
+    const resize = this.resizes.get(id);
+    if (!resize) return { scaleX: 1, scaleY: 1 };
+    const across = open > 0.5 ? resize.cover : resize.thickness;
+    return { scaleX: 1 + across * this.slide.x, scaleY: 1 + resize.height * this.slide.x };
+  }
+
   /** [first, end) 의 책들이 지금 서 있는 모습 */
   poses({ first, end }: ShelfWindow): BookPose[] {
     const { ids } = this.geometry;
@@ -173,6 +197,7 @@ export class ShelfMotion {
         lift: this.liftPx * open + leave * 90 + drop * 420,
         open,
         opacity: (1 - leave) * clamp((1 - drop) * 4, 0, 1),
+        ...this.stretch(id, open),
       });
     }
     return out;
@@ -185,7 +210,7 @@ export class ShelfMotion {
     this.held = true;
     this.landingId = null;
     this.pos.v = 0;
-    this.target = this.pos.x;
+    this.target = this.finger = this.pos.x;
   }
 
   /** 끌기 시작 — 펼친 책은 책등으로 돌아간다 */
@@ -193,7 +218,10 @@ export class ShelfMotion {
     this.openId = null;
   }
 
-  dragTo(raw: number) {
+  /** 책 줄을 delta 만큼 민다. 끄는 도중에 목록이나 크기가 바뀌어도 바뀐 자리에서 이어진다 */
+  dragBy(delta: number) {
+    if (!this.held) return;
+    const raw = (this.finger += delta);
     const { centers } = this.geometry;
     const lo = centers[0] ?? 0;
     const hi = centers.at(-1) ?? 0;
@@ -286,6 +314,7 @@ export class ShelfMotion {
     this.drops.clear();
     this.leaving.clear();
     this.residuals.clear();
+    this.resizes.clear();
     this.slide.x = this.slide.v = 0;
     this.held = false;
     if (dropId) this.drops.set(dropId, { x: 1, v: 0 });
@@ -316,6 +345,8 @@ export class ShelfMotion {
       seen.set(id, ShelfMotion.leftOf(prev, prevPushes, i) + (this.residuals.get(id) ?? 0) * this.slide.x);
     });
 
+    const resizes = this.resizesTo(next);
+
     const current = this.openId ?? this.landingId ?? this.nearestId();
     const anchor = this.survivor(prev, next, current);
     this.geometry = next;
@@ -326,6 +357,7 @@ export class ShelfMotion {
     if (this.openId && !next.indexOf.has(this.openId)) this.openId = null;
     if (next.ids.length === 0 || anchor === null) {
       this.residuals.clear();
+      this.resizes.clear();
       this.landingId = null;
       this.pos.x = this.target = Math.round(next.centers[0] ?? 0);
       return;
@@ -339,6 +371,7 @@ export class ShelfMotion {
       // 창 크기가 바뀌면 책도 커지거나 작아진다. 가운데 책에 붙은 채로 다시 잰다
       this.pos.x = next.centers[a]! + (before - prev.centers[prev.indexOf.get(anchor)!]!) * ratio;
       this.residuals.clear();
+      this.resizes.clear();
       this.slide.x = this.slide.v = 0;
     } else {
       this.pos.x = ShelfMotion.leftOf(next, pushes, a) - (seen.get(anchor)! - before);
@@ -350,10 +383,12 @@ export class ShelfMotion {
           return Math.abs(gap) < 0.01 ? [] : [[id, gap] as const];
         }),
       );
-      this.slide.x = this.residuals.size > 0 ? 1 : 0;
+      this.resizes = resizes;
+      this.slide.x = this.residuals.size > 0 || resizes.size > 0 ? 1 : 0;
       this.slide.v = 0;
     }
     if (this.held) {
+      this.finger += this.pos.x - before;
       this.target = this.pos.x;
       return;
     }
@@ -362,6 +397,25 @@ export class ShelfMotion {
     // 새로 꽂는 책은 다 떨어진 뒤에 펼친다
     this.goTo(goal, this.drops.has(goal));
     this.pos.v = velocity;
+  }
+
+  private resizesTo(next: ShelfGeometry) {
+    const prev = this.geometry;
+    const out = new Map<string, Resize>();
+    prev.ids.forEach((id, i) => {
+      const k = next.indexOf.get(id);
+      if (k === undefined) return;
+      // 바뀌던 도중이면 지금 보이는 크기에서 이어 간다
+      const old = this.resizes.get(id);
+      const now = (change = 0) => 1 + change * this.slide.x;
+      const resize = {
+        thickness: (prev.thicknesses[i]! * now(old?.thickness)) / next.thicknesses[k]! - 1,
+        cover: (prev.coverWidths[i]! * now(old?.cover)) / next.coverWidths[k]! - 1,
+        height: (prev.heights[i]! * now(old?.height)) / next.heights[k]! - 1,
+      };
+      if (Object.values(resize).some((v) => Math.abs(v) > 0.0005)) out.set(id, resize);
+    });
+    return out;
   }
 
   /** 사라진 책 대신 붙잡을 이웃 */
@@ -396,7 +450,10 @@ export class ShelfMotion {
     if (!this.held) run(this.pos, this.target, this.omega, 0.3);
     run(this.row, this.rowTarget, this.rowTarget ? ROW_IN : ROW_OUT, 0.004);
     run(this.slide, 0, SETTLE, 0.001);
-    if (this.slide.x === 0) this.residuals.clear();
+    if (this.slide.x === 0) {
+      this.residuals.clear();
+      this.resizes.clear();
+    }
     for (const [id, s] of this.drops) {
       run(s, 0, DROP, 0.001);
       if (s.x === 0) this.drops.delete(id);

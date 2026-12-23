@@ -9,6 +9,8 @@ const VELOCITY_MS = 80;
 const WHEEL_GAIN = 0.6;
 /** 휠이 이만큼(ms) 조용하면 멈춘 것으로 본다 */
 const WHEEL_REST_MS = 90;
+/** 이보다 조금 돌린 휠은 떨림으로 본다(px) */
+const MIN_WHEEL_TURN = 4;
 /** 이만큼 펼쳐지면 책 이름을 보여 준다 */
 const CAPTION_AT = 0.3;
 
@@ -38,7 +40,16 @@ interface BookNode {
   lift: number;
   open: number;
   opacity: number;
+  scaleX: number;
+  scaleY: number;
 }
+
+/** 눈금이 있는 마우스 휠인지. 트랙패드는 잘게 쪼개진 값을 이어서 보낸다 */
+const isNotch = (e: WheelEvent, raw: number) => {
+  if (e.deltaMode === 1) return Number.isInteger(raw);
+  const legacy = Math.abs((e as WheelEvent & { wheelDelta?: number }).wheelDelta ?? 0);
+  return Math.abs(raw) >= 50 && legacy > 0 && legacy % 120 === 0;
+};
 
 /**
  * ShelfMotion 의 계산을 화면에 옮기고 손가락 · 휠 · 키를 전달한다.
@@ -48,6 +59,9 @@ export class ShelfController {
   readonly motion: ShelfMotion;
   view: ShelfView;
   private readonly nodes = new Map<string, BookNode>();
+  private usedFocus: string | null = null;
+  /** 지금 끌고 있는 손가락을 놓은 것으로 친다 */
+  private cancelDrag: () => void = () => {};
   private shownYear: number | null = null;
   private track: HTMLElement | null = null;
   private raf = 0;
@@ -77,7 +91,7 @@ export class ShelfController {
     const spine = root.querySelector<HTMLElement>("[data-face=spine]");
     const cover = root.querySelector<HTMLElement>("[data-face=cover]");
     if (!spine || !cover) return;
-    const node = { root, spine, cover, x: NaN, lift: NaN, open: NaN, opacity: NaN };
+    const node = { root, spine, cover, x: NaN, lift: NaN, open: NaN, opacity: NaN, scaleX: 1, scaleY: 1 };
     this.nodes.set(id, node);
     return () => {
       if (this.nodes.get(id) === node) this.nodes.delete(id);
@@ -113,13 +127,19 @@ export class ShelfController {
   /** 보여 줄 책 · 크기를 알린다. 연도가 그대로면 지금 자리에서 이어지고, 다르면 통째로 바꾼다 */
   setShelf({ year, geometry, lift, halfView, focusId }: ShelfInput) {
     const { motion, shownYear } = this;
-    if (shownYear === year && motion.halfView === halfView && isSameGeometry(motion.geometry, geometry))
-      return;
+    const sameStage = motion.halfView === halfView && motion.liftPx === lift;
+    if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) return;
     this.shownYear = year;
     motion.liftPx = lift;
     motion.halfView = halfView;
-    if (shownYear === year) motion.update(geometry, focusId);
-    else motion.replaceAll(geometry, focusId, shownYear === null ? null : focusId);
+    // 새로 꽂은 책은 한 번만 데려온다. 그 뒤로 창 크기가 바뀌어도 보던 책에 머문다
+    const focus = focusId === this.usedFocus ? null : focusId;
+    this.usedFocus = focusId;
+    if (shownYear === year) motion.update(geometry, focus);
+    else {
+      this.cancelDrag();
+      motion.replaceAll(geometry, focus, shownYear === null ? null : focus);
+    }
     this.refresh();
   }
 
@@ -154,21 +174,28 @@ export class ShelfController {
     return this.until(() => this.motion.hasLeft(id));
   }
 
+  get currentId() {
+    return this.motion.landingId ?? this.motion.openId ?? this.motion.nearestId();
+  }
+
   whenIdle() {
-    return this.until(() => this.raf === 0);
+    return this.until(() => this.raf === 0 && !this.motion.isHeld);
   }
 
   onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const { ids, indexOf } = this.motion.geometry;
-    if (ids.length === 0) return;
-    const from = this.motion.landingId ?? this.motion.openId ?? this.motion.nearestId();
-    const index = indexOf.get(from ?? "") ?? 0;
-    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: ids.length - 1 }[event.key];
-    if (next === undefined) return;
+    const steps = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
+    if (steps === undefined || this.motion.isEmpty) return;
     event.preventDefault();
-    this.goTo(ids[Math.min(ids.length - 1, Math.max(0, next))]!, event.repeat);
+    this.stepBy(steps, event.repeat);
   };
+
+  /** 멈출 책에서 steps 권 옆으로 */
+  private stepBy(steps: number, browsing: boolean) {
+    const { ids, indexOf } = this.motion.geometry;
+    const next = Math.min(ids.length - 1, Math.max(0, (indexOf.get(this.currentId ?? "") ?? 0) + steps));
+    this.goTo(ids[next]!, browsing);
+  }
 
   onClick = (event: MouseEvent) => {
     if (this.dragged || !this.track || !(event.target instanceof Element)) return;
@@ -247,10 +274,19 @@ export class ShelfController {
     motion.poses(range).forEach((pose, k) => {
       const node = this.nodes.get(ids[range.first + k]!);
       if (!node) return;
-      if (pose.x !== node.x || pose.lift !== node.lift) {
+      if (
+        pose.x !== node.x ||
+        pose.lift !== node.lift ||
+        pose.scaleX !== node.scaleX ||
+        pose.scaleY !== node.scaleY
+      ) {
         node.x = pose.x;
         node.lift = pose.lift;
-        node.root.style.transform = `translate3d(${pose.x.toFixed(2)}px,${(-pose.lift).toFixed(2)}px,0)`;
+        node.scaleX = pose.scaleX;
+        node.scaleY = pose.scaleY;
+        const stretched = pose.scaleX !== 1 || pose.scaleY !== 1;
+        const scale = stretched ? ` scale(${pose.scaleX.toFixed(4)},${pose.scaleY.toFixed(4)})` : "";
+        node.root.style.transform = `translate3d(${pose.x.toFixed(2)}px,${(-pose.lift).toFixed(2)}px,0)${scale}`;
       }
       if (pose.opacity !== node.opacity) node.root.style.opacity = String((node.opacity = pose.opacity));
       if (pose.open !== node.open) {
@@ -274,14 +310,15 @@ export class ShelfController {
   private listenPointer(scroller: HTMLElement, signal: AbortSignal) {
     // 처음 닿은 손가락 하나만 따라간다
     let pointer: number | null = null;
-    let startX = 0;
-    let startPos = 0;
+    let lastX = 0;
     let samples: { t: number; x: number }[] = [];
 
     const finish = () => {
       pointer = null;
       delete scroller.dataset.dragging;
     };
+
+    this.cancelDrag = finish;
 
     scroller.addEventListener(
       "pointerdown",
@@ -290,8 +327,7 @@ export class ShelfController {
         pointer = e.pointerId;
         this.dragged = false;
         this.motion.grab();
-        startX = e.clientX;
-        startPos = this.motion.position;
+        lastX = e.clientX;
         samples = [{ t: e.timeStamp, x: e.clientX }];
         this.wake();
       },
@@ -303,10 +339,10 @@ export class ShelfController {
       (e) => {
         if (e.pointerId !== pointer) return;
         if (!this.dragged) {
-          if (Math.abs(e.clientX - startX) < DRAG_THRESHOLD) return;
+          if (Math.abs(e.clientX - lastX) < DRAG_THRESHOLD) return;
           this.dragged = true;
           // 문턱만큼 튀지 않게 여기서부터 잰다
-          startX = e.clientX;
+          lastX = e.clientX;
           this.motion.beginDrag();
           scroller.setPointerCapture(e.pointerId);
           scroller.dataset.dragging = "";
@@ -315,7 +351,8 @@ export class ShelfController {
           ...samples.filter((s) => e.timeStamp - s.t <= VELOCITY_MS),
           { t: e.timeStamp, x: e.clientX },
         ];
-        this.motion.dragTo(startPos - (e.clientX - startX));
+        this.motion.dragBy(lastX - e.clientX);
+        lastX = e.clientX;
         this.wake();
       },
       { signal },
@@ -353,9 +390,17 @@ export class ShelfController {
     let lastAbs = 0;
     let lastAt = 0;
     let tail = false; // 관성의 꼬리를 버리는 중
+    let notched = false; // 눈금이 있는 마우스 휠로 돌리는 중
+
+    let startId: string | null = null; // 이번 쓸기를 시작한 책
+    let sum = 0;
 
     const land = (from: number) => {
       this.motion.land(from);
+      // 맥의 마우스 휠처럼 한 칸이 아주 작게 오면 제자리로 돌아오고 만다. 돌린 쪽으로 한 권은 넘긴다
+      if (startId !== null && this.motion.landingId === startId && Math.abs(sum) >= MIN_WHEEL_TURN) {
+        this.stepBy(Math.sign(sum), false);
+      }
       this.wake();
     };
     scroller.addEventListener(
@@ -368,13 +413,25 @@ export class ShelfController {
         if (!horizontal && page.scrollHeight > page.clientHeight + 1) return;
         e.preventDefault();
         const raw = horizontal ? e.deltaX : e.deltaY;
+        const gap = e.timeStamp - lastAt;
+        if (isNotch(e, raw) && (notched || gap > WHEEL_REST_MS)) {
+          // 마우스 휠은 한 칸에 한 권. 빠르게 돌리는 동안에는 멈출 때까지 펼치지 않는다
+          this.stepBy(Math.sign(raw), notched && gap < WHEEL_REST_MS);
+          notched = true;
+          lastAt = e.timeStamp;
+          return;
+        }
+        notched = false;
         const delta = raw * (e.deltaMode === 1 ? 16 : 1) * WHEEL_GAIN;
         const abs = Math.abs(delta);
-        if (e.timeStamp - lastAt > WHEEL_REST_MS) {
+        if (gap > WHEEL_REST_MS) {
+          startId = this.motion.landingId ?? this.motion.openId;
+          sum = 0;
           peak = 0;
           tail = false;
         }
         lastAt = e.timeStamp;
+        sum += raw;
         if (tail) {
           // 꼬리는 줄어들기만 한다 — 다시 커지면 새로 쓸기 시작한 것이다
           if (abs <= lastAbs + 0.5) {

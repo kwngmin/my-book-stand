@@ -24,13 +24,19 @@ export const MIN_SPINE = 18;
 /** 이보다 얇은 책은 누르는 자리를 이만큼 넓게 잡는다(px) */
 const MIN_TARGET = 28;
 
-export function buildGeometry(books: readonly SizedBook[], scale: number): ShelfGeometry {
+export function buildGeometry(
+  books: readonly SizedBook[],
+  scale: number,
+  maxHeight = Infinity,
+  maxWidth = Infinity,
+): ShelfGeometry {
+  const scales = books.map((book) => Math.min(scale, maxHeight / book.heightMm, maxWidth / book.widthMm));
   const lefts: number[] = [];
   const centers: number[] = [];
   const thicknesses: number[] = [];
   let x = 0;
-  for (const book of books) {
-    const t = Math.max(MIN_SPINE, Math.round(book.thicknessMm * scale));
+  for (const [i, book] of books.entries()) {
+    const t = Math.max(MIN_SPINE, Math.round(book.thicknessMm * scales[i]!));
     lefts.push(x);
     centers.push(x + t / 2);
     thicknesses.push(t);
@@ -43,8 +49,8 @@ export function buildGeometry(books: readonly SizedBook[], scale: number): Shelf
     lefts,
     centers,
     thicknesses,
-    coverWidths: books.map((book) => Math.round(book.widthMm * scale)),
-    heights: books.map((book) => Math.round(book.heightMm * scale)),
+    coverWidths: books.map((book, i) => Math.round(book.widthMm * scales[i]!)),
+    heights: books.map((book, i) => Math.round(book.heightMm * scales[i]!)),
   };
 }
 
@@ -60,26 +66,34 @@ export const isSameGeometry = (a: ShelfGeometry, b: ShelfGeometry) =>
     sameList(a.heights, b.heights));
 
 export interface StageLayout {
-  /** 1mm 를 몇 px 로 그릴지. 모든 책이 같은 값을 써서 실제 비율을 지킨다 */
+  /** 1mm 를 몇 px 로 그릴지. 화면 크기로만 정해서, 책을 넣고 빼도 다른 책의 크기가 바뀌지 않는다 */
   scale: number;
   /** 펼친 책이 올라서는 높이(px) */
   lift: number;
+  /** 이보다 크거나 넓은 책(문제집 · 화보)만 비율을 지킨 채 줄인다(px) */
+  maxHeight: number;
+  maxWidth: number;
+  /** 화면이 낮아 책 이름을 책 옆에 두는지(가로로 든 휴대폰 · 크게 확대한 화면) */
+  side: boolean;
 }
 
 /** 책 이름 · 별점 · 링크가 놓이는 윗자리(px) */
 export const CAPTION_HEIGHT = 156;
+const SIDE_BELOW_HEIGHT = 380;
+const SIDE_MIN_WIDTH = 540;
 const MAX_SCALE = 2.3;
-const MIN_SCALE = 0.6;
-/** 책이 몇 권 없어도 지나치게 커지지 않게 하는 기준 키(mm) */
-const REFERENCE_HEIGHT = 215;
+const MIN_SCALE = 0.5;
+/** 보통 책의 크기(mm). 거의 모든 단행본이 이 안에 들어온다 */
+const TYPICAL_HEIGHT = 225;
+const TYPICAL_WIDTH = 152;
 
-/** 가장 큰 책이 올라서도 책 이름과 겹치지 않고, 표지 양옆으로 다른 책이 보이는 크기 */
-export function fitStage(width: number, height: number, books: readonly SizedBook[]): StageLayout {
-  const tallest = Math.max(REFERENCE_HEIGHT, ...books.map((book) => book.heightMm));
-  const widest = Math.max(1, ...books.map((book) => book.widthMm));
+export function fitStage(width: number, height: number): StageLayout {
+  const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
   const lift = Math.round(Math.min(56, height * 0.08));
-  const scale = Math.min(MAX_SCALE, (height - CAPTION_HEIGHT - lift) / tallest, (width * 0.64) / widest);
-  return { scale: Math.max(MIN_SCALE, scale), lift };
+  const maxHeight = Math.max(100, height - lift - (side ? 10 : CAPTION_HEIGHT));
+  const maxWidth = width * (side ? 0.36 : 0.74);
+  const scale = Math.min(MAX_SCALE, maxHeight / TYPICAL_HEIGHT, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
+  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side };
 }
 
 /** pos 에서 가운데가 가장 가까운 책. 책이 없으면 -1 */
