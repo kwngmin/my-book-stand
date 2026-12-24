@@ -1,0 +1,6 @@
+allowBuilds:
+  prisma: true
+  "@prisma/engines": true
+  sharp: true
+  esbuild: true
+  unrs-resolver: true

@@ -1,0 +1,166 @@
+"use client";
+
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Ref,
+} from "react";
+import { StoreLinks } from "@/components/StoreLinks";
+import { cn } from "@/lib/utils";
+import { Book, bookElementId } from "./Book";
+import styles from "./bookshelf.module.css";
+import { ShelfController } from "./shelf-controller";
+import { buildGeometry, fitStage } from "./shelf-geometry";
+import { StarRating } from "./StarRating";
+import type { ShelfBook, ShelfYear } from "./types";
+import type { ElementSize } from "./use-element-size";
+
+/** 부모가 책장의 움직임을 기다리거나 부탁할 때 쓰는 손잡이 */
+export interface CoverFlowHandle {
+  /** 지금 책들을 치운다. 다 치워지면 끝난다 */
+  hide: (direction: number) => Promise<void>;
+  show: () => void;
+  /** 책 한 권을 뽑아 올린다 */
+  dismiss: (id: string) => Promise<void>;
+  /** 움직임이 멎을 때까지 기다린다 */
+  whenIdle: () => Promise<void>;
+  /** 보고 있는 책 */
+  currentId: () => string | null;
+  /** 키보드 초점을 받을 책장 */
+  focusTarget: () => HTMLElement | null;
+}
+
+interface CoverFlowProps {
+  shelf: ShelfYear;
+  size: ElementSize;
+  /** 목록을 바꾸면서 가운데로 데려올 책(새로 꽂은 책) */
+  focusId: string | null;
+  handle: Ref<CoverFlowHandle>;
+  onRate?: (book: ShelfBook, rating: number | null) => void;
+  onRemove?: (book: ShelfBook) => void;
+}
+
+export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: CoverFlowProps) {
+  const { books, year } = shelf;
+  const { scale, lift, maxHeight, maxWidth } = fitStage(size.width, size.height);
+  const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
+
+  const [controller] = useState(() => new ShelfController(geometry));
+  const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  // 책 목록 · 크기가 바뀌면 화면에 그려지기 전에 움직임에도 알린다(바뀐 것이 없으면 아무 일도 하지 않는다)
+  useLayoutEffect(() => controller.setShelf({ year, geometry, lift, halfView: size.width / 2, focusId }));
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const track = trackRef.current;
+    return scroller && track ? controller.attach(scroller, track) : undefined;
+  }, [controller]);
+
+  // 새로 그려진 책을 제자리에 놓는다
+  useLayoutEffect(() => controller.paint());
+
+  useImperativeHandle(
+    handle,
+    () => ({
+      hide: (direction) => controller.hideRow(direction),
+      show: () => controller.showRow(),
+      dismiss: (id) => controller.dismiss(id),
+      whenIdle: () => controller.whenIdle(),
+      currentId: () => controller.currentId,
+      focusTarget: () => scrollerRef.current,
+    }),
+    [controller],
+  );
+
+  const indexOf = (id: string | null) => (id === null ? -1 : books.findIndex((book) => book.id === id));
+  const active = books[indexOf(view.activeId)];
+  const cursorIndex = indexOf(view.cursorId);
+  const { first } = view.window;
+  const end = Math.min(view.window.end, books.length);
+  const cursorShown = cursorIndex >= first && cursorIndex < end;
+
+  // 사라지는 동안에도 마지막 책 이름을 그대로 둔다
+  const [lastActive, setLastActive] = useState(active);
+  if (active && active !== lastActive) setLastActive(active);
+  const caption = active ?? books[indexOf(lastActive?.id ?? null)];
+  // 책 이름은 보통 책이 올라선 윗변 위에 둔다. 책을 넣고 빼도 자리가 바뀌지 않는다
+  const captionTop = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
+
+  return (
+    <>
+      <div
+        ref={scrollerRef}
+        className={styles.scroller}
+        role="listbox"
+        tabIndex={0}
+        aria-label={`${year}년에 읽은 책 ${books.length}권. 좌우 방향키로 넘깁니다`}
+        aria-orientation="horizontal"
+        aria-activedescendant={cursorShown ? bookElementId(books[cursorIndex]!.id) : undefined}
+        onKeyDown={controller.onKeyDown}
+        onClick={controller.onClick}
+      >
+        <div ref={trackRef} className={styles.track} role="presentation">
+          {books.slice(first, end).map((book, k) => {
+            const i = first + k;
+            return (
+              <Book
+                key={book.id}
+                book={book}
+                index={i}
+                total={books.length}
+                selected={i === cursorIndex}
+                thickness={geometry.thicknesses[i]!}
+                coverWidth={geometry.coverWidths[i]!}
+                height={geometry.heights[i]!}
+                controller={controller}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div className={cn(styles.fade, styles.fadeLeft)} />
+      <div className={cn(styles.fade, styles.fadeRight)} />
+      <div
+        className={styles.caption}
+        data-on={active ? "" : undefined}
+        style={{ ["--caption-bottom" as string]: `calc(var(--plank) + ${captionTop + lift + 6}px)` }}
+      >
+        {caption && (
+          <>
+            <h2 className="line-clamp-2 max-w-xl text-lg leading-snug font-bold text-balance">
+              {caption.title}
+            </h2>
+            <p className="line-clamp-1 max-w-xl text-[13px] text-muted-foreground">
+              {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
+            </p>
+            <div className="mt-1">
+              <StarRating
+                title={caption.title}
+                value={caption.rating}
+                onRate={onRate && ((rating) => onRate(caption, rating))}
+              />
+            </div>
+            <div className="mt-1 flex items-center gap-1.5">
+              <StoreLinks title={caption.title} yes24Url={caption.link} aladinUrl={caption.aladinUrl} />
+              {onRemove && (
+                <button
+                  type="button"
+                  onClick={() => onRemove(caption)}
+                  aria-label={`${caption.title} 책장에서 빼기`}
+                  className="h-7 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  빼기
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

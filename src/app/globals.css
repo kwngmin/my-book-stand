@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+/* 가로로 든 휴대폰 · 크게 확대한 화면. 머리줄과 아래 줄을 낮춰 책에 자리를 준다 */
+@custom-variant low {
+  @media (min-width: 540px) and (max-height: 620px) {
+    @slot;
+  }
+}
+
+@theme inline {
+  /* 웹 글꼴을 쓰지 않는다 — 늦게 온 글꼴이 책장을 다시 그리게 하지 않는다 */
+  --font-sans:
+    "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
+    sans-serif;
+  --font-heading: var(--font-sans);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-gold: var(--gold);
+  --color-floor: var(--floor);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  color-scheme: dark;
+  /* 책장의 색은 여기서 한 번만 정한다 */
+  --background: #171411;
+  --foreground: #f1ece4;
+  --muted-foreground: #b9ad9c;
+  --gold: #e9c46a;
+  --floor: #1f1c19;
+  --deep: #0e0c0a;
+  --glow: #2b2622;
+  --line: rgb(241 236 228 / 0.14);
+
+  --card: var(--floor);
+  --card-foreground: var(--foreground);
+  --popover: #26221e;
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: #302b26;
+  --secondary-foreground: var(--foreground);
+  --muted: #2a2521;
+  --accent: #35302a;
+  --accent-foreground: var(--foreground);
+  --destructive: #ff8a73;
+  --border: var(--line);
+  --input: rgb(241 236 228 / 0.32);
+  --ring: var(--gold);
+  --radius: 0.625rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+}
