@@ -19,7 +19,12 @@ export async function signIn() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "kakao",
-    options: { redirectTo: `${siteUrl()}/auth/callback` },
+    options: {
+      redirectTo: `${siteUrl()}/auth/callback`,
+      // Supabase 는 이메일과 프로필 사진까지 요청하는데, 쓰지 않고 카카오 동의 항목에도 없어 KOE205 로 막힌다.
+      // options.scopes 는 기본 항목에 더하기만 하므로, scope 를 직접 넘겨 닉네임만 남긴다
+      queryParams: { scope: "profile_nickname" },
+    },
   });
   redirect(error || !data.url ? "/login?error=1" : data.url);
 }
