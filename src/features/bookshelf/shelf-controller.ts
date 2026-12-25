@@ -1,6 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { isSameGeometry, preferThinNeighbor, type ShelfGeometry, type ShelfWindow } from "./shelf-geometry";
 import { faceScales, ShelfMotion } from "./shelf-motion";
+import { ShelfSharpener } from "./shelf-sharpener";
+import { needsSharp } from "./sharp-image";
 
 /** 이만큼 움직여야 끌기로 본다(그 아래는 클릭) */
 const DRAG_THRESHOLD = 5;
@@ -71,6 +73,9 @@ export class ShelfController {
   private dragged = false;
   private waiters: { done: () => boolean; resolve: () => void }[] = [];
   private readonly listeners = new Set<() => void>();
+  private readonly sharpener = new ShelfSharpener();
+  /** 커버플로우가 보이는 중인지. 목록을 보는 동안에는 큰 이미지를 받지 않는다 */
+  private visible = true;
 
   constructor(geometry: ShelfGeometry) {
     this.motion = new ShelfMotion(geometry);
@@ -113,9 +118,13 @@ export class ShelfController {
     syncMotion();
     media.addEventListener("change", syncMotion, { signal: controller.signal });
 
+    // 멎은 뒤에 늦게 온 L 도 또렷하게 한다(load 는 위로 퍼지지 않아 내려가는 길에서 듣는다)
+    track.addEventListener("load", this.settle, { capture: true, signal: controller.signal });
+
     this.refresh();
     return () => {
       controller.abort();
+      this.sharpener.pause();
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       this.track = null;
@@ -178,6 +187,12 @@ export class ShelfController {
     return this.motion.landingId ?? this.motion.openId ?? this.motion.nearestId();
   }
 
+  setVisible(visible: boolean) {
+    if (visible === this.visible) return;
+    this.visible = visible;
+    this.settle();
+  }
+
   whenIdle() {
     return this.until(() => this.raf === 0 && !this.motion.isHeld);
   }
@@ -217,6 +232,7 @@ export class ShelfController {
 
   private wake() {
     if (this.raf || !this.track) return;
+    this.sharpener.pause();
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -228,6 +244,7 @@ export class ShelfController {
     this.raf = moving ? requestAnimationFrame(this.frame) : 0;
     this.publish();
     this.paint();
+    if (!moving) this.settle();
     if (this.waiters.length) {
       this.waiters = this.waiters.filter(({ done, resolve }) => {
         if (!done()) return true;
@@ -235,6 +252,35 @@ export class ShelfController {
         return false;
       });
     }
+  };
+
+  // ── 또렷하게 ──
+
+  private settle = () => {
+    if (this.raf || !this.track) return;
+    if (this.visible && !this.motion.isHeld) this.sharpener.settle(this.facesToSharpen);
+    else this.sharpener.pause();
+  };
+
+  /** 펼친 표지부터, 그다음 화면 안의 책등을 가운데에서 가까운 순서로 */
+  private facesToSharpen = () => {
+    const { motion } = this;
+    const { ids, heights } = motion.geometry;
+    const { first, end } = this.view.window;
+    const spines: { face: HTMLElement; distance: number }[] = [];
+    let cover: HTMLElement | null = null;
+    motion.poses({ first, end }).forEach((pose, k) => {
+      const node = this.nodes.get(ids[first + k]!);
+      if (!node) return;
+      // 접힌 표지는 다시 L 로 둔다. 다음에 펼치는 동안 큰 이미지를 그리지 않는다
+      if (pose.open === 0) this.sharpener.clear(node.cover);
+      if (!needsSharp(heights[first + k]!, window.devicePixelRatio)) return;
+      const distance = Math.abs(pose.x - motion.position);
+      if (pose.open > 0) cover = node.cover;
+      else if (distance <= motion.halfView) spines.push({ face: node.spine, distance });
+    });
+    const faces = spines.sort((a, b) => a.distance - b.distance).map(({ face }) => face);
+    return cover ? [cover, ...faces] : faces;
   };
 
   /** 그릴 범위나 펼친 책이 바뀌었을 때만 React 에 알린다 */

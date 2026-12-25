@@ -18,6 +18,7 @@ export function BookImage({ src, className, onFail }: BookImageProps) {
       src={src}
       alt=""
       draggable={false}
+      data-ready={ready ? "" : undefined}
       decoding="async"
       referrerPolicy="no-referrer"
       className={cn(

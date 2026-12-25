@@ -36,6 +36,8 @@ export interface CoverFlowHandle {
 interface CoverFlowProps {
   shelf: ShelfYear;
   size: ElementSize;
+  /** 목록에 가려지지 않고 보이는 중인지 */
+  visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책(새로 꽂은 책) */
   focusId: string | null;
   handle: Ref<CoverFlowHandle>;
@@ -43,7 +45,7 @@ interface CoverFlowProps {
   onRemove?: (book: ShelfBook) => void;
 }
 
-export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focusId, handle, onRate, onRemove }: CoverFlowProps) {
   const { books, year } = shelf;
   const { scale, lift, maxHeight, maxWidth } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
@@ -60,6 +62,8 @@ export function CoverFlow({ shelf, size, focusId, handle, onRate, onRemove }: Co
     const track = trackRef.current;
     return scroller && track ? controller.attach(scroller, track) : undefined;
   }, [controller]);
+
+  useLayoutEffect(() => controller.setVisible(visible), [controller, visible]);
 
   // 새로 그려진 책을 제자리에 놓는다
   useLayoutEffect(() => controller.paint());
