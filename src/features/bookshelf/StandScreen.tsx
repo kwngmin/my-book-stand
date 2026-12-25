@@ -196,7 +196,16 @@ export function StandScreen(props: StandScreenProps) {
         style={{ ["--plank" as string]: `${PLANK}px` }}
       >
         <div className={styles.pane} data-hidden={view === "list" ? "" : undefined}>
-          {size && <CoverFlow shelf={shelf} size={size} focusId={focusId} handle={flowRef} {...editing} />}
+          {size && (
+            <CoverFlow
+              shelf={shelf}
+              size={size}
+              visible={view === "flow"}
+              focusId={focusId}
+              handle={flowRef}
+              {...editing}
+            />
+          )}
           <div className={styles.plank}>
             <SourceNote demo={demo} />
           </div>

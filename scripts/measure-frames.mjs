@@ -10,11 +10,17 @@ const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const DEVICES = {
   휴대폰: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
   데스크톱: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+  "데스크톱 2x": { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
 };
 
 const recorder = () => {
-  const state = { on: false, deltas: [], last: 0 };
+  const state = { on: false, deltas: [], last: 0, sharp: 0 };
   window.__frames = state;
+  // 커버플로우에 XL 이 겹쳐진 횟수
+  new MutationObserver((records) => {
+    for (const { addedNodes } of records)
+      for (const node of addedNodes) if (state.on && node.src?.endsWith("/XL")) state.sharp++;
+  }).observe(document, { childList: true, subtree: true });
   const tick = (now) => {
     if (state.on && state.last) state.deltas.push(now - state.last);
     state.last = now;
@@ -59,6 +65,18 @@ const year = (page, n) =>
   page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
 
 const SCENARIOS = {
+  "펼치고 멈추기(XL 로 바뀜)": async (page) => {
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("ArrowRight");
+      await wait(page, 1800);
+    }
+  },
+  "XL 을 받는 중에 넘기기": async (page) => {
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press(i < 4 ? "ArrowRight" : "ArrowLeft");
+      await wait(page, 750 + i * 60);
+    }
+  },
   "방향키로 20권 넘기기": async (page) => {
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press("ArrowRight");
@@ -132,7 +150,7 @@ const SCENARIOS = {
   },
 };
 
-const summarize = (deltas, trace) => {
+const summarize = (deltas, trace, sharp) => {
   const sorted = deltas.toSorted((a, b) => a - b);
   const late = deltas.filter((d) => d > 34).length;
   const reports = trace
@@ -148,6 +166,7 @@ const summarize = (deltas, trace) => {
     최대: `${(sorted.at(-1) ?? 0).toFixed(1)}ms`,
     "버린 화면 프레임": `${dropped}/${reports.length} (${((dropped / Math.max(1, reports.length)) * 100).toFixed(1)}%)`,
     "덜 그려진 프레임": blank,
+    XL: sharp,
   };
 };
 
@@ -170,14 +189,14 @@ for (const [device, options] of Object.entries(DEVICES)) {
     await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
-    await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0 }));
+    await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0, sharp: 0 }));
     await run(page, options.hasTouch === true);
-    const deltas = await page.evaluate(() => {
+    const { deltas, sharp } = await page.evaluate(() => {
       window.__frames.on = false;
-      return window.__frames.deltas;
+      return window.__frames;
     });
     const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-    rows[name] = summarize(deltas, trace);
+    rows[name] = summarize(deltas, trace, sharp);
   }
   console.log(
     `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,

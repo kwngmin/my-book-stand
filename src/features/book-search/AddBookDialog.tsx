@@ -116,7 +116,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
       <div className="-mx-4 min-h-0 flex-1 overflow-y-auto px-4" aria-busy={searching}>
         {preset && (
           <div className="flex items-center gap-3">
-            <BookThumb book={{ ...preset, ...PLATE }} className="w-12" />
+            <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
             <div className="min-w-0">
               <p className="line-clamp-2 font-semibold">{preset.title}</p>
               <p className="line-clamp-1 text-xs text-muted-foreground">{preset.author}</p>
@@ -144,6 +144,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
                     <BookThumb
                       book={{ ...item, ...PLATE, coverUrl: item.coverUrl || null }}
                       className="w-10"
+                      sizes="40px"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-semibold">{item.title}</span>

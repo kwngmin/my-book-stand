@@ -125,6 +125,8 @@ function TopCard(props: CardProps) {
       <BookThumb
         book={item.book}
         className={cn("w-24 md:w-32 md:[&_img]:object-bottom-left", first && "w-28 md:w-40")}
+        sizes={first ? "(min-width: 768px) 160px, 112px" : "(min-width: 768px) 128px, 96px"}
+        large
       />
       <div className="grid min-w-0 flex-1 gap-1.5 md:w-full md:content-start">
         <p className={cn("text-3xl leading-none font-extrabold tabular-nums", first && "text-5xl text-gold")}>
@@ -148,7 +150,7 @@ function SmallCard(props: CardProps) {
   return (
     <li className="grid content-start gap-2 border-t py-4">
       <div className="flex gap-3">
-        <BookThumb book={item.book} className="w-14" />
+        <BookThumb book={item.book} className="w-14" sizes="56px" />
         <div className="grid min-w-0 content-start gap-0.5">
           <p className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums">
             {item.rank}위

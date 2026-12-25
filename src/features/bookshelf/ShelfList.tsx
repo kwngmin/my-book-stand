@@ -108,7 +108,7 @@ export function ShelfList(props: ShelfListProps) {
           {shelf.books.map((book) => (
             <li key={book.id} data-row={book.id} className={cn(styles.listItem, "flex gap-4 border-b py-4")}>
               <a href={book.link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden>
-                <BookThumb book={book} className="w-14" />
+                <BookThumb book={book} className="w-14" sizes="56px" />
               </a>
               <div className="min-w-0 flex-1">
                 <h2 className="line-clamp-2 leading-snug font-semibold">{book.title}</h2>

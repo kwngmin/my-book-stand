@@ -229,3 +229,74 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await page.getByRole("link", { name: "stand" }).click();
   await expect(page.getByRole("button", { name: "2015", exact: true })).toBeVisible();
 });
+
+test.describe("고해상도 화면", () => {
+  test.use({ deviceScaleFactor: 2 });
+  const cover = (page: Page) => selected(page).locator("[data-face=cover]");
+  const sharp = (page: Page) => cover(page).locator('img[src$="/XL"]');
+
+  test("멎으면 같은 자리에 XL 을 겹치고, 넘기는 동안에는 받지 않는다", async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (r) => r.url().endsWith("/XL") && requested.push(r.url()));
+    await signIn(page);
+    await expect(sharp(page)).toHaveCount(1);
+    const box = await sharp(page).boundingBox();
+    expect(box).toEqual(await cover(page).locator('img[src$="/L"]').boundingBox());
+    expect(await sharp(page).evaluate((el: HTMLImageElement) => el.complete && el.naturalHeight)).toBe(1200);
+    await page.waitForLoadState("networkidle");
+
+    await page.getByRole("listbox").focus();
+    requested.length = 0;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(80);
+    }
+    expect(requested).toEqual([]);
+    // 이미 겹친 책등은 움직이기 시작해도 깨지지 않는다
+    const spines = page.locator("[data-face=spine] img:not([data-ready])");
+    await expect.poll(() => spines.count()).toBeGreaterThan(3);
+    await page.waitForLoadState("networkidle");
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(100);
+    expect(await spines.count()).toBeGreaterThan(3);
+    for (const img of await page
+      .locator("[data-face] img[data-ready], [data-face] img:not([class*=opacity-0])")
+      .all())
+      expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    // 지나온 표지는 다시 L 만 남는다
+    await expect(sharp(page)).toHaveCount(1);
+    await expect(page.locator('[data-face=cover] img[src$="/XL"]')).toHaveCount(1);
+  });
+
+  test("XL 이 없거나 대체 이미지면 L 을 그대로 둔다", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("listbox").focus();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    for (const title of ["죄와 벌", "노인과 바다"]) {
+      await expect(activeTitle(page)).toHaveText(title);
+      const answer = page.waitForResponse(/\/cover\/.*\/XL$/);
+      await answer;
+      await page.waitForTimeout(400);
+      await expect(sharp(page)).toHaveCount(0);
+      await expect(cover(page).locator('img[src$="/L"]')).toHaveCSS("opacity", "1");
+      await page.keyboard.press("ArrowRight");
+    }
+  });
+
+  test("작은 표지는 작은 크기만, 순위 1위는 XL 을 받는다", async ({ page }) => {
+    const requested: string[] = [];
+    page.on("request", (r) => r.url().includes("/demo-image/") && requested.push(r.url()));
+    await page.goto("/rank?year=2025");
+    await expect(page.locator("main ol").first().locator('img[src$="/XL"]').first()).toBeVisible();
+    const small = page.locator("main ol").nth(1).locator("img");
+    for (const img of await small.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(/\/M$/);
+    }
+    await page.goto(`${VISITOR}?view=list`);
+    await expect(page.locator("[data-row] img").first()).toBeVisible();
+    requested.length = 0;
+    await page.waitForTimeout(1200);
+    expect(requested.filter((url) => url.endsWith("/XL"))).toEqual([]);
+  });
+});
