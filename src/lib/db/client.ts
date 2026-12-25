@@ -4,9 +4,11 @@ import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { databaseUrl } from "@/lib/env";
+import { SUPABASE_CA } from "./supabase-ca";
 
 const createPrismaClient = () => {
-  const pool = new Pool({ connectionString: databaseUrl() });
+  // pg 는 ssl 을 정하지 않으면 암호화 없이 붙는다
+  const pool = new Pool({ connectionString: databaseUrl(), ssl: { ca: SUPABASE_CA } });
   // 함수가 멈추기 전에 쓰지 않는 연결을 정리한다
   attachDatabasePool(pool);
   return new PrismaClient({ adapter: new PrismaPg(pool) });

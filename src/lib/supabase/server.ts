@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { supabaseSecretKey } from "@/lib/env";
 import { supabasePublicEnv } from "./env";
@@ -8,6 +9,8 @@ import { supabasePublicEnv } from "./env";
 /** 요청마다 새로 만드는 인증 전용 클라이언트. 데이터는 Prisma 로만 읽고 쓴다. */
 export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
+  // Supabase 가 만들어지며 지금 시각을 읽는다. 미리 받기(prefetch)로 그릴 때는 여기서 멈춘다
+  await io();
   const { url, key } = supabasePublicEnv();
   return createServerClient(url, key, {
     cookies: {
