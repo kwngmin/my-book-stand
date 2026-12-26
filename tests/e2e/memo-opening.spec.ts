@@ -259,7 +259,8 @@ test("누른 그 순간 입력칸이 초점을 받고, 뒤집히는 동안에도
   expect(steps.some(([a, b]) => a! - b! > 0.2)).toBe(true);
   expect(steps.some(([, b, c]) => b! - c! > 0.2)).toBe(true);
   expect(steps.at(-1)).toEqual([1, 1, 1]);
-  // 노란 테두리가 없다
+  // 외곽선이 없다
+  expect(await field(page).evaluate((el) => getComputedStyle(el).borderWidth)).toBe("0px");
   expect(await field(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await context.close();

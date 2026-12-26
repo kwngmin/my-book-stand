@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import {
+  AccountIcon,
   BookmarkIcon,
   ContactIcon,
   ExportIcon,
   LoginIcon,
   LogoutIcon,
-  PersonIcon,
   ShareIcon,
   type IconProps,
 } from "@/components/icons";
@@ -76,7 +76,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   const [, start] = useTransition();
 
   const buttonRef = useRef<HTMLButtonElement>(null);
-  /** 시트가 다 닫히면 띄울 창. 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
+  /** 시트가 다 닫히면 띄울 창(문의하기는 기다리지 않는다). 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
   const [next, setNext] = useState<typeof showing>(null);
   const showNext = () => {
     setNext(null);
@@ -84,6 +84,8 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   };
 
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet(() => setNext(null));
+  /** 문의 창으로 넘어갈 때는 닫히는 메뉴가 초점을 프로필 버튼으로 되가져가지 않게 한다 */
+  const focusAfterMenu = () => (showing === "inquiry" ? false : buttonRef.current);
   // 시트가 닫히던 중에 메뉴로 바뀌면 다 닫혔다는 소식이 오지 않는다
   const [wasPhone, setWasPhone] = useState(phone);
   if (phone !== wasPhone) {
@@ -100,12 +102,13 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
     ...(signedIn
       ? [
-          { Icon: PersonIcon, label: "내 정보", onSelect: () => show("info") },
+          { Icon: AccountIcon, label: "내 정보", onSelect: () => show("info") },
           { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
         ]
       : []),
     { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
-    { Icon: ContactIcon, label: "문의하기", onSelect: () => show("inquiry") },
+    // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
+    { Icon: ContactIcon, label: "문의하기", onSelect: () => setShowing("inquiry") },
     ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
   ];
 
@@ -117,7 +120,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
           {...trigger}
           render={
             <Button
-              variant="outline"
+              variant="tonal"
               size="lg"
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
@@ -136,7 +139,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
             "메뉴"
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} className="min-w-52">
+        <DropdownMenuContent align="end" sideOffset={6} finalFocus={focusAfterMenu} className="min-w-52">
           {entries.map((entry) => (
             <DropdownMenuItem
               key={entry.label}
@@ -157,7 +160,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
         >
           <DialogContent
             ref={attach}
-            finalFocus={buttonRef}
+            finalFocus={focusAfterMenu}
             overlayClassName={sheetClass.overlay}
             className={cn("flex flex-col gap-0 px-0", sheetClass.fit)}
           >

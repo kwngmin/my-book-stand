@@ -9,6 +9,7 @@ const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/m
 
 /** 이름: 필요한 모양. light 는 밝은 배경에도 놓이는 것, fill 은 채운 모양도 쓰는 것 */
 const ICONS = {
+  account_circle: {},
   add: { light: true },
   bookmark: {},
   chat: {},
@@ -28,9 +29,8 @@ const ICONS = {
   menu: {},
   newsstand: { light: true, fill: true },
   open_in_new: {},
-  person: {},
   progress_activity: { light: true },
-  search: { light: true },
+  search: {},
   star: { fill: true },
   tune: {},
 };
