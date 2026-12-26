@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { CheckIcon, CloseIcon, ProgressIcon, SearchIcon } from "@/components/icons";
-import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
+import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { yearPill, YearPillArrow } from "@/components/YearPill";
 import { Button } from "@/components/ui/button";
@@ -35,10 +35,17 @@ const searchButton =
 
 /** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {
+  const phone = usePhone();
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    <Dialog
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      // 휴대폰에서는 막도 창의 바탕으로 보인다. 자판이 내려가는 사이에 눌러도 닫히지 않게 한다
+      disablePointerDismissal={phone}
+    >
       <DialogContent
         ref={followVisibleArea}
+        overlayClassName={phoneSurface}
         className={cn("flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg", phoneFullScreen)}
       >
         <AddBookForm {...props} />

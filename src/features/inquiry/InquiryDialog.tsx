@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { ProgressIcon } from "@/components/icons";
-import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
+import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,14 +37,13 @@ interface InquiryDialogProps {
   onSent: () => void;
 }
 
-/** Material 3 의 filled text field. 아래 표시선이 평소 1px, 초점이 있으면 2px 이고 틀리면 붉다 */
-const field = [
-  "w-full min-w-0 rounded-t-lg border-b border-(--indicator) bg-field px-3 text-base outline-hidden placeholder:text-muted-foreground",
-  "[--indicator:var(--muted-foreground)] focus:bg-field-focus focus:shadow-[inset_0_-1px_0_var(--indicator)] focus:[--indicator:var(--foreground)] aria-invalid:[--indicator:var(--destructive)]",
-];
+/** 메모 입력칸과 같은 생김새. 선 없이 배경으로 구분하고, 초점이 있으면 밝아진다 */
+const field =
+  "w-full min-w-0 rounded-lg bg-field px-3 text-base outline-hidden placeholder:text-muted-foreground focus:bg-field-focus";
 
 /** 문의하기. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 로그인하지 않아도 보낼 수 있다 */
 export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDialogProps) {
+  const phone = usePhone();
   const [wasOpen, setWasOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [content, setContent] = useState("");
@@ -129,6 +128,8 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
   return (
     <Dialog
       open={open}
+      // 휴대폰에서는 막도 창의 바탕으로 보인다. 자판이 내려가는 사이에 눌러도 닫히지 않게 한다
+      disablePointerDismissal={phone}
       onOpenChange={(next) => {
         if (!next && open) requestClose();
       }}
@@ -138,6 +139,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
         ref={followVisibleArea}
         initialFocus={contentRef}
         finalFocus={finalFocus}
+        overlayClassName={phoneSurface}
         className={cn("flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-md", phoneFullScreen)}
       >
         <DialogTitle className="shrink-0 pr-10 pb-2">문의하기</DialogTitle>

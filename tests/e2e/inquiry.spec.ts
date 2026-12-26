@@ -45,6 +45,19 @@ test("로그인하지 않아도 보내고, 실패하면 글이 남아 다시 보
   await submit(page).click();
   await expect(inquiry(page).getByRole("alert")).toHaveText("이메일 주소를 확인해 주세요");
   await expect(email(page)).toHaveAttribute("aria-invalid", "true");
+  // 두 칸은 메모 입력칸처럼 선 없이 네 모서리가 둥글고, 초점이 있는 칸의 배경이 다르다
+  const looks = [content(page), email(page)].map((input) =>
+    input.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.borderBottomWidth, style.boxShadow, style.borderRadius];
+    }),
+  );
+  expect(await Promise.all(looks)).toEqual(Array(2).fill(["0px", "none", "10px"]));
+  const background = () => email(page).evaluate((el) => getComputedStyle(el).backgroundColor);
+  await content(page).focus();
+  const resting = await background();
+  await email(page).focus();
+  expect(await background()).not.toBe(resting);
   await email(page).fill("reader@example.com");
 
   await page.route("**/rank*", (route) =>
@@ -157,6 +170,16 @@ test("휴대폰에서는 화면을 다 쓰고, 자판이 올라와도 보내기�
         return y >= 0 && y + height <= 400;
       })
       .toBe(true);
+  // 자판 뒤까지 창과 같은 색이 화면을 덮고, 그 자리를 눌러도 닫히지 않는다
+  await expect.poll(async () => (await inquiry(page).boundingBox())!.height).toBe(400);
+  const [surface, color] = await page
+    .locator("[data-slot=dialog-overlay]")
+    .evaluate((el) => [el.getBoundingClientRect().toJSON(), getComputedStyle(el).backgroundColor] as const);
+  expect(surface).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
+  expect(color).toBe(await inquiry(page).evaluate((el) => getComputedStyle(el).backgroundColor));
+  await page.touchscreen.tap(195, 700);
+  await page.waitForTimeout(300);
+  await expect(inquiry(page)).toBeVisible();
   await context.close();
 });
 
