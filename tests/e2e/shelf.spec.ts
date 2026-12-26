@@ -779,6 +779,21 @@ test("빈 연도의 목록은 비어 있다고 알린다", async ({ page }) => {
   await expect.poll(() => list.boundingBox()).toEqual({ x: 0, y, width: 390, height: 844 - y });
 });
 
+const bottomOf = async (part: Locator) => {
+  const { y, height } = (await part.boundingBox())!;
+  return y + height;
+};
+/** 390×844 에서 자판 뒤까지 창과 같은 색이 화면을 덮고, 그 자리를 눌러도 닫히지 않는다 */
+async function expectCovered(page: Page, dialog: Locator) {
+  const surface = page.locator("[data-slot=dialog-overlay]:visible");
+  expect(await surface.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  const colorOf = (part: Locator) => part.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await colorOf(surface)).toBe(await colorOf(dialog));
+  await page.mouse.click(195, 700);
+  await page.waitForTimeout(300);
+  await expect(dialog).toBeVisible();
+}
+
 test("휴대폰에서 책 꽂기는 화면을 다 쓰고, 자판이 올라와도 결과만 스크롤된다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
@@ -806,7 +821,42 @@ test("휴대폰에서 책 꽂기는 화면을 다 쓰고, 자판이 올라와도
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(508);
   }
+  await expectCovered(page, dialog);
+  // 책을 고르면 나오는 꽂기 버튼도 자판 위에 있다
+  await results.getByRole("button").last().click();
+  await expect
+    .poll(() => bottomOf(dialog.getByRole("button", { name: /1권 꽂기$/ })))
+    .toBeLessThanOrEqual(508);
   await dialog.getByRole("button", { name: "닫기" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // 어워드에서 고른 책을 꽂는 창도 같다
+  await page.goto("/rank");
+  await page
+    .getByRole("button", { name: /내 책장에 꽂기$/ })
+    .first()
+    .click();
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    const view = window.visualViewport!;
+    Object.defineProperty(view, "height", { value: 508 });
+    view.dispatchEvent(new Event("resize"));
+  });
+  await expect.poll(async () => (await dialog.boundingBox())!.height).toBe(508);
+  await expectCovered(page, dialog);
+  expect(await bottomOf(dialog.getByRole("button", { name: /년에 꽂기$/ }))).toBeLessThanOrEqual(508);
+});
+
+test("넓은 화면에서 책 꽂기는 가운데 창이고, 바깥을 누르면 닫힌다", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "책 꽂기" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const [surface, popup] = [page.locator("[data-slot=dialog-overlay]:visible"), dialog].map((part) =>
+    part.evaluate((el) => getComputedStyle(el).backgroundColor),
+  );
+  expect(await surface).not.toBe(await popup);
+  await page.mouse.click(20, 400);
   await expect(dialog).toHaveCount(0);
 });
 
