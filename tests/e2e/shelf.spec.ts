@@ -393,6 +393,7 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
   await tab(page, "어워드").click();
   await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
   await expect(tab(page, "어워드")).toHaveAttribute("aria-current", "page");
+  await expect(tab(page, "어워드")).toHaveText("어워드");
   await expect(yearButton(page)).toHaveText("2026년");
   expect(await add.boundingBox()).toEqual(addPlace);
   // 서버가 느려도 홈은 기다리지 않고 보인다
@@ -563,7 +564,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드 베타)$/;
+        /(프로필 메뉴|연도 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];

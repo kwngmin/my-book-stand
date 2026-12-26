@@ -101,7 +101,6 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
             href={href}
             prefetch={shelf && tab !== "rank" ? false : null}
             aria-current={tab === current ? "page" : undefined}
-            aria-label={tab === "rank" ? "어워드 베타" : undefined}
             className={styles.item}
             onNavigate={(event) => {
               event.preventDefault();
@@ -111,11 +110,6 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
             {/* 고른 화면의 바탕은 밝다 */}
             <Icon filled={tab === current} onLight={tab === current} />
             <span className={styles.label}>{label}</span>
-            {tab === "rank" && (
-              <span className={styles.beta} aria-hidden>
-                베타
-              </span>
-            )}
           </Link>
         );
       })}

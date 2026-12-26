@@ -48,16 +48,27 @@ interface ProfileMenuProps {
 interface MenuEntry {
   Icon: ComponentType<IconProps>;
   label: string;
+  /** 이름 바로 옆의 작은 표시. 낭독기에도 이름에 이어 읽힌다 */
+  badge?: string;
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
 }
 
-function EntryBody({ Icon, label }: MenuEntry) {
+function EntryBody({ Icon, label, badge }: MenuEntry) {
   return (
     <>
       <Icon />
-      {label}
+      {badge ? (
+        <span className="flex items-center gap-2">
+          {label}{" "}
+          <span className="shrink-0 rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-gold">
+            {badge}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
     </>
   );
 }
@@ -103,7 +114,12 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
     ...(signedIn
       ? [
           { Icon: AccountIcon, label: "내 정보", onSelect: () => show("info") },
-          { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
+          {
+            Icon: ExportIcon,
+            label: "내려받기",
+            badge: "준비 중",
+            onSelect: () => notify("내려받기는 준비 중입니다"),
+          },
         ]
       : []),
     { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
