@@ -192,7 +192,7 @@ export function ShelfList(props: ShelfListProps) {
       tabIndex={-1}
       aria-busy={waiting}
       className={cn(
-        "relative -mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 outline-none transition-opacity duration-150",
+        "relative min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none transition-opacity duration-150",
         waiting && "opacity-30",
       )}
     >
@@ -238,7 +238,10 @@ interface RowProps {
 
 const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }: RowProps) {
   return (
-    <li data-row={book.id} className={cn(styles.listItem, "flex gap-4 border-b py-4")}>
+    <li
+      data-row={book.id}
+      className={cn(styles.listItem, "flex gap-4 border-b px-4 py-4 max-[340px]:gap-1.5 max-[340px]:px-3")}
+    >
       {onGrab && (
         <button
           type="button"
@@ -249,7 +252,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           onKeyDown={(event) => onNudge?.(index, event)}
           className={cn(
             styles.grip,
-            "-mr-2 -ml-2 grid h-21 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
+            "-mr-2 -ml-2 max-[340px]:-mr-1.5 grid h-21 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
           )}
         >
           <Menu className="size-5" aria-hidden />
@@ -268,7 +271,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         </span>
       </a>
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 text-base leading-snug font-semibold">{book.title}</h3>
+        <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere">{book.title}</h3>
         <p className="line-clamp-1 text-[13px] text-muted-foreground">
           {[book.author, book.publisher].filter(Boolean).join(" · ")}
         </p>

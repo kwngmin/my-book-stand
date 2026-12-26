@@ -38,7 +38,7 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 
 ## 구조
 
-- `src/features/bookshelf` — 책장. `shelf-geometry.ts`(자리 계산) → `shelf-motion.ts`(움직임 계산) → `shelf-controller.ts`(화면과 입력) → `CoverFlow.tsx`(생김새). 목록의 순서 바꾸기는 `row-drag.ts`. 표지의 큰 이미지는 `cover-loader.ts` 가 미리 받는다
+- `src/features/bookshelf` — 책장. `shelf-geometry.ts`(자리 계산) → `shelf-motion.ts`(움직임 계산) → `shelf-controller.ts`(화면과 입력) → `CoverFlow.tsx`(생김새). 목록의 순서 바꾸기는 `row-drag.ts`, 휴대폰 목록 창(바텀시트) 끌기는 `sheet-drag.ts`. 메모(`MemoDialog.tsx`)는 책장 주인에게만 내려간다. 표지의 큰 이미지는 `cover-loader.ts` 가 미리 받는다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
 - `src/features/ranking` · `book-search` · `account` — 북 오브 더 이어(순위) · 책 꽂기 · 로그인과 내 정보
 - `src/features/demo` — 예시 데이터

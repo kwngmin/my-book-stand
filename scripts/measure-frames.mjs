@@ -70,7 +70,12 @@ const year = (page, n) =>
   page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
 
 const openList = (page) => page.getByRole("button", { name: "목록보기" }).click();
+/** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+const pullSheet = async (page, distance, steps, hold) => {
+  const { x, y, width } = await page.locator("[data-sheet-handle]").boundingBox();
+  await drag(page, [[distance, steps]], true, { start: { x: x + width / 2, y: y + 24 }, hold });
+};
 
 const SCENARIOS = {
   "펼치고 멈추기": async (page) => {
@@ -130,6 +135,26 @@ const SCENARIOS = {
       await wait(page, 500);
       await closeList(page);
       await wait(page, 350);
+    }
+  },
+  "바텀시트 끌어 닫기": async (page, touch) => {
+    if (!touch) return;
+    for (let i = 0; i < 3; i++) {
+      await openList(page);
+      await wait(page, 450);
+      await pullSheet(page, 120, 10, 120); // 조금 끌면 돌아온다
+      await wait(page, 350);
+      await pullSheet(page, 300, 12, 0);
+      await wait(page, 400);
+    }
+  },
+  "메모 창 열고 닫기": async (page) => {
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("listbox").focus();
+      await page.keyboard.press("Enter");
+      await wait(page, 400);
+      await page.keyboard.press("Escape");
+      await wait(page, 300);
     }
   },
   "창 크기 바꾸기": async (page) => {

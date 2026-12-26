@@ -1,14 +1,14 @@
 "use client";
 
-import { LayoutList, LoaderCircle, Plus, Share2 } from "lucide-react";
-import { Activity, useRef, useState } from "react";
+import { FileDown, LayoutList, LoaderCircle, Plus, Share2 } from "lucide-react";
+import { Activity, useCallback, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { AppBar } from "@/components/AppBar";
 import { Dock } from "@/components/Dock";
 import { sharePage } from "@/components/share";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
-import { ProfileMenu } from "@/features/account/ProfileMenu";
+import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
 import { AddBookDialog } from "@/features/book-search/AddBookDialog";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
 import { imageAt } from "./sharp-image";
 import { fitStage } from "./shelf-geometry";
+import { MemoDialog, type MemoTarget } from "./MemoDialog";
 import { RemoveBookDialog } from "./RemoveBookDialog";
 import type { ShelfListHandle } from "./ShelfList";
 import { ShelfListDialog } from "./ShelfListDialog";
@@ -40,19 +41,21 @@ interface StandScreenProps {
   isOwner: boolean;
   /** 보는 사람의 책장 주소. 로그인하지 않았으면 null */
   viewerHref: string | null;
-  /** 보는 사람 자신의 닉네임. 책장 주인의 이름은 내보내지 않는다 */
-  nickname: string | null;
+  /** 보는 사람 자신. 책장 주인의 이름은 내보내지 않는다 */
+  viewer: MenuViewer | null;
   demo: boolean;
 }
 
 /** 선반의 두께(px) */
 const PLANK = 14;
+/** 이보다 낮으면(px) 옆에 둔 책 이름을 한 줄로 줄인다 */
+const SHORT = 225;
 
 const barButton =
-  "grid size-9 place-items-center rounded-full border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground low:size-8";
+  "grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground low:size-8";
 
 export function StandScreen(props: StandScreenProps) {
-  const { shelfId, currentYear, isOwner, viewerHref, nickname, demo } = props;
+  const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
   const [screen, setScreen] = useState<"flow" | "library">(
     props.initialView === "library" ? "library" : "flow",
   );
@@ -61,6 +64,7 @@ export function StandScreen(props: StandScreenProps) {
   const [adding, setAdding] = useState({ open: false, year: props.initial.year });
   const [addingYear, setAddingYear] = useState(false);
   const [removing, setRemoving] = useState<ShelfBook | null>(null);
+  const [noting, setNoting] = useState<MemoTarget | null>(null);
   const { toast, notify } = useToast();
   const stageRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<CoverFlowHandle>(null);
@@ -68,7 +72,7 @@ export function StandScreen(props: StandScreenProps) {
   const listButtonRef = useRef<HTMLButtonElement>(null);
   const measured = useElementSize(stageRef);
   const size = measured && { width: measured.width, height: measured.height - PLANK };
-  const side = size !== null && fitStage(size.width, size.height).side;
+  const stage = size && fitStage(size.width, size.height);
   const { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept, openAdded } =
     useShelfYear({
       shelfId,
@@ -181,6 +185,14 @@ export function StandScreen(props: StandScreenProps) {
     return listRef.current?.focusTarget(index) ?? true;
   };
 
+  const openMemo = useCallback(
+    (id: string) => {
+      const book = shelf.books.find((b) => b.id === id);
+      if (book) setNoting({ year: shelf.year, book });
+    },
+    [shelf],
+  );
+
   const openAdding = () => setAdding({ open: true, year: selected });
 
   const count = shelf.books.length;
@@ -208,7 +220,7 @@ export function StandScreen(props: StandScreenProps) {
       )}
       <AppBar>
         <ProfileMenu
-          nickname={nickname}
+          viewer={viewer}
           myShelfHref={isOwner ? null : viewerHref}
           rankHref={`/rank?from=${shelfId}`}
         />
@@ -217,8 +229,16 @@ export function StandScreen(props: StandScreenProps) {
       <main
         ref={stageRef}
         className={styles.stage}
-        data-side={side ? "" : undefined}
-        style={{ ["--plank" as string]: `${PLANK}px` }}
+        data-side={stage?.side ? "" : undefined}
+        data-short={size && size.height < SHORT ? "" : undefined}
+        style={
+          {
+            "--plank": `${PLANK}px`,
+            "--below": `${stage?.below ?? 0}px`,
+            // 한쪽 위에 버튼이 놓이는 너비. 가운데의 책 이름이 비켜난다
+            "--bar-side": isOwner ? "76px" : "40px",
+          } as CSSProperties
+        }
       >
         <div className={cn(styles.bar, "justify-end")}>
           {!inLibrary && (
@@ -232,6 +252,17 @@ export function StandScreen(props: StandScreenProps) {
               className={cn(barButton, "mr-auto")}
             >
               <LayoutList className="size-4" aria-hidden />
+            </button>
+          )}
+          {isOwner && (
+            <button
+              type="button"
+              aria-label="내보내기"
+              title="내보내기"
+              onClick={() => notify("내보내기는 준비 중입니다")}
+              className={barButton}
+            >
+              <FileDown className="size-4" aria-hidden />
             </button>
           )}
           <button
@@ -256,6 +287,7 @@ export function StandScreen(props: StandScreenProps) {
               visible={!inLibrary && !listing}
               focus={focus}
               handle={flowRef}
+              onPick={isOwner ? openMemo : undefined}
               {...editing}
             />
           ) : (
@@ -358,6 +390,14 @@ export function StandScreen(props: StandScreenProps) {
               accept(next, entryIds[0]!);
               if (skipped > 0) notify(`${entryIds.length}권을 꽂고 ${skipped}권은 건너뛰었습니다`);
             }}
+          />
+          <MemoDialog
+            target={noting}
+            demo={demo}
+            onClose={() => setNoting(null)}
+            onSaved={({ year, book }, memo) =>
+              edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
+            }
           />
           <AddYearDialog
             open={addingYear}

@@ -59,7 +59,8 @@ export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
           onPointerEnter={() => onIntent?.(year)}
           onFocus={() => onIntent?.(year)}
           className={cn(
-            "h-9 shrink-0 low:h-8 rounded-full border border-input px-4 text-sm font-semibold text-muted-foreground tabular-nums hover:bg-accent",
+            // 높이는 양옆의 아이콘 버튼(Dock)과 같다
+            "h-10 shrink-0 rounded-full border border-input px-4.5 text-base font-semibold low:h-8 low:px-4 low:text-sm text-muted-foreground tabular-nums hover:bg-accent",
             year === selected && "border-foreground bg-foreground text-background hover:bg-foreground",
           )}
         >

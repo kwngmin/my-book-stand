@@ -48,6 +48,7 @@ function seed(): DemoStore {
         year,
         finishedOn,
         rating: rate(i),
+        memo: null,
         createdAt: ++store.clock,
         position: null,
       });
@@ -137,13 +138,14 @@ export const demoRepository: Repository = {
   addYear: async (profileId, year) => keepYear(profileId, year),
 
   listEntries: async (profileId, year) =>
-    shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating }) => ({
+    shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating, memo }) => ({
       id,
       isbn13,
       itemId,
       year,
       finishedOn,
       rating,
+      memo,
     })),
 
   listLibrary: async (profileId) =>
@@ -157,7 +159,14 @@ export const demoRepository: Repository = {
   async addEntries(profileId, year, entries) {
     const { fresh, room } = planAdding(shelfOf(profileId, year), entries);
     if (fresh.length > room) return { ok: false, room };
-    const added = fresh.map((entry) => ({ ...entry, id: randomUUID(), profileId, year, rating: null }));
+    const added = fresh.map((entry) => ({
+      ...entry,
+      id: randomUUID(),
+      profileId,
+      year,
+      rating: null,
+      memo: null,
+    }));
     // 나중에 꽂은 책이 앞에 온다
     for (const entry of added.toReversed())
       store.entries.push({ ...entry, createdAt: ++store.clock, position: null });
@@ -168,6 +177,12 @@ export const demoRepository: Repository = {
   async setRating(profileId, entryId, rating) {
     const entry = store.entries.find((e) => e.id === entryId && e.profileId === profileId);
     if (entry) entry.rating = rating;
+    return entry !== undefined;
+  },
+
+  async setMemo(profileId, entryId, memo) {
+    const entry = store.entries.find((e) => e.id === entryId && e.profileId === profileId);
+    if (entry) entry.memo = memo;
     return entry !== undefined;
   },
 

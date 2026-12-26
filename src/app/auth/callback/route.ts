@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { hasLegacyName, kakaoNickname } from "@/features/account/nickname";
+import { kakaoNickname, nicknameOf } from "@/features/account/nickname";
 import { getRepository } from "@/lib/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -17,6 +17,7 @@ export async function GET(request: Request) {
   const repository = await getRepository();
   const nickname = kakaoNickname(data.user.user_metadata);
   const profile = await repository.ensureProfile(data.user.id, nickname);
-  if (hasLegacyName(profile)) await repository.setDisplayName(profile.id, nickname ?? profile.publicId);
+  // 전에는 받지 못한 닉네임을 이번에 받았다
+  if (nickname && nicknameOf(profile) === null) await repository.setDisplayName(profile.id, nickname);
   redirect(`/s/${profile.publicId}`);
 }

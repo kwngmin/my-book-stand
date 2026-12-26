@@ -7,6 +7,8 @@ export interface ShelfBook extends BookInfo {
   /** 다 읽은 날(YYYY-MM-DD). 본인에게만 내려간다 */
   finishedOn: string | null;
   aladinUrl: string;
+  /** 메모(없으면 null). 책장 주인에게만 내려간다. 남의 책장이면 이 이름조차 응답에 없다 */
+  memo?: string | null;
 }
 
 /** 한 연도의 책장. 공개 응답이므로 사용자 id · 이름 · 이메일을 담지 않는다 */

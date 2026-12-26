@@ -2,7 +2,7 @@
 
 import { Check, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import { phoneFullScreen } from "@/components/phone-dialog";
+import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,27 +26,6 @@ interface AddBookDialogProps {
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
 const field = "h-10 rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base";
-
-/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
-function followVisibleArea(popup: HTMLDivElement | null) {
-  const view = window.visualViewport;
-  if (!popup || !view) return;
-  const fit = () => {
-    if (view.scale > 1.01) return; // 손가락으로 확대한 것은 자판이 아니다
-    popup.style.setProperty("--view-top", `${view.offsetTop}px`);
-    popup.style.setProperty("--view-height", `${view.height}px`);
-    // 자판이 홈 막대를 덮고 있으면 비울 필요가 없다
-    if (window.innerHeight - view.height > 100) popup.style.setProperty("--view-bottom", "0px");
-    else popup.style.removeProperty("--view-bottom");
-  };
-  fit();
-  view.addEventListener("resize", fit);
-  view.addEventListener("scroll", fit);
-  return () => {
-    view.removeEventListener("resize", fit);
-    view.removeEventListener("scroll", fit);
-  };
-}
 
 /** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {

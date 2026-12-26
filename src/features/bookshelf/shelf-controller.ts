@@ -78,6 +78,10 @@ export class ShelfController {
   private trackTransform = "";
   private trackOpacity = -1;
   private dragged = false;
+  /** 손가락이 닿은 순간에 멈춰 서 있던 책. 누르지 않았으면 undefined */
+  private pressed: string | null | undefined;
+  /** 멈춰 선 펼친 책을 누르거나 Enter 를 쳤을 때 */
+  private onPick: ((id: string) => void) | undefined;
   private waiters: { done: () => boolean; resolve: () => void }[] = [];
   private readonly listeners = new Set<() => void>();
   private readonly sharpener = new ShelfSharpener({
@@ -180,6 +184,10 @@ export class ShelfController {
     this.aim();
   }
 
+  setOnPick(onPick: ((id: string) => void) | undefined) {
+    this.onPick = onPick;
+  }
+
   /** 자리를 다시 쓰고 움직일 것이 있으면 이어 간다. 목록이나 크기를 바꾼 뒤 부른다 */
   refresh() {
     this.publish();
@@ -240,6 +248,12 @@ export class ShelfController {
 
   onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (this.onPick && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      const { restingId } = this.motion;
+      if (restingId && !event.repeat) this.onPick(restingId);
+      return;
+    }
     const steps = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
     if (steps === undefined || this.motion.isEmpty) return;
     event.preventDefault();
@@ -255,10 +269,14 @@ export class ShelfController {
   }
 
   onClick = (event: MouseEvent) => {
+    // 낭독기처럼 손가락 없이 누르면 지금 멈춰 선 책을 본다
+    const resting = this.pressed === undefined ? this.motion.restingId : this.pressed;
+    this.pressed = undefined;
     if (this.dragged || !this.track || !(event.target instanceof Element)) return;
     const id = event.target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId;
     const index = this.motion.geometry.indexOf.get(id ?? "");
     if (index === undefined) return;
+    if (this.onPick && id && id === resting) return this.onPick(id);
     // 펼친 책이 없을 때만 얇은 이웃을 살핀다. 펼치면 자리가 벌어져 있어 눌린 책이 곧 고른 책이다
     const x = event.clientX - this.track.getBoundingClientRect().left;
     const picked = this.motion.openId ? index : preferThinNeighbor(this.motion.geometry, index, x);
@@ -436,6 +454,7 @@ export class ShelfController {
         if (pointer !== null || (e.pointerType === "mouse" && e.button !== 0) || this.motion.isEmpty) return;
         pointer = e.pointerId;
         this.dragged = false;
+        this.pressed = this.motion.restingId;
         this.motion.grab();
         lastX = e.clientX;
         samples = [{ t: e.timeStamp, x: e.clientX }];

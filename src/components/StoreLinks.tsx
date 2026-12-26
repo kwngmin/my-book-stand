@@ -7,7 +7,7 @@ interface StoreLinksProps {
   aladinUrl: string;
   /** 좁은 자리 — 새 창 표시를 빼고 한 줄에 넣는다 */
   compact?: boolean;
-  /** 펼친 책 아래 — 외곽선 없이, 손가락으로 누르기 좋게 키운다 */
+  /** 펼친 책의 정보 아래 — 외곽선 없이 낮은 색으로, 사이에 세로선을 둔다. 누르는 자리는 손가락에 맞춘다 */
   large?: boolean;
   className?: string;
 }
@@ -26,8 +26,8 @@ export function StoreLinks({
     { name: "알라딘", href: aladinUrl },
   ];
   return (
-    <div className={cn("flex flex-wrap gap-1.5", className)}>
-      {stores.map(({ name, href }) => (
+    <div className={cn("flex flex-wrap", !large && "gap-1.5", className)}>
+      {stores.map(({ name, href }, i) => (
         <a
           key={name}
           href={href}
@@ -37,7 +37,9 @@ export function StoreLinks({
           className={cn(
             "inline-flex h-7 items-center gap-1 rounded-full border border-input px-2.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-accent",
             compact && "px-2",
-            large && "h-9 border-transparent px-3 text-[13px]",
+            large &&
+              "relative h-8 rounded-md border-transparent px-3.5 font-normal text-[#a09585] hover:text-foreground",
+            large && i > 0 && "before:absolute before:left-0 before:h-3 before:w-px before:bg-input",
           )}
         >
           {name}

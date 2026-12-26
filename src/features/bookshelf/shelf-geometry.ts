@@ -79,16 +79,18 @@ export interface StageLayout {
   compact: boolean;
   /** 책 이름이 위쪽 두 버튼 사이까지 올라올 수 있는지. 그만큼 책을 크게 그린다 */
   tight: boolean;
+  /** 책장의 최대 높이를 넘어 남는 자리 중 선반 아래로 보내는 높이(px). 세로로 긴 모니터에서만 생긴다 */
+  below: number;
 }
 
-/** 책 이름 · 별점과 표지까지의 간격이 놓이는 높이(px). 제목이 두 줄이어도 들어간다 */
-const CAPTION_HEIGHT = 158;
-const COMPACT_CAPTION_HEIGHT = 130;
+/** 책 이름 · 별점 · 구매 버튼과 표지까지의 간격이 놓이는 높이(px). 제목이 두 줄이어도 들어간다 */
+const CAPTION_HEIGHT = 194;
+const COMPACT_CAPTION_HEIGHT = 166;
 const COMPACT_BELOW_HEIGHT = 560;
 /** 왼쪽 위 · 오른쪽 위 버튼의 높이(px) */
 const BAR = 44;
-/** 펼친 책 아래에 구매 버튼이 들어가는 높이(px) */
-const LIFT = 44;
+/** 펼친 책이 선반에서 살짝 떠오르는 높이(px) */
+const LIFT = 8;
 const SIDE_BELOW_HEIGHT = 380;
 const SIDE_MIN_WIDTH = 540;
 const MAX_SCALE = 2.3;
@@ -96,6 +98,8 @@ const MIN_SCALE = 0.5;
 /** 보통 책의 크기(mm). 거의 모든 단행본이 이 안에 들어온다 */
 const TYPICAL_HEIGHT = 225;
 const TYPICAL_WIDTH = 152;
+/** 큰 판형(A4 문제집 · 화보)의 키(mm). 책장의 최대 높이는 이 책까지 줄이지 않고 들어가는 높이다 */
+const LARGE_HEIGHT = 300;
 
 export function fitStage(width: number, height: number): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
@@ -107,10 +111,13 @@ export function fitStage(width: number, height: number): StageLayout {
   // 버튼 줄까지 비우면 책이 작아지는 화면에서는 책 이름을 두 버튼 사이에 둔다
   const tight = !side && height - lift - captionHeight - BAR < widest * TYPICAL_HEIGHT;
   const above = side ? 8 : captionHeight + (tight ? 2 : BAR);
-  const maxHeight = Math.max(100, height - lift - above);
+  const room = Math.max(100, height - lift - above);
+  const scale = Math.max(MIN_SCALE, Math.min(widest, room / TYPICAL_HEIGHT));
+  // 책장의 최대 높이를 넘으면 위아래에 똑같이 나눠 비운다
+  const below = side ? 0 : Math.max(0, Math.round((room - LARGE_HEIGHT * scale) / 2));
+  const maxHeight = room - below;
   const maxWidth = width * (side ? 0.36 : 0.74);
-  const scale = Math.min(widest, maxHeight / TYPICAL_HEIGHT);
-  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side, compact, tight };
+  return { scale, lift, maxHeight, maxWidth, side, compact, tight, below };
 }
 
 /** pos 에서 가운데가 가장 가까운 책. 책이 없으면 -1 */

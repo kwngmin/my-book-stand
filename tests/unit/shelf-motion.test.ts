@@ -290,12 +290,43 @@ describe("자리 계산", () => {
     const books = makeBooks(20);
     // 지도책처럼 유난히 큰 책이 있어도 넘치지 않는다
     const all = [...books, { id: "atlas", widthMm: 300, heightMm: 420, thicknessMm: 30 }];
-    const { scale, lift, maxHeight, maxWidth } = fitStage(width, height);
+    const { scale, lift, maxHeight, maxWidth, below } = fitStage(width, height);
     const geometry = buildGeometry(all, scale, maxHeight, maxWidth);
     const tallest = Math.max(...geometry.heights);
     // 큰 책 한 권 때문에 다른 책이 작아지지 않는다
     expect(geometry.heights.slice(0, 20)).toEqual(buildGeometry(books, scale, maxHeight, maxWidth).heights);
-    expect(tallest + lift + 130).toBeLessThanOrEqual(height);
+    expect(below).toBe(0);
+    expect(tallest + lift + 166).toBeLessThanOrEqual(height);
     expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
+  });
+
+  test("세로로 긴 모니터에서는 책장이 커지지 않고, 남는 자리를 위아래로 똑같이 나눈다", () => {
+    const a4 = { id: "a4", widthMm: 210, heightMm: 297, thicknessMm: 20 };
+    const [tall, taller] = [fitStage(1080, 1756), fitStage(1080, 2396)];
+    expect(tall.below).toBeGreaterThan(300);
+    expect(taller.below - tall.below).toBe(320);
+    expect(taller.scale).toBe(tall.scale);
+    // 큰 판형도 줄이지 않는다
+    expect(buildGeometry([a4], tall.scale, tall.maxHeight, tall.maxWidth).heights[0]).toBe(
+      Math.round(297 * tall.scale),
+    );
+  });
+
+  test("다 펼쳐져 멈춘 책만 눌린 것으로 본다", () => {
+    const motion = new ShelfMotion(buildGeometry(makeBooks(5), 1));
+    motion.replaceAll(motion.geometry, null, null);
+    motion.showRow();
+    expect(motion.restingId).toBeNull();
+    for (let i = 0; i < 200; i++) motion.step(16);
+    const [first, , third] = motion.geometry.ids;
+    expect(motion.restingId).toBe(first);
+    motion.goTo(third!);
+    expect(motion.restingId).toBeNull();
+    motion.step(16);
+    expect(motion.restingId).toBeNull();
+    for (let i = 0; i < 200; i++) motion.step(16);
+    expect(motion.restingId).toBe(third);
+    motion.grab();
+    expect(motion.restingId).toBeNull();
   });
 });

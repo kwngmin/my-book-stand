@@ -61,7 +61,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
 
   return (
     <>
-      <AppBar>
+      <AppBar crowded>
         {shelfId && (
           <Link
             href={`/s/${shelfId}`}
@@ -71,7 +71,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           </Link>
         )}
         <ProfileMenu
-          nickname={viewer && nicknameOf(viewer)}
+          viewer={viewer && { nickname: nicknameOf(viewer) }}
           myShelfHref={myShelfHref}
           rankHref={from ? `/rank?from=${from}` : "/rank"}
           shareParam="year"

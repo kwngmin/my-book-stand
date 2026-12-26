@@ -8,7 +8,12 @@ test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 �
   await page.waitForURL(/\/s\//);
   const shelf = page.url();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["공유하기", "북 오브 더 이어", "내 정보", "로그아웃"]);
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "공유하기",
+    "북 오브 더 이어베타",
+    "내 정보",
+    "로그아웃",
+  ]);
   await page.getByRole("menuitem", { name: "로그아웃" }).click();
   await page.waitForURL(/\/login/);
   await page.goto(shelf);
@@ -46,7 +51,7 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   await expect(dialog.getByText("닉네임을 바꿨습니다")).toBeVisible();
   await expect(input).toHaveValue("책 읽는 사람");
   // 앱바에도 바로 나온다
-  await expect(page.locator("header")).toContainText("책 읽는 사람");
+  await expect(page.locator("header")).toContainText("책 읽는 사람님");
 
   await dialog.getByRole("button", { name: "탈퇴하기" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("되돌릴 수 없습니다");

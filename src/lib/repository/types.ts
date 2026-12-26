@@ -13,6 +13,8 @@ export interface Entry {
   /** YYYY-MM-DD */
   finishedOn: string | null;
   rating: number | null;
+  /** 본인에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
+  memo: string | null;
 }
 
 /** 라이브러리의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
@@ -78,6 +80,8 @@ export interface Repository {
   addEntries(profileId: string, year: number, entries: readonly NewEntry[]): Promise<AddEntriesResult>;
   /** 본인 기록이 아니면 false */
   setRating(profileId: string, entryId: string, rating: number | null): Promise<boolean>;
+  /** null 이면 메모를 지운다. 본인 기록이 아니면 false */
+  setMemo(profileId: string, entryId: string, memo: string | null): Promise<boolean>;
   /** 마지막 책을 빼도 연도는 남는다 */
   removeEntry(profileId: string, entryId: string): Promise<boolean>;
   /**

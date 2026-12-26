@@ -32,6 +32,8 @@ model ShelfEntry {
   rating     Int?      @db.SmallInt
   /// 직접 정한 순서. null 이면 정하지 않은 책이라 맨 앞에 최근 것부터 놓인다
   position   Int?
+  /// 책장 주인만 쓰고 보는 메모(1000자까지). 공개 책장에는 내용도, 있다는 사실도 내보내지 않는다
+  memo       String?
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
 

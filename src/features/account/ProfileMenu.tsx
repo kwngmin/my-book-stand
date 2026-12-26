@@ -1,6 +1,6 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import { BookMarked, LogIn, LogOut, Share2, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -16,10 +16,16 @@ import { useToast } from "@/features/bookshelf/use-toast";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
+import { ANONYMOUS } from "./nickname";
+
+/** 보는 사람 자신. 닉네임이 없으면 null */
+export interface MenuViewer {
+  nickname: string | null;
+}
 
 interface ProfileMenuProps {
-  /** 보는 사람 자신의 닉네임. 로그인하지 않았으면 null */
-  nickname: string | null;
+  /** 로그인하지 않았으면 null */
+  viewer: MenuViewer | null;
   /** 내 책장이 아닌 곳을 보고 있을 때 내 책장으로 돌아가는 주소 */
   myShelfHref?: string | null;
   rankHref: string;
@@ -27,15 +33,16 @@ interface ProfileMenuProps {
   shareParam?: string;
 }
 
-const item = "h-10 px-3";
+const item = "h-10 gap-2.5 px-3";
 
 /** 앱바 오른쪽 위의 프로필 버튼 */
-export function ProfileMenu({ nickname, myShelfHref, rankHref, shareParam }: ProfileMenuProps) {
-  const signedIn = nickname !== null;
+export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: ProfileMenuProps) {
+  const signedIn = viewer !== null;
   const router = useRouter();
   /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
   const [renamed, setRenamed] = useState<string | null>(null);
-  const name = renamed ?? nickname;
+  const nickname = renamed ?? viewer?.nickname;
+  const name = nickname ? `${nickname}님` : ANONYMOUS;
   const [showingInfo, setShowingInfo] = useState(false);
   const { toast, notify } = useToast();
   const [, start] = useTransition();
@@ -50,36 +57,48 @@ export function ProfileMenu({ nickname, myShelfHref, rankHref, shareParam }: Pro
               size={signedIn ? "lg" : "icon-lg"}
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
-              className={cn("rounded-full", signedIn && "pr-3.5 pl-2.5")}
+              className={cn("rounded-full", signedIn && "min-w-0 shrink pr-3.5 pl-2.5")}
             />
           }
         >
           <UserRound className="size-4.5" aria-hidden />
-          {signedIn && <span className="max-w-24 truncate sm:max-w-40">{name}</span>}
+          {signedIn && (
+            <span className="flex min-w-0">
+              {/* 길면 이름만 줄이고 "님"은 남긴다 */}
+              <span className="max-w-24 truncate sm:max-w-40">{nickname ?? ANONYMOUS}</span>
+              {nickname && <span className="shrink-0">님</span>}
+            </span>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
+        <DropdownMenuContent align="end" sideOffset={6} className="min-w-52">
           {!signedIn && (
             <DropdownMenuItem className={item} render={<Link href="/login" />}>
+              <LogIn aria-hidden />
               로그인
             </DropdownMenuItem>
           )}
           {signedIn && myShelfHref && (
             <DropdownMenuItem className={item} render={<Link href={myShelfHref} />}>
-              내 책장
+              <BookMarked aria-hidden />내 책장
             </DropdownMenuItem>
           )}
           <DropdownMenuItem className={item} onClick={() => void sharePage(notify, shareParam)}>
+            <Share2 aria-hidden />
             공유하기
           </DropdownMenuItem>
           <DropdownMenuItem className={item} render={<Link href={rankHref} />}>
-            북 오브 더 이어
+            <Trophy aria-hidden />북 오브 더 이어
+            <span className="ml-auto rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold text-gold">
+              베타
+            </span>
           </DropdownMenuItem>
           {signedIn && (
             <>
               <DropdownMenuItem className={item} onClick={() => setShowingInfo(true)}>
-                내 정보
+                <UserRound aria-hidden />내 정보
               </DropdownMenuItem>
               <DropdownMenuItem className={item} onClick={() => start(() => signOut())}>
+                <LogOut aria-hidden />
                 로그아웃
               </DropdownMenuItem>
             </>

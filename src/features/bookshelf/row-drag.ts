@@ -138,6 +138,8 @@ export function startRowDrag({
   handle.addEventListener("lostpointercapture", mine(cancel), { signal });
   handle.addEventListener("contextmenu", (e) => e.preventDefault(), { signal });
   window.addEventListener("blur", cancel, { signal });
+  // 줄의 높이가 달라진다(화면 회전 · 접고 펴기)
+  window.addEventListener("resize", cancel, { signal });
   window.addEventListener(
     "keydown",
     (e) => {
