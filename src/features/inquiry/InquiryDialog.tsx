@@ -25,9 +25,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { memoLength, tidyMemo } from "@/features/bookshelf/memo";
 import { useBackToClose } from "@/features/bookshelf/use-back-to-close";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { sendInquiry } from "./actions";
-import { EMAIL_INVALID, INQUIRY_MAX } from "./limits";
+import { INQUIRY_MAX } from "./limits";
 
 interface InquiryDialogProps {
   open: boolean;
@@ -43,6 +44,7 @@ const field =
 
 /** 문의하기. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 로그인하지 않아도 보낼 수 있다 */
 export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDialogProps) {
+  const t = useT();
   const phone = usePhone();
   const [wasOpen, setWasOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -108,7 +110,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
         tried.current = { id: "", what: "" };
         onClose();
         onSent();
-      } else setMessage(result?.message ?? "연결이 끊겼습니다. 다시 보내 주세요");
+      } else setMessage(result?.message ?? t("inquiry.offline"));
     });
   };
 
@@ -142,11 +144,11 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
         overlayClassName={phoneSurface}
         className={cn("flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-md", phoneFullScreen)}
       >
-        <DialogTitle className="shrink-0 pr-10 pb-2">문의하기</DialogTitle>
+        <DialogTitle className="shrink-0 pr-10 pb-2">{t("profile.inquiry")}</DialogTitle>
         <form onSubmit={send} noValidate className="flex min-h-0 flex-1 flex-col gap-3">
           <textarea
             ref={attachContent}
-            aria-label="내용"
+            aria-label={t("inquiry.content")}
             aria-describedby="inquiry-left inquiry-message"
             aria-invalid={left < 0}
             aria-required
@@ -156,7 +158,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
               setMessage("");
             }}
             readOnly={sending}
-            placeholder="내용을 적어 주세요"
+            placeholder={t("inquiry.placeholder")}
             className={cn(
               field,
               "h-48 resize-none py-2 leading-relaxed phone:h-auto phone:min-h-[64px] phone:flex-1",
@@ -164,7 +166,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
           />
           <div className="grid shrink-0 gap-1.5">
             <label htmlFor="inquiry-email">
-              이메일 <span className="text-muted-foreground">(선택)</span>
+              {t("inquiry.email")} <span className="text-muted-foreground">{t("inquiry.optional")}</span>
             </label>
             <input
               id="inquiry-email"
@@ -176,12 +178,12 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
                 setMessage("");
               }}
               readOnly={sending}
-              aria-invalid={message === EMAIL_INVALID}
+              aria-invalid={message === t("inquiry.badEmail")}
               aria-describedby="inquiry-email-note inquiry-message"
               className={cn(field, "h-11")}
             />
             <p id="inquiry-email-note" className="text-[13px] text-muted-foreground">
-              답장을 받으려면 적어 주세요. 답장에만 씁니다.
+              {t("inquiry.emailWhy")}
             </p>
           </div>
           {/* 사람에게는 보이지도 읽히지도 않는 칸. 자동으로 채워 보내는 것을 거른다 */}
@@ -196,11 +198,11 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
               id="inquiry-left"
               className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
             >
-              {left < 0 ? `${-left}자 넘었습니다` : `${left}자 남음`}
+              {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
             </p>
             <Button type="submit" className="h-12 px-5" disabled={sending || length === 0 || left < 0}>
               {sending && <ProgressIcon onLight className="animate-spin" />}
-              보내기
+              {t("inquiry.send")}
             </Button>
           </div>
         </form>
@@ -208,18 +210,18 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>보내지 않고 닫을까요?</AlertDialogTitle>
-            <AlertDialogDescription>방금 쓴 글이 사라집니다</AlertDialogDescription>
+            <AlertDialogTitle>{t("inquiry.leaveTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("writing.lost")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>계속 쓰기</AlertDialogCancel>
+            <AlertDialogCancel>{t("writing.continue")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setAsking(false);
                 onClose();
               }}
             >
-              보내지 않고 닫기
+              {t("inquiry.leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

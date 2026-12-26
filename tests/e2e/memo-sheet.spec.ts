@@ -320,7 +320,7 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
     "내 정보",
-    "내려받기",
+    "내려받기 준비 중",
     "공유하기",
     "문의하기",
     "로그아웃",
@@ -467,7 +467,7 @@ test("내려받기는 준비 중이라고 알린다", async ({ page }) => {
     0,
   );
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내려받기" }).click();
+  await page.getByRole("menuitem", { name: "내려받기 준비 중" }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByText("내려받기는 준비 중입니다")).toBeVisible();
   await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");

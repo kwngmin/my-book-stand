@@ -182,6 +182,28 @@
   html {
     @apply bg-background font-sans;
   }
+  /*
+   * 한자는 언어마다 모양이 다르고 한국어 글꼴에는 없는 글자가 많다. 한 문장에 두 글꼴이 섞이지 않게
+   * 그 언어의 기기 글꼴로 쓴다. 책 제목처럼 한국어로 둔 곳(lang="ko")은 한국어 글꼴로 되돌린다
+   */
+  [lang="ko"] {
+    @apply font-sans;
+  }
+  [lang="zh-Hans"] {
+    font-family:
+      -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei",
+      "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  }
+  [lang="zh-Hant"] {
+    font-family:
+      -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei",
+      "Noto Sans CJK TC", "Noto Sans TC", system-ui, sans-serif;
+  }
+  [lang="ja"] {
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP",
+      "Noto Sans JP", system-ui, sans-serif;
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }
@@ -224,23 +246,4 @@
     height: var(--bar-touch);
     transform: translateX(-50%);
   }
-}
-
-/* 옆으로 밀리는 연도 줄. 더 있는 쪽의 끝을 흐린다 */
-.year-bar {
-  --before: 0px;
-  --after: 0px;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 var(--before),
-    #000 calc(100% - var(--after)),
-    transparent
-  );
-}
-.year-bar[data-before] {
-  --before: 28px;
-}
-.year-bar[data-after] {
-  --after: 28px;
 }

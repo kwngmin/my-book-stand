@@ -10,7 +10,7 @@ test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 �
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText([
     "내 정보",
-    "내려받기",
+    "내려받기 준비 중",
     "공유하기",
     "문의하기",
     "로그아웃",

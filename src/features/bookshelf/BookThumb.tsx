@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { BookInfo } from "@/features/books/types";
+import { useBookTitle } from "@/features/books/use-book-title";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { imageAt, loadSharp, needsSharp } from "./sharp-image";
 
 interface BookThumbProps {
-  book: { title: string; coverUrl: string | null; color: string; ink: string };
+  book: { title: string; coverUrl: string | null; color: string; ink: string; status?: BookInfo["status"] };
   className?: string;
   /** 화면에 그리는 너비(img 의 sizes). 화면 배율에 맞는 크기만 받는다 */
   sizes: string;
@@ -16,6 +18,7 @@ interface BookThumbProps {
 
 /** 목록 · 순위의 앞표지. 이미지가 없거나 받지 못하면 색과 제목으로 그린다 */
 export function BookThumb({ book, className, sizes, large = false }: BookThumbProps) {
+  const { titleOf, langOf } = useBookTitle();
   const ref = useRef<HTMLImageElement>(null);
   // 작은 크기(M)를 받지 못하면 L 로, L 도 안 되면 글자로 그린다
   const [failures, setFailures] = useState(0);
@@ -61,12 +64,13 @@ export function BookThumb({ book, className, sizes, large = false }: BookThumbPr
         />
       ) : (
         <span
+          lang={langOf(book)}
           className={cn(
             "line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep",
-            titleFont(book.title),
+            titleFont(titleOf(book)),
           )}
         >
-          {book.title}
+          {titleOf(book)}
         </span>
       )}
     </span>

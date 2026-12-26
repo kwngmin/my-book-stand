@@ -26,10 +26,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InquiryDialog } from "@/features/inquiry/InquiryDialog";
 import { useToast } from "@/features/bookshelf/use-toast";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
-import { ANONYMOUS } from "./nickname";
 
 /** 보는 사람 자신. 닉네임이 없으면 null */
 export interface MenuViewer {
@@ -48,28 +48,41 @@ interface ProfileMenuProps {
 interface MenuEntry {
   Icon: ComponentType<IconProps>;
   label: string;
+  /** 이름 바로 옆의 작은 표시. 낭독기에도 이름에 이어 읽힌다 */
+  badge?: string;
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
 }
 
-function EntryBody({ Icon, label }: MenuEntry) {
+function EntryBody({ Icon, label, badge }: MenuEntry) {
   return (
     <>
       <Icon />
-      {label}
+      {badge ? (
+        <span className="flex items-center gap-2">
+          {label}{" "}
+          <span className="shrink-0 rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-gold">
+            {badge}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
     </>
   );
 }
 
 /** 앱바 오른쪽 위의 프로필 버튼. 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다 */
 export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProps) {
+  const t = useT();
   const signedIn = viewer !== null;
   const router = useRouter();
   /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
   const [renamed, setRenamed] = useState<string | null>(null);
   const nickname = renamed ?? viewer?.nickname;
-  const name = nickname ? `${nickname}님` : ANONYMOUS;
+  const suffix = t("profile.suffix");
+  const name = nickname ? nickname + suffix : t("profile.anonymous");
   /** 메뉴에서 띄운 창 */
   const [showing, setShowing] = useState<"info" | "inquiry" | null>(null);
   const { toast, notify } = useToast();
@@ -98,18 +111,27 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   const { attach, grab } = useSheet(open && phone, close);
 
   const entries: MenuEntry[] = [
-    ...(signedIn ? [] : [{ Icon: LoginIcon, label: "로그인", href: "/login" }]),
-    ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
+    ...(signedIn ? [] : [{ Icon: LoginIcon, label: t("profile.login"), href: "/login" }]),
+    ...(signedIn && myShelfHref
+      ? [{ Icon: BookmarkIcon, label: t("profile.myShelf"), href: myShelfHref }]
+      : []),
     ...(signedIn
       ? [
-          { Icon: AccountIcon, label: "내 정보", onSelect: () => show("info") },
-          { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
+          { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
+          {
+            Icon: ExportIcon,
+            label: t("profile.export"),
+            badge: t("profile.exportBadge"),
+            onSelect: () => notify(t("profile.exportSoon")),
+          },
         ]
       : []),
-    { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
+    { Icon: ShareIcon, label: t("profile.share"), onSelect: () => void sharePage(t, notify, shareParam) },
     // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
-    { Icon: ContactIcon, label: "문의하기", onSelect: () => setShowing("inquiry") },
-    ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
+    { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
+    ...(signedIn
+      ? [{ Icon: LogoutIcon, label: t("profile.logout"), onSelect: () => start(() => signOut()) }]
+      : []),
   ];
 
   return (
@@ -122,8 +144,8 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
             <Button
               variant="tonal"
               size="lg"
-              aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
-              title="프로필 메뉴"
+              aria-label={signedIn ? t("profile.menuOf", { name }) : t("profile.menu")}
+              title={t("profile.menu")}
               // 보이는 높이는 40px, 누르는 자리는 48px
               className="touch-target h-[40px] min-w-[48px] shrink rounded-full px-3.5"
             />
@@ -131,12 +153,14 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
         >
           {signedIn ? (
             <span className="flex min-w-0">
-              {/* 길면 이름만 줄이고 "님"은 남긴다 */}
-              <span className="max-w-24 truncate sm:max-w-40">{nickname ?? ANONYMOUS}</span>
-              {nickname && <span className="shrink-0">님</span>}
+              {/* 길면 이름만 줄이고 뒤에 붙는 부름말은 남긴다 */}
+              <span className="max-w-24 truncate sm:max-w-32 md:max-w-40">
+                {nickname ?? t("profile.anonymous")}
+              </span>
+              {nickname && suffix && <span className="shrink-0">{suffix}</span>}
             </span>
           ) : (
-            "메뉴"
+            t("profile.short")
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} finalFocus={focusAfterMenu} className="min-w-52">
@@ -164,8 +188,8 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
             overlayClassName={sheetClass.overlay}
             className={cn("flex flex-col gap-0 px-0", sheetClass.fit)}
           >
-            <SheetHead closeLabel="메뉴 닫기" onClose={close} onGrab={grab}>
-              <DialogTitle className="sr-only">프로필 메뉴</DialogTitle>
+            <SheetHead closeLabel={t("profile.close")} onClose={close} onGrab={grab}>
+              <DialogTitle className="sr-only">{t("profile.menu")}</DialogTitle>
             </SheetHead>
             {/* 내려가는 동안 손가락 밑으로 지나가는 다른 항목이 눌리지 않게 한다 */}
             <ul className="min-h-0 overflow-y-auto overscroll-contain in-data-closed:pointer-events-none">
@@ -205,7 +229,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
         open={showing === "inquiry"}
         onClose={() => setShowing(null)}
         finalFocus={buttonRef}
-        onSent={() => notify("문의를 보냈습니다")}
+        onSent={() => notify(t("inquiry.sent"))}
       />
       <p
         role="status"

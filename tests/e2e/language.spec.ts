@@ -1,0 +1,444 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
+/** 언어마다 화면에서 찾을 이름. 책장 · 라이브러리 · 어워드 · 언어 버튼 */
+const WORDS = {
+  en: { stand: "Stand", library: "Library", awards: "Awards", pick: "Choose language", year: "2025" },
+  "zh-Hans": { stand: "书架", library: "书库", awards: "榜单", pick: "选择语言", year: "2025年" },
+  "zh-Hant": { stand: "書架", library: "書庫", awards: "排行榜", pick: "選擇語言", year: "2025年" },
+  ja: { stand: "スタンド", library: "ライブラリ", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
+} as const;
+type Lang = keyof typeof WORDS;
+
+const speak = (page: Page, lang: string) =>
+  page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+
+/** 화면의 글과 상관없이 로그인한다 */
+async function signIn(page: Page, query = "") {
+  await page.goto("/login");
+  await page.locator("form button").click();
+  await page.waitForURL(/\/s\//);
+  if (query) await page.goto(new URL(page.url()).pathname + query);
+  await expect(page.getByRole("option").first()).toBeVisible();
+}
+const languageButton = (page: Page) => page.locator("header button").filter({ visible: true }).first();
+const selected = (page: Page) => page.locator("[role=option][aria-selected=true]");
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+test("고르지 않으면 브라우저의 언어와 상관없이 한국어다. 이상한 쿠키도 한국어로 본다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ locale: "ja-JP" });
+  const page = await context.newPage();
+  for (const lang of ["", "xx"]) {
+    if (lang) await speak(page, lang);
+    await page.goto("/s/dem2reader");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+    await expect(page).toHaveTitle("책장 · 마이북스탠드");
+  }
+  await context.close();
+});
+
+test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내며, 남의 캐시에 남지 않는다", async ({
+  request,
+}) => {
+  const titles = { ko: "어워드 · 마이북스탠드", en: "Awards · MyBookStand", ja: "アワード · MyBookStand" };
+  // 섞어서 잇달아 물어도 저마다의 언어로 온다
+  for (const lang of ["ko", "en", "ja", "ko", "ja", "en"] as const) {
+    const response = await request.get("/rank", { headers: { Cookie: `lang=${lang}` } });
+    const html = await response.text();
+    expect(html).toContain(`<html lang="${lang}"`);
+    // 링크를 미리 보여 주는 앱은 head 의 제목만 읽는다
+    expect(html.slice(0, html.indexOf("</head>"))).toContain(`<title>${titles[lang]}</title>`);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(html.includes("많이 읽은 책")).toBe(lang === "ko");
+    expect(html.includes("よく読まれた本")).toBe(lang === "ja");
+    expect(html).not.toContain("最多人读的书");
+  }
+  // 브라우저가 받는 스크립트에는 어느 언어의 문구도 없다
+  const html = await (await request.get("/s/dem2reader")).text();
+  const scripts = [...new Set(html.match(/\/_next\/static\/chunks\/[\w.-]+\.js/g))];
+  expect(scripts.length).toBeGreaterThan(3);
+  for (const script of scripts)
+    expect(await (await request.get(script)).text()).not.toMatch(
+      /책 꽂기|添加图书|加入書籍|本を追加|Add books/,
+    );
+});
+
+test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐다. 보던 연도와 책이 그대로고 새로고침해도 남는다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await signIn(page, "?year=2025");
+  await page.getByRole("listbox").focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "4");
+  const book = await selected(page).elementHandle();
+  const url = page.url();
+
+  const button = page.getByRole("button", { name: "언어 고르기" });
+  await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+  await button.tap();
+  const sheet = page.getByRole("dialog", { name: "언어" });
+  await expect(sheet.locator("li button")).toHaveText(LANGUAGES);
+  await expect(sheet.locator("[aria-current]")).toHaveText("한국어");
+  for (const row of await sheet.locator("li button").all())
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+
+  // 시트가 남아 있는 동안에는 글자가 바뀌지 않는다. 바뀌는 동안 책장이 비지 않는다
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const { lang } = document.documentElement;
+      if (
+        lang !== "ko" &&
+        document.querySelector("[role=dialog] [data-sheet-handle]")?.getClientRects().length
+      )
+        seen.push("시트가 닫히기 전에 바뀌었다");
+      if (!document.querySelector("[role=option]")?.checkVisibility()) seen.push("책장이 비었다");
+      if (lang === "ko" || seen.length < 1) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await sheet.getByRole("button", { name: "English" }).tap();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveTitle("Shelf · MyBookStand");
+  await expect(page.getByRole("button", { name: "2025, choose year" })).toHaveText("2025");
+  expect(page.url()).toBe(url);
+  // 새로 그린 것이 아니라 같은 책이 그대로 펼쳐져 있다
+  expect(await book!.evaluate((el) => el.isConnected && el.ariaSelected)).toBe("true");
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  await expect(languageButton(page)).toBeFocused();
+
+  const cookie = (await context.cookies()).find(({ name }) => name === "lang")!;
+  expect(cookie).toMatchObject({ value: "en", httpOnly: true, sameSite: "Lax", path: "/" });
+  expect(cookie.expires).toBeGreaterThan(Date.now() / 1000 + 300 * 86_400);
+  const html = await (await context.request.get(url)).text();
+  expect(html).toContain('<html lang="en"');
+  await page.reload();
+  await expect(page.getByRole("button", { name: "2025, choose year" })).toBeVisible();
+  // 공유 링크를 받은 사람은 자기 언어로 본다
+  await page.goto("/s/dem2reader?year=2025");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Public shelf");
+  await context.close();
+});
+
+test("넓은 화면에서 언어는 메뉴로 뜨고, 라이브러리의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
+  page,
+}) => {
+  await signIn(page, "?year=2025");
+  // 어워드와 책장을 모두 열어 둔다
+  await page.getByRole("link", { name: "어워드" }).click();
+  await page.waitForURL(/\/rank/);
+  await page.getByRole("link", { name: "라이브러리" }).click();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  await page.getByRole("button", { name: "정렬하기" }).click();
+  await page.getByRole("menuitemradio", { name: "제목순" }).click();
+  await expect(page.locator("[data-library-book]").first()).toContainText("1984");
+  const library = page.locator("[data-library]");
+  await library.evaluate((el) => el.scrollTo({ top: 700 }));
+  const rows = await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents();
+
+  await page.getByRole("button", { name: "언어 고르기" }).click();
+  const options = page.getByRole("menuitemradio");
+  await expect(options).toHaveText(LANGUAGES);
+  await expect(options.first()).toHaveAttribute("aria-checked", "true");
+  await options.nth(4).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+  await expect(page.getByRole("heading", { name: "ライブラリ" })).toBeVisible();
+  expect(await library.evaluate((el) => el.scrollTop)).toBe(700);
+  expect(await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents()).toEqual(rows);
+  await page.getByRole("button", { name: "並べ替え" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "タイトル順" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+
+  // 가려져 있던 화면도 함께 바뀌어 있다
+  await page.getByRole("link", { name: "スタンド" }).click();
+  await expect(page.getByRole("button", { name: "2025年、年を選ぶ" })).toBeVisible();
+  await page.getByRole("link", { name: "アワード" }).click();
+  await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
+  await expect(page).toHaveTitle("アワード · MyBookStand");
+  await expect(page.getByText("많이 읽은")).toHaveCount(0);
+
+  // 되돌린다
+  await page.getByRole("button", { name: "言語を選ぶ" }).click();
+  await page.getByRole("menuitemradio", { name: "한국어" }).click();
+  await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
+});
+
+test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류 글도 고른 언어로 온다", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/s/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await page.getByRole("button", { name: "언어 고르기" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await expect(page.getByText("연결이 끊겼습니다. 다시 시도해 주세요")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  await page.getByRole("button", { name: "언어 고르기" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "한국어" })).toHaveAttribute("aria-checked", "true");
+  await page.unroute("**/s/**");
+  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await page.getByRole("button", { name: "Add books" }).click();
+  await page.getByRole("searchbox").fill("변신 4");
+  await page.keyboard.press("Enter");
+  await page.getByRole("list", { name: "Search results" }).getByRole("button").first().click();
+  await page.getByRole("button", { name: "Add 1 book to 2026" }).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
+    "The 2026 shelf is full (up to 100 books)",
+  );
+});
+
+for (const [name, options] of [
+  ["휴대폰", phone],
+  ["데스크톱", { viewport: { width: 1440, height: 900 } }],
+] as const)
+  test(`${name}의 로그인 화면에서 언어를 고르면 주소와 안내가 남고, 버튼은 앱바의 오른쪽 끝 자리에 있다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    const place = async (button: ReturnType<Page["locator"]>) => {
+      const { x, y, width, height } = (await button.boundingBox())!;
+      return { right: x + width, y, height };
+    };
+    await page.goto("/s/dem2reader");
+    const profile = page.locator("header button").filter({ visible: true }).last();
+    await expect(profile).toBeVisible();
+    const corner = await place(profile);
+
+    const pick = async (button: string, language: string) => {
+      await page.getByRole("button", { name: button }).click();
+      const items = page.getByRole("menuitemradio").or(page.getByRole("dialog").locator("li button"));
+      await expect(items).toHaveText(LANGUAGES);
+      await items.filter({ hasText: language }).click();
+      await expect(items).toHaveCount(0);
+    };
+    await page.goto("/login?error=1");
+    await expect(page.getByRole("button", { name: "언어 고르기" })).toHaveAttribute(
+      "aria-haspopup",
+      name === "휴대폰" ? "dialog" : "menu",
+    );
+    expect(await place(page.getByRole("button", { name: "언어 고르기" }))).toEqual(corner);
+    await pick("언어 고르기", "English");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("main").getByRole("alert")).toHaveText("Couldn't log in. Please try again");
+    await expect(page).toHaveURL(/\/login\?error=1$/);
+    await expect(page).toHaveTitle("Log in · MyBookStand");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("MyBookStand");
+
+    await page.goto("/login?bye=1");
+    await pick("Choose language", "日本語");
+    await expect(page.locator("main").getByRole("status")).toHaveText(
+      "退会しました。記録はすべて削除されました",
+    );
+    await expect(page).toHaveURL(/\/login\?bye=1$/);
+    // 로그인한 뒤에도 고른 언어다
+    await page.locator("form button").click();
+    await page.waitForURL(/\/s\//);
+    await expect(page.getByRole("link", { name: "ライブラリ" })).toBeVisible();
+    await context.close();
+  });
+
+/** 책 정보(lang="ko")와 사용자가 쓴 글을 빼고 남은 한국어, 그리고 화면이나 버튼 밖으로 넘친 글자 */
+const flaws = (page: Page, ours: string[]) =>
+  page.evaluate((ours) => {
+    const korean = /[ㄱ-ㆎ가-힣]/;
+    const strip = (text: string) => ours.reduce((left, each) => left.replaceAll(each, ""), text);
+    const out: string[] = [];
+    if (korean.test(document.title)) out.push(`제목: ${document.title}`);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node instanceof Element ? node : node.parentElement!;
+      if (el.closest("script, style, [lang=ko]")) continue;
+      if (node instanceof Element) {
+        for (const name of ["aria-label", "title", "placeholder", "alt"])
+          if (korean.test(strip(el.getAttribute(name) ?? ""))) out.push(`${name}: ${el.getAttribute(name)}`);
+        continue;
+      }
+      const text = node.textContent!.trim();
+      if (!text) continue;
+      if (korean.test(strip(text))) out.push(`글: ${text}`);
+      if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const inner = range.getBoundingClientRect();
+      if (el.closest(".sr-only") || !inner.width || el.closest("option")) continue;
+      const box = el.closest("button, a, [role^=menuitem], [role=dialog], [role=alertdialog]");
+      const outer = box?.getBoundingClientRect() ?? { left: 0, right: innerWidth, top: -1e9, bottom: 1e9 };
+      const inButton = box?.matches("button, a");
+      if (
+        inner.left < Math.max(0, outer.left) - 1 ||
+        inner.right > Math.min(innerWidth, outer.right) + 1 ||
+        (inButton && (inner.top < outer.top - 1 || inner.bottom > outer.bottom + 1))
+      )
+        out.push(`넘침: ${text}`);
+    }
+    if (document.documentElement.scrollWidth > innerWidth) out.push("화면이 옆으로 밀린다");
+    return [...new Set(out)];
+  }, ours);
+
+for (const lang of Object.keys(WORDS) as Lang[])
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    test(`${lang} ${width}×${height} 의 주요 화면에 한국어 문구가 남지 않고 글자가 넘치지 않는다`, async ({
+      page,
+      request,
+    }) => {
+      test.setTimeout(60_000);
+      const words = WORDS[lang];
+      await page.setViewportSize({ width, height });
+      const { books } = (await (await request.get("/api/library/dem2she2f2")).json()) as {
+        books: { title: string; author: string }[];
+      };
+      const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
+        .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
+        .sort((a, b) => b.length - a.length);
+      const check = async (where: string) => {
+        await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
+        expect(await flaws(page, ours), where).toEqual([]);
+      };
+      const toolbar = () =>
+        page
+          .locator("nav a")
+          .evaluateAll((els) => els.map((el) => [el.clientWidth, el.clientHeight].join("×")).join());
+      await page.goto("/s/dem2reader");
+      const korean = await toolbar();
+      await speak(page, lang);
+
+      await page.goto("/nope");
+      await check("없는 주소");
+      await page.goto("/login?error=1");
+      await check("로그인 실패");
+      await page.goto("/login?bye=1");
+      await check("탈퇴한 뒤");
+      await signIn(page, "?year=2025");
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await check("스탠드");
+      expect(await toolbar()).toBe(korean);
+      // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
+      const parts = await page
+        .locator("header > a, header button")
+        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+      expect(parts).toHaveLength(3);
+      for (const [i, part] of parts.slice(1).entries())
+        expect(part.x).toBeGreaterThanOrEqual(parts[i]!.x + parts[i]!.width);
+      expect(new Set(parts.map((part) => Math.round(part.y + part.height / 2))).size).toBe(1);
+
+      const popup = page.locator("[role=menu], [role=dialog], [role=alertdialog]").filter({ visible: true });
+      const shut = async () => {
+        await page.keyboard.press("Escape");
+        await expect(popup).toHaveCount(0);
+      };
+      const profile = page.locator("header button").filter({ visible: true }).nth(1);
+      const entry = (i: number) => popup.locator("[role=menuitem], li button").nth(i);
+
+      await page.getByRole("button", { name: words.pick }).click();
+      await check("언어");
+      await shut();
+      await page.locator("main button[aria-haspopup]").first().click();
+      await check("연도");
+      await expect(popup.getByText(words.year, { exact: false }).first()).toBeVisible();
+      await shut();
+      await page.locator("main button[aria-haspopup=dialog]").last().click();
+      await check("목록");
+      await page.locator("[data-remove]").first().click();
+      await check("책 빼기 확인");
+      await page.keyboard.press("Escape");
+      await expect(popup).toHaveCount(1);
+      await shut();
+      await profile.click();
+      await check("프로필");
+      await entry(1).click();
+      await check("내려받기 알림");
+      await profile.click();
+      await entry(0).click();
+      await expect(page.locator("#nickname")).toBeVisible();
+      await check("내 정보");
+      await popup.locator("button.text-destructive").click();
+      await check("탈퇴 확인");
+      await page.keyboard.press("Escape");
+      await expect(popup).toHaveCount(1);
+      await shut();
+      await profile.click();
+      await entry(3).click();
+      await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
+      await check("문의하기");
+      await page.keyboard.press("Escape");
+      await check("문의 버리기 확인");
+      await popup.last().getByRole("button").last().click();
+      await expect(popup).toHaveCount(0);
+
+      await page.getByRole("listbox").focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(900);
+      await check("메모");
+      await page.keyboard.type("x");
+      await page.keyboard.press("Escape");
+      await check("메모 버리기 확인");
+      await popup.last().getByRole("button").last().click();
+      await expect(popup).toHaveCount(0);
+
+      const add = page.locator("nav + button");
+      await add.click();
+      // 검색은 한 사람이 1분에 스무 번까지다. 한 크기에서만 찾아본다
+      if (width === 390) {
+        await page.getByRole("searchbox").fill("zzzz");
+        await page.keyboard.press("Enter");
+        await expect(popup.locator("p.text-center")).toBeVisible();
+        await check("찾은 책이 없음");
+        await page.getByRole("searchbox").fill("변신");
+        await page.keyboard.press("Enter");
+        await popup.locator("ul button").first().click();
+      }
+      await check("책 꽂기");
+      await shut();
+
+      await page.getByRole("link", { name: words.library }).click();
+      await expect(page.locator("[data-library-book]").first()).toBeVisible();
+      await check("라이브러리");
+      await page.locator("main button[aria-haspopup]").filter({ visible: true }).last().click();
+      await check("정렬");
+      await shut();
+      await page.getByRole("link", { name: words.awards }).click();
+      await expect(page.locator("[data-ranking] li").first()).toBeVisible();
+      await check("어워드");
+      await page.locator("[data-ranking] li button").first().click();
+      await check("어워드에서 꽂기");
+    });
+  }
+
+test("화면 글자는 그 언어의 기기 글꼴로, 책 제목은 한국어 글꼴로 쓴다", async ({ page }) => {
+  const fontOf = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).fontFamily);
+  await page.goto("/rank");
+  const korean = await fontOf("body");
+  const title = await fontOf("[data-ranking] h2");
+  for (const [lang, font] of [
+    ["en", "Apple SD Gothic Neo"],
+    ["zh-Hans", "PingFang SC"],
+    ["zh-Hant", "PingFang TC"],
+    ["ja", "Hiragino Sans"],
+  ] as const) {
+    await speak(page, lang);
+    await page.goto("/rank");
+    expect(await fontOf("body")).toContain(font);
+    expect(await fontOf("[data-ranking] h2")).toBe(title);
+    expect(await fontOf("[data-ranking] p[lang=ko]")).toBe(korean);
+  }
+});

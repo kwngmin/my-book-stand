@@ -4,6 +4,8 @@ import { z } from "zod";
 import { getBookNow, searchBooks } from "@/features/books/book-info";
 import type { BookSearchItem } from "@/features/books/types";
 import { isIsbn13 } from "@/features/books/yes24-schema";
+import { getT, issueMessage } from "@/i18n/server";
+import { key, type Translate } from "@/i18n/translate";
 import { NotSignedInError, requireOwner } from "@/lib/auth/viewer";
 import { getRepository } from "@/lib/repository";
 import { planAdding } from "@/lib/repository/library";
@@ -23,30 +25,29 @@ async function asOwner<I, T extends object>(
   input: unknown,
   handler: (owner: Profile, input: I) => Promise<ActionResult<T>>,
 ): Promise<ActionResult<T>> {
+  const t = await getT();
   try {
     const owner = await requireOwner();
     const parsed = schema.safeParse(input);
-    if (!parsed.success)
-      return { ok: false, message: parsed.error.issues[0]?.message ?? "입력을 확인해 주세요" };
+    if (!parsed.success) return { ok: false, message: await issueMessage(parsed.error) };
     return await handler(owner, parsed.data);
   } catch (error) {
-    if (error instanceof NotSignedInError)
-      return { ok: false, message: "로그인이 풀렸습니다. 다시 로그인해 주세요" };
+    if (error instanceof NotSignedInError) return { ok: false, message: t("error.signedOut") };
     console.error(error);
-    return { ok: false, message: "잠시 문제가 생겼습니다. 다시 시도해 주세요" };
+    return { ok: false, message: t("error.failed") };
   }
 }
 
 const yearSchema = z
-  .int("연도를 확인해 주세요")
-  .min(MIN_YEAR, `${MIN_YEAR}년부터 둘 수 있습니다`)
-  .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다");
+  .int(key("add.badYear"))
+  .min(MIN_YEAR, key("add.tooOld"))
+  .refine((year) => year <= currentYear(), key("add.future"));
 
 const newBooksSchema = z.object({
   isbn13s: z
-    .array(z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"))
-    .min(1, "꽂을 책을 골라 주세요")
-    .max(MAX_BOOKS_PER_YEAR, `한 번에 ${MAX_BOOKS_PER_YEAR}권까지 꽂을 수 있습니다`)
+    .array(z.string().refine(isIsbn13, key("add.badIsbn")))
+    .min(1, key("add.pickBook"))
+    .max(MAX_BOOKS_PER_YEAR, key("add.tooMany"))
     .transform((isbn13s) => [...new Set(isbn13s)]),
   year: yearSchema,
 });
@@ -59,12 +60,12 @@ export interface AddedBooks {
   shelf: ShelfYear;
 }
 
-const noRoom = (year: number, room: number) => ({
+const noRoom = (t: Translate, year: number, room: number) => ({
   ok: false as const,
   message:
     room === 0
-      ? `${year}년 책장이 가득 찼습니다(최대 ${MAX_BOOKS_PER_YEAR}권)`
-      : `${year}년에는 ${room}권까지 더 꽂을 수 있습니다(최대 ${MAX_BOOKS_PER_YEAR}권)`,
+      ? t("add.full", { year, max: MAX_BOOKS_PER_YEAR })
+      : t("add.room", { year, count: room, max: MAX_BOOKS_PER_YEAR }),
 });
 
 /** 고른 책을 한 연도에 한꺼번에 꽂는다. 자리가 모자라면 한 권도 꽂지 않는다 */
@@ -73,22 +74,22 @@ export async function addBooks(input: unknown): Promise<ActionResult<AddedBooks>
     newBooksSchema,
     input,
     async (owner, { isbn13s, year }) => {
-      const repository = await getRepository();
+      const [t, repository] = await Promise.all([getT(), getRepository()]);
       // 이미 꽂은 책과 자리부터 본다. 꽂지 않을 책까지 예스24에 묻지 않는다
       const asked = isbn13s.map((isbn13) => ({ isbn13 }));
       const { fresh, room } = planAdding(await repository.listEntries(owner.id, year), asked);
-      if (fresh.length === 0) return { ok: false, message: `이미 ${year}년에 꽂은 책입니다` };
-      if (fresh.length > room) return noRoom(year, room);
+      if (fresh.length === 0) return { ok: false, message: t("add.already", { year }) };
+      if (fresh.length > room) return noRoom(t, year, room);
       // 상품 번호는 브라우저가 보낸 값을 믿지 않고 예스24에서 다시 확인한 값을 쓴다.
       // 여기서 받은 정보는 캐시에 남아, 아래에서 책장을 읽을 때 다시 묻지 않는다
       const books = await Promise.all(fresh.map(({ isbn13 }) => getBookNow(isbn13)));
       const entries = books.flatMap((book) =>
         book ? [{ isbn13: book.isbn13, itemId: book.itemId, finishedOn: null }] : [],
       );
-      if (entries.length === 0) return { ok: false, message: "꽂을 수 없는 책입니다" };
+      if (entries.length === 0) return { ok: false, message: t("add.unavailable") };
       const added = await repository.addEntries(owner.id, year, entries);
-      if (!added.ok) return noRoom(year, added.room);
-      if (added.ids.length === 0) return { ok: false, message: `이미 ${year}년에 꽂은 책입니다` };
+      if (!added.ok) return noRoom(t, year, added.room);
+      if (added.ids.length === 0) return { ok: false, message: t("add.already", { year }) };
       return {
         ok: true,
         entryIds: added.ids,
@@ -104,7 +105,7 @@ const ratingSchema = z.object({ entryId: z.uuid(), rating: z.int().min(1).max(5)
 export async function rateBook(input: unknown): Promise<ActionResult> {
   return asOwner(ratingSchema, input, async (owner, { entryId, rating }) => {
     const done = await (await getRepository()).setRating(owner.id, entryId, rating);
-    return done ? { ok: true } : { ok: false, message: "책장에 없는 책입니다" };
+    return done ? { ok: true } : { ok: false, message: (await getT())("shelf.noBook") };
   });
 }
 
@@ -112,10 +113,10 @@ const memoSchema = z.object({
   entryId: z.uuid(),
   memo: z
     .string()
-    .max(MEMO_MAX * 4, "메모가 너무 깁니다")
+    .max(MEMO_MAX * 4, key("memo.tooLong"))
     .transform(tidyMemo)
-    .refine((memo) => memoLength(memo) <= MEMO_MAX, `메모는 ${MEMO_MAX}자까지 쓸 수 있습니다`)
-    .refine((memo) => !memo.includes("\0"), "쓸 수 없는 글자가 있습니다"),
+    .refine((memo) => memoLength(memo) <= MEMO_MAX, key("memo.max"))
+    .refine((memo) => !memo.includes("\0"), key("error.badCharacter")),
 });
 
 /** 메모를 저장한다. 빈 글이면 지운다. 실제로 저장된 글을 돌려준다 */
@@ -126,7 +127,7 @@ export async function saveMemo(input: unknown): Promise<ActionResult<{ memo: str
     async (owner, { entryId, memo }) => {
       const saved = memo || null;
       const done = await (await getRepository()).setMemo(owner.id, entryId, saved);
-      return done ? { ok: true, memo: saved } : { ok: false, message: "책장에 없는 책입니다" };
+      return done ? { ok: true, memo: saved } : { ok: false, message: (await getT())("shelf.noBook") };
     },
   );
 }
@@ -145,7 +146,7 @@ const orderSchema = z.object({
     .array(z.uuid())
     .min(1)
     .max(MAX_BOOKS_PER_YEAR)
-    .refine((ids) => new Set(ids).size === ids.length, "같은 책이 두 번 들어 있습니다"),
+    .refine((ids) => new Set(ids).size === ids.length, key("list.duplicated")),
 });
 
 /** 한 연도의 책 순서를 바꾼다. 실제로 저장된 순서를 돌려준다 */
@@ -155,7 +156,7 @@ export async function reorderBooks(input: unknown): Promise<ActionResult<{ order
     input,
     async (owner, { year, order }) => {
       const saved = await (await getRepository()).reorderEntries(owner.id, year, order);
-      return saved ? { ok: true, order: saved } : { ok: false, message: "책장에 없는 책입니다" };
+      return saved ? { ok: true, order: saved } : { ok: false, message: (await getT())("shelf.noBook") };
     },
   );
 }
@@ -164,7 +165,7 @@ export async function reorderBooks(input: unknown): Promise<ActionResult<{ order
 const searchThrottle = createThrottle({ limit: 20, windowMs: 60_000 });
 
 const searchSchema = z.object({
-  query: z.string().trim().min(1, "검색어를 입력해 주세요").max(100, "검색어가 너무 깁니다"),
+  query: z.string().trim().min(1, key("add.queryEmpty")).max(100, key("add.queryLong")),
 });
 
 export async function searchForBooks(input: unknown): Promise<ActionResult<{ items: BookSearchItem[] }>> {
@@ -172,8 +173,7 @@ export async function searchForBooks(input: unknown): Promise<ActionResult<{ ite
     searchSchema,
     input,
     async (owner, { query }) => {
-      if (!searchThrottle(owner.id))
-        return { ok: false, message: "검색이 너무 잦습니다. 1분 뒤에 다시 해 주세요" };
+      if (!searchThrottle(owner.id)) return { ok: false, message: (await getT())("add.throttled") };
       // ISBN 은 978-89-… 처럼 줄을 넣어 붙여넣는 일이 많다
       const compact = query.replace(/[\s-]/g, "");
       const normalized = isIsbn13(compact) ? compact : query.replace(/\s+/g, " ");

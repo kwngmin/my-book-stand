@@ -7,6 +7,7 @@ import { Toast } from "@/components/Toast";
 import styles from "@/components/toolbar.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
 import { useToast } from "@/features/bookshelf/use-toast";
+import { useT } from "@/i18n/client";
 import { useAddBooks } from "./add-books";
 import { AddBookDialog } from "./AddBookDialog";
 
@@ -20,6 +21,7 @@ interface AddBooksProps {
 
 /** 툴바 옆의 책 꽂기. 홈 · 라이브러리 · 순위 어디서든 내 책장에 꽂는다 */
 export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) {
+  const t = useT();
   const link = useAddBooks();
   const pathname = usePathname();
   const inLibrary = useSearchParams().get("view") === "library";
@@ -57,17 +59,18 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
     const mine = link.myShelf();
     if (atHome && mine) mine.show(result);
     else added(result);
-    const skipping = skipped > 0 ? `. ${skipped}권은 건너뛰었습니다` : "";
-    if (!atHome || skipped > 0) notify(`${shelf.year}년에 ${entryIds.length}권 꽂았습니다${skipping}`);
+    const skipping = skipped > 0 ? t("add.skipped", { count: skipped }) : "";
+    if (!atHome || skipped > 0)
+      notify(t("add.done", { year: shelf.year, count: entryIds.length }) + skipping);
   };
 
   return (
     <>
       <button
         type="button"
-        aria-label="책 꽂기"
+        aria-label={t("add.title")}
         aria-haspopup="dialog"
-        title="책 꽂기"
+        title={t("add.title")}
         className={styles.fab}
         data-hidden={hidden ? "" : undefined}
         onClick={open}

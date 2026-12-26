@@ -6,6 +6,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { CloseIcon } from "@/components/icons";
+import { useT } from "@/i18n/client";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -49,6 +50,7 @@ function DialogContent({
   keepMounted?: boolean;
   overlayClassName?: string;
 }) {
+  const t = useT();
   return (
     <DialogPortal keepMounted={keepMounted}>
       <DialogOverlay className={overlayClassName} />
@@ -67,7 +69,7 @@ function DialogContent({
             render={<Button variant="ghost" className="absolute top-1 right-1" size="icon" />}
           >
             <CloseIcon />
-            <span className="sr-only">닫기</span>
+            <span className="sr-only">{t("common.close")}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -87,6 +89,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean;
 }) {
+  const t = useT();
   return (
     <div
       data-slot="dialog-footer"
@@ -98,7 +101,9 @@ function DialogFooter({
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>닫기</DialogPrimitive.Close>
+        <DialogPrimitive.Close render={<Button variant="outline" />}>
+          {t("common.close")}
+        </DialogPrimitive.Close>
       )}
     </div>
   );

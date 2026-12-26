@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, searchForBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
@@ -55,6 +56,7 @@ export function AddBookDialog(props: AddBookDialogProps) {
 }
 
 function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+  const t = useT();
   const [year, setYear] = useState(initialYear);
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
@@ -72,7 +74,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
       if (result?.ok) {
         setItems(result.items);
       } else {
-        setMessage(result?.message ?? "연결이 끊겼습니다. 다시 시도해 주세요");
+        setMessage(result?.message ?? t("error.offline"));
       }
     });
   };
@@ -100,7 +102,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
         onOpenChange(false);
         onAdded(result);
       } else {
-        setMessage(result?.message ?? "연결이 끊겼습니다. 다시 시도해 주세요");
+        setMessage(result?.message ?? t("error.offline"));
       }
     });
   };
@@ -110,11 +112,11 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
       {years ? (
         // 닫기 버튼을 비켜난다
         <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
-          <DialogTitle>책 꽂기</DialogTitle>
-          <DialogDescription className="sr-only">꽂을 연도와 책을 고릅니다</DialogDescription>
+          <DialogTitle>{t("add.title")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
           <span className="relative min-w-0">
             <select
-              aria-label="꽂을 연도"
+              aria-label={t("add.year")}
               value={year}
               disabled={adding}
               onChange={(event) => {
@@ -125,7 +127,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
             >
               {years.map((y) => (
                 <option key={y} value={y}>
-                  {y}년
+                  {t("year.value", { year: y })}
                 </option>
               ))}
             </select>
@@ -134,8 +136,8 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
         </div>
       ) : (
         <DialogHeader>
-          <DialogTitle>책 꽂기</DialogTitle>
-          <DialogDescription>내 책장의 {year}년에 꽂힙니다</DialogDescription>
+          <DialogTitle>{t("add.title")}</DialogTitle>
+          <DialogDescription>{t("add.toYear", { year })}</DialogDescription>
         </DialogHeader>
       )}
 
@@ -149,8 +151,8 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
           <button
             type="submit"
-            aria-label="찾기"
-            title="찾기"
+            aria-label={t("add.search")}
+            title={t("add.search")}
             disabled={searching}
             className={cn(searchButton, "not-disabled:hover:text-foreground")}
           >
@@ -160,8 +162,8 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
             ref={queryRef}
             type="search"
             name="query"
-            aria-label="제목, 저자, ISBN"
-            placeholder="제목, 저자, ISBN"
+            aria-label={t("add.query")}
+            placeholder={t("add.query")}
             required
             maxLength={100}
             autoFocus
@@ -170,8 +172,8 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           />
           <button
             type="button"
-            aria-label="검색어 지우기"
-            title="검색어 지우기"
+            aria-label={t("add.clear")}
+            title={t("add.clear")}
             // 초점을 가져오지 않아 자판이 그대로 있다
             onMouseDown={(event) => event.preventDefault()}
             onClick={clear}
@@ -187,16 +189,20 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           <div className="flex items-center gap-3">
             <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
             <div className="min-w-0">
-              <p className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>{preset.title}</p>
-              <p className="line-clamp-1 text-xs text-muted-foreground">{preset.author}</p>
+              <p lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>
+                {preset.title}
+              </p>
+              <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
+                {preset.author}
+              </p>
             </div>
           </div>
         )}
         {!preset && items?.length === 0 && (
-          <p className="py-8 text-center text-muted-foreground">찾은 책이 없습니다. 다른 말로 찾아보세요</p>
+          <p className="py-8 text-center text-muted-foreground">{t("add.nothing")}</p>
         )}
         {!preset && items && items.length > 0 && (
-          <ul aria-label="검색 결과">
+          <ul aria-label={t("add.results")}>
             {items.map((item) => {
               const selected = picked.some(({ isbn13 }) => isbn13 === item.isbn13);
               return (
@@ -221,10 +227,10 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
                       sizes="40px"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className={cn("line-clamp-2 font-semibold", titleFont(item.title))}>
+                      <span lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(item.title))}>
                         {item.title}
                       </span>
-                      <span className="line-clamp-1 text-xs text-muted-foreground">
+                      <span lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
                         {[item.author, item.publisher, item.publishedOn.slice(0, 4)]
                           .filter(Boolean)
                           .join(" · ")}
@@ -249,7 +255,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
         <div className="border-t pt-4">
           <Button className="h-11 w-full" onClick={add} disabled={adding}>
             {adding && <ProgressIcon onLight className="animate-spin" />}
-            {preset ? `${year}년에 꽂기` : `${year}년에 ${picked.length}권 꽂기`}
+            {preset ? t("add.one", { year }) : t("add.many", { year, count: picked.length })}
           </Button>
         </div>
       )}

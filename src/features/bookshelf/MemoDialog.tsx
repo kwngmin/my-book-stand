@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { saveMemo } from "./actions";
@@ -120,6 +122,8 @@ function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: Fl
 
 /** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 책장 주인만 쓰고 본다 */
 export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, onSaved }: MemoDialogProps) {
+  const t = useT();
+  const { titleOf, langOf } = useBookTitle();
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
   const [mounted, setMounted] = useState(false);
@@ -142,6 +146,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
   if (!target && ready) setReady(false);
 
   const book = shown?.book;
+  const title = book ? titleOf(book) : "";
 
   const attach = useCallback((popup: HTMLDivElement | null) => {
     popupRef.current = popup;
@@ -186,7 +191,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
       if (result?.ok) {
         onSaved(shown, result.memo);
         onClose();
-      } else setMessage(result?.message ?? "연결이 끊겼습니다. 다시 시도해 주세요");
+      } else setMessage(result?.message ?? t("error.offline"));
     });
   };
 
@@ -255,24 +260,24 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
               data-step="1"
               className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0"
             >
-              <DialogTitle>메모</DialogTitle>
+              <DialogTitle>{t("memo.title")}</DialogTitle>
               <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
-                <a
-                  href={book?.link}
-                  className={titleFont(book?.title ?? "")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {book?.title}
-                  <span className="sr-only"> — 예스24에서 보기(새 창)</span>
+                <a href={book?.link} className={titleFont(title)} target="_blank" rel="noopener noreferrer">
+                  <span lang={book && langOf(book)}>{title}</span>
+                  <span className="sr-only"> — {t("store.view", { store: t("store.yes24") })}</span>
                 </a>
-                {book?.author && ` · ${book.author}`}
+                {book?.author && (
+                  <>
+                    {" · "}
+                    <span lang="ko">{book.author}</span>
+                  </>
+                )}
               </DialogDescription>
             </div>
             <textarea
               ref={fieldRef}
               data-step="2"
-              aria-label={`${book?.title} 메모`}
+              aria-label={t("memo.for", { title })}
               aria-describedby="memo-left memo-message"
               aria-invalid={left < 0}
               value={text}
@@ -285,7 +290,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
                 else if (!typing.current) event.preventDefault();
               }}
               readOnly={saving}
-              placeholder="나만 볼 수 있는 메모입니다"
+              placeholder={t("memo.placeholder")}
               className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg bg-field px-3 py-2 text-base leading-relaxed outline-hidden placeholder:text-muted-foreground focus:bg-field-focus phone:min-h-[32px]"
             />
             <p
@@ -302,7 +307,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
                 id="memo-left"
                 className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
               >
-                {left < 0 ? `${-left}자 넘었습니다` : `${left}자 남음`}
+                {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
               </p>
               <Button
                 className="h-10 px-5 phone:h-auto phone:min-h-[40px]"
@@ -310,7 +315,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
                 disabled={saving || left < 0 || !changed}
               >
                 {saving && <ProgressIcon onLight className="animate-spin" />}
-                저장
+                {t("memo.save")}
               </Button>
             </div>
             <DialogPrimitive.Close
@@ -326,7 +331,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
               }
             >
               <CloseIcon />
-              <span className="sr-only">닫기</span>
+              <span className="sr-only">{t("common.close")}</span>
             </DialogPrimitive.Close>
           </FlippingCover>
         </DialogPrimitive.Popup>
@@ -334,18 +339,18 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>저장하지 않고 닫을까요?</AlertDialogTitle>
-            <AlertDialogDescription>방금 쓴 글이 사라집니다</AlertDialogDescription>
+            <AlertDialogTitle>{t("memo.leaveTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("writing.lost")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>계속 쓰기</AlertDialogCancel>
+            <AlertDialogCancel>{t("writing.continue")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 setAsking(false);
                 onClose();
               }}
             >
-              저장하지 않고 닫기
+              {t("memo.leave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

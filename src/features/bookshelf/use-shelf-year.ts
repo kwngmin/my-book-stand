@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useT } from "@/i18n/client";
 import type { CoverFlowHandle } from "./CoverFlow";
 import { fetchShelfYear } from "./shelf-client";
 import type { ShelfFocus, ShelfYear } from "./types";
@@ -34,6 +35,7 @@ export function useShelfYear({
   isFlowVisible,
   onError,
 }: Options) {
+  const t = useT();
   const [years, setYears] = useState(initialYears);
   const [counts, setCounts] = useState(initialCounts);
   const [shelf, setShelf] = useState(initial);
@@ -132,7 +134,7 @@ export function useShelfYear({
     } catch {
       if (mine !== turn.current) return false;
       setSelected(shown.current.year);
-      onError(`${year}년 책장을 불러오지 못했습니다`);
+      onError(t("shelf.loadFailed", { year }));
       return false;
     } finally {
       clearTimeout(slow);

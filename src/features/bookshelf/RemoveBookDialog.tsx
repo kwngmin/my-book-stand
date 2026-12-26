@@ -11,6 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { ShelfBook } from "./types";
@@ -25,29 +27,44 @@ interface RemoveBookDialogProps {
 
 /** 책을 빼기 전에 한 번 더 묻는다 */
 export function RemoveBookDialog({ book, onClose, onConfirm, finalFocus }: RemoveBookDialogProps) {
+  const t = useT();
+  const { titleOf, langOf } = useBookTitle();
   // 창이 닫히는 동안에도 책 이름을 그대로 둔다
   const [asked, setAsked] = useState(book);
   if (book && book !== asked) setAsked(book);
-  const lost = ["평점", asked?.finishedOn && "읽은 날", asked?.memo && "메모"].filter(Boolean).join(" · ");
+  const lost = [
+    t("rating.name"),
+    asked?.finishedOn && t("remove.finishedOn"),
+    asked?.memo && t("memo.title").toLocaleLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(t("common.listJoin"));
+  const title = asked ? titleOf(asked) : "";
   return (
     <AlertDialog open={book !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
-          <AlertDialogTitle>이 책을 책장에서 뺄까요?</AlertDialogTitle>
+          <AlertDialogTitle>{t("remove.title")}</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            「<span className={cn("font-bold", titleFont(asked?.title ?? ""))}>{asked?.title}</span>」의{" "}
-            {lost}도 함께 지워집니다
+            {t.rich("remove.body", {
+              title: (
+                <span lang={asked ? langOf(asked) : undefined} className={cn("font-bold", titleFont(title))}>
+                  {title}
+                </span>
+              ),
+              lost,
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>그대로 두기</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.keep")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               if (book) onConfirm(book);
               onClose();
             }}
           >
-            책 빼기
+            {t("remove.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

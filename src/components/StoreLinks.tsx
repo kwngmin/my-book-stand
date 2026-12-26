@@ -1,4 +1,7 @@
+"use client";
+
 import type { CSSProperties } from "react";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { OpenIcon } from "./icons";
 
@@ -24,9 +27,10 @@ export function StoreLinks({
   className,
   style,
 }: StoreLinksProps) {
+  const t = useT();
   const stores = [
-    { name: "예스24", href: yes24Url },
-    { name: "알라딘", href: aladinUrl },
+    { name: t("store.yes24"), href: yes24Url },
+    { name: t("store.aladin"), href: aladinUrl },
   ];
   return (
     <div className={cn("flex flex-wrap", !large && "gap-1.5", className)} style={style}>
@@ -36,7 +40,7 @@ export function StoreLinks({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${title} — ${name}에서 보기(새 창)`}
+          aria-label={`${title} — ${t("store.view", { store: name })}`}
           className={cn(
             "inline-flex h-7 items-center gap-1 rounded-full border border-input px-2.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-accent",
             compact && "px-2",

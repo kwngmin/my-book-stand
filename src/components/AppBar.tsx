@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useT } from "@/i18n/client";
+import { LanguagePicker } from "./LanguagePicker";
 
 /** 글자 로고. 본문 글꼴로 쓰고, 책 세 권과 선반만 그림으로 둔다 */
 function Logo() {
@@ -18,19 +22,23 @@ function Logo() {
   );
 }
 
-/** 화면 맨 위. 왼쪽은 로고, 오른쪽은 화면마다 다른 버튼 */
+/** 화면 맨 위. 왼쪽은 로고, 오른쪽은 언어 버튼과 화면마다 다른 버튼. 버튼이 아직 오지 않았으면 언어 버튼도 함께 기다린다 */
 export function AppBar({ children }: { children?: ReactNode }) {
+  const t = useT();
   return (
     <header className="relative z-[4] flex h-(--app-bar) shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-[16px]">
       <Link
         href="/"
         prefetch={false}
-        aria-label="MyBookStand 처음으로"
+        aria-label={t("app.home")}
         className="min-w-6 shrink-0 rounded-sm py-[8px]"
       >
         <Logo />
       </Link>
-      <div className="flex min-w-0 items-center gap-1">{children}</div>
+      <div className="flex min-w-0 items-center gap-1">
+        {children && <LanguagePicker />}
+        {children}
+      </div>
     </header>
   );
 }

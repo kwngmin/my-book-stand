@@ -21,7 +21,7 @@ function placeholder({ isbn13, itemId }: BookKey, status: "pending" | "missing")
   return {
     isbn13,
     itemId,
-    title: status === "pending" ? "불러오는 중" : "정보를 찾을 수 없는 책",
+    title: "", // 안내글은 화면에서 고른 언어로 적는다(use-book-title.ts)
     author: "",
     publisher: "",
     link: toYes24Link("", itemId),

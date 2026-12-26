@@ -11,6 +11,8 @@ import {
 } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
@@ -56,16 +58,18 @@ interface CoverFlowProps {
 }
 
 const ARROWS = [
-  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: PreviousIcon },
-  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: NextIcon },
+  { step: -1, label: "shelf.previous", side: styles.arrowLeft, Icon: PreviousIcon },
+  { step: 1, label: "shelf.next", side: styles.arrowRight, Icon: NextIcon },
 ] as const;
 
 export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
+  const t = useT();
+  const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
   const stage = fitStage(size.width, size.height);
   const { scale, maxHeight, maxWidth, side } = stage;
   const covers = books.map((book) => book.coverUrl);
-  const titles = books.map((book) => book.title);
+  const titles = books.map(titleOf);
   const lines = useTitleLines(titles, stage.caption.title, stage.titleWidth);
   const geometry = raise(buildGeometry(books, scale, maxHeight, maxWidth), stage, lines);
 
@@ -137,7 +141,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
         className={styles.scroller}
         role="listbox"
         tabIndex={0}
-        aria-label={`${year}년에 읽은 책 ${books.length}권. 좌우 방향키로 넘${onPick ? "기고, Enter 를 누르면 메모를 씁니다" : "깁니다"}`}
+        aria-label={t(onPick ? "shelf.flowWithMemo" : "shelf.flow", { year, count: books.length })}
         data-memo={onPick && ""}
         aria-orientation="horizontal"
         aria-activedescendant={cursorShown ? bookElementId(books[cursorIndex]!.id) : undefined}
@@ -184,9 +188,10 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
         {caption && (
           <>
             <h2
+              lang={langOf(caption)}
               className={cn(
                 styles.captionTitle,
-                titleFont(caption.title),
+                titleFont(titleOf(caption)),
                 "line-clamp-2 max-w-[672px] font-bold text-balance",
               )}
               // 책은 이 줄 수에 맞춰 올라선다
@@ -200,22 +205,25 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
                     }
               }
             >
-              {caption.title}
+              {titleOf(caption)}
             </h2>
-            <p className={cn(styles.captionMeta, "line-clamp-1 max-w-[672px] text-muted-foreground")}>
+            <p
+              lang="ko"
+              className={cn(styles.captionMeta, "line-clamp-1 max-w-[672px] text-muted-foreground")}
+            >
               {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
             </p>
             <div className="max-w-full">
               <StarRating
                 key={caption.id}
-                title={caption.title}
+                title={titleOf(caption)}
                 value={caption.rating}
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
             <StoreLinks
               large
-              title={caption.title}
+              title={titleOf(caption)}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}
               className="flex-nowrap gap-2"
@@ -231,7 +239,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
             <button
               key={label}
               type="button"
-              aria-label={label}
+              aria-label={t(label)}
               // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
               aria-disabled={atEnd}
               onClick={() => !atEnd && controller.stepBy(step)}

@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { StarIcon } from "@/components/icons";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import styles from "./star-rating.module.css";
 
@@ -24,6 +25,7 @@ interface StarRatingProps {
 
 /** 1점 단위 5점 만점. 같은 점수를 다시 누르면 지운다 */
 export function StarRating({ title, value, onRate, compact = false }: StarRatingProps) {
+  const t = useT();
   /** 방금 준 점수. 효과가 끝나면 null */
   const [burst, setBurst] = useState<{ rating: number; id: number } | null>(null);
   const icon = (n: number) => (
@@ -39,7 +41,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     return (
       <div
         role="img"
-        aria-label={value ? `5점 만점에 ${value}점` : "평점 없음"}
+        aria-label={value ? t("rating.outOf", { rating: value }) : t("rating.none")}
         className={cn("flex items-center gap-0.5", compact ? "-ml-[5px] h-10" : "h-(--star-hit)")}
       >
         {STARS.map((n) => (
@@ -56,7 +58,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
   return (
     <div
       role="group"
-      aria-label={`${title} 평점`}
+      aria-label={t("rating.for", { title })}
       // 첫 별의 왼쪽 끝을 제목 글자에 맞춘다. 좁아져 버튼의 폭이 줄면 별 옆의 여백도 준다
       className={cn(
         "flex",
@@ -68,7 +70,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           key={n}
           type="button"
           aria-pressed={value === n}
-          aria-label={value === n ? `${n}점, 다시 누르면 지움` : `${n}점`}
+          aria-label={t(value === n ? "rating.clear" : "rating.give", { rating: n })}
           onClick={() => rate(n)}
           className={cn(
             // 누르는 자리는 48px, 목록보기에서는 별을 모으느라 폭이 40px 이다. 자리가 모자라면 폭만 줄고, 높이는 누를 것이 없는 쪽으로 넘친다

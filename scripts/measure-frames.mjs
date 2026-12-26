@@ -190,6 +190,22 @@ const SCENARIOS = {
       await wait(page, 1000);
     }
   },
+  // 여닫는 동안과, 골라서 화면의 글자가 모두 바뀌는 순간. 끝나면 한국어로 돌아온다
+  "언어 여닫고 고르기": async (page) => {
+    const open = page.locator("header button").filter({ visible: true }).first();
+    for (let i = 0; i < 3; i++) {
+      await open.click();
+      await wait(page, 600);
+      await page.keyboard.press("Escape");
+      await wait(page, 450);
+    }
+    for (const name of ["English", "日本語", "한국어"]) {
+      await open.click();
+      await wait(page, 500);
+      await page.locator(`:is([role=menuitemradio], [role=dialog] li button):text-is("${name}")`).click();
+      await wait(page, 1200);
+    }
+  },
   "목록 창 열고 닫기": async (page) => {
     for (let i = 0; i < 4; i++) {
       await openList(page);
