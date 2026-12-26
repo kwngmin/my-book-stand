@@ -137,7 +137,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           role="search"
           onSubmit={search}
           // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-          className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-accent px-[2px] outline-transparent transition-colors has-[input:focus]:bg-[color-mix(in_oklab,var(--accent),var(--foreground)_7%)] has-[input:focus]:outline-2"
+          className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-field px-[2px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
         >
           {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
           <button

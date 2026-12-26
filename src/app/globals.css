@@ -27,6 +27,8 @@
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-field: var(--field);
+  --color-field-focus: var(--field-focus);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -95,6 +97,9 @@
   --muted: #2a2521;
   --accent: #35302a;
   --accent-foreground: var(--foreground);
+  /* 글자를 쓰는 칸(책 검색창 · 메모). 외곽선 없이 배경으로 구분하고, 초점이 있으면 조금 밝힌다 */
+  --field: var(--accent);
+  --field-focus: color-mix(in oklab, var(--accent), var(--foreground) 7%);
   --destructive: #ff8a73;
   --border: var(--line);
   --input: rgb(241 236 228 / 0.32);
