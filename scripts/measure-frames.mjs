@@ -222,12 +222,12 @@ const SCENARIOS = {
     }
   },
   "세 화면 오가기": async (page) => {
-    for (const name of [/북 오브/, "홈", "라이브러리", "홈", "라이브러리", /북 오브/, "라이브러리", "홈"]) {
+    for (const name of [/어워드/, "홈", "라이브러리", "홈", "라이브러리", /어워드/, "라이브러리", "홈"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
     }
     // 연달아 누르기
-    for (const name of ["라이브러리", "홈", /북 오브/, "라이브러리", /북 오브/, "홈"]) {
+    for (const name of ["라이브러리", "홈", /어워드/, "라이브러리", /어워드/, "홈"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }

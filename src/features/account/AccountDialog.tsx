@@ -129,7 +129,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
           className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
         />
         <Button type="submit" className="h-10 px-3" disabled={saving || value === saved}>
-          {saving && <ProgressIcon className="animate-spin" />}
+          {saving && <ProgressIcon onLight className="animate-spin" />}
           닉네임 변경하기
         </Button>
       </div>

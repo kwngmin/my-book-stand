@@ -69,7 +69,7 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
         data-hidden={hidden ? "" : undefined}
         onClick={open}
       >
-        <AddIcon />
+        <AddIcon onLight />
       </button>
       <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
       <AddBookDialog

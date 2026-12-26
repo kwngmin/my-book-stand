@@ -271,8 +271,9 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
     "공유하기",
-    "북 오브 더 이어베타",
+    "어워드베타",
     "내 정보",
+    "문의하기",
     "로그아웃",
   ]);
   for (const entry of await menu.getByRole("listitem").all())
@@ -336,14 +337,14 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
 
   // 순위로 가서 시트를 연 채 뒤로 가도 남지 않는다
   await open();
-  await menu.getByRole("link", { name: /북 오브 더 이어/ }).tap();
+  await menu.getByRole("link", { name: /어워드/ }).tap();
   await page.waitForURL(/\/rank/);
   await page.waitForTimeout(400);
   await open();
   await page.goBack();
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.goForward();
-  await expect(page.getByRole("heading", { name: "북 오브 더 이어" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "어워드" })).toBeVisible();
   await expect(menu).toHaveCount(0);
   await context.close();
 });
@@ -415,5 +416,7 @@ test("내보내기는 준비 중이라고 알리고, 문의하기는 메일을 �
   await signIn(page);
   await page.getByRole("button", { name: "내보내기" }).click();
   await expect(page.getByText("내보내기는 준비 중입니다")).toBeVisible();
-  await expect(page.getByRole("link", { name: "문의하기" })).toHaveAttribute("href", /^mailto:.+@.+/);
+  await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await expect(page.getByRole("menuitem", { name: "문의하기" })).toHaveAttribute("href", /^mailto:.+@.+/);
 });

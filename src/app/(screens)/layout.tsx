@@ -10,7 +10,7 @@ import { loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 
-/** 홈 · 라이브러리 · 북 오브 더 이어의 공통 틀. 화면을 오가도 툴바와 책 꽂기, 출처는 그대로 둔다 */
+/** 홈 · 라이브러리 · 어워드의 공통 틀. 화면을 오가도 툴바와 책 꽂기, 출처는 그대로 둔다 */
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>

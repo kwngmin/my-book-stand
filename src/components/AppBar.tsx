@@ -21,7 +21,7 @@ function Logo() {
 /** 화면 맨 위. 왼쪽은 로고, 오른쪽은 화면마다 다른 버튼 */
 export function AppBar({ children }: { children?: ReactNode }) {
   return (
-    <header className="flex h-(--app-bar) shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-[16px]">
+    <header className="relative z-[4] flex h-(--app-bar) shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-[16px]">
       <Link
         href="/"
         prefetch={false}

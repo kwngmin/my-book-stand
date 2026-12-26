@@ -47,7 +47,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
         </form>
         <Link href="/rank" className="text-sm text-muted-foreground underline underline-offset-4">
-          북 오브 더 이어 보기
+          어워드 보기
         </Link>
       </main>
     </Screen>

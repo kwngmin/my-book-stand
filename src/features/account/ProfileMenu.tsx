@@ -13,12 +13,13 @@ import {
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { BetaBadge } from "@/components/BetaBadge";
 import {
+  AwardIcon,
   BookmarkIcon,
+  ContactIcon,
   LoginIcon,
   LogoutIcon,
   PersonIcon,
   ShareIcon,
-  TrophyIcon,
   type IconProps,
 } from "@/components/icons";
 import { usePhone } from "@/components/phone-dialog";
@@ -36,6 +37,9 @@ import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
 import { ANONYMOUS } from "./nickname";
+
+/** 이용자가 의견을 보낼 곳 */
+const CONTACT_EMAIL = "kwngmink@gmail.com";
 
 /** 보는 사람 자신. 닉네임이 없으면 null */
 export interface MenuViewer {
@@ -65,12 +69,10 @@ function EntryBody({ Icon, label, beta }: MenuEntry) {
   return (
     <>
       <Icon />
-      {label}
-      {beta && (
-        <span className="ml-auto">
-          <BetaBadge />
-        </span>
-      )}
+      <span className="flex items-center gap-1.5">
+        {label}
+        {beta && <BetaBadge />}
+      </span>
     </>
   );
 }
@@ -114,7 +116,7 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: "로그인", href: "/login" }]),
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
     { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
-    { Icon: TrophyIcon, label: "북 오브 더 이어", beta: true, href: rankHref },
+    { Icon: AwardIcon, label: "어워드", beta: true, href: rankHref },
     ...(signedIn
       ? [
           {
@@ -122,9 +124,10 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
             label: "내 정보",
             onSelect: () => (phone ? setInfoNext(true) : setShowingInfo(true)),
           },
-          { Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) },
         ]
       : []),
+    { Icon: ContactIcon, label: "문의하기", href: `mailto:${CONTACT_EMAIL}` },
+    ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
   ];
 
   // 휴대폰에서는 같은 버튼이 메뉴 대신 시트를 연다. 버튼을 바꿔 끼우면 초점을 잃는다
@@ -156,9 +159,9 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
               size={signedIn ? "lg" : "icon"}
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
-              // 보이는 높이는 40px, 누르는 자리는 위아래로 48px
+              // 보이는 높이는 40px, 누르는 자리는 48px
               className={cn(
-                "relative size-[40px] rounded-full before:absolute before:-inset-1",
+                "touch-target size-[40px] rounded-full",
                 signedIn && "w-auto min-w-0 shrink pr-3.5 pl-2.5",
               )}
             />

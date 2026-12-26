@@ -62,7 +62,7 @@ const PLANK = 6;
 const SHORT = 225;
 
 const barButton =
-  "grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
+  "touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
 
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
@@ -359,7 +359,7 @@ export function StandScreen(props: StandScreenProps) {
               <p className="text-lg font-bold">{shelf.year}년 책장이 비어 있습니다</p>
               {isOwner && (
                 <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddIcon className="size-5" />첫 책 꽂기
+                  <AddIcon onLight className="size-5" />첫 책 꽂기
                 </Button>
               )}
             </div>

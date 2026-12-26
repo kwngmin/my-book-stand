@@ -58,8 +58,13 @@
 .years {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  height: var(--bar-touch);
+  align-self: flex-start;
   transition: opacity 160ms ease;
+}
+/* 줄이 낮으면 누르는 자리만 줄 아래로 넘친다. 보이는 것은 줄의 가운데에 둔다 */
+.years > * {
+  padding-bottom: calc(var(--bar-touch) - var(--bar));
 }
 .years[data-hidden] {
   visibility: hidden;

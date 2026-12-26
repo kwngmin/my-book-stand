@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useOptimistic, useRef, useState } from "react";
 import { isPublicId } from "@/lib/public-id";
-import { HomeIcon, LibraryIcon, TrophyIcon } from "./icons";
+import { HomeIcon, LibraryIcon, AwardIcon } from "./icons";
 import styles from "./toolbar.module.css";
 
 type Tab = "home" | "library" | "rank";
@@ -12,7 +12,7 @@ type Tab = "home" | "library" | "rank";
 const TABS = [
   { tab: "home", label: "홈", Icon: HomeIcon },
   { tab: "library", label: "라이브러리", Icon: LibraryIcon },
-  { tab: "rank", label: "북 오브\n더 이어", Icon: TrophyIcon },
+  { tab: "rank", label: "어워드", Icon: AwardIcon },
 ] as const;
 
 /** 뒤로 가서 주소가 바뀌면 끝난다 */
@@ -36,7 +36,7 @@ interface ToolbarProps {
   viewerShelf: string | null;
 }
 
-/** 홈 · 라이브러리 · 북 오브 더 이어를 오간다. 세 화면의 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 홈 · 라이브러리 · 어워드를 오간다. 세 화면의 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -101,14 +101,15 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
             href={href}
             prefetch={shelf && tab !== "rank" ? false : null}
             aria-current={tab === current ? "page" : undefined}
-            aria-label={tab === "rank" ? "북 오브 더 이어 베타" : undefined}
+            aria-label={tab === "rank" ? "어워드 베타" : undefined}
             className={styles.item}
             onNavigate={(event) => {
               event.preventDefault();
               go(tab, href);
             }}
           >
-            <Icon filled={tab === current} />
+            {/* 고른 화면의 바탕은 밝다 */}
+            <Icon filled={tab === current} onLight={tab === current} />
             <span className={styles.label}>{label}</span>
             {tab === "rank" && (
               <span className={styles.beta} aria-hidden>

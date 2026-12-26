@@ -22,7 +22,7 @@ export function YearRail({ onAddYear, ...bar }: YearRailProps) {
           aria-label="연도 추가"
           title="연도 추가"
           onClick={onAddYear}
-          className="grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <AddYearIcon />
         </button>

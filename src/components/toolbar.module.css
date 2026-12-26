@@ -1,4 +1,4 @@
-/* 세 화면의 툴바와 책 꽂기. Material 3 의 floating toolbar 를 따른다(가로는 높이 64, 옆의 FAB 는 56, 사이 8, 세로는 화면 끝에서 24px).
+/* 세 화면의 툴바와 책 꽂기. Material 3 의 floating toolbar 를 따른다(가로는 높이 64, 옆의 FAB 는 56, 사이 8, 버튼을 넓히려고 화면 끝에서는 더 가깝게 둔다).
    휴대폰에서는 아래 가운데에, 넓은 화면과 가로로 든 휴대폰에서는 왼쪽에 세로로 둔다. 어느 쪽인지와 크기는 globals.css 에서 정한다.
    뒤를 흐리는 효과는 스크롤을 느리게 하므로 쓰지 않는다 */
 .dock {
@@ -48,6 +48,12 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+/* 낮은 화면에서도 툴바의 높이를 다 눌러 48px 를 지킨다 */
+.item::after {
+  content: "";
+  position: absolute;
+  inset: -4px -1px;
 }
 /* 고른 화면. 자리는 그대로 두고 바탕만 드러낸다 */
 .item::before {
@@ -126,14 +132,13 @@
     visibility 0s 160ms;
 }
 
-/* 출처와 문의하기. 휴대폰에서는 툴바 아래의 여백을 쓰고, 툴바가 왼쪽에 있으면 앱바의 로고 옆에 둔다 */
+/* 출처. 늘 화면의 가운데에 둔다. 휴대폰에서는 툴바 아래의 여백을 쓰고, 툴바가 왼쪽에 있으면 앱바에 둔다 */
 .note {
   position: absolute;
   inset: auto 0 0;
   z-index: 20;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
   height: calc(var(--note-height) + env(safe-area-inset-bottom));
   padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
   background: var(--background);
@@ -154,13 +159,6 @@
 }
 
 @media (width < 312px) {
-  .label {
-    line-height: 1.1;
-    white-space: pre-line;
-  }
-  .item {
-    gap: 0;
-  }
   .beta {
     left: auto;
     right: 0;
@@ -179,7 +177,6 @@
   }
   .label {
     line-height: 1.15;
-    white-space: pre-line;
   }
   .item {
     gap: 1px;
@@ -190,8 +187,9 @@
     right: 0;
   }
   .note {
-    inset: 0 auto auto calc(172px + env(safe-area-inset-left));
+    inset: 0 auto auto 50%;
     align-items: center;
+    transform: translateX(-50%);
     height: var(--app-bar);
     padding: 0;
     background: none;

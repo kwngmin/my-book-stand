@@ -188,7 +188,7 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh 는 ref 로만 최신 값을 읽는다
   }, [pending, retries, shelf.year]);
 
-  // 순위(북 오브 더 이어)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
+  // 순위(어워드)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
   const revisited = useRef(false);
   useEffect(() => {
     if (revisited.current) {

@@ -72,7 +72,7 @@ function AddYearForm({ years, currentYear, onOpenChange, onAdded }: AddYearDialo
           ))}
         </select>
         <Button className="h-10 px-4" onClick={add} disabled={adding}>
-          {adding && <ProgressIcon className="animate-spin" />}
+          {adding && <ProgressIcon onLight className="animate-spin" />}
           추가하기
         </Button>
       </div>

@@ -57,7 +57,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <div
       role="group"
       aria-label={`${title} 평점`}
-      className={cn("flex", compact && "-ml-2.5 max-[372px]:-ml-1.5 max-[300px]:-ml-1")}
+      className={cn("flex", compact && "-ml-3 max-[372px]:-ml-1.5 max-[300px]:-ml-1")}
     >
       {STARS.map((n) => (
         <button
@@ -67,8 +67,10 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           aria-label={value === n ? `${n}점, 다시 누르면 지움` : `${n}점`}
           onClick={() => rate(n)}
           className={cn(
-            "relative grid place-items-center rounded-full hover:bg-accent",
-            compact ? "h-[40px] w-[40px] min-w-0 shrink" : "size-(--star-hit)",
+            // 누르는 자리는 48px. 자리가 모자라면 폭만 줄고, 높이는 누를 것이 없는 쪽으로 넘친다
+            "relative isolate grid w-12 min-w-0 shrink place-items-center after:absolute after:inset-x-0 after:h-12",
+            "before:absolute before:inset-y-0 before:left-1/2 before:-z-1 before:aspect-square before:-translate-x-1/2 before:rounded-full hover:before:bg-accent",
+            compact ? "h-[40px] after:top-0" : "h-(--star-hit) after:bottom-0",
           )}
         >
           <span

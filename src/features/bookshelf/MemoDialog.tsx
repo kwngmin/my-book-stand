@@ -102,6 +102,9 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
           "[@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:pt-[max(0.5rem,env(safe-area-inset-top))]",
           "[@media(max-height:480px)]:pb-[max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom)))]",
           "[@media(max-height:480px)]:*:data-[slot=dialog-close]:top-[env(safe-area-inset-top,0px)] [@media(max-height:480px)]:*:data-[slot=dialog-close]:size-[40px]",
+          // 보이는 것은 40px, 누르는 자리는 아래와 양옆으로 48px
+          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:after:absolute [@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-inset-x-[5px]",
+          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-top-px [@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-bottom-[9px]",
         )}
       >
         <div className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
@@ -149,7 +152,7 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
             onClick={save}
             disabled={saving || left < 0 || !changed}
           >
-            {saving && <ProgressIcon className="animate-spin" />}
+            {saving && <ProgressIcon onLight className="animate-spin" />}
             저장
           </Button>
         </div>
