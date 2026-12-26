@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
-import { BetaBadge } from "@/components/BetaBadge";
 import { StoreLinks } from "@/components/StoreLinks";
 import { nicknameOf } from "@/features/account/nickname";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
+import bars from "@/features/bookshelf/bookshelf.module.css";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AddFromRank } from "@/features/ranking/AddFromRank";
@@ -33,22 +33,11 @@ function RankFallback() {
   return (
     <>
       <AppBar />
-      <main className="min-h-0 flex-1 pr-(--side-right) pl-(--side-nav)" aria-busy>
-        <div className="mx-auto max-w-4xl px-4">
-          <RankTitle />
-        </div>
+      <main className="min-h-0 flex-1" aria-busy>
+        <h1 className="sr-only">어워드</h1>
         <p className="sr-only">순위를 불러오는 중</p>
       </main>
     </>
-  );
-}
-
-function RankTitle() {
-  return (
-    <h1 className="flex items-center gap-2 pt-4 text-2xl font-extrabold tracking-tight">
-      어워드
-      <BetaBadge />
-    </h1>
   );
 }
 
@@ -75,35 +64,36 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           shareParam="year"
         />
       </AppBar>
-      <main className="min-h-0 flex-1 overflow-y-auto pr-(--side-right) pl-(--side-nav)">
-        <div className="mx-auto max-w-4xl px-4">
-          <RankTitle />
-          <div className="-mx-4 h-14 px-2">
-            <RankYears years={years} year={year} from={from} />
-          </div>
+      {/* 위쪽 줄과 그 아래의 목록은 책장 · 라이브러리와 같은 자리에 선다 */}
+      <main className="relative min-h-0 flex-1 overflow-hidden">
+        <h1 className="sr-only">어워드</h1>
+        <p className="sr-only" aria-live="polite">
+          {year}년에 많이 읽은 책
+        </p>
+        <div className={bars.bar}>
+          <RankYears years={years} year={year} from={from} />
         </div>
-        <div
-          key={year}
-          className="mx-auto max-w-4xl animate-in px-4 pb-[calc(var(--dock)+1rem)] duration-300 fade-in-0"
-        >
-          <p className="pt-1 pb-4 text-muted-foreground">{year}년에 많이 읽은 책</p>
-          {items.length === 0 ? (
-            <p className="py-24 text-center text-muted-foreground">아직 {year}년에 꽂힌 책이 없습니다</p>
-          ) : (
-            <>
-              <ol className="grid gap-3 md:grid-cols-3">
-                {items.slice(0, 3).map((item) => (
-                  <TopCard key={item.book.isbn13} item={item} {...shared} />
-                ))}
-              </ol>
-              <ol start={4} className="mt-6 grid grid-cols-2 gap-x-4 md:gap-x-8">
-                {items.slice(3).map((item) => (
-                  <SmallCard key={item.book.isbn13} item={item} {...shared} />
-                ))}
-              </ol>
-              {items.some(({ book }) => book.status === "pending") && <RefreshPending />}
-            </>
-          )}
+        {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
+        <div key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
+          <div className="mx-auto max-w-4xl animate-in px-4 pb-4 duration-300 fade-in-0">
+            {items.length === 0 ? (
+              <p className="py-24 text-center text-muted-foreground">아직 {year}년에 꽂힌 책이 없습니다</p>
+            ) : (
+              <>
+                <ol className="grid gap-3 md:grid-cols-3">
+                  {items.slice(0, 3).map((item) => (
+                    <TopCard key={item.book.isbn13} item={item} {...shared} />
+                  ))}
+                </ol>
+                <ol start={4} className="mt-6 grid grid-cols-2 gap-x-4 md:gap-x-8">
+                  {items.slice(3).map((item) => (
+                    <SmallCard key={item.book.isbn13} item={item} {...shared} />
+                  ))}
+                </ol>
+                {items.some(({ book }) => book.status === "pending") && <RefreshPending />}
+              </>
+            )}
+          </div>
         </div>
       </main>
     </>

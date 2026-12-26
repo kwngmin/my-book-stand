@@ -225,22 +225,3 @@
     transform: translateX(-50%);
   }
 }
-
-/* 옆으로 밀리는 연도 줄. 더 있는 쪽의 끝을 흐린다 */
-.year-bar {
-  --before: 0px;
-  --after: 0px;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 var(--before),
-    #000 calc(100% - var(--after)),
-    transparent
-  );
-}
-.year-bar[data-before] {
-  --before: 28px;
-}
-.year-bar[data-after] {
-  --after: 28px;
-}
