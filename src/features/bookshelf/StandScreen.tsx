@@ -21,6 +21,7 @@ import { useAddBooks } from "@/features/book-search/add-books";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
 import { rateBook, removeBook, reorderBooks, type AddedBooks } from "./actions";
+import { barButton } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
@@ -59,9 +60,6 @@ interface StandScreenProps {
 
 /** 선반의 두께(px) */
 const PLANK = 6;
-
-const barButton =
-  "touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground [&>svg]:size-[28px]";
 
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;

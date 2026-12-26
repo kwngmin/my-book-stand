@@ -67,6 +67,20 @@ async function drag(page, path, touch, { start, hold = 0 } = {}) {
   await send("up");
 }
 
+/** 끝까지 내려 1000권을 다 그린다. 정렬을 바꾸기에 가장 무거운 상태다 */
+const drawWholeLibrary = async (page) => {
+  await page.waitForFunction(
+    () => {
+      const list = document.querySelector("[data-library]");
+      list.scrollTop = list.scrollHeight;
+      return list.querySelectorAll("[data-library-book]").length === 1000;
+    },
+    undefined,
+    { timeout: 60_000 },
+  );
+  await wait(page, 600);
+};
+
 const yearStep = (page, name) => page.getByRole("button", { name, exact: true }).click();
 const openList = (page) => page.getByRole("button", { name: "목록보기" }).click();
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
@@ -312,6 +326,27 @@ const SCENARIOS = {
       await wait(page, 900);
     }
   },
+  // 시트 · 메뉴가 열리고 닫히는 동안과, 골라서 목록이 바뀌는 순간. 책은 1000권이다(PREPARE).
+  // 천 줄에서 이름으로 버튼을 찾으면(getByRole) 찾는 일이 화면을 막으므로 CSS 로 찾는다
+  "정렬 여닫고 고르기": async (page) => {
+    const open = page.locator('button[aria-label="정렬하기"]');
+    for (let i = 0; i < 3; i++) {
+      await open.click();
+      await wait(page, 500);
+      await page.keyboard.press("Escape");
+      await wait(page, 400);
+    }
+    for (const name of ["제목순", "저자순", "별점 높은 순", "최근 꽂은 순"]) {
+      // 고르면 처음 몇 줄만 남는다. 천 줄을 다시 그려 두는 동안은 재지 않는다
+      await page.evaluate(() => (window.__frames.on = false));
+      await drawWholeLibrary(page);
+      await page.evaluate(() => (window.__frames.on = true));
+      await open.click();
+      await wait(page, 500);
+      await page.locator(`:is([role=menuitemradio], [role=dialog] li button):text-is("${name}")`).click();
+      await wait(page, 1000);
+    }
+  },
   "세 화면 오가기": async (page) => {
     for (const name of [
       /어워드/,
@@ -383,6 +418,20 @@ const SCENARIOS = {
 
 /** 재기 전에 할 일 */
 const PREPARE = {
+  "정렬 여닫고 고르기": async (page) => {
+    await page.route("**/api/library/*", async (route) => {
+      const response = await route.fetch();
+      const { books } = await response.json();
+      const many = Array.from({ length: 1000 }, (_, i) => {
+        const book = books[i % books.length];
+        return { ...book, id: `${book.id}-${i}`, title: `${book.title} ${i}`, rating: i % 6 || null };
+      });
+      await route.fulfill({ response, json: { books: many } });
+    });
+    await page.getByRole("link", { name: "라이브러리" }).click();
+    await page.locator("[data-library-book]").first().waitFor();
+    await drawWholeLibrary(page);
+  },
   // 표지와 제목 글꼴이 넘기는 동안 도착하게 한다(4G 정도의 통신)
   "캐시가 빈 채로 20권 넘기기": async (page) => {
     await page.cdp.send("Network.enable");
@@ -437,7 +486,8 @@ for (const [device, options] of Object.entries(DEVICES)) {
   for (const [name, run] of Object.entries(SCENARIOS)) {
     if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
     await PREPARE[name]?.(page);
-    await page.getByRole("listbox").focus();
+    // 라이브러리에서 재는 것도 있다
+    if (await page.getByRole("listbox").isVisible()) await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
     await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0, sharp: 0 }));
@@ -451,6 +501,11 @@ for (const [device, options] of Object.entries(DEVICES)) {
     if (deltas.length < 5) continue;
     rows[name] = summarize(deltas, trace, sharp);
     if (PREPARE[name]) await page.cdp.send("Network.disable");
+    if (name.startsWith("정렬")) {
+      await page.unroute("**/api/library/*");
+      await page.getByRole("link", { name: "스탠드" }).click();
+      await page.getByRole("listbox").waitFor();
+    }
   }
   console.log(
     `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,

@@ -24,6 +24,7 @@ export interface LibraryEntry {
   isbn13: string;
   itemId: number;
   year: number;
+  rating: number | null;
 }
 
 /** 책장에 있는 연도와 꽂은 권수 */

@@ -1,13 +1,15 @@
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProgressIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
+import { librarySort, sortLibrary, type LibrarySort } from "./library-sort";
 import { fetchLibrary } from "./shelf-client";
+import { SortPicker } from "./SortPicker";
 import type { LibraryBook } from "./types";
 
 const PENDING_RETRY_MS = 3000;
@@ -24,13 +26,26 @@ interface LibraryProps {
   onOpen: (book: LibraryBook) => void;
 }
 
-/** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
+/**
+ * 연도 구분 없이 모든 책. 예스24 상품 링크는 행을 누르면 펼쳐지는 책장의 책에 있다(출처 문구는 화면의 공통 틀에).
+ * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다
+ */
 export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [limit, setLimit] = useState(PAGE);
-  const moreRef = useRef<HTMLLIElement>(null);
+  /** 목록에 적용한 정렬. 고른 정렬은 시트나 메뉴가 다 닫힌 뒤에 여기로 온다 */
+  const [order, setOrder] = useState(librarySort.get);
+  const settle = useCallback((sort: LibrarySort) => startTransition(() => setOrder(sort)), []);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 정렬이 바뀐 목록은 맨 위부터 보여 준다. 다른 화면에 다녀왔을 때는 보던 자리를 지킨다
+  const shownOrder = useRef(order);
+  useLayoutEffect(() => {
+    if (shownOrder.current === order) return;
+    shownOrder.current = order;
+    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [order]);
 
   useEffect(() => {
     let live = true;
@@ -53,22 +68,14 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
     };
   }, [shelfId, version, attempt]);
 
-  const more = books !== null && books.length > limit;
-  useEffect(() => {
-    const end = moreRef.current;
-    if (!more || !end) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => entry?.isIntersecting && startTransition(() => setLimit((n) => n + PAGE)),
-      { root: end.closest("[data-library]"), rootMargin: "1200px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [more, limit]);
-
   return (
     <>
-      <h2 className={`${styles.bar} pl-4! text-lg font-bold`}>라이브러리</h2>
+      <div className={styles.bar}>
+        <h2 className="min-w-0 flex-1 pl-[12px] text-lg font-bold">라이브러리</h2>
+        {books && books.length > 0 && <SortPicker onSettle={settle} />}
+      </div>
       <div
+        ref={scrollRef}
         data-library
         tabIndex={-1}
         aria-busy={books === null && !failed}
@@ -93,44 +100,62 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
             <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
           )}
           {books && books.length > 0 && (
-            <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
-              {books.slice(0, limit).map((book) => (
-                <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
-                  <button
-                    type="button"
-                    data-library-book
-                    onClick={() => onOpen(book)}
-                    onPointerDown={() => onIntent(book)}
-                    onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
-                  >
-                    {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
-                    <span aria-hidden className="shrink-0">
-                      <BookThumb book={book} className="w-8" sizes="32px" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className={cn("block truncate text-[15px] font-medium", titleFont(book.title))}>
-                        {book.title}
-                      </span>
-                      <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
-                    </span>
-                  </button>
-                  <a
-                    href={book.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${book.title} — 예스24에서 보기(새 창)`}
-                    className="shrink-0 rounded-md px-2 py-3 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    예스24
-                  </a>
-                </li>
-              ))}
-              {more && <li ref={moreRef} aria-hidden className="h-px" />}
-            </ul>
+            // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
+            <LibraryList key={order} books={sortLibrary(books, order)} onIntent={onIntent} onOpen={onOpen} />
           )}
         </div>
       </div>
     </>
+  );
+}
+
+interface LibraryListProps extends Pick<LibraryProps, "onIntent" | "onOpen"> {
+  books: readonly LibraryBook[];
+}
+
+/** 끝에 다가갈 때마다 조금씩 더 그린다 */
+function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
+  const [limit, setLimit] = useState(PAGE);
+  const moreRef = useRef<HTMLLIElement>(null);
+
+  const more = books.length > limit;
+  useEffect(() => {
+    const end = moreRef.current;
+    if (!more || !end) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry?.isIntersecting && startTransition(() => setLimit((n) => n + PAGE)),
+      { root: end.closest("[data-library]"), rootMargin: "1200px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [more, limit]);
+
+  return (
+    <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
+      {books.slice(0, limit).map((book) => (
+        <li key={book.id} className={`${styles.libraryItem} border-b`}>
+          <button
+            type="button"
+            data-library-book
+            onClick={() => onOpen(book)}
+            onPointerDown={() => onIntent(book)}
+            onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
+            className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
+          >
+            {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
+            <span aria-hidden className="shrink-0">
+              <BookThumb book={book} className="w-8" sizes="32px" />
+            </span>
+            <span className="min-w-0">
+              <span className={cn("block truncate text-[15px] font-medium", titleFont(book.title))}>
+                {book.title}
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+      {more && <li ref={moreRef} aria-hidden className="h-px" />}
+    </ul>
   );
 }
