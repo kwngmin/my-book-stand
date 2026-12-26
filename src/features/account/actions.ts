@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { DEMO_USER_ID } from "@/features/demo/repository";
 import { DEMO_COOKIE } from "@/features/demo/session";
 import type { ActionResult } from "@/features/bookshelf/types";
+import { getLocale, getT, issueMessage } from "@/i18n/server";
 import { getAuthUserId, getViewer } from "@/lib/auth/viewer";
 import { isDemoMode } from "@/lib/demo";
 import { siteUrl } from "@/lib/env";
@@ -45,36 +46,39 @@ export async function signOut() {
   redirect("/login");
 }
 
-const SIGNED_OUT = { ok: false, message: "로그인이 풀렸습니다. 다시 로그인해 주세요" } as const;
-const FAILED = { ok: false, message: "잠시 문제가 생겼습니다. 다시 시도해 주세요" } as const;
+const refuse = async (key: "error.signedOut" | "error.failed") => ({
+  ok: false as const,
+  message: (await getT())(key),
+});
 
 /** 내 정보. 본인에게만 돌려준다. 닉네임이 없으면 null */
 export async function getMyInfo(): Promise<ActionResult<{ nickname: string | null; joinedOn: string }>> {
   try {
     const viewer = await getViewer();
-    if (!viewer) return SIGNED_OUT;
-    const joinedOn = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "long" }).format(
-      viewer.createdAt,
-    );
+    if (!viewer) return refuse("error.signedOut");
+    const joinedOn = new Intl.DateTimeFormat(await getLocale(), {
+      timeZone: "Asia/Seoul",
+      dateStyle: "long",
+    }).format(viewer.createdAt);
     return { ok: true, nickname: nicknameOf(viewer), joinedOn };
   } catch (error) {
     console.error(error);
-    return FAILED;
+    return refuse("error.failed");
   }
 }
 
 export async function changeNickname(input: unknown): Promise<ActionResult<{ nickname: string }>> {
   try {
     const viewer = await getViewer();
-    if (!viewer) return SIGNED_OUT;
+    if (!viewer) return refuse("error.signedOut");
     const parsed = nicknameSchema.safeParse(input);
     if (!parsed.success)
-      return { ok: false, message: parsed.error.issues[0]?.message ?? "닉네임을 확인해 주세요" };
+      return { ok: false, message: await issueMessage(parsed.error, "account.nicknameCheck") };
     await (await getRepository()).setDisplayName(viewer.id, parsed.data);
     return { ok: true, nickname: parsed.data };
   } catch (error) {
     console.error(error);
-    return FAILED;
+    return refuse("error.failed");
   }
 }
 
@@ -82,7 +86,7 @@ export async function changeNickname(input: unknown): Promise<ActionResult<{ nic
 export async function deleteAccount(): Promise<{ message: string }> {
   try {
     const id = await getAuthUserId();
-    if (!id) return { message: "로그인이 풀렸습니다. 다시 로그인해 주세요" };
+    if (!id) return { message: (await getT())("error.signedOut") };
     await (await getRepository()).deleteProfile(id);
     if (!isDemoMode()) {
       const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(id);
@@ -91,7 +95,7 @@ export async function deleteAccount(): Promise<{ message: string }> {
     await clearSession();
   } catch (error) {
     console.error(error);
-    return { message: "탈퇴를 마치지 못했습니다. 잠시 뒤 다시 시도해 주세요" };
+    return { message: (await getT())("account.leaveFailed") };
   }
   redirect("/login?bye=1");
 }
