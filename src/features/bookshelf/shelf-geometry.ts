@@ -77,18 +77,18 @@ export interface StageLayout {
   side: boolean;
   /** 책 이름 · 별점의 글자를 한 단계 줄이는지. 낮은 화면에서 표지가 너무 작아지지 않게 한다 */
   compact: boolean;
+  /** 책 이름이 위쪽 두 버튼 사이까지 올라올 수 있는지. 그만큼 책을 크게 그린다 */
+  tight: boolean;
 }
 
-/** 책 이름 · 별점과 표지까지의 간격이 놓이는 윗자리(px). 제목이 두 줄이어도 들어간다 */
-const CAPTION_HEIGHT = 180;
-const COMPACT_CAPTION_HEIGHT = 142;
+/** 책 이름 · 별점과 표지까지의 간격이 놓이는 높이(px). 제목이 두 줄이어도 들어간다 */
+const CAPTION_HEIGHT = 158;
+const COMPACT_CAPTION_HEIGHT = 130;
 const COMPACT_BELOW_HEIGHT = 560;
-/** 왼쪽 위 · 오른쪽 위 버튼의 높이. 넓은 화면에서는 제목이 버튼까지 닿지 않으므로 비워 두지 않는다(px) */
+/** 왼쪽 위 · 오른쪽 위 버튼의 높이(px) */
 const BAR = 44;
-const BAR_BELOW_WIDTH = 900;
-/** 펼친 책 아래에 구매 · 빼기 버튼이 들어가는 높이(px) */
-const MIN_LIFT = 52;
-const MAX_LIFT = 60;
+/** 펼친 책 아래에 구매 버튼이 들어가는 높이(px) */
+const LIFT = 44;
 const SIDE_BELOW_HEIGHT = 380;
 const SIDE_MIN_WIDTH = 540;
 const MAX_SCALE = 2.3;
@@ -101,13 +101,16 @@ export function fitStage(width: number, height: number): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
   const compact = height < COMPACT_BELOW_HEIGHT;
   // 옆에 둘 때는 버튼도 책 이름 아래로 가므로 조금만 올라선다
-  const lift = Math.round(side ? height * 0.08 : Math.min(MAX_LIFT, Math.max(MIN_LIFT, height * 0.08)));
-  const bar = width < BAR_BELOW_WIDTH ? BAR : 12;
-  const above = side ? 10 : bar + (compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT);
+  const lift = side ? Math.round(height * 0.05) : LIFT;
+  const captionHeight = compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT;
+  const widest = Math.min(MAX_SCALE, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
+  // 버튼 줄까지 비우면 책이 작아지는 화면에서는 책 이름을 두 버튼 사이에 둔다
+  const tight = !side && height - lift - captionHeight - BAR < widest * TYPICAL_HEIGHT;
+  const above = side ? 8 : captionHeight + (tight ? 2 : BAR);
   const maxHeight = Math.max(100, height - lift - above);
   const maxWidth = width * (side ? 0.36 : 0.74);
-  const scale = Math.min(MAX_SCALE, maxHeight / TYPICAL_HEIGHT, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
-  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side, compact };
+  const scale = Math.min(widest, maxHeight / TYPICAL_HEIGHT);
+  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side, compact, tight };
 }
 
 /** pos 에서 가운데가 가장 가까운 책. 책이 없으면 -1 */

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -24,8 +24,6 @@ export interface CoverFlowHandle {
   /** 지금 책들을 치운다. 다 치워지면 끝난다 */
   hide: (direction: number) => Promise<void>;
   show: () => void;
-  /** 책 한 권을 뽑아 올린다 */
-  dismiss: (id: string) => Promise<void>;
   /** 가려져 있는 동안 이 책으로 옮겨 둔다 */
   reveal: (id: string) => void;
   /** 곧 펼칠 책의 표지를 미리 받는다 */
@@ -41,13 +39,12 @@ export interface CoverFlowHandle {
 interface CoverFlowProps {
   shelf: ShelfYear;
   size: ElementSize;
-  /** 목록에 가려지지 않고 보이는 중인지 */
+  /** 라이브러리나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
   visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책 */
   focus: ShelfFocus | null;
   handle: Ref<CoverFlowHandle>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
-  onRemove?: (book: ShelfBook) => void;
 }
 
 const ARROWS = [
@@ -55,9 +52,9 @@ const ARROWS = [
   { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
 ] as const;
 
-export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemove }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift, maxHeight, maxWidth, side, compact } = fitStage(size.width, size.height);
+  const { scale, lift, maxHeight, maxWidth, side, compact, tight } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
 
@@ -95,7 +92,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemov
     () => ({
       hide: (direction) => controller.hideRow(direction),
       show: () => controller.showRow(),
-      dismiss: (id) => controller.dismiss(id),
       reveal: (id) => controller.reveal(id),
       preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
@@ -116,16 +112,17 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemov
   const [lastActive, setLastActive] = useState(active);
   if (active && active !== lastActive) setLastActive(active);
   const caption = active ?? books[indexOf(lastActive?.id ?? null)];
-  // 책 이름은 보통 책이 올라선 윗변 위에 둔다. 책을 넣고 빼도 자리가 바뀌지 않는다
-  const captionTop = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
+  // 다른 책으로 떠나는 순간 책 이름과 버튼이 먼저 사라지고, 새 책의 자리에서 다시 드러난다
+  const settled = active && view.activeId === view.cursorId ? "" : undefined;
+  // 화살표는 책마다 흔들리지 않게 가장 큰 책의 가운데에 둔다
+  const tallest = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
 
   // 버튼의 크기는 책마다 같아서 책이 바뀌어도 자리가 흔들리지 않는다
   const actions = caption && (
     <div
       className={styles.actions}
       data-below={side ? undefined : ""}
-      // 다른 책으로 떠나는 순간 책이 버튼 자리로 내려오므로 먼저 사라진다
-      data-on={active && view.activeId === view.cursorId ? "" : undefined}
+      data-on={settled}
       style={{ ["--lift" as string]: `${lift}px` }}
     >
       <StoreLinks
@@ -135,17 +132,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemov
         aladinUrl={caption.aladinUrl}
         className="flex-nowrap"
       />
-      {onRemove && (
-        <button
-          type="button"
-          onClick={() => onRemove(caption)}
-          aria-label={`${caption.title} 책장에서 빼기`}
-          title="책장에서 빼기"
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-input bg-background text-foreground hover:bg-accent"
-        >
-          <Trash2 className="size-4" aria-hidden />
-        </button>
-      )}
     </div>
   );
 
@@ -185,9 +171,15 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemov
       <div className={cn(styles.fade, styles.fadeRight)} />
       <div
         className={styles.caption}
-        data-on={active ? "" : undefined}
+        data-on={settled}
         data-compact={compact ? "" : undefined}
-        style={{ ["--book-top" as string]: `calc(var(--plank) + ${captionTop + lift}px)` }}
+        data-tight={tight ? "" : undefined}
+        style={{
+          ["--lift" as string]: `${lift}px`,
+          // 펼친 책의 윗변에 붙인다. 책마다 높이가 달라 transform 으로만 옮긴다
+          transform:
+            side || !caption ? undefined : `translateY(${-geometry.heights[books.indexOf(caption)]!}px)`,
+        }}
       >
         {caption && (
           <>
@@ -222,7 +214,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemov
               aria-disabled={atEnd}
               onClick={() => !atEnd && controller.stepBy(step)}
               className={cn(styles.arrow, side)}
-              style={{ ["--arrow-bottom" as string]: `calc(var(--plank) + ${lift + captionTop / 2}px)` }}
+              style={{ ["--arrow-bottom" as string]: `calc(var(--plank) + ${lift + tallest / 2}px)` }}
             >
               <Icon className="size-6" aria-hidden />
             </button>

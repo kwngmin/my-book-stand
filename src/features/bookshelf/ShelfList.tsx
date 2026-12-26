@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type Ref,
+  type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -32,9 +33,10 @@ interface ShelfListProps {
   shelf: ShelfYear;
   /** 새 연도를 기다리는 중 — 옛 목록을 흐리게 둔다 */
   waiting: boolean;
-  /** 목록으로 바꿀 때 보이게 할 책(커버플로우에서 보던 책) */
+  /** 목록을 열 때 보이게 할 책(커버플로우에서 보던 책) */
   getRevealId: () => string | null;
   handle: Ref<ShelfListHandle>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
   onRemove?: (book: ShelfBook) => void;
   /** 새 순서의 id 전부 */
@@ -43,21 +45,24 @@ interface ShelfListProps {
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const rowsIn = (scroller: HTMLElement | null) => [
+  ...(scroller?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+];
+
 const formatDay = (date: string) => {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일에 다 읽음`;
 };
 
-/** 목록 보기 */
+/** 한 연도의 목록. 순서를 바꾸고 평점을 주고 책을 뺀다 */
 export function ShelfList(props: ShelfListProps) {
-  const { shelf, waiting, getRevealId, handle, onReorder } = props;
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { shelf, waiting, getRevealId, handle, scrollRef, onReorder } = props;
   const captured = useRef<Map<string, number> | null>(null);
   const cancelDrag = useRef<(() => void) | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const ids = shelf.books.map((book) => book.id).join();
 
-  const rows = () => [...(scrollRef.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+  const rows = () => rowsIn(scrollRef.current);
   const capture = () => {
     captured.current = new Map(rows().map((row) => [row.dataset.row!, row.getBoundingClientRect().top]));
   };
@@ -73,14 +78,21 @@ export function ShelfList(props: ShelfListProps) {
   // 다른 연도는 맨 위에서 시작한다
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [shelf.year]);
+  }, [scrollRef, shelf.year]);
 
-  // 커버플로우에서 넘어오면 보던 책이 보이는 곳에서 시작한다(이 화면이 나타날 때마다 돈다)
+  // 열릴 때마다 커버플로우에서 보던 책이 보이는 곳에서 시작한다.
+  // 창이 드러나 크기가 생긴 뒤에야 자리를 잴 수 있다. 화면에 그려지기 전에 불린다
   useLayoutEffect(() => {
-    const id = getRevealId();
     const scroller = scrollRef.current;
-    const row = id && scroller?.querySelector<HTMLElement>(`[data-row="${id}"]`);
-    if (row) scroller?.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientHeight === 0) return;
+      observer.disconnect();
+      const row = scroller.querySelector<HTMLElement>(`[data-row="${getRevealId()}"]`);
+      if (row) scroller.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 나타나는 순간에만 맞춘다
   }, []);
 
@@ -90,7 +102,7 @@ export function ShelfList(props: ShelfListProps) {
     if (!before || reducedMotion()) return;
     const limit = window.innerHeight;
     // 자리를 한꺼번에 다 잰 뒤에 움직인다
-    const moves = rows().map((row) => ({ row, top: row.getBoundingClientRect().top }));
+    const moves = rowsIn(scrollRef.current).map((row) => ({ row, top: row.getBoundingClientRect().top }));
     for (const { row, top } of moves) {
       if (top < -200 || top > limit) continue;
       const from = before.get(row.dataset.row!);
@@ -106,7 +118,7 @@ export function ShelfList(props: ShelfListProps) {
         });
       }
     }
-  }, [ids]);
+  }, [scrollRef, ids]);
 
   // 끄는 동안 목록이 바뀌거나 화면을 떠나면 그만둔다
   useEffect(() => () => cancelDrag.current?.(), [ids, waiting]);
@@ -180,8 +192,7 @@ export function ShelfList(props: ShelfListProps) {
       tabIndex={-1}
       aria-busy={waiting}
       className={cn(
-        styles.underBar,
-        "overflow-y-auto overscroll-contain transition-opacity duration-150",
+        "relative -mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 outline-none transition-opacity duration-150",
         waiting && "opacity-30",
       )}
     >
@@ -193,7 +204,11 @@ export function ShelfList(props: ShelfListProps) {
           끌거나 위아래 방향키로 순서를 바꿉니다
         </p>
       )}
-      <div key={shelf.year} className="mx-auto max-w-3xl animate-in px-4 pb-24 duration-200 fade-in-0">
+      {shelf.books.length === 0 ? (
+        <p className="grid h-full place-items-center text-muted-foreground">
+          {shelf.year}년에 꽂은 책이 없습니다
+        </p>
+      ) : (
         <ul>
           {shelf.books.map((book, i) => (
             <Row
@@ -207,7 +222,7 @@ export function ShelfList(props: ShelfListProps) {
             />
           ))}
         </ul>
-      </div>
+      )}
     </div>
   );
 }
@@ -253,7 +268,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         </span>
       </a>
       <div className="min-w-0 flex-1">
-        <h2 className="line-clamp-2 leading-snug font-semibold">{book.title}</h2>
+        <h3 className="line-clamp-2 text-base leading-snug font-semibold">{book.title}</h3>
         <p className="line-clamp-1 text-[13px] text-muted-foreground">
           {[book.author, book.publisher].filter(Boolean).join(" · ")}
         </p>

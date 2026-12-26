@@ -21,6 +21,12 @@ const isbn = (i: number) => `978${String(i).padStart(10, "0")}`;
 const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year, finishedOn: null });
 const join = async () => (await repository.ensureProfile(randomUUID(), "독자")).id;
 
+const addOne = async (profileId: string, { year, ...entry }: ReturnType<typeof book> | DatedBook) => {
+  const added = await repository.addEntries(profileId, year, [entry]);
+  return added.ok ? { ok: true as const, id: added.ids[0]! } : added;
+};
+type DatedBook = Omit<ReturnType<typeof book>, "finishedOn"> & { finishedOn: string };
+
 const migration = (name: string) => readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
 
 const OLD_ID = "00000000-0000-4000-8000-000000000001";
@@ -75,14 +81,14 @@ test("닉네임을 못 받으면 책장 ID 를 쓰고, 바꾼 닉네임은 다�
 test("라이브러리에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
   const [me, other] = [await join(), await join()];
   const add = async (i: number, year: number) => {
-    const added = await repository.addEntry(me, book(i, year));
+    const added = await addOne(me, book(i, year));
     if (!added.ok) throw new Error();
     return added.id;
   };
   const latest = await add(1, 2026);
   const two = await add(2, 2025);
   await add(1, 2023);
-  await repository.addEntry(other, book(9));
+  await addOne(other, book(9));
   expect(await repository.listLibrary(me)).toEqual([
     { id: latest, isbn13: isbn(1), itemId: 2, year: 2026 },
     { id: two, isbn13: isbn(2), itemId: 3, year: 2025 },
@@ -91,14 +97,12 @@ test("라이브러리에는 같은 책이 한 번만, 가장 최근 연도의 �
 
 test(`동시에 넣어도 한 연도에 ${MAX_BOOKS_PER_YEAR}권을 넘지 못한다`, async () => {
   const me = await join();
-  for (let i = 0; i < MAX_BOOKS_PER_YEAR - 3; i++) await repository.addEntry(me, book(i));
-  const results = await Promise.all(
-    Array.from({ length: 8 }, (_, i) => repository.addEntry(me, book(500 + i))),
-  );
+  for (let i = 0; i < MAX_BOOKS_PER_YEAR - 3; i++) await addOne(me, book(i));
+  const results = await Promise.all(Array.from({ length: 8 }, (_, i) => addOne(me, book(500 + i))));
   expect(results.filter((r) => r.ok)).toHaveLength(3);
-  expect(results.filter((r) => !r.ok && r.reason === "full")).toHaveLength(5);
+  expect(results.filter((r) => !r.ok && r.room === 0)).toHaveLength(5);
   expect(await repository.listEntries(me, 2026)).toHaveLength(MAX_BOOKS_PER_YEAR);
-  expect(await repository.addEntry(me, book(1, 2025))).toMatchObject({ ok: true });
+  expect(await addOne(me, book(1, 2025))).toMatchObject({ ok: true });
   expect(await repository.listYears(me)).toEqual([
     { year: 2026, hasBooks: true },
     { year: 2025, hasBooks: true },
@@ -107,14 +111,46 @@ test(`동시에 넣어도 한 연도에 ${MAX_BOOKS_PER_YEAR}권을 넘지 못�
 
 test("같은 해에는 한 번, 다른 해에는 다시 꽂을 수 있다", async () => {
   const me = await join();
-  expect(await repository.addEntry(me, book(1))).toMatchObject({ ok: true });
-  expect(await repository.addEntry(me, book(1))).toEqual({ ok: false, reason: "duplicate" });
-  expect(await repository.addEntry(me, book(1, 2024))).toMatchObject({ ok: true });
+  expect(await addOne(me, book(1))).toMatchObject({ ok: true });
+  expect(await addOne(me, book(1))).toEqual({ ok: true, id: undefined });
+  expect(await addOne(me, book(1, 2024))).toMatchObject({ ok: true });
+});
+
+test("한꺼번에 꽂으면 고른 순서대로 맨 앞에 오고, 이미 있는 책은 건너뛴다", async () => {
+  const { me, ids } = await shelfWith(2);
+  const before = await ids();
+  await repository.reorderEntries(me, 2026, before.toReversed());
+  const added = await repository.addEntries(me, 2026, [book(7), book(0), book(5), book(6)]);
+  if (!added.ok) throw new Error();
+  const entries = await repository.listEntries(me, 2026);
+  expect(entries.slice(0, 3).map(({ id }) => id)).toEqual(added.ids);
+  expect(entries.map(({ isbn13 }) => isbn13)).toEqual([7, 5, 6, 0, 1].map(isbn));
+  // 곧바로 또 꽂아도 앞에 온다
+  await repository.addEntries(me, 2026, [book(8), book(9)]);
+  expect((await repository.listEntries(me, 2026)).slice(0, 3).map(({ isbn13 }) => isbn13)).toEqual(
+    [8, 9, 7].map(isbn),
+  );
+});
+
+test("자리가 모자라면 한 권도 꽂지 않고, 몇 권까지 되는지 알린다. 겹치는 책은 세지 않는다", async () => {
+  const me = await join();
+  const many = (from: number, count: number) => Array.from({ length: count }, (_, i) => book(from + i));
+  await repository.addEntries(me, 2026, many(0, MAX_BOOKS_PER_YEAR - 3));
+  expect(await repository.addEntries(me, 2026, many(200, 4))).toEqual({ ok: false, room: 3 });
+  expect(await repository.listEntries(me, 2026)).toHaveLength(MAX_BOOKS_PER_YEAR - 3);
+  // 동시에 와도 한쪽만 들어간다
+  const both = await Promise.all([
+    repository.addEntries(me, 2026, [book(0), ...many(200, 2)]),
+    repository.addEntries(me, 2026, [book(1), ...many(300, 2)]),
+  ]);
+  expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(both.filter((r) => !r.ok)).toEqual([{ ok: false, room: 1 }]);
+  expect(await repository.listEntries(me, 2026)).toHaveLength(MAX_BOOKS_PER_YEAR - 1);
 });
 
 test("남의 기록은 고치거나 지울 수 없다", async () => {
   const [me, other] = [await join(), await join()];
-  const added = await repository.addEntry(me, book(1));
+  const added = await addOne(me, book(1));
   if (!added.ok) throw new Error();
   expect(await repository.setRating(other, added.id, 1)).toBe(false);
   expect(await repository.removeEntry(other, added.id)).toBe(false);
@@ -125,10 +161,10 @@ test("남의 기록은 고치거나 지울 수 없다", async () => {
 
 test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂은 것부터 그 앞에 이어진다", async () => {
   const me = await join();
-  await repository.addEntry(me, { ...book(1), finishedOn: "2026-03-01" });
-  await repository.addEntry(me, { ...book(2), finishedOn: "2026-09-10" });
-  await repository.addEntry(me, book(3));
-  await repository.addEntry(me, book(4));
+  await addOne(me, { ...book(1), finishedOn: "2026-03-01" });
+  await addOne(me, { ...book(2), finishedOn: "2026-09-10" });
+  await addOne(me, book(3));
+  await addOne(me, book(4));
   const entries = await repository.listEntries(me, 2026);
   expect(entries.map((e) => [e.itemId, e.finishedOn])).toEqual([
     [5, null],
@@ -149,7 +185,7 @@ test("새 스키마로 옮겨도 옛 기록의 순서와 연도가 그대로다"
 
 const shelfWith = async (count: number, year = 2026) => {
   const me = await join();
-  for (let i = 0; i < count; i++) await repository.addEntry(me, book(i, year));
+  for (let i = 0; i < count; i++) await addOne(me, book(i, year));
   const ids = async () => (await repository.listEntries(me, year)).map((entry) => entry.id);
   return { me, ids };
 };
@@ -159,7 +195,7 @@ test("바꾼 순서가 남고, 나중에 꽂은 책은 맨 앞에 온다", async
   const [a, b, c, d] = await ids();
   expect(await repository.reorderEntries(me, 2026, [c!, a!, d!, b!])).toEqual([c, a, d, b]);
   expect(await ids()).toEqual([c, a, d, b]);
-  const added = await repository.addEntry(me, book(9));
+  const added = await addOne(me, book(9));
   if (!added.ok) throw new Error();
   expect(await ids()).toEqual([added.id, c, a, d, b]);
 });
@@ -167,7 +203,7 @@ test("바꾼 순서가 남고, 나중에 꽂은 책은 맨 앞에 온다", async
 test("순서를 바꾸는 사이 책이 들어오거나 빠져도 기록이 사라지거나 겹치지 않는다", async () => {
   const { me, ids } = await shelfWith(5);
   const seen = await ids();
-  const added = await repository.addEntry(me, book(9));
+  const added = await addOne(me, book(9));
   if (!added.ok) throw new Error();
   await repository.removeEntry(me, seen[1]!);
   const order = await repository.reorderEntries(me, 2026, seen.toReversed());
@@ -178,7 +214,7 @@ test("순서를 바꾸는 사이 책이 들어오거나 빠져도 기록이 사�
   await Promise.all([
     repository.reorderEntries(me, 2026, expected as string[]),
     repository.reorderEntries(me, 2026, expected.toReversed() as string[]),
-    repository.addEntry(me, book(10)),
+    addOne(me, book(10)),
   ]);
   const last = await ids();
   expect(last).toHaveLength(6);
@@ -199,7 +235,7 @@ test("남의 책이나 다른 연도의 책은 옮기지 못한다", async () =>
 test("추가한 연도는 비어 있어도 남고, 마지막 책을 빼도 연도는 남는다", async () => {
   const me = await join();
   await Promise.all([repository.addYear(me, 2011), repository.addYear(me, 2011)]);
-  const added = await repository.addEntry(me, book(1, 2013));
+  const added = await addOne(me, book(1, 2013));
   if (!added.ok) throw new Error();
   await repository.removeEntry(me, added.id);
   expect(await repository.listYears(me)).toEqual([
@@ -213,7 +249,7 @@ test("추가한 연도는 비어 있어도 남고, 마지막 책을 빼도 연�
 test("순위: 사람 수, 같으면 평균 평점", async () => {
   const readers = await Promise.all([join(), join(), join()]);
   const add = async (reader: string, i: number, rating: number | null) => {
-    const added = await repository.addEntry(reader, book(i, 1999));
+    const added = await addOne(reader, book(i, 1999));
     if (added.ok && rating) await repository.setRating(reader, added.id, rating);
   };
   for (const reader of readers) await add(reader, 10, 2);
@@ -231,7 +267,7 @@ test("순위: 사람 수, 같으면 평균 평점", async () => {
 
 test("탈퇴하면 기록이 함께 지워진다", async () => {
   const me = await join();
-  await repository.addEntry(me, book(1));
+  await addOne(me, book(1));
   await repository.deleteProfile(me);
   expect(await repository.findProfile(me)).toBeNull();
   expect(await repository.listEntries(me, 2026)).toEqual([]);

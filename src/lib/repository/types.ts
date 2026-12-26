@@ -33,11 +33,14 @@ export interface StoredYear {
 export interface NewEntry {
   isbn13: string;
   itemId: number;
-  year: number;
   finishedOn: string | null;
 }
 
-export type AddEntryResult = { ok: true; id: string } | { ok: false; reason: "full" | "duplicate" };
+export type AddEntriesResult =
+  /** ids 는 새로 꽂은 책만, 넘긴 순서대로 */
+  | { ok: true; ids: string[] }
+  /** 자리가 모자라 한 권도 꽂지 않았다. room 은 더 꽂을 수 있는 권수 */
+  | { ok: false; room: number };
 
 export interface RankedBook {
   isbn13: string;
@@ -68,8 +71,11 @@ export interface Repository {
   listEntries(profileId: string, year: number): Promise<Entry[]>;
   /** 연도 구분 없이 모든 책. 나중에 꽂은 책부터 */
   listLibrary(profileId: string): Promise<LibraryEntry[]>;
-  /** 책장에 없는 연도면 연도도 함께 추가한다 */
-  addEntry(profileId: string, entry: NewEntry): Promise<AddEntryResult>;
+  /**
+   * 한꺼번에 꽂는다. 넘긴 순서대로 앞에서부터 놓이고, 이미 그 연도에 있는 책은 건너뛴다.
+   * 책장에 없는 연도면 연도도 함께 추가한다.
+   */
+  addEntries(profileId: string, year: number, entries: readonly NewEntry[]): Promise<AddEntriesResult>;
   /** 본인 기록이 아니면 false */
   setRating(profileId: string, entryId: string, rating: number | null): Promise<boolean>;
   /** 마지막 책을 빼도 연도는 남는다 */

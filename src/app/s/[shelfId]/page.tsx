@@ -58,7 +58,7 @@ async function Shelf({ params, searchParams }: Props) {
       years={years}
       currentYear={currentYear()}
       initial={await loadShelfYear(owner.id, year, isOwner)}
-      initialScreen={query.view === "list" || query.view === "library" ? query.view : "flow"}
+      initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
       isOwner={isOwner}
       viewerHref={viewerHref}
       nickname={viewer && nicknameOf(viewer)}

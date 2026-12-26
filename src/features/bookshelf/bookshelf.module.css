@@ -8,7 +8,7 @@
   min-height: 380px;
   /* 책이 서는 가운데. 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
   --center: 50%;
-  /* 왼쪽 위 보기 방식과 오른쪽 위 공유하기가 놓이는 높이. shelf-geometry.ts 의 BAR 와 맞춘다 */
+  /* 왼쪽 위 목록보기와 오른쪽 위 공유하기가 놓이는 높이. shelf-geometry.ts 의 BAR 와 맞춘다 */
   --bar: 46px;
   overflow: hidden;
   background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
@@ -39,7 +39,7 @@
 .bar > * {
   pointer-events: auto;
 }
-/* 목록 · 라이브러리는 그 아래에서 스크롤된다 */
+/* 라이브러리는 그 아래에서 스크롤된다 */
 .underBar {
   position: absolute;
   inset: var(--bar) 0 0;
@@ -285,14 +285,15 @@
 .caption {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(var(--book-top) + var(--gap));
+  bottom: calc(var(--plank) + var(--lift) + var(--gap));
   z-index: 1;
   /* 글자 크기를 바꾸면 shelf-geometry.ts 의 CAPTION_HEIGHT 도 맞춘다 */
   --title: 26px;
   --meta: 16px;
   --star: 30px;
   --star-hit: 42px;
-  --gap: 26px;
+  /* 별점의 누르는 자리가 별보다 커서 눈에는 6px 더 벌어져 보인다 */
+  --gap: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -310,7 +311,6 @@
   --meta: 15px;
   --star: 26px;
   --star-hit: 36px;
-  --gap: 18px;
 }
 @media (min-width: 640px) {
   .caption:not([data-compact]) {
@@ -320,6 +320,10 @@
 .captionTitle {
   font-size: var(--title);
   line-height: 1.3;
+}
+.caption[data-tight] .captionTitle {
+  /* 왼쪽 위 · 오른쪽 위 버튼을 비켜난다(20px 는 .caption 이 이미 비웠다) */
+  margin-inline: 36px;
 }
 .captionMeta {
   margin-top: 2px;
@@ -356,7 +360,7 @@
   }
 }
 
-/* 구매 · 빼기. 펼친 책이 올라선 자리와 선반 사이에 둔다. 책 이름을 옆에 두는 화면에서는 별점 아래로 간다 */
+/* 구매. 펼친 책이 올라선 자리와 선반 사이에 둔다. 책 이름을 옆에 두는 화면에서는 별점 아래로 간다 */
 .actions {
   display: flex;
   gap: 6px;
@@ -376,15 +380,6 @@
   transition:
     opacity 90ms ease,
     visibility 0s 90ms;
-}
-/* 아주 좁은 화면에서는 표지도 좁다. 옆 책을 가리지 않게 붙인다 */
-@media (max-width: 359px) {
-  .actions {
-    gap: 4px;
-  }
-  .actions > div {
-    gap: 4px;
-  }
 }
 /* 책이 다 올라설 즈음에 드러난다 */
 .actions[data-below][data-on] {

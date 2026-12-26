@@ -21,7 +21,7 @@ interface AddYearDialogProps {
 export function AddYearDialog(props: AddYearDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent>
+      <DialogContent className="top-[calc(1rem+env(safe-area-inset-top))] translate-y-0">
         <DialogHeader>
           <DialogTitle>연도 추가</DialogTitle>
           <DialogDescription>책장에 새로 둘 연도를 고릅니다</DialogDescription>

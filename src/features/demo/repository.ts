@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
-import { sortByIds, uniqueBooks } from "@/lib/repository/library";
+import { planAdding, sortByIds, uniqueBooks } from "@/lib/repository/library";
 import type { Entry, Profile, Repository } from "@/lib/repository/types";
 import { DEMO_BOOKS } from "./books";
 
@@ -154,14 +154,15 @@ export const demoRepository: Repository = {
         .map(({ id, isbn13, itemId, year }) => ({ id, isbn13, itemId, year })),
     ),
 
-  async addEntry(profileId, entry) {
-    const sameYear = store.entries.filter((e) => e.profileId === profileId && e.year === entry.year);
-    if (sameYear.some((e) => e.isbn13 === entry.isbn13)) return { ok: false, reason: "duplicate" };
-    if (sameYear.length >= MAX_BOOKS_PER_YEAR) return { ok: false, reason: "full" };
-    const id = randomUUID();
-    store.entries.push({ ...entry, id, profileId, rating: null, createdAt: ++store.clock, position: null });
-    keepYear(profileId, entry.year);
-    return { ok: true, id };
+  async addEntries(profileId, year, entries) {
+    const { fresh, room } = planAdding(shelfOf(profileId, year), entries);
+    if (fresh.length > room) return { ok: false, room };
+    const added = fresh.map((entry) => ({ ...entry, id: randomUUID(), profileId, year, rating: null }));
+    // 나중에 꽂은 책이 앞에 온다
+    for (const entry of added.toReversed())
+      store.entries.push({ ...entry, createdAt: ++store.clock, position: null });
+    keepYear(profileId, year);
+    return { ok: true, ids: added.map(({ id }) => id) };
   },
 
   async setRating(profileId, entryId, rating) {

@@ -2,12 +2,12 @@
 
 import { Check, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addBook, searchForBooks } from "@/features/bookshelf/actions";
+import { addBooks, searchForBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
-import type { ShelfYear } from "@/features/bookshelf/types";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
 
@@ -21,24 +21,11 @@ interface AddBookDialogProps {
   demo: boolean;
   /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
   preset?: PickedBook;
-  onAdded: (entryId: string, shelf: ShelfYear) => void;
+  onAdded: (added: AddedBooks) => void;
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
 const field = "h-10 rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base";
-
-/** 휴대폰에서는 화면을 다 쓴다. 자판이 가리지 않는 자리(--view-*)에 맞추고 카메라와 홈 막대를 비켜난다 */
-const phoneLayout = [
-  "phone:top-(--view-top,0px) phone:left-0 phone:h-(--view-height,100dvh) phone:max-h-none phone:max-w-none",
-  "phone:translate-x-0 phone:translate-y-0 phone:gap-3 phone:rounded-none phone:ring-0",
-  "phone:pt-[max(1rem,env(safe-area-inset-top))] phone:pb-[max(0.75rem,var(--view-bottom,env(safe-area-inset-bottom)))]",
-  "phone:pr-[max(1rem,env(safe-area-inset-right))] phone:pl-[max(1rem,env(safe-area-inset-left))]",
-  "phone:*:data-[slot=dialog-close]:top-[max(0.5rem,env(safe-area-inset-top))]",
-  "phone:*:data-[slot=dialog-close]:right-[max(0.5rem,env(safe-area-inset-right))]",
-  "phone:*:data-[slot=dialog-close]:size-10",
-  "phone:data-open:slide-in-from-bottom-6 phone:data-open:zoom-in-100",
-  "phone:data-closed:slide-out-to-bottom-6 phone:data-closed:zoom-out-100",
-];
 
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
 function followVisibleArea(popup: HTMLDivElement | null) {
@@ -61,13 +48,13 @@ function followVisibleArea(popup: HTMLDivElement | null) {
   };
 }
 
-/** 검색해서 고르고, 정해진 연도에 꽂는다 */
+/** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent
         ref={followVisibleArea}
-        className={cn("flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg", phoneLayout)}
+        className={cn("flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg", phoneFullScreen)}
       >
         <AddBookForm {...props} />
       </DialogContent>
@@ -77,7 +64,7 @@ export function AddBookDialog(props: AddBookDialogProps) {
 
 function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
-  const [picked, setPicked] = useState<PickedBook | null>(preset ?? null);
+  const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
   const [message, setMessage] = useState("");
   const [searching, startSearch] = useTransition();
   const [adding, startAdd] = useTransition();
@@ -91,21 +78,27 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
       const result = await searchForBooks({ query }).catch(() => null);
       if (result?.ok) {
         setItems(result.items);
-        setPicked(null);
       } else {
         setMessage(result?.message ?? "연결이 끊겼습니다. 다시 시도해 주세요");
       }
     });
   };
 
+  /** 고른 순서대로 꽂히므로 새로 고른 책은 뒤에 붙인다. 검색어를 바꿔도 남는다 */
+  const toggle = (item: BookSearchItem) =>
+    setPicked((prev) =>
+      prev.some(({ isbn13 }) => isbn13 === item.isbn13)
+        ? prev.filter(({ isbn13 }) => isbn13 !== item.isbn13)
+        : [...prev, item],
+    );
+
   const add = () => {
-    if (!picked) return;
     setMessage("");
     startAdd(async () => {
-      const result = await addBook({ isbn13: picked.isbn13, year }).catch(() => null);
+      const result = await addBooks({ isbn13s: picked.map(({ isbn13 }) => isbn13), year }).catch(() => null);
       if (result?.ok) {
         onOpenChange(false);
-        onAdded(result.entryId, result.shelf);
+        onAdded(result);
       } else {
         setMessage(result?.message ?? "연결이 끊겼습니다. 다시 시도해 주세요");
       }
@@ -158,14 +151,15 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
         {!preset && items && items.length > 0 && (
           <ul aria-label="검색 결과">
             {items.map((item) => {
-              const selected = picked?.isbn13 === item.isbn13;
+              const selected = picked.some(({ isbn13 }) => isbn13 === item.isbn13);
               return (
                 <li key={item.isbn13}>
                   <button
                     type="button"
                     aria-pressed={selected}
+                    disabled={adding}
                     onClick={() => {
-                      setPicked(item);
+                      toggle(item);
                       // 꽂기 버튼이 보이게 자판을 내린다
                       queryRef.current?.blur();
                     }}
@@ -202,11 +196,11 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
         </p>
       )}
 
-      {picked && (
-        <div className="flex border-t pt-4">
-          <Button className="ml-auto h-10 px-5" onClick={add} disabled={adding}>
+      {picked.length > 0 && (
+        <div className="border-t pt-4">
+          <Button className="h-11 w-full" onClick={add} disabled={adding}>
             {adding && <LoaderCircle className="animate-spin" aria-hidden />}
-            {year}년에 꽂기
+            {preset ? `${year}년에 꽂기` : `${year}년에 ${picked.length}권 꽂기`}
           </Button>
         </div>
       )}

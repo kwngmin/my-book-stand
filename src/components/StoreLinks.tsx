@@ -7,7 +7,7 @@ interface StoreLinksProps {
   aladinUrl: string;
   /** 좁은 자리 — 새 창 표시를 빼고 한 줄에 넣는다 */
   compact?: boolean;
-  /** 펼친 책 아래 — 손가락으로 누르기 좋게 키우고, 뒤가 비치지 않게 한다 */
+  /** 펼친 책 아래 — 외곽선 없이, 손가락으로 누르기 좋게 키운다 */
   large?: boolean;
   className?: string;
 }
@@ -37,7 +37,7 @@ export function StoreLinks({
           className={cn(
             "inline-flex h-7 items-center gap-1 rounded-full border border-input px-2.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-accent",
             compact && "px-2",
-            large && "h-9 bg-background px-3 text-[13px] max-[359px]:px-1.5",
+            large && "h-9 border-transparent px-3 text-[13px]",
           )}
         >
           {name}

@@ -223,12 +223,6 @@ export class ShelfController {
     this.wake();
   }
 
-  dismiss(id: string) {
-    this.motion.dismiss(id);
-    this.wake();
-    return this.until(() => this.motion.hasLeft(id));
-  }
-
   get currentId() {
     return this.motion.landingId ?? this.motion.openId ?? this.motion.nearestId();
   }

@@ -142,7 +142,9 @@ export function startRowDrag({
     "keydown",
     (e) => {
       if (e.key !== "Escape") return;
+      // 목록이 든 창까지 닫히지 않게 여기서 멈춘다
       e.preventDefault();
+      e.stopPropagation();
       cancel();
     },
     { signal, capture: true },
