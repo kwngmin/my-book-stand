@@ -1,7 +1,8 @@
 import type { KeyboardEvent, MouseEvent } from "react";
+import { preloadOrder, preloadPlan } from "./cover-loader";
 import { isSameGeometry, preferThinNeighbor, type ShelfGeometry, type ShelfWindow } from "./shelf-geometry";
 import { faceScales, ShelfMotion } from "./shelf-motion";
-import { ShelfSharpener } from "./shelf-sharpener";
+import { ShelfSharpener, type CoverTarget } from "./shelf-sharpener";
 import { needsSharp } from "./sharp-image";
 
 /** 이만큼 움직여야 끌기로 본다(그 아래는 클릭) */
@@ -13,6 +14,8 @@ const WHEEL_GAIN = 0.6;
 const WHEEL_REST_MS = 90;
 /** 이보다 조금 돌린 휠은 떨림으로 본다(px) */
 const MIN_WHEEL_TURN = 4;
+/** 방향키를 누르고 있는 동안에는 이만큼(ms) 머문 책의 표지만 받는다 */
+const BROWSE_REST_MS = 120;
 /** 이만큼 펼쳐지면 책 이름을 보여 준다 */
 const CAPTION_AT = 0.3;
 
@@ -30,8 +33,12 @@ interface ShelfInput {
   /** 펼친 책이 올라서는 높이(px) */
   lift: number;
   halfView: number;
+  /** 책마다의 표지 주소(L). geometry 의 ids 와 순서가 같다 */
+  covers: readonly (string | null)[];
   /** 가운데로 데려올 책 */
   focusId: string | null;
+  /** 데려올 책을 위에서 떨어뜨릴지(새로 꽂은 책) */
+  dropFocus: boolean;
 }
 
 interface BookNode {
@@ -73,7 +80,15 @@ export class ShelfController {
   private dragged = false;
   private waiters: { done: () => boolean; resolve: () => void }[] = [];
   private readonly listeners = new Set<() => void>();
-  private readonly sharpener = new ShelfSharpener();
+  private readonly sharpener = new ShelfSharpener({
+    coverOf: (id) => this.nodes.get(id)?.cover,
+    openness: (id) => this.motion.openness(id),
+  });
+  private covers: readonly (string | null)[] = [];
+  /** 마지막으로 표지를 받으려던 책의 번호와 가던 방향 */
+  private aimed = 0;
+  private direction = 1;
+  private browsing = false;
   /** 커버플로우가 보이는 중인지. 목록을 보는 동안에는 큰 이미지를 받지 않는다 */
   private visible = true;
 
@@ -119,12 +134,17 @@ export class ShelfController {
     media.addEventListener("change", syncMotion, { signal: controller.signal });
 
     // 멎은 뒤에 늦게 온 L 도 또렷하게 한다(load 는 위로 퍼지지 않아 내려가는 길에서 듣는다)
-    track.addEventListener("load", this.settle, { capture: true, signal: controller.signal });
+    const onLoad = () => {
+      this.sharpener.update();
+      this.settle();
+    };
+    track.addEventListener("load", onLoad, { capture: true, signal: controller.signal });
 
     this.refresh();
+    this.aim();
     return () => {
       controller.abort();
-      this.sharpener.pause();
+      this.sharpener.dispose();
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       this.track = null;
@@ -134,10 +154,15 @@ export class ShelfController {
   }
 
   /** 보여 줄 책 · 크기를 알린다. 연도가 그대로면 지금 자리에서 이어지고, 다르면 통째로 바꾼다 */
-  setShelf({ year, geometry, lift, halfView, focusId }: ShelfInput) {
+  setShelf({ year, geometry, lift, halfView, covers, focusId, dropFocus }: ShelfInput) {
     const { motion, shownYear } = this;
+    const newCovers = covers !== this.covers;
+    this.covers = covers;
     const sameStage = motion.halfView === halfView && motion.liftPx === lift;
-    if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) return;
+    if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) {
+      if (newCovers) this.aim();
+      return;
+    }
     this.shownYear = year;
     motion.liftPx = lift;
     motion.halfView = halfView;
@@ -147,9 +172,12 @@ export class ShelfController {
     if (shownYear === year) motion.update(geometry, focus);
     else {
       this.cancelDrag();
-      motion.replaceAll(geometry, focus, shownYear === null ? null : focus);
+      motion.replaceAll(geometry, focus, shownYear === null || !dropFocus ? null : focus);
+      this.aimed = 0;
+      this.direction = 1;
     }
     this.refresh();
+    this.aim();
   }
 
   /** 자리를 다시 쓰고 움직일 것이 있으면 이어 간다. 목록이나 크기를 바꾼 뒤 부른다 */
@@ -162,8 +190,26 @@ export class ShelfController {
   // ── 명령 ──
 
   goTo(id: string, browsing = false) {
+    this.browsing = browsing;
     this.motion.goTo(id, browsing);
     this.wake();
+  }
+
+  /** 목록에 가려진 동안 책장을 id 로 옮겨 둔다. 드러나면 그 책이 펼쳐진다 */
+  reveal(id: string) {
+    const { motion } = this;
+    if (!motion.geometry.indexOf.has(id)) return;
+    this.cancelDrag();
+    motion.replaceAll(motion.geometry, id, null);
+    this.refresh();
+    this.aim();
+  }
+
+  /** 곧 이 책장으로 올 표지를 먼저 받는다(라이브러리에서 고른 책) */
+  preload(id: string, url: string) {
+    // 다른 연도의 책이라 크기를 아직 모른다. 보통 책의 키로 어림한다
+    if (needsSharp(205 * this.motion.geometry.scale, window.devicePixelRatio))
+      this.sharpener.aim([{ id, url }]);
   }
 
   hideRow(direction: number) {
@@ -190,6 +236,7 @@ export class ShelfController {
   setVisible(visible: boolean) {
     if (visible === this.visible) return;
     this.visible = visible;
+    if (visible) this.aim();
     this.settle();
   }
 
@@ -206,7 +253,8 @@ export class ShelfController {
   };
 
   /** 멈출 책에서 steps 권 옆으로 */
-  private stepBy(steps: number, browsing: boolean) {
+  stepBy(steps: number, browsing = false) {
+    if (this.motion.isEmpty) return;
     const { ids, indexOf } = this.motion.geometry;
     const next = Math.min(ids.length - 1, Math.max(0, (indexOf.get(this.currentId ?? "") ?? 0) + steps));
     this.goTo(ids[next]!, browsing);
@@ -258,29 +306,49 @@ export class ShelfController {
 
   private settle = () => {
     if (this.raf || !this.track) return;
-    if (this.visible && !this.motion.isHeld) this.sharpener.settle(this.facesToSharpen);
+    this.sharpener.update();
+    if (this.visible && !this.motion.isHeld) this.sharpener.settle(this.spinesToSharpen);
     else this.sharpener.pause();
   };
 
-  /** 펼친 표지부터, 그다음 화면 안의 책등을 가운데에서 가까운 순서로 */
-  private facesToSharpen = () => {
+  /** 멈출 책과 그 양옆의 표지를 미리 받는다. 멈출 곳이 정해지는 순간 부르므로 도착하기 전에 받기 시작한다 */
+  private aim() {
+    const { motion } = this;
+    const { ids, heights, indexOf } = motion.geometry;
+    const center = indexOf.get(motion.landingId ?? motion.openId ?? "");
+    if (center === undefined || !this.track || !this.visible) return;
+    if (center !== this.aimed) this.direction = Math.sign(center - this.aimed);
+    this.aimed = center;
+    const { connection, deviceMemory } = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string; downlink?: number };
+      deviceMemory?: number;
+    };
+    const plan = preloadPlan({
+      saveData: connection?.saveData,
+      effectiveType: connection?.effectiveType,
+      downlink: connection?.downlink,
+      deviceMemory,
+    });
+    const targets = preloadOrder(center, this.direction, plan, ids.length).flatMap((i): CoverTarget[] => {
+      const url = this.covers[i];
+      return url && needsSharp(heights[i]!, window.devicePixelRatio) ? [{ id: ids[i]!, url }] : [];
+    });
+    this.sharpener.aim(targets, this.browsing ? Math.max(BROWSE_REST_MS, plan.delay) : plan.delay);
+  }
+
+  /** 화면 안의 책등을 가운데에서 가까운 순서로 */
+  private spinesToSharpen = () => {
     const { motion } = this;
     const { ids, heights } = motion.geometry;
     const { first, end } = this.view.window;
     const spines: { face: HTMLElement; distance: number }[] = [];
-    let cover: HTMLElement | null = null;
     motion.poses({ first, end }).forEach((pose, k) => {
       const node = this.nodes.get(ids[first + k]!);
-      if (!node) return;
-      // 접힌 표지는 다시 L 로 둔다. 다음에 펼치는 동안 큰 이미지를 그리지 않는다
-      if (pose.open === 0) this.sharpener.clear(node.cover);
-      if (!needsSharp(heights[first + k]!, window.devicePixelRatio)) return;
+      if (!node || pose.open > 0 || !needsSharp(heights[first + k]!, window.devicePixelRatio)) return;
       const distance = Math.abs(pose.x - motion.position);
-      if (pose.open > 0) cover = node.cover;
-      else if (distance <= motion.halfView) spines.push({ face: node.spine, distance });
+      if (distance <= motion.halfView) spines.push({ face: node.spine, distance });
     });
-    const faces = spines.sort((a, b) => a.distance - b.distance).map(({ face }) => face);
-    return cover ? [cover, ...faces] : faces;
+    return spines.sort((a, b) => a.distance - b.distance).map(({ face }) => face);
   };
 
   /** 그릴 범위나 펼친 책이 바뀌었을 때만 React 에 알린다 */
@@ -303,7 +371,9 @@ export class ShelfController {
     ) {
       return;
     }
+    const moved = cursorId !== view.cursorId;
     this.view = { window, activeId, cursorId };
+    if (moved) this.aim();
     for (const listener of this.listeners) listener();
   }
 

@@ -3,9 +3,10 @@ import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createPublicId } from "@/lib/public-id";
+import { uniqueBooks } from "./library";
 import type { Profile, RankedBook, Repository } from "./types";
 
-const profileSelect = { id: true, publicId: true, displayName: true } as const;
+const profileSelect = { id: true, publicId: true, displayName: true, createdAt: true } as const;
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -19,13 +20,14 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     findProfileByPublicId: (publicId) =>
       prisma.profile.findUnique({ where: { publicId }, select: profileSelect }),
 
-    async ensureProfile(id, displayName) {
+    async ensureProfile(id, nickname) {
       for (let attempt = 0; attempt < 5; attempt++) {
         const existing = await findProfile(id);
         if (existing) return existing;
         try {
+          const publicId = createPublicId();
           return await prisma.profile.create({
-            data: { id, publicId: createPublicId(), displayName },
+            data: { id, publicId, displayName: nickname ?? publicId },
             select: profileSelect,
           });
         } catch (error) {
@@ -34,6 +36,11 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         }
       }
       throw new Error("프로필을 만들지 못했습니다");
+    },
+
+    async setDisplayName(id, displayName) {
+      const { count } = await prisma.profile.updateMany({ where: { id }, data: { displayName } });
+      return count > 0;
     },
 
     async deleteProfile(id) {
@@ -58,6 +65,15 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         select: { id: true, isbn13: true, itemId: true, year: true, finishedOn: true, rating: true },
       });
       return rows.map((row) => ({ ...row, finishedOn: row.finishedOn?.toISOString().slice(0, 10) ?? null }));
+    },
+
+    async listLibrary(profileId) {
+      const rows = await prisma.shelfEntry.findMany({
+        where: { profileId },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        select: { id: true, isbn13: true, itemId: true, year: true },
+      });
+      return uniqueBooks(rows);
     },
 
     async addEntry(profileId, entry) {

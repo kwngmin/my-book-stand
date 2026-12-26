@@ -1,0 +1,133 @@
+"use client";
+
+import { LoaderCircle } from "lucide-react";
+import { startTransition, useEffect, useRef, useState } from "react";
+import { SourceNote } from "@/components/SourceNote";
+import { Button } from "@/components/ui/button";
+import { BookThumb } from "./BookThumb";
+import styles from "./bookshelf.module.css";
+import { fetchLibrary } from "./shelf-client";
+import type { LibraryBook } from "./types";
+
+const PENDING_RETRY_MS = 3000;
+const PENDING_RETRIES = 12;
+/** 한 번에 그리는 수. 책이 아주 많아도 여는 순간이 밀리지 않는다 */
+const PAGE = 40;
+
+interface LibraryProps {
+  shelfId: string;
+  demo: boolean;
+  /** 누르기 직전 — 그 책의 표지와 연도를 미리 받게 한다 */
+  onIntent: (book: LibraryBook) => void;
+  onOpen: (book: LibraryBook) => void;
+}
+
+/** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
+export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
+  const [books, setBooks] = useState<LibraryBook[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [limit, setLimit] = useState(PAGE);
+  const moreRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let left = PENDING_RETRIES;
+    const load = async () => {
+      const next = await fetchLibrary(shelfId).catch(() => null);
+      if (!live) return;
+      setFailed(next === null);
+      if (next === null) return;
+      startTransition(() => setBooks(next));
+      if (next.some((book) => book.status === "pending") && left-- > 0) {
+        timer = setTimeout(load, PENDING_RETRY_MS);
+      }
+    };
+    void load();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [shelfId, attempt]);
+
+  const more = books !== null && books.length > limit;
+  useEffect(() => {
+    const end = moreRef.current;
+    if (!more || !end) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry?.isIntersecting && startTransition(() => setLimit((n) => n + PAGE)),
+      { root: end.closest("[data-library]"), rootMargin: "1200px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [more, limit]);
+
+  return (
+    <div
+      data-library
+      tabIndex={-1}
+      aria-busy={books === null && !failed}
+      className="absolute inset-0 overflow-y-auto overscroll-contain"
+    >
+      <div className="mx-auto max-w-4xl px-4 pb-24">
+        <h2 className="pt-4 pb-2 text-lg font-bold">라이브러리</h2>
+        {books === null && !failed && (
+          <p role="status" className="grid place-items-center py-24">
+            <LoaderCircle className="size-5 animate-spin" aria-hidden />
+            <span className="sr-only">라이브러리를 불러오는 중</span>
+          </p>
+        )}
+        {books === null && failed && (
+          <div role="alert" className="grid justify-items-center gap-3 py-24">
+            <p>라이브러리를 불러오지 못했습니다</p>
+            <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+              다시 시도
+            </Button>
+          </div>
+        )}
+        {books?.length === 0 && (
+          <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
+        )}
+        {books && books.length > 0 && (
+          <>
+            <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
+              {books.slice(0, limit).map((book) => (
+                <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
+                  <button
+                    type="button"
+                    data-library-book
+                    onClick={() => onOpen(book)}
+                    onPointerDown={() => onIntent(book)}
+                    onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
+                  >
+                    {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
+                    <span aria-hidden className="shrink-0">
+                      <BookThumb book={book} className="w-8" sizes="32px" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium">{book.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
+                    </span>
+                  </button>
+                  <a
+                    href={book.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${book.title} — 예스24에서 보기(새 창)`}
+                    className="shrink-0 rounded-md px-2 py-3 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    예스24
+                  </a>
+                </li>
+              ))}
+              {more && <li ref={moreRef} aria-hidden className="h-px" />}
+            </ul>
+            <SourceNote demo={demo} className="pt-4 text-center" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

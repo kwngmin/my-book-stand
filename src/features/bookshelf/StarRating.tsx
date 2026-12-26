@@ -1,9 +1,17 @@
 "use client";
 
 import { Star } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import styles from "./star-rating.module.css";
 
 const STARS = [1, 2, 3, 4, 5] as const;
+const DOT_COLORS = ["var(--gold)", "#fff3cf", "#e07a5f"];
+const DOTS = Array.from({ length: 10 }, (_, i) => ({
+  "--angle": `${i * 36}deg`,
+  "--reach": `${i % 2 ? -32 : -44}px`,
+  "--dot": DOT_COLORS[i % DOT_COLORS.length],
+}));
 
 interface StarRatingProps {
   title: string;
@@ -15,6 +23,8 @@ interface StarRatingProps {
 
 /** 1점 단위 5점 만점. 같은 점수를 다시 누르면 지운다 */
 export function StarRating({ title, value, onRate, compact = false }: StarRatingProps) {
+  /** 방금 준 점수. 효과가 끝나면 null */
+  const [burst, setBurst] = useState<{ rating: number; id: number } | null>(null);
   const icon = (n: number) => (
     <Star
       aria-hidden
@@ -38,6 +48,11 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       </div>
     );
   }
+  const rate = (n: number) => {
+    const rating = value === n ? null : n;
+    setBurst((last) => (rating === null ? null : { rating, id: (last?.id ?? 0) + 1 }));
+    onRate(rating);
+  };
   return (
     <div role="group" aria-label={`${title} 평점`} className="flex">
       {STARS.map((n) => (
@@ -46,13 +61,27 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           type="button"
           aria-pressed={value === n}
           aria-label={value === n ? `${n}점, 다시 누르면 지움` : `${n}점`}
-          onClick={() => onRate(value === n ? null : n)}
+          onClick={() => rate(n)}
           className={cn(
-            "grid place-items-center rounded-full hover:bg-accent",
+            "relative grid place-items-center rounded-full hover:bg-accent",
             compact ? "size-7" : "size-9",
           )}
         >
-          {icon(n)}
+          <span
+            key={burst ? burst.id : "still"}
+            className={cn(burst && n <= burst.rating && styles.pop)}
+            style={burst ? { animationDelay: `${(burst.rating - n) * 25}ms` } : undefined}
+          >
+            {icon(n)}
+          </span>
+          {burst?.rating === n && (
+            <span key={`burst-${burst.id}`} className={styles.burst} data-burst aria-hidden>
+              {DOTS.map((dot) => (
+                <span key={dot["--angle"]} className={styles.dot} style={dot as CSSProperties} />
+              ))}
+              <span className={styles.ring} onAnimationEnd={() => setBurst(null)} />
+            </span>
+          )}
         </button>
       ))}
     </div>

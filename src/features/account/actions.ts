@@ -4,10 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { DEMO_USER_ID } from "@/features/demo/repository";
 import { DEMO_COOKIE } from "@/features/demo/session";
-import { getAuthUserId } from "@/lib/auth/viewer";
+import type { ActionResult } from "@/features/bookshelf/types";
+import { getAuthUserId, getViewer } from "@/lib/auth/viewer";
 import { isDemoMode } from "@/lib/demo";
 import { siteUrl } from "@/lib/env";
 import { getRepository } from "@/lib/repository";
+import { nicknameOf, nicknameSchema } from "./nickname";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function signIn() {
@@ -41,6 +43,39 @@ async function clearSession() {
 export async function signOut() {
   await clearSession();
   redirect("/login");
+}
+
+const SIGNED_OUT = { ok: false, message: "로그인이 풀렸습니다. 다시 로그인해 주세요" } as const;
+const FAILED = { ok: false, message: "잠시 문제가 생겼습니다. 다시 시도해 주세요" } as const;
+
+/** 내 정보. 본인에게만 돌려준다 */
+export async function getMyInfo(): Promise<ActionResult<{ nickname: string; joinedOn: string }>> {
+  try {
+    const viewer = await getViewer();
+    if (!viewer) return SIGNED_OUT;
+    const joinedOn = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "long" }).format(
+      viewer.createdAt,
+    );
+    return { ok: true, nickname: nicknameOf(viewer), joinedOn };
+  } catch (error) {
+    console.error(error);
+    return FAILED;
+  }
+}
+
+export async function changeNickname(input: unknown): Promise<ActionResult<{ nickname: string }>> {
+  try {
+    const viewer = await getViewer();
+    if (!viewer) return SIGNED_OUT;
+    const parsed = nicknameSchema.safeParse(input);
+    if (!parsed.success)
+      return { ok: false, message: parsed.error.issues[0]?.message ?? "닉네임을 확인해 주세요" };
+    await (await getRepository()).setDisplayName(viewer.id, parsed.data);
+    return { ok: true, nickname: parsed.data };
+  } catch (error) {
+    console.error(error);
+    return FAILED;
+  }
 }
 
 /** 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 공개된 책장은 남지 않고, 다시 시도할 수 있다 */

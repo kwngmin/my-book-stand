@@ -26,6 +26,7 @@ pnpm dev
 | `pnpm typecheck` · `pnpm lint` · `pnpm test` | 타입 검사 · 린트와 포맷 · 단위 테스트(메모리 Postgres 포함)            |
 | `pnpm demo:build && pnpm test:e2e`           | 예시 데이터로 띄운 운영 빌드에서 화면 테스트(Chrome 필요)              |
 | `pnpm demo:start -p 3112` 후 `pnpm measure`  | 100권 책장의 프레임 측정(CPU 4배 감속)                                 |
+| `node scripts/measure-sharpness.mjs`         | 펼친 표지가 선명해지기까지의 시간 측정(실제 책으로 띄운 서버 필요)     |
 | `pnpm test:yes24`                            | 실제 예스24 API 로 응답 모양과 책등 등록률 확인(키 필요, 약 60회 호출) |
 
 실제 예스24 책으로 예시 책장을 보려면 ISBN 목록을 받아 함께 넘깁니다. 받은 파일은 git 에서 제외됩니다.
@@ -37,8 +38,8 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 
 ## 구조
 
-- `src/features/bookshelf` — 책장. `shelf-geometry.ts`(자리 계산) → `shelf-motion.ts`(움직임 계산) → `shelf-controller.ts`(화면과 입력) → `CoverFlow.tsx`(생김새)
+- `src/features/bookshelf` — 책장. `shelf-geometry.ts`(자리 계산) → `shelf-motion.ts`(움직임 계산) → `shelf-controller.ts`(화면과 입력) → `CoverFlow.tsx`(생김새). 표지의 큰 이미지는 `cover-loader.ts` 가 미리 받는다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
-- `src/features/ranking` · `book-search` · `account` — 순위 · 책 꽂기 · 로그인과 탈퇴
+- `src/features/ranking` · `book-search` · `account` — 북 오브 더 이어(순위) · 책 꽂기 · 로그인과 내 정보
 - `src/features/demo` — 예시 데이터
 - `src/lib/repository` — 저장소. 실제(Prisma)와 예시(메모리)가 같은 규칙을 따릅니다

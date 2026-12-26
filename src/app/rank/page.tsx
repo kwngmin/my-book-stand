@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { BottomTabs } from "@/components/BottomTabs";
+import Link from "next/link";
+import { AppBar } from "@/components/AppBar";
+import { DockFrame } from "@/components/Dock";
 import { Screen } from "@/components/Screen";
 import { SourceNote } from "@/components/SourceNote";
+import { buttonVariants } from "@/components/ui/button";
 import { StoreLinks } from "@/components/StoreLinks";
+import { ProfileMenu } from "@/features/account/ProfileMenu";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AddFromRank } from "@/features/ranking/AddFromRank";
@@ -13,10 +17,11 @@ import { RefreshPending } from "@/features/ranking/RefreshPending";
 import { RankYears } from "@/features/ranking/RankYears";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
+import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "많이 읽은 책" };
+export const metadata: Metadata = { title: "북 오브 더 이어" };
 
 export default function RankPage({ searchParams }: PageProps<"/rank">) {
   return (
@@ -31,11 +36,11 @@ export default function RankPage({ searchParams }: PageProps<"/rank">) {
 function RankFallback() {
   return (
     <>
+      <div className="h-14 shrink-0 low:h-11" />
       <main className="flex-1" aria-busy>
         <p className="sr-only">순위를 불러오는 중</p>
       </main>
-      <div className="h-14 shrink-0 bg-floor" />
-      <BottomTabs current="rank" standHref="/" />
+      <DockFrame label="순위 연도" />
     </>
   );
 }
@@ -48,13 +53,34 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   const asked = Number(query.year);
   const year = years.includes(asked) ? asked : thisYear;
   const items = await loadRanking(year);
+  // 보던 책장으로 돌아간다. 곧장 들어왔으면 내 책장으로
+  const from = typeof query.from === "string" && isPublicId(query.from) ? query.from : null;
+  const shelfId = from ?? viewer?.publicId;
+  const myShelfHref = viewer && viewer.publicId !== shelfId ? `/s/${viewer.publicId}` : null;
   const shared = { year, currentYear: thisYear, signedIn: viewer !== null, demo: usesDemoBooks() };
 
   return (
     <>
+      <AppBar>
+        {shelfId && (
+          <Link
+            href={`/s/${shelfId}`}
+            className={cn(buttonVariants({ variant: "ghost" }), "mr-1 h-9 rounded-full px-3")}
+          >
+            책장으로
+          </Link>
+        )}
+        <ProfileMenu
+          signedIn={viewer !== null}
+          myShelfHref={myShelfHref}
+          rankHref={from ? `/rank?from=${from}` : "/rank"}
+          shareParam="year"
+        />
+      </AppBar>
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div key={year} className="mx-auto max-w-4xl animate-in px-4 pb-8 duration-300 fade-in-0">
-          <h1 className="pt-6 pb-5 text-2xl font-extrabold tracking-tight">{year}년에 많이 읽은 책</h1>
+          <h1 className="pt-4 text-2xl font-extrabold tracking-tight">북 오브 더 이어</h1>
+          <p className="pt-1 pb-5 text-muted-foreground">{year}년에 많이 읽은 책</p>
           {items.length === 0 ? (
             <p className="py-24 text-center text-muted-foreground">아직 {year}년에 꽂힌 책이 없습니다</p>
           ) : (
@@ -75,8 +101,9 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           )}
         </div>
       </main>
-      <RankYears years={years} year={year} />
-      <BottomTabs current="rank" standHref={viewer ? `/s/${viewer.publicId}` : "/login"} />
+      <DockFrame label="순위 연도">
+        <RankYears years={years} year={year} from={from} />
+      </DockFrame>
     </>
   );
 }

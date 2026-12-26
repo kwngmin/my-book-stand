@@ -73,7 +73,12 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
           </>
         )}
         {coverUrl && (
-          <BookImage src={coverUrl} className="object-cover" onFail={() => setCoverFailed(true)} />
+          <BookImage
+            src={coverUrl}
+            hidden={!selected}
+            className="object-cover"
+            onFail={() => setCoverFailed(true)}
+          />
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
+import { uniqueBooks } from "@/lib/repository/library";
 import type { Entry, Profile, Repository } from "@/lib/repository/types";
 import { DEMO_BOOKS } from "./books";
 
@@ -50,7 +51,12 @@ function seed(): DemoStore {
   };
   const range = (n: number, step = 1, from = 0) => Array.from({ length: n }, (_, i) => from + i * step);
 
-  store.profiles.set(DEMO_USER_ID, { id: DEMO_USER_ID, publicId: "dem2she2f2", displayName: "예시" });
+  store.profiles.set(DEMO_USER_ID, {
+    id: DEMO_USER_ID,
+    publicId: "dem2she2f2",
+    displayName: "예시",
+    createdAt: new Date(),
+  });
   fill(DEMO_USER_ID, thisYear, range(MAX_BOOKS_PER_YEAR), (i) => (i % 3 === 0 ? null : 5 - (i % 4)));
   fill(DEMO_USER_ID, thisYear - 1, range(36, 1, 5), (i) => 3 + (i % 3));
   fill(DEMO_USER_ID, thisYear - 2, range(4, 3, 20), () => 5);
@@ -59,7 +65,7 @@ function seed(): DemoStore {
   for (let r = 0; r < 24; r++) {
     const id = `demo-reader-${r}`;
     const publicId = r === 0 ? "dem2reader" : createPublicId();
-    store.profiles.set(id, { id, publicId, displayName: "독자" });
+    store.profiles.set(id, { id, publicId, displayName: publicId, createdAt: new Date() });
     for (let back = 0; back < 3; back++) {
       const picks = range(36).filter((i) => (i * 7 + r * 5 + back * 11) % 36 > i * 0.9);
       fill(id, thisYear - back, picks, (i) => ((i + r) % 5 === 0 ? null : 3 + ((i + r) % 3)));
@@ -79,12 +85,19 @@ export const demoRepository: Repository = {
   findProfileByPublicId: async (publicId) =>
     [...store.profiles.values()].find((p) => p.publicId === publicId) ?? null,
 
-  async ensureProfile(id, displayName) {
+  async ensureProfile(id, nickname) {
     const existing = store.profiles.get(id);
     if (existing) return existing;
-    const profile = { id, publicId: createPublicId(), displayName };
+    const publicId = createPublicId();
+    const profile = { id, publicId, displayName: nickname ?? publicId, createdAt: new Date() };
     store.profiles.set(id, profile);
     return profile;
+  },
+
+  async setDisplayName(id, displayName) {
+    const profile = store.profiles.get(id);
+    if (profile) store.profiles.set(id, { ...profile, displayName });
+    return profile !== undefined;
   },
 
   async deleteProfile(id) {
@@ -113,6 +126,14 @@ export const demoRepository: Repository = {
         finishedOn,
         rating,
       })),
+
+  listLibrary: async (profileId) =>
+    uniqueBooks(
+      store.entries
+        .filter((e) => e.profileId === profileId)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map(({ id, isbn13, itemId, year }) => ({ id, isbn13, itemId, year })),
+    ),
 
   async addEntry(profileId, entry) {
     const sameYear = store.entries.filter((e) => e.profileId === profileId && e.year === entry.year);

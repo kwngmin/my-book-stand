@@ -6,7 +6,3 @@ export const MIN_YEAR = 1950;
 /** 한국 시간 기준 올해 */
 export const currentYear = (now = new Date()) =>
   Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric" }).format(now));
-
-/** 한국 시간 기준 오늘(YYYY-MM-DD) */
-export const today = (now = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", dateStyle: "short" }).format(now);

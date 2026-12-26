@@ -1,6 +1,7 @@
 /**
  * 예스24 이미지는 주소 끝으로 크기를 고른다: M(세로 220) · L(400) · XL(최대 1200).
  * API 문서에는 L 만 나온다. 다른 크기는 언제든 없어질 수 있어 L 을 바탕에 두고 그 위에만 쓴다.
+ * 0x800 처럼 크기를 직접 적는 주소는 쓰지 않는다. 처음 찾는 책은 예스24가 새로 만드느라 XL 보다 늦게 온다(2026-12 확인).
  */
 export const L_HEIGHT = 400;
 
@@ -28,8 +29,15 @@ const TIMEOUT_MS = 10_000;
 /** 받지 못했거나 쓸 수 없는 XL. 다시 묻지 않는다 */
 const unusable = new Set<string>();
 
-/** base(L)의 XL 을 화면 밖에서 받아 해독까지 마친다. 쓸 수 없거나 늦거나 그만두면 null */
-export async function loadSharp(base: HTMLImageElement, url: string, signal: AbortSignal) {
+/** 받아 보니 L 과 다른 그림이었다 */
+export const rejectSharp = (url: string) => void unusable.add(imageAt(url, "XL") ?? url);
+
+/** url(L)의 XL 을 화면 밖에서 받아 해독까지 마친다. 없거나 늦거나 그만두면 null */
+export async function fetchSharp(
+  url: string,
+  signal: AbortSignal,
+  priority: "high" | "low" | "auto" = "auto",
+) {
   const src = imageAt(url, "XL");
   if (!src || unusable.has(src) || signal.aborted) return null;
   const image = new Image();
@@ -40,7 +48,8 @@ export async function loadSharp(base: HTMLImageElement, url: string, signal: Abo
   image.alt = "";
   image.draggable = false;
   image.referrerPolicy = "no-referrer";
-  image.className = base.className;
+  image.fetchPriority = priority;
+  image.className = "absolute inset-0 size-full object-cover";
   image.src = src;
   try {
     await image.decode();
@@ -50,8 +59,17 @@ export async function loadSharp(base: HTMLImageElement, url: string, signal: Abo
   } finally {
     stop.removeEventListener("abort", cancel);
   }
-  if (stop.aborted) return null;
-  if (isSharperCopy(image, base)) return image;
-  unusable.add(src);
+  return stop.aborted ? null : image;
+}
+
+/** 이미 보이는 base(L) 위에 겹칠 XL. 쓸 수 없으면 null */
+export async function loadSharp(base: HTMLImageElement, url: string, signal: AbortSignal) {
+  const image = await fetchSharp(url, signal);
+  if (!image) return null;
+  if (isSharperCopy(image, base)) {
+    image.className = base.className;
+    return image;
+  }
+  rejectSharp(url);
   return null;
 }

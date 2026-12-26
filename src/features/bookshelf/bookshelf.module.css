@@ -194,6 +194,62 @@
   background: linear-gradient(270deg, var(--background), transparent);
 }
 
+/* 이전 · 다음 책. 화면 양 끝에 붙인다(가로로 든 휴대폰의 카메라 자리는 비운다) */
+.arrow {
+  position: absolute;
+  bottom: var(--arrow-bottom);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 64px;
+  transform: translateY(50%);
+  background: rgb(23 20 17 / 0.6);
+  color: var(--foreground);
+  opacity: 0.85;
+  touch-action: manipulation;
+}
+.arrowLeft {
+  border-radius: 0 12px 12px 0;
+  left: env(safe-area-inset-left);
+}
+.arrowRight {
+  border-radius: 12px 0 0 12px;
+  right: env(safe-area-inset-right);
+}
+.arrow:focus-visible {
+  outline-offset: -4px;
+}
+.arrow:active {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .arrow:not([aria-disabled="true"]):hover {
+    opacity: 1;
+    background: var(--accent);
+  }
+}
+.arrow[aria-disabled="true"] {
+  opacity: 0.22;
+  cursor: default;
+}
+
+/* 책 꽂기. 선반 위, 하단 독과 화살표 사이에 띄운다 */
+.fab {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(var(--plank) + 10px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--background);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+}
+
 /* 선반 */
 .plank {
   position: absolute;
@@ -233,6 +289,8 @@
 .stage[data-side] .caption {
   inset-block: 0 var(--plank);
   right: 58%;
+  /* 왼쪽 화살표를 비켜난다 */
+  padding-inline: 52px 20px;
   justify-content: center;
 }
 .stage[data-side] .fadeLeft {
@@ -259,4 +317,8 @@
 .listItem {
   content-visibility: auto;
   contain-intrinsic-size: auto 128px;
+}
+.libraryItem {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 65px;
 }

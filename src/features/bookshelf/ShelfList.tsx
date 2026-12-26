@@ -103,7 +103,7 @@ export function ShelfList(props: ShelfListProps) {
         waiting && "opacity-30",
       )}
     >
-      <div key={shelf.year} className="mx-auto max-w-3xl animate-in px-4 pb-6 duration-200 fade-in-0">
+      <div key={shelf.year} className="mx-auto max-w-3xl animate-in px-4 pb-24 duration-200 fade-in-0">
         <ul>
           {shelf.books.map((book) => (
             <li key={book.id} data-row={book.id} className={cn(styles.listItem, "flex gap-4 border-b py-4")}>

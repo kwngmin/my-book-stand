@@ -1,0 +1,74 @@
+/* 별점을 누를 때의 효과. transform 과 opacity 만 써서 책장이 움직이는 중에도 자리를 다시 재지 않는다 */
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ring,
+.dot {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+}
+.ring {
+  inset: -30px;
+  border: 2px solid var(--gold);
+  animation: ring 520ms cubic-bezier(0.15, 0.8, 0.3, 1);
+}
+.dot {
+  inset: -4px;
+  background: var(--dot);
+  animation: dot 480ms cubic-bezier(0.1, 0.7, 0.3, 1);
+}
+.pop {
+  display: block;
+  animation: pop 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+@keyframes dot {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-8px) scale(1);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(var(--reach)) scale(0.35);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* 동작 줄이기: 튀지 않고 별의 색만 바뀐다 */
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+  .pop {
+    animation: none;
+  }
+}

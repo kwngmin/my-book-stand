@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // 책장 기록을 바꾸는 시험은 서로 겹치지 않게 다른 연도의 책을 쓴다.
 const VISITOR = "/s/dem2reader";
@@ -12,6 +12,10 @@ async function signIn(page: Page, query = "") {
 }
 
 const activeTitle = (page: Page) => page.locator("main h2").first();
+/** 화면 글에는 없고 낭독기에만 알린다 */
+const count = (page: Page, text: string) => page.locator("main > [aria-live]", { hasText: text });
+const dockYear = (page: Page, year: string) =>
+  page.getByRole("group", { name: "연도" }).getByRole("button", { name: year, exact: true });
 const selected = (page: Page) => page.locator("[role=option][aria-selected=true]");
 
 test("방향키로 넘기면 선택된 책이 낭독기에 전달되고 펼쳐진다", async ({ page }) => {
@@ -42,31 +46,118 @@ test("평점은 새로고침해도 남고, 같은 점수를 다시 누르면 지
   await expect(four).toHaveAttribute("aria-pressed", "false");
 });
 
-test("빼고 다시 꽂고, 목록에서도 뺀다", async ({ page }) => {
+test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ page }) => {
   await signIn(page, "?year=2024");
-  await expect(page.getByText("2024년 4권")).toBeVisible();
+  await expect(count(page, "2024년 4권")).toHaveCount(1);
   const title = await activeTitle(page).textContent();
-  await page.getByRole("button", { name: `${title} 책장에서 빼기` }).click();
-  await page.getByRole("button", { name: "책 빼기" }).click();
-  await expect(page.getByText("2024년 3권")).toBeVisible();
-  await expect(activeTitle(page)).not.toHaveText(title!);
-  await expect(page.getByRole("listbox")).toBeFocused();
-  await page.getByRole("button", { name: "책 꽂기" }).click();
-  await page.getByRole("searchbox").fill(title!);
-  await page.keyboard.press("Enter");
-  await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
-  await page.getByRole("button", { name: "2024년에 꽂기" }).click();
-  await expect(page.getByText("2024년 4권")).toBeVisible();
-  await expect(activeTitle(page)).toHaveText(title!);
+  // 커버플로우에는 빼기 · 구매 버튼이 없다
+  await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /알라딘/ })).toHaveCount(0);
 
   // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
   await page.getByRole("button", { name: "목록으로 보기" }).click();
   const remove = page.locator("[data-row]").getByRole("button", { name: /책장에서 빼기$/ });
+  await expect(
+    page
+      .locator("[data-row]")
+      .first()
+      .getByRole("link", { name: /알라딘/ }),
+  ).toBeVisible();
   const next = await remove.nth(1).getAttribute("aria-label");
   await remove.first().click();
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(remove.first()).toHaveAttribute("aria-label", next!);
   await expect(remove.first()).toBeFocused();
+  await expect(count(page, "2024년 3권")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+  await page.getByRole("button", { name: "책 꽂기" }).click();
+  await page.getByRole("searchbox").fill(title!);
+  await page.keyboard.press("Enter");
+  await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
+  await expect(page.getByRole("dialog").getByText("다 읽은 날")).toHaveCount(0);
+  await page.getByRole("button", { name: "2024년에 꽂기" }).click();
+  await expect(count(page, "2024년 4권")).toHaveCount(1);
+  await expect(activeTitle(page)).toHaveText(title!);
+});
+
+test("화살표로 넘기고, 양 끝에서는 그쪽을 누를 수 없다", async ({ page }) => {
+  await signIn(page);
+  const prev = page.getByRole("button", { name: "이전 책" });
+  const next = page.getByRole("button", { name: "다음 책" });
+  await expect(prev).toBeDisabled();
+  await prev.click({ force: true });
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "1");
+  await next.click();
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "3");
+  await expect(prev).toBeEnabled();
+  // 출처의 링크는 지금 펼친 책의 상품 페이지로 간다
+  await expect(activeTitle(page)).toHaveText("1984");
+  await expect(page.getByRole("link", { name: "1984 — 예스24에서 보기(새 창)" })).toHaveAttribute(
+    "href",
+    /yes24\.com\/.*1984/,
+  );
+  await page.getByRole("listbox").focus();
+  await page.keyboard.press("End");
+  await expect(next).toBeDisabled();
+  await expect(prev).toBeEnabled();
+});
+
+test("별점을 주면 효과가 나오고 사라진다. 지울 때와 동작 줄이기에서는 나오지 않는다", async ({ page }) => {
+  await signIn(page, "?year=2025");
+  await page.getByRole("button", { name: "다음 책" }).click();
+  const stars = page.locator("main").getByRole("group", { name: /평점$/ }).first();
+  await page.waitForTimeout(600);
+  const one = stars.getByRole("button", { name: /^1점/ });
+  const burst = page.locator("[data-burst]");
+  await one.click();
+  await expect(burst).toHaveCount(1);
+  await expect(burst).toHaveCount(0);
+  await one.click();
+  await expect(one).toHaveAttribute("aria-pressed", "false");
+  await expect(burst).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await one.click();
+  await expect(one).toHaveAttribute("aria-pressed", "true");
+  await expect(burst).toBeHidden();
+});
+
+test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가장 최근 연도에서 펼쳐진다", async ({ page }) => {
+  await signIn(page, "?year=2024");
+  await page.getByRole("button", { name: "목록으로 보기" }).click();
+  const library = page.getByRole("button", { name: "라이브러리" });
+  await library.click();
+  await expect(library).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/view=library/);
+  const rows = page.locator("[data-library-book]");
+  await expect(rows.first()).toBeVisible();
+  const titles = await rows.locator("span.min-w-0 > span:first-child").allTextContents();
+  expect(new Set(titles).size).toBe(titles.length);
+  await expect(page.locator("[data-library]")).not.toContainText(/20\d\d|읽음/);
+  const book = page.locator("[data-library] li", { hasText: "월든" }).first();
+  await expect(book.getByRole("link", { name: "월든 — 예스24에서 보기(새 창)" })).toBeVisible();
+  await book.getByRole("button").click();
+  await expect(dockYear(page, "2026")).toHaveAttribute("aria-pressed", "true");
+  await expect(activeTitle(page)).toHaveText("월든");
+  await expect(page.getByRole("listbox")).toBeFocused();
+  // 연도를 누르면 라이브러리가 닫힌다
+  await library.click();
+  await dockYear(page, "2026").click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+});
+
+test("남의 책장에서도 라이브러리는 그 책장의 것이고, 내 책장으로 돌아갈 수 있다", async ({ page }) => {
+  await signIn(page);
+  const mine = new URL(page.url()).pathname;
+  await page.goto(`${VISITOR}?view=library`);
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "책 꽂기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.getByRole("menuitem", { name: "내 책장" }).click();
+  await page.waitForURL(new RegExp(mine));
+  await expect(page.getByRole("button", { name: "책 꽂기" })).toBeVisible();
 });
 
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
@@ -83,7 +174,7 @@ test("연도를 고르면 그 연도의 책만 나온다", async ({ page }) => {
   await signIn(page);
   const first = await page.getByRole("option").first().getAttribute("aria-setsize");
   expect(first).toBe("100");
-  await page.getByRole("button", { name: "2025", exact: true }).click();
+  await dockYear(page, "2025").click();
   await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
   await expect(page).toHaveURL(/year=2025/);
 });
@@ -91,7 +182,11 @@ test("연도를 고르면 그 연도의 책만 나온다", async ({ page }) => {
 test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async ({ page, request }) => {
   await page.goto(VISITOR);
   await expect(page.getByRole("option").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /책 꽂기|빼기|점$|계정/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /책 꽂기|빼기|점$/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "북 오브 더 이어"]);
+  const library = await (await request.get("/api/library/dem2reader")).text();
+  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|rating/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
   expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자/);
   const books = (JSON.parse(body) as { books: { finishedOn: string | null }[] }).books;
@@ -104,19 +199,36 @@ for (const size of [
   { width: 390, height: 664 },
   { width: 844, height: 390 }, // 가로로 든 휴대폰 — 책 이름은 책 옆에 놓인다
 ]) {
-  test(`${size.width}×${size.height} 에서 연도와 탭이 화면 안에 있고 책과 겹치지 않는다`, async ({
+  test(`${size.width}×${size.height} 에서 독 · 화살표 · 책 꽂기가 화면 안에 있고 서로 겹치지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
     await signIn(page);
     await page.waitForTimeout(1200);
-    const box = (await page.getByRole("navigation").boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
-    const links = (await page.locator("main a", { hasText: "알라딘" }).first().boundingBox())!;
-    const book = (await selected(page).boundingBox())!;
-    const beside = links.x + links.width <= book.x;
-    expect(beside || links.y + links.height <= book.y).toBe(true);
-    expect(links.y + links.height).toBeLessThanOrEqual(size.height);
+    const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+    const dock = await boxOf(page.getByRole("navigation"));
+    const stars = await boxOf(page.locator("main").getByRole("group", { name: /평점$/ }).first());
+    const title = await boxOf(activeTitle(page));
+    const book = await boxOf(selected(page).locator("[data-face=cover]"));
+    const add = await boxOf(page.getByRole("button", { name: "책 꽂기" }));
+    const prev = await boxOf(page.getByRole("button", { name: "이전 책" }));
+    const next = await boxOf(page.getByRole("button", { name: "다음 책" }));
+    const source = await boxOf(
+      page
+        .locator("main")
+        .getByRole("link", { name: /예스24에서 보기/ })
+        .first(),
+    );
+    expect(dock.y + dock.height).toBeLessThanOrEqual(size.height);
+    const boxes = { dock, stars, title, book, add, prev, next, source };
+    const names = Object.keys(boxes) as (keyof typeof boxes)[];
+    for (const [i, a] of names.entries())
+      for (const b of names.slice(i + 1)) {
+        const [p, q] = [boxes[a], boxes[b]];
+        const apart =
+          p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y;
+        expect(apart, `${a} 와 ${b}`).toBe(true);
+      }
   });
 }
 
@@ -131,6 +243,32 @@ test("동작 줄이기에서는 곧장 바뀐다", async ({ page }) => {
   expect(
     await book.locator("[data-face=cover]").evaluate((el) => (el as HTMLElement).style.transform),
   ).toContain("scaleX(1)");
+  await page.getByRole("button", { name: "다음 책" }).click();
+  await expect(selected(page)).toHaveAttribute("aria-posinset", "3");
+  await page.getByRole("button", { name: "라이브러리" }).click();
+  await page.locator("[data-library] li", { hasText: "월든" }).first().getByRole("button").click();
+  await expect(activeTitle(page)).toHaveText("월든");
+  await dockYear(page, "2025").click();
+  await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
+});
+
+test("연도가 많으면 라이브러리는 그대로 있고 연도만 독 안에서 밀린다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/shelf/*/*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as object;
+    await route.fulfill({
+      response,
+      json: { ...body, years: Array.from({ length: 20 }, (_, i) => 2026 - i) },
+    });
+  });
+  await signIn(page);
+  await dockYear(page, "2025").click();
+  const oldest = dockYear(page, "2007");
+  await expect(oldest).not.toBeInViewport();
+  await page.getByRole("group", { name: "연도" }).evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(oldest).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "라이브러리" })).toBeInViewport({ ratio: 1 });
 });
 
 test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browser }) => {
@@ -167,7 +305,8 @@ test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browse
 test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/rank?year=2025");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2025년에 많이 읽은 책");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("북 오브 더 이어");
+  await expect(page.getByText("2025년에 많이 읽은 책")).toBeVisible();
   const items = page.locator("main ol > li");
   await expect(items).toHaveCount(10);
   const boxes = await items.evaluateAll((els) =>
@@ -204,21 +343,23 @@ test("마우스 휠 한 칸에 한 권씩 넘어간다", async ({ page }) => {
 
 test("저장에 실패하면 되돌린다", async ({ page }) => {
   await signIn(page, "?year=2025");
-  await expect(page.getByText("2025년 36권")).toBeVisible();
-  const title = await activeTitle(page).textContent();
+  await expect(count(page, "2025년 36권")).toHaveCount(1);
+  await page.getByRole("button", { name: "목록으로 보기" }).click();
+  const title = await page.locator("[data-row] h2").first().textContent();
   await page.route("**/s/**", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await page.getByRole("button", { name: `${title} 책장에서 빼기` }).click();
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(page.getByText("책을 빼지 못했습니다")).toBeVisible();
-  await expect(page.getByText("2025년 36권")).toBeVisible();
+  await expect(count(page, "2025년 36권")).toHaveCount(1);
 });
 
 test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", async ({ page }) => {
   await signIn(page);
-  await expect(page.getByRole("button", { name: "2015", exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "rank" }).click();
+  await expect(dockYear(page, "2015")).toHaveCount(0);
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.getByRole("menuitem", { name: "북 오브 더 이어" }).click();
   await page
     .getByRole("button", { name: /내 책장에 꽂기$/ })
     .first()
@@ -226,8 +367,8 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await page.getByLabel("읽은 연도").selectOption("2015");
   await page.getByRole("button", { name: "2015년에 꽂기" }).click();
   await expect(page.getByText("꽂았습니다")).toBeVisible();
-  await page.getByRole("link", { name: "stand" }).click();
-  await expect(page.getByRole("button", { name: "2015", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "책장으로" }).click();
+  await expect(dockYear(page, "2015")).toBeVisible();
 });
 
 test.describe("고해상도 화면", () => {
@@ -235,37 +376,59 @@ test.describe("고해상도 화면", () => {
   const cover = (page: Page) => selected(page).locator("[data-face=cover]");
   const sharp = (page: Page) => cover(page).locator('img[src$="/XL"]');
 
-  test("멎으면 같은 자리에 XL 을 겹치고, 넘기는 동안에는 받지 않는다", async ({ page }) => {
-    const requested: string[] = [];
-    page.on("request", (r) => r.url().endsWith("/XL") && requested.push(r.url()));
+  test("양옆 표지를 미리 받아, 넘기는 순간부터 같은 자리에 XL 이 있다", async ({ page }) => {
     await signIn(page);
     await expect(sharp(page)).toHaveCount(1);
-    const box = await sharp(page).boundingBox();
-    expect(box).toEqual(await cover(page).locator('img[src$="/L"]').boundingBox());
+    await page.waitForTimeout(1200); // 다 펼쳐진 뒤에 자리를 잰다
+    expect(await sharp(page).boundingBox()).toEqual(
+      await cover(page).locator('img[src$="/L"]').boundingBox(),
+    );
     expect(await sharp(page).evaluate((el: HTMLImageElement) => el.complete && el.naturalHeight)).toBe(1200);
-    await page.waitForLoadState("networkidle");
+    const layers = page.locator('[data-face=cover] img[src$="/XL"]');
+    await expect.poll(() => layers.count()).toBeGreaterThan(2);
 
     await page.getByRole("listbox").focus();
-    requested.length = 0;
+    // 펼쳐지기 시작한 프레임에 이미 겹쳐 있는지 본다
+    const ready = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const first = document.querySelector("[data-turning]");
+          const look = () => {
+            const book = document.querySelector("[data-turning][aria-selected=true]");
+            if (!book || book === first) requestAnimationFrame(look);
+            else resolve(book.querySelector('[data-face=cover] img[src$="/XL"]') !== null);
+          };
+          look();
+        }),
+    );
+    await page.keyboard.press("ArrowRight");
+    expect(await ready).toBe(true);
+
+    // 멀리 넘겨도 큰 이미지는 정해 둔 수만 들고 있고, 겹친 이미지는 깨지지 않는다
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press("ArrowRight");
       await page.waitForTimeout(80);
     }
-    expect(requested).toEqual([]);
-    // 이미 겹친 책등은 움직이기 시작해도 깨지지 않는다
-    const spines = page.locator("[data-face=spine] img:not([data-ready])");
-    await expect.poll(() => spines.count()).toBeGreaterThan(3);
+    await expect(selected(page)).toHaveAttribute("aria-posinset", "14");
     await page.waitForLoadState("networkidle");
-    await page.keyboard.press("ArrowLeft");
-    await page.waitForTimeout(100);
-    expect(await spines.count()).toBeGreaterThan(3);
-    for (const img of await page
-      .locator("[data-face] img[data-ready], [data-face] img:not([class*=opacity-0])")
-      .all())
-      expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-    // 지나온 표지는 다시 L 만 남는다
-    await expect(sharp(page)).toHaveCount(1);
-    await expect(page.locator('[data-face=cover] img[src$="/XL"]')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    expect(await layers.count()).toBeLessThanOrEqual(6);
+    const broken = await page
+      .locator('[data-face] img[src$="/XL"]')
+      .evaluateAll((els) => els.filter((el) => (el as HTMLImageElement).naturalWidth === 0).length);
+    expect(broken).toBe(0);
+  });
+
+  test("늦게 온 XL 은 L 위에 서서히 떠오른다", async ({ page }) => {
+    await page.route(/\/cover\/.*\/XL$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await signIn(page);
+    await expect(cover(page).locator('img[src$="/L"]')).toHaveCSS("opacity", "1");
+    await sharp(page).waitFor({ state: "attached" });
+    expect(await sharp(page).evaluate((el) => el.getAnimations().length)).toBe(1);
+    await expect(sharp(page)).toHaveCSS("opacity", "1");
   });
 
   test("XL 이 없거나 대체 이미지면 L 을 그대로 둔다", async ({ page }) => {
@@ -274,8 +437,7 @@ test.describe("고해상도 화면", () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
     for (const title of ["죄와 벌", "노인과 바다"]) {
       await expect(activeTitle(page)).toHaveText(title);
-      const answer = page.waitForResponse(/\/cover\/.*\/XL$/);
-      await answer;
+      await page.waitForLoadState("networkidle");
       await page.waitForTimeout(400);
       await expect(sharp(page)).toHaveCount(0);
       await expect(cover(page).locator('img[src$="/L"]')).toHaveCSS("opacity", "1");
