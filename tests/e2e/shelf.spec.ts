@@ -28,7 +28,7 @@ async function pickYear(page: Page, year: number) {
     .getByRole("menuitemradio", { name })
     .or(page.getByRole("dialog").getByRole("button", { name }))
     .click();
-  await expect(yearButton(page)).toHaveText(`${year}`);
+  await expect(yearButton(page)).toHaveText(`${year}년`);
 }
 /** 세 화면을 오가는 툴바 */
 const tab = (page: Page, name: "스탠드" | "라이브러리" | "어워드") =>
@@ -165,7 +165,7 @@ test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가�
   const book = page.locator("[data-library] li", { hasText: "월든" }).first();
   await expect(book.getByRole("link", { name: "월든 — 예스24에서 보기(새 창)" })).toBeVisible();
   await book.getByRole("button").click();
-  await expect(yearButton(page)).toHaveText("2026");
+  await expect(yearButton(page)).toHaveText("2026년");
   await expect(activeTitle(page)).toHaveText("월든");
   await expect(page.getByRole("listbox")).toBeFocused();
   // 뒤로 가면 보던 화면과 연도로 돌아온다
@@ -174,7 +174,7 @@ test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가�
   await expect(page.locator("[data-library]")).toBeVisible();
   await page.goBack();
   await expect(tab(page, "스탠드")).toHaveAttribute("aria-current", "page");
-  await expect(yearButton(page)).toHaveText("2024");
+  await expect(yearButton(page)).toHaveText("2024년");
   await page.goForward();
   await expect(page.locator("[data-library]")).toBeVisible();
 });
@@ -208,7 +208,7 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
   await tab(page, "스탠드").click();
   await expect(page.getByRole("listbox")).toBeVisible({ timeout: 1500 });
   await expect(activeTitle(page)).toHaveText(book!);
-  await expect(yearButton(page)).toHaveText("2025");
+  await expect(yearButton(page)).toHaveText("2025년");
   expect(await page.getByRole("listbox").boundingBox()).toEqual(size);
   // 새로 그린 것이 아니라 같은 툴바다
   expect(await nav!.isVisible()).toBe(true);
@@ -458,6 +458,58 @@ for (const width of [280, 320, 360, 390, 1440]) {
     }
   });
 }
+
+/** 버튼의 배경이 칠해져 있는지 */
+const filled = (button: Locator) =>
+  button.evaluate((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)");
+
+test("연도 버튼은 평소 배경이 없고, 올리거나 누르거나 열려 있을 때만 배경이 나온다", async ({ page }) => {
+  await signIn(page);
+  const button = yearButton(page);
+  await expect(button).toHaveText("2026년");
+  expect(await filled(button)).toBe(false);
+  await button.hover();
+  expect(await filled(button)).toBe(true);
+  await button.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.mouse.move(700, 700);
+  expect(await filled(button)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect.poll(() => filled(button)).toBe(false);
+
+  await page.getByRole("button", { name: "책 꽂기" }).click();
+  const select = page.getByLabel("꽂을 연도");
+  expect(await filled(select)).toBe(false);
+  await select.hover();
+  expect(await filled(select)).toBe(true);
+  await page.mouse.move(5, 5);
+  expect(await filled(select)).toBe(false);
+});
+
+test("손가락으로 누른 연도 버튼은 누르는 동안과 열려 있는 동안에만 배경이 있다", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await signIn(page);
+  // 시트가 열린 동안에는 뒤의 버튼을 이름으로 찾을 수 없다
+  const button = page.locator('[aria-label$="연도 고르기"]');
+  const { width, height } = (await button.boundingBox())!;
+  expect(height).toBe(40);
+  expect(width).toBeGreaterThanOrEqual(48);
+  expect(await filled(button)).toBe(false);
+  await button.tap();
+  const sheet = page.getByRole("dialog", { name: "연도" });
+  await expect(sheet).toBeVisible();
+  expect(await filled(button)).toBe(true);
+  await sheet.getByRole("button", { name: "연도 닫기" }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(() => filled(button)).toBe(false);
+  await context.close();
+});
 
 for (const width of [280, 390, 1440]) {
   test(`글자를 200% 로 키워도(폭 ${width}) 툴바의 이름이 잘리지 않고 연도가 목록보기와 겹치지 않는다`, async ({
@@ -891,7 +943,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await expect(page.getByText("2011년 책장이 비어 있습니다")).toBeVisible();
   await expect(page).toHaveURL(/year=2011/);
   await page.reload();
-  await expect(yearButton(page)).toHaveText("2011");
+  await expect(yearButton(page)).toHaveText("2011년");
   await expect(page.getByText("2011년 책장이 비어 있습니다")).toBeVisible();
   expect(await yearsOf()).not.toContain(2011);
 
@@ -921,7 +973,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   // 남에게는 책이 있는 연도만 보인다
   await page.context().clearCookies();
   await page.reload();
-  await expect(yearButton(page)).toHaveText("2011");
+  await expect(yearButton(page)).toHaveText("2011년");
   await yearButton(page).click();
   await expect(page.getByRole("menuitemradio", { name: /^2011년/ })).toBeVisible();
   await expect(page.getByRole("menuitemradio", { name: /^2009년/ })).toHaveCount(0);
@@ -935,7 +987,7 @@ test("올해와 가장 먼 해에서는 그쪽으로 옮길 수 없고, 초점�
   await expect(newer(page)).toBeEnabled();
   await newer(page).focus();
   await page.keyboard.press("Enter");
-  await expect(yearButton(page)).toHaveText("2026");
+  await expect(yearButton(page)).toHaveText("2026년");
   await expect(newer(page)).toBeDisabled();
   await expect(newer(page)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -951,7 +1003,7 @@ test("올해와 가장 먼 해에서는 그쪽으로 옮길 수 없고, 초점�
   await expect(newer(page)).toBeEnabled();
   for (const year of ["2027", "1949", "2020.5", "abc", ""]) {
     await page.goto(`${mine}?year=${year}`);
-    await expect(yearButton(page)).toHaveText("2026");
+    await expect(yearButton(page)).toHaveText("2026년");
   }
 });
 
@@ -1009,7 +1061,7 @@ test("휴대폰에서는 연도가 바텀시트로 뜨고, 목록을 밀어도 �
   expect(await sheet.boundingBox()).toEqual(box);
   await swipe(box.y + 24, 200);
   await expect(sheet).toHaveCount(0);
-  await expect(yearButton(page)).toHaveText("1990");
+  await expect(yearButton(page)).toHaveText("1990년");
 
   await yearButton(page).tap();
   await list.evaluate((el) => el.scrollTo({ top: 0 }));
@@ -1027,12 +1079,12 @@ test("남의 책장에서는 책이 있는 연도 사이만 옮긴다", async ({
     await route.fulfill({ response, json: { ...body, years: body.years.filter((year) => year !== 2024) } });
   });
   await page.goto(`${VISITOR}?year=2015`); // 없는 연도
-  await expect(yearButton(page)).toHaveText("2026");
+  await expect(yearButton(page)).toHaveText("2026년");
   await older(page).click();
   await expect(count(page, "2025년")).toHaveCount(1);
   // 가운데가 비면 건너뛴다
   await older(page).click();
-  await expect(yearButton(page)).toHaveText("2023");
+  await expect(yearButton(page)).toHaveText("2023년");
   await expect(older(page)).toBeDisabled();
   await yearButton(page).click();
   await expect(page.getByRole("menuitemradio")).toHaveText([/^2026년/, /^2025년/, /^2023년/]);
@@ -1124,7 +1176,7 @@ test("책 꽂기 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await expect(dialog.getByRole("button", { name: "2025년에 1권 꽂기" })).toBeVisible();
   await year.selectOption("2010");
   await dialog.getByRole("button", { name: "2010년에 1권 꽂기" }).click();
-  await expect(yearButton(page)).toHaveText("2010");
+  await expect(yearButton(page)).toHaveText("2010년");
   await expect(count(page, "2010년 2권")).toHaveCount(1);
   await expect(activeTitle(page)).toHaveText(/햄릿/);
 
@@ -1151,7 +1203,7 @@ test("책 꽂기 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
 
   // 홈의 책장에 바로 들어와 있다
   await tab(page, "스탠드").click();
-  await expect(yearButton(page)).toHaveText("2010");
+  await expect(yearButton(page)).toHaveText("2010년");
   await expect(count(page, "2010년 4권")).toHaveCount(1);
 });
 

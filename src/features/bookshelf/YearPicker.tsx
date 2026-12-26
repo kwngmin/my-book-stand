@@ -83,10 +83,10 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           // 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 보이는 높이는 40px, 누르는 자리는 touch-bar 가 48px 로 넓힌다
           className={cn(
             yearPill,
-            "touch-bar ml-[12px] shrink-0 touch-manipulation select-none [--icon-button:40px] hover:bg-tonal-active aria-expanded:bg-tonal-active",
+            "touch-bar ml-[12px] shrink-0 touch-manipulation select-none [--icon-button:40px]",
           )}
         >
-          {selected}
+          {selected}년
           <YearPillArrow />
         </DropdownMenuTrigger>
         <DropdownMenuContent

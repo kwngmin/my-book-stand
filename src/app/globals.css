@@ -100,8 +100,8 @@
   --accent: #35302a;
   --accent-foreground: var(--foreground);
   /*
-   * 외곽선 없이 배경으로 구분하는 버튼(프로필 · 연도). Material 3 의 filled tonal button 처럼
-   * 마우스를 올리거나 열려 있으면 글자색을 8% 섞는다
+   * 외곽선 없이 배경으로 구분하는 프로필 버튼. Material 3 의 filled tonal button 처럼
+   * 마우스를 올리거나 열려 있으면 글자색을 8% 섞는다. 연도 버튼은 평소 배경이 없고 이 색으로 반응한다
    */
   --tonal: var(--accent);
   --tonal-active: color-mix(in oklab, var(--tonal), var(--foreground) 8%);
