@@ -80,10 +80,11 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           {...trigger}
           aria-label={`${selected}년, 연도 고르기`}
           title="연도 고르기"
-          // 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 보이는 높이는 40px, 누르는 자리는 touch-bar 가 48px 로 넓힌다
+          // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 배경은 그보다 15px 왼쪽, 화면 끝의 1px 안에서 시작하므로
+          // 초점 테두리는 안쪽에 그린다. 보이는 높이는 40px, 누르는 자리는 touch-bar 가 48px 로 넓힌다
           className={cn(
             yearPill,
-            "touch-bar ml-[12px] shrink-0 touch-manipulation select-none [--icon-button:40px]",
+            "touch-bar -ml-[3px] shrink-0 -outline-offset-2 touch-manipulation select-none [--icon-button:40px]",
           )}
         >
           {selected}년
@@ -92,6 +93,7 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
         <DropdownMenuContent
           data-year-list
           align="start"
+          alignOffset={15} // 글자의 왼쪽 끝에 맞춘다
           sideOffset={4}
           className="max-h-[min(var(--available-height),22rem)] w-44 overscroll-contain"
         >

@@ -511,6 +511,51 @@ test("손가락으로 누른 연도 버튼은 누르는 동안과 열려 있는 
   await context.close();
 });
 
+for (const [width, height] of [
+  [280, 653],
+  [390, 844],
+  [390, 664],
+  [768, 1024],
+  [1440, 900],
+] as const) {
+  test(`${width}×${height} 에서 연도 글자의 왼쪽 끝이 로고와 맞고, 배경 · 초점 테두리가 화면 안에 있다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await signIn(page);
+    const button = yearButton(page);
+    const text = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.setStart(el, 0);
+      range.setEndBefore(el.querySelector("svg")!);
+      return range.getBoundingClientRect().left;
+    });
+    const logo = (await page.locator("header svg").first().boundingBox())!;
+    expect(Math.abs(text - logo.x)).toBeLessThan(0.6);
+    const box = (await button.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.height).toBe(40);
+    // 배경은 글자의 왼쪽에 그대로 15px 를 둔다
+    expect(Math.abs(text - box.x - 15)).toBeLessThan(0.6);
+    // 여는 버튼을 키보드로 골랐을 때의 테두리
+    await page.keyboard.press("Tab");
+    await button.focus();
+    const reach = await button.evaluate((el) => {
+      const { outlineOffset, outlineWidth, outlineStyle } = getComputedStyle(el);
+      return { width: parseFloat(outlineWidth), out: parseFloat(outlineOffset), style: outlineStyle };
+    });
+    expect(reach.style).toBe("solid");
+    expect(reach.width).toBe(2);
+    expect(box.x - reach.width - reach.out).toBeGreaterThanOrEqual(0);
+    // 목록은 글자 아래에 선다
+    if (width >= 640) {
+      await button.click();
+      await page.waitForTimeout(300);
+      expect(Math.abs((await page.getByRole("menu").boundingBox())!.x - logo.x)).toBeLessThan(0.6);
+    }
+  });
+}
+
 for (const width of [280, 390, 1440]) {
   test(`글자를 200% 로 키워도(폭 ${width}) 툴바의 이름이 잘리지 않고 연도가 목록보기와 겹치지 않는다`, async ({
     page,
