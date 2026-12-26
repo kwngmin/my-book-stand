@@ -50,10 +50,56 @@ beforeAll(async () => {
   oldOrder = (await db.query<{ id: string }>(`SELECT "id" FROM "shelf_entries" ${OLD_ORDER}`)).rows;
   await db.exec(migration("20261226000000_shelf_years_and_order"));
   await db.exec(migration("20261227000000_shelf_entry_memo"));
+  before = await snapshot();
   server = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1", maxConnections: 10 });
   await server.start();
   pool = new Pool({ connectionString: `postgres://postgres@${server.getServerConn()}/postgres`, max: 5 });
   repository = createPrismaRepository(new PrismaClient({ adapter: new PrismaPg(pool) }));
+  // 문의 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
+  withoutInquiries = await useEverything();
+  await db.exec(migration("20261228000000_inquiries"));
+});
+
+const snapshot = async () => {
+  const tables = ["profiles", "shelf_entries", "shelf_years"];
+  const read = (table: string) => db.query(`SELECT * FROM "${table}" ORDER BY 1, 2`);
+  return Promise.all(tables.map(async (table) => (await read(table)).rows));
+};
+let before: unknown[][];
+let withoutInquiries: Awaited<ReturnType<typeof useEverything>>;
+
+/** 문의 말고 화면이 부르는 것을 모두 한 번씩 부른 뒤 흔적을 지운다 */
+async function useEverything() {
+  const me = await repository.ensureProfile(randomUUID(), "독자");
+  const added = await repository.addEntries(me.id, 2024, [book(1, 2024), book(2, 2024)]);
+  if (!added.ok) throw new Error();
+  const [first, second] = added.ids as [string, string];
+  const done = [
+    await repository.setDisplayName(me.id, "새 이름"),
+    await repository.setRating(me.id, first, 5),
+    await repository.setMemo(me.id, first, "메모"),
+    (await repository.reorderEntries(me.id, 2024, [second, first]))?.length === 2,
+    (await repository.listEntries(me.id, 2024)).length === 2,
+    (await repository.listLibrary(me.id)).length === 2,
+    (await repository.listYears(me.id)).length === 1,
+    (await repository.rankBooks(2024, 5)).length === 2,
+    (await repository.listRankingYears()).includes(2024),
+    await repository.removeEntry(me.id, first),
+  ];
+  const refused = await repository.addInquiry(inquiry(me.id), LIMITS).then(
+    () => false,
+    () => true,
+  );
+  await repository.deleteProfile(me.id);
+  return { done, refused, gone: (await repository.findProfileByPublicId(me.publicId)) === null };
+}
+
+const LIMITS = { windowMs: 3_600_000, total: 1000, perProfile: 5 };
+const inquiry = (profileId: string | null, content = "문의합니다") => ({
+  id: randomUUID(),
+  content,
+  email: null as string | null,
+  profileId,
 });
 
 afterAll(async () => {
@@ -194,6 +240,50 @@ test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂�
   ]);
 });
 
+test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더해도 옛 기록은 한 글자도 바뀌지 않는다", async () => {
+  expect(withoutInquiries.done).not.toContain(false);
+  expect(withoutInquiries).toMatchObject({ refused: true, gone: true });
+  const after = await snapshot();
+  const mine = (rows: unknown[]) => rows.filter((row) => JSON.stringify(row).includes(OLD_ID));
+  // 다른 시험이 더한 기록은 빼고, 옛 앱이 새 표를 모른 채 넣는 시험보다 먼저 견준다
+  expect(after.map((rows) => mine(rows).length)).toEqual(before.map((rows) => rows.length));
+  expect(after.map(mine)).toEqual(before);
+});
+
+test("문의는 로그인하지 않아도 남고, 같은 것을 다시 보내도 한 번만, 탈퇴하면 그 사람 것만 지워진다", async () => {
+  const [me, other] = [await join(), await join()];
+  const stored = async () =>
+    (await db.query<{ content: string }>(`SELECT * FROM "inquiries" ORDER BY "content"`)).rows;
+  const mine = { ...inquiry(me, "가".repeat(999) + "📚"), email: "reader@example.com" };
+  const results = await Promise.all([1, 2, 3].map(() => repository.addInquiry(mine, LIMITS)));
+  expect(results).toEqual([true, true, true]);
+  await repository.addInquiry(inquiry(other, "나"), LIMITS);
+  await repository.addInquiry(inquiry(null, "다"), LIMITS);
+  expect(await stored()).toMatchObject([
+    { id: mine.id, content: mine.content, email: mine.email, profile_id: me },
+    { content: "나", email: null, profile_id: other },
+    { content: "다", email: null, profile_id: null },
+  ]);
+  await expect(repository.addInquiry(inquiry(null, "가".repeat(1001)), LIMITS)).rejects.toThrow();
+  await expect(repository.addInquiry(inquiry(null, ""), LIMITS)).rejects.toThrow();
+  await repository.deleteProfile(me);
+  expect((await stored()).map(({ content }) => content)).toEqual(["나", "다"]);
+  await db.exec(`DELETE FROM "inquiries"`);
+});
+
+test("문의는 한꺼번에 와도 한 시간의 상한을 넘지 않고, 시간이 지나면 다시 받는다", async () => {
+  const me = await join();
+  const limits = { ...LIMITS, total: 8, perProfile: 5 };
+  const send = (profileId: string | null) => repository.addInquiry(inquiry(profileId), limits);
+  const mine = await Promise.all(Array.from({ length: 7 }, () => send(me)));
+  expect(mine.filter(Boolean)).toHaveLength(5);
+  const all = await Promise.all(Array.from({ length: 5 }, () => send(null)));
+  expect(all.filter(Boolean)).toHaveLength(3);
+  await db.exec(`UPDATE "inquiries" SET "created_at" = now() - interval '61 minutes'`);
+  expect(await send(me)).toBe(true);
+  await db.exec(`DELETE FROM "inquiries"`);
+});
+
 test("새 스키마로 옮겨도 옛 기록의 순서와 연도가 그대로다", async () => {
   expect((await repository.listEntries(OLD_ID, 2020)).map(({ id }) => ({ id }))).toEqual(oldOrder);
   expect((await repository.listYears(OLD_ID)).map(({ year }) => year)).toEqual([2020, 2018]);
@@ -296,9 +386,9 @@ test("탈퇴하면 기록이 함께 지워진다", async () => {
 
 test("모든 테이블에 RLS 가 켜져 있고 정책은 없다", async () => {
   const { rows } = await db.query(
-    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years')",
+    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years','inquiries')",
   );
-  expect(rows).toHaveLength(3);
+  expect(rows).toHaveLength(4);
   expect(rows.every((r) => (r as { relrowsecurity: boolean }).relrowsecurity)).toBe(true);
   expect((await db.query("SELECT 1 FROM pg_policies")).rows).toHaveLength(0);
 });

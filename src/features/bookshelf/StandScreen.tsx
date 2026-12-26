@@ -413,6 +413,7 @@ export function StandScreen(props: StandScreenProps) {
           target={noting}
           demo={demo}
           coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
+          shelfOf={() => flowRef.current?.focusTarget() ?? null}
           onOpen={openMemo}
           onClose={() => setNoting(null)}
           onSaved={({ year, book }, memo) =>

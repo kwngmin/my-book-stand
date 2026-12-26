@@ -44,6 +44,23 @@ export type AddEntriesResult =
   /** 자리가 모자라 한 권도 꽂지 않았다. room 은 더 꽂을 수 있는 권수 */
   | { ok: false; room: number };
 
+export interface NewInquiry {
+  /** 보내는 쪽에서 정한다. 같은 id 로 다시 보내도 한 번만 저장한다 */
+  id: string;
+  content: string;
+  email: string | null;
+  /** 로그인하지 않았으면 null */
+  profileId: string | null;
+}
+
+export interface InquiryLimits {
+  windowMs: number;
+  /** 그동안 받는 전체 건수 */
+  total: number;
+  /** 그동안 한 사람(로그인한 사용자)이 보낼 수 있는 건수 */
+  perProfile: number;
+}
+
 export interface RankedBook {
   isbn13: string;
   itemId: number;
@@ -62,7 +79,7 @@ export interface Repository {
    */
   ensureProfile(id: string, nickname: string | null): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
-  /** 책장 기록까지 함께 지운다 */
+  /** 책장 기록과 로그인해서 보낸 문의까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
@@ -87,6 +104,9 @@ export interface Repository {
    * 그사이 빠진 책과 남의 책은 무시하고, 그사이 들어온 책은 맨 앞에 둔다.
    */
   reorderEntries(profileId: string, year: number, ids: readonly string[]): Promise<string[] | null>;
+
+  /** 문의를 남긴다. 상한에 걸려 받지 않았으면 false. 읽는 길은 두지 않는다 */
+  addInquiry(inquiry: NewInquiry, limits: InquiryLimits): Promise<boolean>;
 
   listRankingYears(): Promise<number[]>;
   rankBooks(year: number, limit: number): Promise<RankedBook[]>;

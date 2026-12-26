@@ -5,6 +5,11 @@ const cover = (page: Page) => page.locator("[role=option][aria-selected=true] [d
 const memo = (page: Page) => page.getByRole("dialog", { name: "메모" });
 const field = (page: Page) => memo(page).getByRole("textbox");
 const leaf = "[data-leaf]";
+/** 입력칸은 누른 순간 초점을 받는다. 다 뒤집혀 누를 수 있을 때까지 기다린다 */
+const opened = async (page: Page) => {
+  await expect(field(page)).toBeFocused();
+  await expect(memo(page).locator("[data-turned]")).toHaveCount(1);
+};
 
 async function signIn(page: Page, query = "") {
   await page.goto("/login");
@@ -18,11 +23,11 @@ async function signIn(page: Page, query = "") {
 /** 프레임마다 뒤집히는 표지의 자리를 적는다 */
 const watch = (page: Page) =>
   page.evaluate((selector) => {
-    const seen: { t: number; x: number; y: number; width: number; height: number }[] = [];
+    const seen: { t: number; x: number; y: number; width: number; height: number; view: number }[] = [];
     Object.assign(window, { seen });
     const look = (t: number) => {
       const box = document.querySelector(selector)?.getBoundingClientRect();
-      if (box) seen.push({ t, x: box.x, y: box.y, width: box.width, height: box.height });
+      if (box) seen.push({ t, x: box.x, y: box.y, width: box.width, height: box.height, view: innerHeight });
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -30,8 +35,11 @@ const watch = (page: Page) =>
 const watched = (page: Page) =>
   page.evaluate(
     () =>
-      (window as unknown as { seen: { t: number; x: number; y: number; width: number; height: number }[] })
-        .seen,
+      (
+        window as unknown as {
+          seen: { t: number; x: number; y: number; width: number; height: number; view: number }[];
+        }
+      ).seen,
   );
 
 for (const [width, height] of [
@@ -57,7 +65,7 @@ for (const [width, height] of [
     ]) {
       await watch(page);
       await cover(page).click({ position: { x: 20, y: 20 } });
-      await expect(field(page)).toBeFocused();
+      await opened(page);
       expect(await memo(page).boundingBox()).toEqual(frame);
       // 떼어 낸 표지는 책장에 남아 있지 않다
       await expect(cover(page)).toBeHidden();
@@ -93,7 +101,7 @@ test("여닫기를 연타해도 지금 자리에서 되돌아가고, 도는 동�
     await page.waitForTimeout(wait);
     await page.keyboard.press(key);
   }
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   const seen = await watched(page);
   seen.forEach((now, i) => {
     const before = seen[i - 1];
@@ -115,11 +123,11 @@ test("닫히는 중에 책을 다시 누르면 도로 열리고, 닫기를 두 �
   const box = (await cover(page).boundingBox())!;
   const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
   await page.mouse.click(...at);
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(150);
   await page.mouse.click(...at);
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await memo(page).getByRole("button", { name: "닫기" }).dblclick();
   await expect(memo(page)).toHaveCount(0);
 });
@@ -150,7 +158,7 @@ test("도는 중에 창 크기가 바뀌어도 창이 제자리에 서고, 새 �
   await cover(page).click();
   await page.waitForTimeout(150);
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   expect(await memo(page).boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
   await page.waitForTimeout(500);
   await watch(page);
@@ -171,14 +179,14 @@ test("표지가 없는 책도 열리고, 동작 줄이기에서는 넘기지 않
   expect(title).not.toBe("");
   await cover(page).click();
   await expect(memo(page).locator("[data-leaf]")).toContainText(title!);
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await page.keyboard.press("Escape");
   await expect(memo(page)).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await watch(page);
   await cover(page).click();
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await page.keyboard.press("Escape");
   await expect(memo(page)).toHaveCount(0);
   expect((await watched(page)).every((box) => box.width === 0)).toBe(true);
@@ -188,12 +196,118 @@ test("표지가 없는 책도 열리고, 동작 줄이기에서는 넘기지 않
 test("넓은 화면에서 창 바깥을 누르면 닫히고, 쓰던 글이 있으면 묻는다", async ({ page }) => {
   await signIn(page);
   await cover(page).click();
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await page.mouse.click(20, 400);
   await expect(memo(page)).toHaveCount(0);
   await cover(page).click();
+  await opened(page);
   await field(page).fill("쓰던 글");
   await page.mouse.click(20, 400);
   await page.getByRole("alertdialog").getByRole("button", { name: "계속 쓰기" }).click();
   await expect(field(page)).toHaveValue("쓰던 글");
+});
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+test("누른 그 순간 입력칸이 초점을 받고, 뒤집히는 동안에도 글을 칠 수 있다. 내용은 차례로 나타난다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await signIn(page);
+  // 누른 일을 처리하는 동안(다음 할 일이 시작되기 전)이어야 iOS 가 자판을 올린다
+  await page.evaluate(() => {
+    const log: string[] = [];
+    Object.assign(window, { log });
+    window.addEventListener(
+      "click",
+      () => {
+        const next = new MessageChannel();
+        next.port1.onmessage = () => log.push(document.activeElement?.tagName ?? "");
+        next.port2.postMessage(null);
+      },
+      { capture: true, once: true },
+    );
+    const seen: number[][] = [];
+    Object.assign(window, { steps: seen });
+    const look = () => {
+      const steps = [1, 2, 3].map((n) => document.querySelector(`[data-step="${n}"]`));
+      if (steps.every((el) => el !== null))
+        seen.push(steps.map((el) => Number(getComputedStyle(el!).opacity)));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const box = (await cover(page).boundingBox())!;
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(60);
+  await page.keyboard.type("뒤집히는 중");
+  await page.touchscreen.tap(...at); // 또 눌러도 자판을 잃지 않는다
+  await expect(field(page)).toBeFocused();
+  await expect(memo(page).locator("[data-turned]")).toHaveCount(0);
+  await opened(page);
+  await expect(field(page)).toHaveValue("뒤집히는 중");
+  await page.waitForTimeout(500);
+  const { log, steps } = await page.evaluate(() => {
+    const { log, steps } = window as unknown as { log: string[]; steps: number[][] };
+    return { log, steps };
+  });
+  expect(log).toEqual(["TEXTAREA"]);
+  // 앞의 것이 늘 먼저, 서로 겹치며 나타난다
+  expect(steps.every(([a, b, c]) => a! >= b! && b! >= c!)).toBe(true);
+  expect(steps.some(([a, b]) => a! - b! > 0.2)).toBe(true);
+  expect(steps.some(([, b, c]) => b! - c! > 0.2)).toBe(true);
+  expect(steps.at(-1)).toEqual([1, 1, 1]);
+  // 노란 테두리가 없다
+  expect(await field(page).evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await context.close();
+});
+
+test("Enter 를 누르고 있어도 줄바꿈이 들어가지 않는다", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("listbox").focus();
+  await page.keyboard.down("Enter");
+  await expect(field(page)).toBeFocused();
+  for (let i = 0; i < 5; i++) await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(field(page)).toHaveValue("");
+  await page.keyboard.press("Enter");
+  await expect(field(page)).toHaveValue("\n");
+});
+
+test("뒤집히는 중에 자판이 올라와 화면이 낮아져도 튀거나 느려지지 않고, 페이지가 밀리지 않는다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  for (const wait of [60, 160, 260]) {
+    await watch(page);
+    await cover(page).click();
+    await page.waitForTimeout(wait);
+    await page.setViewportSize({ width: 390, height: 500 });
+    await opened(page);
+    expect(await memo(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 500 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // 닫는 도중 자판이 내려가 화면이 도로 높아진다
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(wait);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(memo(page)).toHaveCount(0);
+    const seen = await watched(page);
+    seen.forEach((now, i) => {
+      const before = seen[i - 1];
+      if (!before) return;
+      const frames = Math.max(1, (now.t - before.t) / 17);
+      for (const side of ["x", "y", "width", "height"] as const)
+        expect(Math.abs(now[side] - before[side]), side).toBeLessThan(110 * frames);
+    });
+    await page.waitForTimeout(700);
+    // 느린 컴퓨터에서는 다 닫힌 뒤에야 화면이 바뀐다. 그때는 돌아갈 자리를 견줄 수 없다
+    if (seen.at(-1)!.view !== 844) continue;
+    const [last, place] = [seen.at(-1)!, (await cover(page).boundingBox())!];
+    for (const side of ["x", "y", "width", "height"] as const)
+      expect(Math.abs(last[side] - place[side]), side).toBeLessThan(8);
+  }
 });

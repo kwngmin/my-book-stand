@@ -5,7 +5,7 @@ import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
 import { planAdding, sortByIds, uniqueBooks } from "@/lib/repository/library";
-import type { Entry, Profile, Repository } from "@/lib/repository/types";
+import type { Entry, NewInquiry, Profile, Repository } from "@/lib/repository/types";
 import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
@@ -19,6 +19,7 @@ interface DemoStore {
   entries: StoredEntry[];
   /** 사용자마다 둔 연도 */
   years: Map<string, Set<number>>;
+  inquiries: (NewInquiry & { at: number })[];
   clock: number;
 }
 
@@ -32,7 +33,7 @@ function seedBooks(): readonly { isbn13: string; itemId: number }[] {
 
 function seed(): DemoStore {
   const books = seedBooks();
-  const store: DemoStore = { profiles: new Map(), entries: [], years: new Map(), clock: 0 };
+  const store: DemoStore = { profiles: new Map(), entries: [], years: new Map(), inquiries: [], clock: 0 };
   const thisYear = currentYear();
 
   const fill = (profileId: string, year: number, picks: number[], rate: (i: number) => number | null) => {
@@ -126,6 +127,7 @@ export const demoRepository: Repository = {
     store.profiles.delete(id);
     store.years.delete(id);
     store.entries = store.entries.filter((e) => e.profileId !== id);
+    store.inquiries = store.inquiries.filter((q) => q.profileId !== id);
   },
 
   async listYears(profileId) {
@@ -198,6 +200,15 @@ export const demoRepository: Repository = {
     const sorted = sortByIds(shelf, ids);
     sorted.forEach((entry, i) => (entry.position = i + 1));
     return sorted.map((e) => e.id);
+  },
+
+  async addInquiry(inquiry, { windowMs, total, perProfile }) {
+    if (store.inquiries.some((q) => q.id === inquiry.id)) return true;
+    const recent = store.inquiries.filter((q) => q.at > Date.now() - windowMs);
+    const mine = recent.filter((q) => q.profileId === inquiry.profileId);
+    if (recent.length >= total || (inquiry.profileId && mine.length >= perProfile)) return false;
+    store.inquiries.push({ ...inquiry, at: Date.now() });
+    return true;
   },
 
   listRankingYears: async () => years(store.entries),

@@ -1,15 +1,7 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useTransition,
-  type ReactNode,
-} from "react";
+import { useCallback, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { CloseIcon, ProgressIcon } from "@/components/icons";
 import { followVisibleArea } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
@@ -46,6 +38,8 @@ interface MemoDialogProps {
   demo: boolean;
   /** 책장에 놓인 표지와 그 자리 */
   coverOf: (id: string) => RestingCover | null;
+  /** 닫으면 초점이 돌아갈 책장 */
+  shelfOf: () => HTMLElement | null;
   /** 닫히는 중에 책을 다시 눌렀다 */
   onOpen: (id: string) => void;
   onClose: () => void;
@@ -55,15 +49,17 @@ interface MemoDialogProps {
 interface FlippingCoverProps {
   /** 열리는 쪽인지 닫히는 쪽인지. 도중에 바뀌면 지금 모습에서 되돌아간다 */
   opening: boolean;
-  /** 다 열려 쓸 수 있는지. 움직이는 동안에는 메모를 누르거나 초점을 줄 수 없다 */
+  /** 다 뒤집혔는지. 그 전에는 메모를 누를 수 없다(글은 칠 수 있다) */
   ready: boolean;
   coverOf: () => RestingCover | null;
+  /** 여닫기 시작하는 순간, 화면에 그려지기 전에 불린다 */
+  onTurn: (opening: boolean) => void;
   onDone: (opened: boolean) => void;
   children: ReactNode;
 }
 
 /** 표지가 뒤집히며 창이 되는 움직임. children 은 그 위에 나타나는 메모 */
-function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCoverProps) {
+function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: FlippingCoverProps) {
   const shade = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLDivElement>(null);
@@ -72,9 +68,9 @@ function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCo
   const back = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const motion = useRef<MemoOpening | null>(null);
-  const latest = useRef({ coverOf, onDone });
+  const latest = useRef({ coverOf, onTurn, onDone });
   useLayoutEffect(() => {
-    latest.current = { coverOf, onDone };
+    latest.current = { coverOf, onTurn, onDone };
   });
 
   useLayoutEffect(() => {
@@ -100,7 +96,10 @@ function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCo
       made.dispose();
     };
   }, []);
-  useLayoutEffect(() => motion.current?.play(opening ? 1 : 0), [opening]);
+  useLayoutEffect(() => {
+    latest.current.onTurn(opening);
+    motion.current?.play(opening ? 1 : 0);
+  }, [opening]);
 
   return (
     <>
@@ -112,7 +111,7 @@ function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCo
           <div ref={back} className={styles.back} />
         </div>
       </div>
-      <div ref={page} className={styles.page} inert={!ready}>
+      <div ref={page} className={styles.page} data-turned={ready ? "" : undefined} inert={!opening}>
         {children}
       </div>
     </>
@@ -120,7 +119,7 @@ function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCo
 }
 
 /** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 책장 주인만 쓰고 본다 */
-export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: MemoDialogProps) {
+export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, onSaved }: MemoDialogProps) {
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
   const [mounted, setMounted] = useState(false);
@@ -149,10 +148,17 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
     return followVisibleArea(popup);
   }, []);
 
-  // 자판은 다 열린 뒤에 올리고, 닫기 시작할 때 내린다
-  useEffect(() => {
-    (ready ? fieldRef : popupRef).current?.focus({ preventScroll: true });
-  }, [ready]);
+  /** 연 뒤로 글쇠를 새로 눌렀는지. 책장에서 누르고 있던 Enter 가 줄바꿈으로 들어가지 않게 한다 */
+  const typing = useRef(false);
+
+  /**
+   * 책을 누른 순간 입력칸에 초점을 준다. iOS 는 누른 것을 처리하는 동안 초점을 받아야 자판을 올리므로
+   * (책 꽂기의 autoFocus 와 같다) 움직임이 끝나기를 기다리지 않는다. 닫기 시작할 때 창으로 옮겨 자판을 내린다
+   */
+  const moveFocus = (opening: boolean) => {
+    typing.current = false;
+    (opening ? fieldRef : popupRef).current?.focus({ preventScroll: true });
+  };
 
   // 연 채로 다른 화면으로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다
   const leave = useRef(onClose);
@@ -214,9 +220,14 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
       <DialogPortal>
         <DialogPrimitive.Popup
           ref={attach}
-          // 움직이는 동안에는 창이 초점을 갖는다. 책장의 방향키가 듣지 않는다
-          initialFocus={popupRef}
+          // 초점은 moveFocus 가 옮긴다
+          initialFocus={false}
+          finalFocus={shelfOf}
           className={cn(styles.popup, "text-sm text-popover-foreground")}
+          onMouseDown={(event) => {
+            // 뒤집히는 동안 화면을 또 눌러도 초점과 자판을 잃지 않는다
+            if (target && !ready) event.preventDefault();
+          }}
           onClick={(event) => {
             // 두 번 눌러 연 둘째 손가락이 막을 누른 것으로 여겨지지 않게, 다 열린 뒤에만 닫는다
             if (ready && event.target instanceof HTMLElement && "shade" in event.target.dataset)
@@ -228,16 +239,22 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
           }}
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget || event.repeat) return;
-            if (event.key === "Enter" || event.key === " ") reopen();
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault(); // 초점을 받을 입력칸에 글자로 들어가지 않게 한다
+            reopen();
           }}
         >
           <FlippingCover
             opening={target !== null}
             ready={ready}
             coverOf={() => (shown ? coverOf(shown.book.id) : null)}
+            onTurn={moveFocus}
             onDone={(opened) => (opened ? setReady(true) : setMounted(false))}
           >
-            <div className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
+            <div
+              data-step="1"
+              className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0"
+            >
               <DialogTitle>메모</DialogTitle>
               <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
                 <a
@@ -254,6 +271,7 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
             </div>
             <textarea
               ref={fieldRef}
+              data-step="2"
               aria-label={`${book?.title} 메모`}
               aria-describedby="memo-left memo-message"
               aria-invalid={left < 0}
@@ -262,14 +280,23 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
                 setText(event.target.value);
                 setMessage("");
               }}
+              onKeyDown={(event) => {
+                if (!event.repeat) typing.current = true;
+                else if (!typing.current) event.preventDefault();
+              }}
               readOnly={saving}
               placeholder="나만 볼 수 있는 메모입니다"
-              className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed -outline-offset-1 aria-invalid:border-destructive  phone:min-h-[32px]"
+              className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed outline-none aria-invalid:border-destructive phone:min-h-[32px]"
             />
-            <p id="memo-message" role="alert" className="shrink-0 text-destructive empty:hidden">
+            <p
+              id="memo-message"
+              data-step="3"
+              role="alert"
+              className="shrink-0 text-destructive empty:hidden"
+            >
               {message}
             </p>
-            <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            <div data-step="3" className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
               <SourceNote demo={demo} className="mr-auto" />
               <p
                 id="memo-left"
@@ -288,11 +315,13 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
             </div>
             <DialogPrimitive.Close
               data-slot="dialog-close"
+              data-step="1"
               render={
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-[max(0.25rem,env(safe-area-inset-right))] size-12"
+                  // 전환이 opacity 까지 맡으면 나타나고 사라지는 것과 다툰다
+                  className="absolute transition-colors top-[max(0.25rem,env(safe-area-inset-top))] right-[max(0.25rem,env(safe-area-inset-right))] size-12"
                 />
               }
             >

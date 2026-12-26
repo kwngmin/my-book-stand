@@ -50,7 +50,7 @@ function startInMenu(item: HTMLElement | null) {
   return () => cancelAnimationFrame(frame);
 }
 
-/** 책장 위 왼쪽. 연도를 누르면 고르는 목록이 뜨고, 위 · 아래로 한 해씩 옮긴다 */
+/** 책장 위 왼쪽. 연도를 누르면 고르는 목록이 뜨고, 아래(과거) · 위(최근)로 한 해씩 옮긴다 */
 export function YearPicker({ years, selected, counts, visible, onSelect, onIntent }: YearPickerProps) {
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   if (open && !visible) setOpen(false);
@@ -65,8 +65,8 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
   };
 
   const steps = [
-    { label: "다음 연도", Icon: NewerIcon, year: years.findLast((year) => year > selected) },
     { label: "이전 연도", Icon: OlderIcon, year: years.find((year) => year < selected) },
+    { label: "다음 연도", Icon: NewerIcon, year: years.findLast((year) => year > selected) },
   ];
   const count = (year: number) =>
     counts[year] ? <span className="text-[13px] text-muted-foreground">{counts[year]}권</span> : null;
@@ -82,7 +82,7 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 글자를 크게 키운 좁은 화면에서도 목록보기와 겹치지 않는다
           className="touch-bar flex h-(--icon-button) shrink-0 touch-manipulation items-center rounded-full px-[calc(var(--icon-button)/2-12px)] text-[min(1.125rem,25px)] font-semibold whitespace-nowrap tabular-nums select-none hover:bg-accent aria-expanded:bg-accent"
         >
-          {selected}년
+          {selected}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-year-list

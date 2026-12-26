@@ -16,6 +16,11 @@ async function signIn(page: Page, query = "?year=2025") {
 const cover = (page: Page) => page.locator("[role=option][aria-selected=true] [data-face=cover]");
 const memo = (page: Page) => page.getByRole("dialog", { name: "메모" });
 const field = (page: Page) => memo(page).getByRole("textbox");
+/** 입력칸은 누른 순간 초점을 받는다. 다 뒤집혀 누를 수 있을 때까지 기다린다 */
+const opened = async (page: Page) => {
+  await expect(field(page)).toBeFocused();
+  await expect(memo(page).locator("[data-turned]")).toHaveCount(1);
+};
 const save = (page: Page) => memo(page).getByRole("button", { name: "저장" });
 const sheet = (page: Page) => page.getByRole("dialog", { name: "2025년" });
 const touchOn = async (context: BrowserContext, page: Page) => {
@@ -27,7 +32,7 @@ const touchOn = async (context: BrowserContext, page: Page) => {
 test("펼친 책을 누르면 메모를 쓰고, 고치고, 비워서 지운다. 실패해도 쓴 글이 남는다", async ({ page }) => {
   await signIn(page);
   await cover(page).click();
-  await expect(field(page)).toBeFocused();
+  await opened(page);
   await expect(memo(page).getByRole("link", { name: /예스24에서 보기/ })).toBeVisible();
   await expect(save(page)).toBeDisabled();
   await field(page).fill("첫 줄\n<b>둘째</b> 줄 📚");
@@ -452,7 +457,7 @@ for (const [width, height] of [
   });
 }
 
-test("내려받기는 준비 중이라고 알리고, 문의하기는 메일을 연다", async ({ page }) => {
+test("내려받기는 준비 중이라고 알린다", async ({ page }) => {
   await signIn(page);
   await expect(page.locator("main").getByRole("button", { name: /내보내기|내려받기|공유하기/ })).toHaveCount(
     0,
@@ -462,6 +467,47 @@ test("내려받기는 준비 중이라고 알리고, 문의하기는 메일을 �
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByText("내려받기는 준비 중입니다")).toBeVisible();
   await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem", { name: "문의하기" })).toHaveAttribute("href", /^mailto:.+@.+/);
+});
+
+test("목록 시트의 위 끝은 앱바의 아래 끝에 꼭 맞닿는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  const header = page.locator("header").filter({ visible: true });
+  const bottom = async () => {
+    const { y, height } = (await header.boundingBox())!;
+    return y + height;
+  };
+  // 소수점 높이의 앱바, 주소창이 보였다 사라지는 높이, 가로로 든 화면, 페이지가 밀리는 아주 낮은 화면
+  for (const [width, height, bar, scroll] of [
+    [390, 844, "", 0],
+    [390, 664, "", 0],
+    [390, 844, "55.4px", 0],
+    [844, 390, "", 0],
+    [568, 220, "", 30],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((value) => document.documentElement.style.setProperty("--app-bar", value), bar);
+    await page.evaluate((y) => window.scrollTo(0, y), scroll);
+    await page.waitForTimeout(100);
+    await page.getByRole("button", { name: "목록보기" }).evaluate((el: HTMLElement) => el.click());
+    await page.waitForTimeout(450);
+    expect((await sheet(page).boundingBox())!.y).toBeCloseTo(Math.max(0, await bottom()), 1);
+    if (height === 664) {
+      // 연 채로 주소창이 사라진다
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(100);
+      expect((await sheet(page).boundingBox())!.y).toBeCloseTo(await bottom(), 1);
+    }
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+  }
+  // 연도 시트도 끝까지 커지면 같다
+  await page.evaluate(() => document.documentElement.style.setProperty("--app-bar", ""));
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.addStyleTag({ content: "[role=dialog] [data-year-list] { max-height: none !important }" });
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.waitForTimeout(450);
+  const years = (await page.getByRole("dialog", { name: "연도" }).boundingBox())!;
+  expect(years.y).toBeCloseTo(await bottom(), 1);
+  expect(years.y + years.height).toBeCloseTo(664, 1);
 });

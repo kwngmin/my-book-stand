@@ -223,6 +223,36 @@ const SCENARIOS = {
       await wait(page, gap);
     }
   },
+  // 뒤집히는 동안 자판이 올라오고, 닫히는 동안 내려간다(창 높이까지 바뀌는 브라우저)
+  "메모 여닫는 중 자판": async (page) => {
+    const { width, height } = page.viewportSize();
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("listbox").focus();
+      await page.keyboard.press("Enter");
+      await wait(page, 150);
+      await page.setViewportSize({ width, height: Math.round(height * 0.6) });
+      await wait(page, 900);
+      await page.keyboard.press("Escape");
+      await wait(page, 120);
+      await page.setViewportSize({ width, height });
+      await wait(page, 900);
+    }
+  },
+  "문의 창 여닫기": async (page) => {
+    const inquiry = page.getByRole("dialog", { name: "문의하기" });
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "프로필 메뉴" }).click();
+      await wait(page, 400);
+      await page
+        .getByRole("menuitem", { name: "문의하기" })
+        .or(page.getByRole("dialog").getByRole("button", { name: "문의하기" }))
+        .click();
+      await inquiry.waitFor();
+      await wait(page, 350);
+      await page.keyboard.press("Escape");
+      await wait(page, 350);
+    }
+  },
   "창 크기 바꾸기": async (page) => {
     const { width, height } = page.viewportSize();
     for (let i = 1; i <= 12; i++) {
