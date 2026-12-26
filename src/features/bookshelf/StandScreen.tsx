@@ -18,6 +18,7 @@ import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
 import { useAddBooks } from "@/features/book-search/add-books";
+import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
 import { rateBook, removeBook, reorderBooks, type AddedBooks } from "./actions";
@@ -62,6 +63,7 @@ interface StandScreenProps {
 const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
+  const t = useT();
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
   // 홈과 라이브러리는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
@@ -159,7 +161,7 @@ export function StandScreen(props: StandScreenProps) {
     const result = await rateBook({ entryId: book.id, rating }).catch(() => null);
     if (!result?.ok) {
       apply(before);
-      notify(result?.message ?? "평점을 저장하지 못했습니다");
+      notify(result?.message ?? t("rating.failed"));
       void refresh(year);
     }
   };
@@ -177,7 +179,7 @@ export function StandScreen(props: StandScreenProps) {
       // 지우지 못한 책은 있던 자리에 다시 꽂는다
       listRef.current?.capture();
       edit(year, (books) => (books.some((b) => b.id === book.id) ? books : books.toSpliced(index, 0, book)));
-      notify(result?.message ?? "책을 빼지 못했습니다");
+      notify(result?.message ?? t("remove.failed"));
       void refresh(year);
     }
   };
@@ -208,7 +210,7 @@ export function StandScreen(props: StandScreenProps) {
       if (queue.next) continue; // 그사이 또 옮겼다. 마지막 순서를 보낸 뒤에 맞춘다
       if (!result?.ok) {
         listRef.current?.capture();
-        notify(result?.message ?? "순서를 저장하지 못했습니다");
+        notify(result?.message ?? t("list.orderFailed"));
       }
       apply(queue.saved);
       // 다른 기기에서 책을 넣거나 뺐으면 책장을 다시 받는다
@@ -293,9 +295,9 @@ export function StandScreen(props: StandScreenProps) {
             <button
               ref={listButtonRef}
               type="button"
-              aria-label="목록보기"
+              aria-label={t("list.open")}
               aria-haspopup="dialog"
-              title="목록보기"
+              title={t("list.open")}
               onClick={() => showList(true)}
               className={barButton}
             >
@@ -303,9 +305,9 @@ export function StandScreen(props: StandScreenProps) {
             </button>
           )}
         </div>
-        <h1 className="sr-only">{isOwner ? "내 책장" : "공개 책장"}</h1>
+        <h1 className="sr-only">{t(isOwner ? "shelf.mine" : "shelf.public")}</h1>
         <p className="sr-only" aria-live="polite">
-          {inLibrary ? "라이브러리" : `${shelf.year}년 ${count}권`}
+          {inLibrary ? t("nav.library") : t("shelf.summary", { year: shelf.year, count })}
         </p>
         <div
           ref={stageRef}
@@ -342,10 +344,11 @@ export function StandScreen(props: StandScreenProps) {
                 selected !== shelf.year && "pointer-events-none opacity-0",
               )}
             >
-              <p className="text-lg font-bold">{shelf.year}년 책장이 비어 있습니다</p>
+              <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
               {isOwner && (
                 <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddIcon onLight className="size-5" />첫 책 꽂기
+                  <AddIcon onLight className="size-5" />
+                  {t("shelf.addFirst")}
                 </Button>
               )}
             </div>
@@ -372,7 +375,7 @@ export function StandScreen(props: StandScreenProps) {
             className="absolute inset-x-0 top-1/2 mx-auto flex w-fit items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm"
           >
             <ProgressIcon className="size-5 animate-spin" />
-            {selected}년 책장을 불러오는 중
+            {t("shelf.loadingYear", { year: selected })}
           </p>
         )}
         {/* 목록 창이 열려 있으면 그 안에 띄운다 */}

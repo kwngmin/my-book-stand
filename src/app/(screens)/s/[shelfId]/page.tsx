@@ -7,12 +7,14 @@ import { nicknameOf } from "@/features/account/nickname";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
+import { T } from "@/i18n/client";
+import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
 
-export const metadata: Metadata = { title: "책장" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("shelf.title") });
 
 type Props = PageProps<"/s/[shelfId]">;
 
@@ -29,7 +31,9 @@ function ShelfFallback() {
     <>
       <AppBar />
       <main className="flex-1" aria-busy>
-        <p className="sr-only">책장을 불러오는 중</p>
+        <p className="sr-only">
+          <T k="shelf.loading" />
+        </p>
       </main>
     </>
   );

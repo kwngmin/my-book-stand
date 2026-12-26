@@ -2,24 +2,23 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
-import { StoreLinks } from "@/components/StoreLinks";
 import { nicknameOf } from "@/features/account/nickname";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
 import bars from "@/features/bookshelf/bookshelf.module.css";
-import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { currentYear } from "@/features/bookshelf/limits";
-import { AddFromRank } from "@/features/ranking/AddFromRank";
-import { loadRanking, type RankItem } from "@/features/ranking/ranking-data";
+import { loadRanking } from "@/features/ranking/ranking-data";
+import { SmallCard, TopCard } from "@/features/ranking/RankCards";
 import { RefreshPending } from "@/features/ranking/RefreshPending";
 import { RankYears } from "@/features/ranking/RankYears";
+import { T } from "@/i18n/client";
+import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
-import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "어워드" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("nav.awards") });
 
 export default function RankPage({ searchParams }: PageProps<"/rank">) {
   return (
@@ -34,8 +33,12 @@ function RankFallback() {
     <>
       <AppBar />
       <main className="min-h-0 flex-1" aria-busy>
-        <h1 className="sr-only">어워드</h1>
-        <p className="sr-only">순위를 불러오는 중</p>
+        <h1 className="sr-only">
+          <T k="nav.awards" />
+        </h1>
+        <p className="sr-only">
+          <T k="awards.loading" />
+        </p>
       </main>
     </>
   );
@@ -66,9 +69,11 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
       </AppBar>
       {/* 위쪽 줄과 그 아래의 목록은 책장 · 라이브러리와 같은 자리에 선다 */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <h1 className="sr-only">어워드</h1>
+        <h1 className="sr-only">
+          <T k="nav.awards" />
+        </h1>
         <p className="sr-only" aria-live="polite">
-          {year}년에 많이 읽은 책
+          <T k="awards.summary" year={year} />
         </p>
         <div className={bars.bar}>
           <RankYears years={years} year={year} from={from} />
@@ -77,7 +82,9 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         <div key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
           <div className="mx-auto max-w-4xl animate-in px-4 pb-4 duration-300 fade-in-0">
             {items.length === 0 ? (
-              <p className="py-24 text-center text-muted-foreground">아직 {year}년에 꽂힌 책이 없습니다</p>
+              <p className="py-24 text-center text-muted-foreground">
+                <T k="awards.empty" year={year} />
+              </p>
             ) : (
               <>
                 <ol className="grid gap-3 md:grid-cols-3">
@@ -97,98 +104,5 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         </div>
       </main>
     </>
-  );
-}
-
-interface CardProps {
-  item: RankItem;
-  year: number;
-  signedIn: boolean;
-  demo: boolean;
-}
-
-function Stats({ item }: { item: RankItem }) {
-  return (
-    <p className="text-xs text-muted-foreground tabular-nums">
-      <strong className="font-semibold text-foreground">{item.readers}명</strong>
-      {item.averageRating !== null && ` · 평점 ${item.averageRating.toFixed(1)}`}
-    </p>
-  );
-}
-
-function Actions({ item, year, signedIn, demo, compact }: CardProps & { compact?: boolean }) {
-  const { book, aladinUrl } = item;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <StoreLinks title={book.title} yes24Url={book.link} aladinUrl={aladinUrl} compact={compact} />
-      <AddFromRank
-        book={{ isbn13: book.isbn13, title: book.title, author: book.author, coverUrl: book.coverUrl }}
-        {...{ year, signedIn, demo }}
-      />
-    </div>
-  );
-}
-
-/** 1 · 2 · 3위 */
-function TopCard(props: CardProps) {
-  const { item } = props;
-  const first = item.rank === 1;
-  return (
-    <li
-      className={cn(
-        "flex items-center gap-4 rounded-xl bg-floor p-4 md:flex-col md:items-start md:p-5",
-        first && "bg-[#352c1d]",
-      )}
-    >
-      <BookThumb
-        book={item.book}
-        className={cn("w-24 md:w-32 md:[&_img]:object-bottom-left", first && "w-28 md:w-40")}
-        sizes={first ? "(min-width: 768px) 160px, 112px" : "(min-width: 768px) 128px, 96px"}
-        large
-      />
-      <div className="grid min-w-0 flex-1 gap-1.5 md:w-full md:content-start">
-        <p className={cn("text-3xl leading-none font-extrabold tabular-nums", first && "text-5xl text-gold")}>
-          {item.rank}
-          <span className="ml-0.5 text-base font-bold">위</span>
-        </p>
-        <h2
-          className={cn(
-            "line-clamp-2 leading-snug font-bold",
-            first && "text-lg",
-            titleFont(item.book.title),
-          )}
-        >
-          {item.book.title}
-        </h2>
-        <p className="line-clamp-1 text-[13px] text-muted-foreground">{item.book.author}</p>
-        <Stats item={item} />
-        <div className="mt-1">
-          <Actions {...props} />
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/** 4위부터 한 줄에 두 권 */
-function SmallCard(props: CardProps) {
-  const { item } = props;
-  return (
-    <li className="grid content-start gap-2 border-t py-4">
-      <div className="flex gap-3">
-        <BookThumb book={item.book} className="w-14" sizes="56px" />
-        <div className="grid min-w-0 content-start gap-0.5">
-          <p className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums">
-            {item.rank}위
-          </p>
-          <h2 className={cn("line-clamp-2 text-sm leading-snug font-semibold", titleFont(item.book.title))}>
-            {item.book.title}
-          </h2>
-          <p className="line-clamp-1 text-xs text-muted-foreground">{item.book.author}</p>
-          <Stats item={item} />
-        </div>
-      </div>
-      <Actions compact {...props} />
-    </li>
   );
 }

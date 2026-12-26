@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState, type CSSProperties } from "react";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookImage } from "./BookImage";
@@ -25,6 +27,9 @@ export const bookElementId = (id: string) => `book-${id}`;
 export function Book({ book, index, total, selected, thickness, coverWidth, height, controller }: BookProps) {
   const [spineFailed, setSpineFailed] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
+  const t = useT();
+  const { titleOf, langOf } = useBookTitle();
+  const title = titleOf(book);
   const { id } = book;
   const ref = useCallback(
     (root: HTMLDivElement | null) => (root ? controller.mountBook(id, root) : undefined),
@@ -32,7 +37,7 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
   );
   const spineUrl = spineFailed ? null : book.spineUrl;
   const coverUrl = coverFailed ? null : book.coverUrl;
-  const rating = book.rating ? `, 평점 ${book.rating}점` : "";
+  const rating = book.rating ? `, ${t("rating.of", { rating: book.rating })}` : "";
 
   return (
     <div
@@ -44,7 +49,7 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
       aria-selected={selected}
       aria-setsize={total}
       aria-posinset={index + 1}
-      aria-label={`${book.title}${book.author ? `, ${book.author}` : ""}${rating}`}
+      aria-label={`${title}${book.author ? `, ${book.author}` : ""}${rating}`}
       style={
         {
           "--t": `${thickness}px`,
@@ -58,8 +63,14 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
       <div className={styles.spine} data-face="spine">
         {!spineUrl && book.status !== "pending" && (
           <span className={styles.spineText}>
-            <span className={cn(styles.spineTitle, titleFont(book.title))}>{book.title}</span>
-            {thickness >= 22 && <span className={styles.spineAuthor}>{book.author}</span>}
+            <span lang={langOf(book)} className={cn(styles.spineTitle, titleFont(title))}>
+              {title}
+            </span>
+            {thickness >= 22 && (
+              <span lang="ko" className={styles.spineAuthor}>
+                {book.author}
+              </span>
+            )}
           </span>
         )}
         {spineUrl && <BookImage src={spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />}
@@ -68,10 +79,14 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
         {!coverUrl && (
           <>
             <div>
-              <div className={cn(styles.coverTitle, titleFont(book.title))}>{book.title}</div>
+              <div lang={langOf(book)} className={cn(styles.coverTitle, titleFont(title))}>
+                {title}
+              </div>
               <div className={styles.coverRule} />
             </div>
-            <div className={styles.coverAuthor}>{book.author}</div>
+            <div lang="ko" className={styles.coverAuthor}>
+              {book.author}
+            </div>
           </>
         )}
         {coverUrl && (

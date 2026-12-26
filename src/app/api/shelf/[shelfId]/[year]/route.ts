@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import type { ShelfResponse } from "@/features/bookshelf/types";
+import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
@@ -15,7 +16,7 @@ export async function GET(
   const year = Number(rawYear);
   const valid = isPublicId(shelfId) && Number.isInteger(year) && year >= MIN_YEAR && year <= currentYear();
   const profile = valid ? await (await getRepository()).findProfileByPublicId(shelfId) : null;
-  if (!profile) return NextResponse.json({ message: "책장을 찾을 수 없습니다" }, { status: 404 });
+  if (!profile) return NextResponse.json({ message: (await getT())("shelf.notFound") }, { status: 404 });
 
   const viewer = await getViewer();
   const isOwner = viewer?.id === profile.id;

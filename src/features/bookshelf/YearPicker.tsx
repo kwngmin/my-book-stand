@@ -2,6 +2,7 @@
 
 import { NewerIcon, OlderIcon } from "@/components/icons";
 import { YearSelect } from "@/components/YearSelect";
+import { useT } from "@/i18n/client";
 
 interface YearPickerProps {
   /** 고를 수 있는 연도. 최근 연도부터 */
@@ -18,13 +19,14 @@ interface YearPickerProps {
 
 /** 책장 위 왼쪽. 연도를 누르면 고르는 목록이 뜬다. 데스크톱에서는 아래(과거) · 위(최근)로 한 해씩도 옮긴다 */
 export function YearPicker({ years, selected, counts, visible, onSelect, onIntent }: YearPickerProps) {
+  const t = useT();
   const steps = [
-    { label: "이전 연도", Icon: OlderIcon, year: years.find((year) => year < selected) },
-    { label: "다음 연도", Icon: NewerIcon, year: years.findLast((year) => year > selected) },
+    { label: t("year.older"), Icon: OlderIcon, year: years.find((year) => year < selected) },
+    { label: t("year.newer"), Icon: NewerIcon, year: years.findLast((year) => year > selected) },
   ];
 
   return (
-    <div role="group" aria-label="연도" className="flex h-full items-center">
+    <div role="group" aria-label={t("year.title")} className="flex h-full items-center">
       <YearSelect {...{ years, selected, counts, visible, onSelect }} />
       {steps.map(({ label, Icon, year }) => (
         <button

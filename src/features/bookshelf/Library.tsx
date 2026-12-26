@@ -3,6 +3,8 @@
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProgressIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
@@ -31,6 +33,7 @@ interface LibraryProps {
  * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다
  */
 export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
+  const t = useT();
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -71,7 +74,7 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
   return (
     <>
       <div className={styles.bar}>
-        <h2 className="min-w-0 flex-1 pl-[12px] text-lg font-bold">라이브러리</h2>
+        <h2 className="min-w-0 flex-1 pl-[12px] text-lg font-bold">{t("nav.library")}</h2>
         {books && books.length > 0 && <SortPicker onSettle={settle} />}
       </div>
       <div
@@ -85,19 +88,19 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
           {books === null && !failed && (
             <p role="status" className="grid place-items-center py-24">
               <ProgressIcon className="size-5 animate-spin" />
-              <span className="sr-only">라이브러리를 불러오는 중</span>
+              <span className="sr-only">{t("library.loading")}</span>
             </p>
           )}
           {books === null && failed && (
             <div role="alert" className="grid justify-items-center gap-3 py-24">
-              <p>라이브러리를 불러오지 못했습니다</p>
+              <p>{t("library.failed")}</p>
               <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-                다시 시도
+                {t("common.retry")}
               </Button>
             </div>
           )}
           {books?.length === 0 && (
-            <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
+            <p className="py-24 text-center text-muted-foreground">{t("library.empty")}</p>
           )}
           {books && books.length > 0 && (
             // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
@@ -115,6 +118,8 @@ interface LibraryListProps extends Pick<LibraryProps, "onIntent" | "onOpen"> {
 
 /** 끝에 다가갈 때마다 조금씩 더 그린다 */
 function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
+  const t = useT();
+  const { titleOf, langOf } = useBookTitle();
   const [limit, setLimit] = useState(PAGE);
   const moreRef = useRef<HTMLLIElement>(null);
 
@@ -131,7 +136,7 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   }, [more, limit]);
 
   return (
-    <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
+    <ul aria-label={t("library.all")} className="md:grid md:grid-cols-2 md:gap-x-8">
       {books.slice(0, limit).map((book) => (
         <li key={book.id} className={`${styles.libraryItem} border-b`}>
           <button
@@ -147,10 +152,15 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
               <BookThumb book={book} className="w-8" sizes="32px" />
             </span>
             <span className="min-w-0">
-              <span className={cn("block truncate text-[15px] font-medium", titleFont(book.title))}>
-                {book.title}
+              <span
+                lang={langOf(book)}
+                className={cn("block truncate text-[15px] font-medium", titleFont(titleOf(book)))}
+              >
+                {titleOf(book)}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
+              <span lang="ko" className="block truncate text-xs text-muted-foreground">
+                {book.author}
+              </span>
             </span>
           </button>
         </li>

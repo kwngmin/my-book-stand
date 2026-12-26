@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useOptimistic, useRef, useState } from "react";
+import { useT } from "@/i18n/client";
 import { isPublicId } from "@/lib/public-id";
 import { HomeIcon, LibraryIcon, AwardIcon } from "./icons";
 import styles from "./toolbar.module.css";
@@ -10,9 +11,9 @@ import styles from "./toolbar.module.css";
 type Tab = "home" | "library" | "rank";
 
 const TABS = [
-  { tab: "home", label: "스탠드", Icon: HomeIcon },
-  { tab: "library", label: "라이브러리", Icon: LibraryIcon },
-  { tab: "rank", label: "어워드", Icon: AwardIcon },
+  { tab: "home", label: "nav.stand", Icon: HomeIcon },
+  { tab: "library", label: "nav.library", Icon: LibraryIcon },
+  { tab: "rank", label: "nav.awards", Icon: AwardIcon },
 ] as const;
 
 /** 뒤로 가서 주소가 바뀌면 끝난다 */
@@ -38,6 +39,7 @@ interface ToolbarProps {
 
 /** 스탠드(책장) · 라이브러리 · 어워드를 오간다. 세 화면의 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -92,7 +94,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
   };
 
   return (
-    <nav aria-label="화면" className={styles.toolbar}>
+    <nav aria-label={t("nav.label")} className={styles.toolbar}>
       {TABS.map(({ tab, label, Icon }) => {
         const href = hrefOf(tab);
         return (
@@ -109,7 +111,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
           >
             {/* 고른 화면의 바탕은 밝다 */}
             <Icon filled={tab === current} onLight={tab === current} />
-            <span className={styles.label}>{label}</span>
+            <span className={styles.label}>{t(label)}</span>
           </Link>
         );
       })}

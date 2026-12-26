@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { Screen } from "@/components/Screen";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/features/account/actions";
+import { T } from "@/i18n/client";
+import { getT } from "@/i18n/server";
 import { isDemoMode } from "@/lib/demo";
 
-export const metadata: Metadata = { title: "로그인" };
+export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("login.title") });
 
 const SPINES = [
   ["#c8553d", 150, 26],
@@ -30,24 +32,28 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           ))}
         </div>
         <div className="grid gap-2">
-          <h1 className="text-3xl font-extrabold tracking-tight">마이북스탠드</h1>
-          <p className="text-muted-foreground">읽은 책을 연도별로 꽂아 두는 나만의 책장</p>
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            <T k="app.name" />
+          </h1>
+          <p className="text-muted-foreground">
+            <T k="app.description" />
+          </p>
         </div>
         <form action={signIn} className="grid w-full max-w-xs gap-3">
           <Suspense>
             <Notice searchParams={searchParams} />
           </Suspense>
           <Button type="submit" className="h-12 bg-[#fee500] text-base text-[#191600] hover:bg-[#f2da00]">
-            <Suspense fallback="카카오로 시작하기">
+            <Suspense fallback={<T k="login.kakao" />}>
               <SignInLabel />
             </Suspense>
           </Button>
-          <p className="text-[13px] break-keep text-muted-foreground">
-            가입하면 내 책장은 누구나 볼 수 있게 공개됩니다
+          <p className="text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
+            <T k="login.public" />
           </p>
         </form>
         <Link href="/rank" className="text-sm text-muted-foreground underline underline-offset-4">
-          어워드 보기
+          <T k="login.awards" />
         </Link>
       </main>
     </Screen>
@@ -56,7 +62,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 
 async function SignInLabel() {
   await io(); // 빌드한 때가 아니라 요청받은 때의 설정을 읽는다
-  return isDemoMode() ? "예시 계정으로 시작하기" : "카카오로 시작하기";
+  return <T k={isDemoMode() ? "login.demo" : "login.kakao"} />;
 }
 
 async function Notice({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
@@ -64,9 +70,13 @@ async function Notice({ searchParams }: Pick<PageProps<"/login">, "searchParams"
   if (error) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        로그인하지 못했습니다. 다시 시도해 주세요
+        <T k="login.failed" />
       </p>
     );
   }
-  return bye ? <p role="status">탈퇴했습니다. 기록을 모두 지웠습니다</p> : null;
+  return bye ? (
+    <p role="status">
+      <T k="login.bye" />
+    </p>
+  ) : null;
 }

@@ -1,10 +1,10 @@
 import type { LibraryBook } from "./types";
 
 export const LIBRARY_SORTS = [
-  { value: "recent", label: "최근 꽂은 순" },
-  { value: "title", label: "제목순" },
-  { value: "author", label: "저자순" },
-  { value: "rating", label: "별점 높은 순" },
+  { value: "recent", label: "sort.recent" },
+  { value: "title", label: "sort.byTitle" },
+  { value: "author", label: "sort.byAuthor" },
+  { value: "rating", label: "sort.byRating" },
 ] as const;
 
 export type LibrarySort = (typeof LIBRARY_SORTS)[number]["value"];
@@ -20,7 +20,7 @@ const by =
     return compare(x, y);
   };
 
-/** 정보를 불러오지 못한 책의 제목은 "불러오는 중" 같은 안내글이라 견주지 않는다 */
+/** 정보를 불러오지 못한 책은 견줄 제목이 없다 */
 const known = (book: LibraryBook, text: string) => (book.status === "ready" && text) || null;
 
 const ORDERS = {

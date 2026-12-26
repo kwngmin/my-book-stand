@@ -15,6 +15,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { DeleteIcon, DragIcon } from "@/components/icons";
+import { useBookTitle } from "@/features/books/use-book-title";
+import { useLocale, useT } from "@/i18n/client";
+import { monthAndDay } from "@/i18n/translate";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
@@ -50,14 +53,11 @@ const rowsIn = (scroller: HTMLElement | null) => [
   ...(scroller?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
 ];
 
-const formatDay = (date: string) => {
-  const [, month, day] = date.split("-").map(Number);
-  return `${month}월 ${day}일에 다 읽음`;
-};
-
 /** 한 연도의 목록. 순서를 바꾸고 평점을 주고 책을 뺀다 */
 export function ShelfList(props: ShelfListProps) {
   const { shelf, waiting, getRevealId, handle, scrollRef, onReorder } = props;
+  const t = useT();
+  const { titleOf } = useBookTitle();
   const captured = useRef<Map<string, number> | null>(null);
   const cancelDrag = useRef<(() => void) | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -135,7 +135,9 @@ export function ShelfList(props: ShelfListProps) {
     for (const each of list) each.style.transition = each.style.transform = "";
     row.dataset.lifted = "";
     flushSync(() => {
-      setAnnouncement(`${shelf.books[from]!.title}, ${order.length}권 중 ${to + 1}번째로 옮겼습니다`);
+      setAnnouncement(
+        t("list.moved", { title: titleOf(shelf.books[from]!), total: order.length, place: to + 1 }),
+      );
       onReorder?.(order);
     });
     setTimeout(() => {
@@ -202,12 +204,12 @@ export function ShelfList(props: ShelfListProps) {
       </p>
       {onReorder && (
         <p id="reorder-help" hidden>
-          끌거나 위아래 방향키로 순서를 바꿉니다
+          {t("list.reorderHelp")}
         </p>
       )}
       {shelf.books.length === 0 ? (
         <p className="grid h-full place-items-center text-muted-foreground">
-          {shelf.year}년에 꽂은 책이 없습니다
+          {t("list.empty", { year: shelf.year })}
         </p>
       ) : (
         <ul>
@@ -238,6 +240,10 @@ interface RowProps {
 }
 
 const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }: RowProps) {
+  const t = useT();
+  const locale = useLocale();
+  const { titleOf, langOf } = useBookTitle();
+  const title = titleOf(book);
   return (
     <li
       data-row={book.id}
@@ -250,7 +256,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         <button
           type="button"
           data-grip
-          aria-label={`${book.title} 순서 바꾸기, 지금 ${index + 1}번째`}
+          aria-label={t("list.reorder", { title, place: index + 1 })}
           aria-describedby="reorder-help"
           onPointerDown={(event) => onGrab(index, event)}
           onKeyDown={(event) => onNudge?.(index, event)}
@@ -267,7 +273,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         href={book.link}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${book.title} — 예스24에서 보기(새 창)`}
+        aria-label={`${title} — ${t("store.view", { store: t("store.yes24") })}`}
         className="h-fit rounded-[3px]"
       >
         <span aria-hidden>
@@ -276,24 +282,24 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
       </a>
       <div className="min-w-0 flex-1">
         <h3
-          className={cn(
-            "line-clamp-2 text-base leading-snug font-semibold wrap-anywhere",
-            titleFont(book.title),
-          )}
+          lang={langOf(book)}
+          className={cn("line-clamp-2 text-base leading-snug font-semibold wrap-anywhere", titleFont(title))}
         >
-          {book.title}
+          {title}
         </h3>
-        <p className="line-clamp-1 text-[13px] text-muted-foreground">
+        <p lang="ko" className="line-clamp-1 text-[13px] text-muted-foreground">
           {[book.author, book.publisher].filter(Boolean).join(" · ")}
         </p>
         {book.finishedOn && (
-          <p className="text-[13px] text-muted-foreground tabular-nums">{formatDay(book.finishedOn)}</p>
+          <p className="text-[13px] text-muted-foreground tabular-nums">
+            {t("list.finished", { date: monthAndDay(locale, book.finishedOn) })}
+          </p>
         )}
         {/* 휴지통을 누르는 자리(48px)와 8px 넘게 띄운다 */}
         <div className="mt-1 max-[372px]:mr-[6px] max-[300px]:mr-[8px]">
           <StarRating
             compact
-            title={book.title}
+            title={title}
             value={book.rating}
             onRate={onRate && ((rating) => onRate(book, rating))}
           />
@@ -304,7 +310,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           type="button"
           data-remove
           onClick={() => onRemove(book)}
-          aria-label={`${book.title} 책장에서 빼기`}
+          aria-label={t("remove.button", { title })}
           className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <DeleteIcon />

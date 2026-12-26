@@ -5,6 +5,7 @@ import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { SourceNote } from "@/components/SourceNote";
 import { Toast } from "@/components/Toast";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { ShelfList } from "./ShelfList";
 
@@ -25,6 +26,7 @@ interface ShelfListDialogProps extends Omit<ComponentProps<typeof ShelfList>, "s
  */
 export function ShelfListDialog(props: ShelfListDialogProps) {
   const { open, onOpenChange, opener, demo, toast, children, ...list } = props;
+  const t = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
   /** 닫히는 움직임이 끝날 때까지는 목록을 그대로 보여 준다 */
   const [shown, setShown] = useState(open);
@@ -54,8 +56,10 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
           sheetClass.full,
         )}
       >
-        <SheetHead closeLabel="목록 닫기" onClose={() => onOpenChange(false)} onGrab={grab}>
-          <DialogTitle className="px-4 text-lg font-bold">{list.shelf.year}년</DialogTitle>
+        <SheetHead closeLabel={t("list.close")} onClose={() => onOpenChange(false)} onGrab={grab}>
+          <DialogTitle className="px-4 text-lg font-bold">
+            {t("year.value", { year: list.shelf.year })}
+          </DialogTitle>
         </SheetHead>
         <Activity mode={shown ? "visible" : "hidden"}>
           <ShelfList {...list} scrollRef={scrollRef} />
