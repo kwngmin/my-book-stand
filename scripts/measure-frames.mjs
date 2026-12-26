@@ -97,6 +97,12 @@ const SCENARIOS = {
     }
     await wait(page, 500);
   },
+  "캐시가 빈 채로 20권 넘기기": async (page) => {
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("ArrowRight");
+      await wait(page, i % 5 === 4 ? 900 : 300);
+    }
+  },
   "빠르게 끌기 · 방향 바꾸기": async (page, touch) => {
     for (let i = 0; i < 4; i++) {
       await drag(page, [[-170, 6]], touch);
@@ -257,6 +263,24 @@ const SCENARIOS = {
   },
 };
 
+/** 재기 전에 할 일 */
+const PREPARE = {
+  // 표지와 제목 글꼴이 넘기는 동안 도착하게 한다(4G 정도의 통신)
+  "캐시가 빈 채로 20권 넘기기": async (page) => {
+    await page.cdp.send("Network.enable");
+    await page.cdp.send("Network.clearBrowserCache");
+    await page.cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 60,
+      downloadThroughput: (9 * 1024 * 1024) / 8,
+      uploadThroughput: (3 * 1024 * 1024) / 8,
+    });
+    await page.reload();
+    await page.getByRole("option").first().waitFor();
+    await wait(page, 300);
+  },
+};
+
 const summarize = (deltas, trace, sharp) => {
   const sorted = deltas.toSorted((a, b) => a - b);
   const late = deltas.filter((d) => d > 34).length;
@@ -294,6 +318,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
   const rows = {};
   for (const [name, run] of Object.entries(SCENARIOS)) {
     if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
+    await PREPARE[name]?.(page);
     await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
@@ -307,6 +332,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     // 그 기능이 없는 옛 빌드
     if (deltas.length < 5) continue;
     rows[name] = summarize(deltas, trace, sharp);
+    if (PREPARE[name]) await page.cdp.send("Network.disable");
   }
   console.log(
     `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,

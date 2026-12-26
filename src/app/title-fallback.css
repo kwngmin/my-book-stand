@@ -1,0 +1,31 @@
+/*
+ * 제목 글꼴이 오기 전에 보일 기기 글꼴. 한글 너비와 줄 높이를 맞춰, 바뀌는 순간 글이 밀리지 않게 한다.
+ * 너비 = 제목 글꼴의 한글 너비(0.948) / 기기 글꼴의 한글 너비(Apple 0.865, Noto · 맑은 고딕 0.92)
+ */
+@font-face {
+  font-family: "Title Apple";
+  font-weight: 100 900;
+  src: local("Apple SD Gothic Neo Bold"), local("AppleSDGothicNeo-Bold");
+  size-adjust: 109.6%;
+  ascent-override: 77.6%;
+  descent-override: 23.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Title Noto";
+  font-weight: 100 900;
+  src: local("Noto Sans KR Bold"), local("NotoSansKR-Bold"), local("NotoSansCJKkr-Bold");
+  size-adjust: 103%;
+  ascent-override: 82.5%;
+  descent-override: 24.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Title Malgun";
+  font-weight: 100 900;
+  src: local("Malgun Gothic Bold"), local("MalgunGothicBold");
+  size-adjust: 103%;
+  ascent-override: 82.5%;
+  descent-override: 24.8%;
+  line-gap-override: 0%;
+}

@@ -1,3 +1,4 @@
+import { loadTitleFont } from "@/lib/fonts";
 import { CoverLoader } from "./cover-loader";
 import { isSharperCopy, loadSharp, rejectSharp } from "./sharp-image";
 
@@ -29,6 +30,8 @@ interface Host {
 export class ShelfSharpener {
   private readonly covers = new CoverLoader(() => this.update());
   private targets: readonly CoverTarget[] = [];
+  /** 곧 보일 책 제목. 글꼴은 표지를 다 받은 뒤에 받는다 */
+  private titles: readonly string[] = [];
   private readonly layers = new Map<string, { url: string; image: HTMLImageElement }>();
   private readonly spines = new WeakMap<HTMLElement, { url: string; image: HTMLImageElement }>();
   private waiting: (() => HTMLElement[]) | null = null;
@@ -40,8 +43,9 @@ export class ShelfSharpener {
   // ── 표지 ──
 
   /** 곧 펼칠 표지(중요한 것부터). 여기 없는 표지는 접히고 나면 L 로 되돌린다 */
-  aim(targets: readonly CoverTarget[], delay = 0) {
+  aim(targets: readonly CoverTarget[], delay = 0, titles: readonly string[] = []) {
     this.targets = targets;
+    this.titles = titles;
     this.covers.want(
       targets.map(({ url }) => url),
       delay,
@@ -57,7 +61,12 @@ export class ShelfSharpener {
       this.layers.delete(id);
     }
     for (const target of this.targets) this.overlay(target);
-    if (this.waiting && !this.covers.isBusy) {
+    if (this.covers.isBusy) return;
+    if (this.titles.length && document.readyState === "complete") {
+      loadTitleFont(this.titles);
+      this.titles = [];
+    }
+    if (this.waiting) {
       const faces = this.waiting;
       this.waiting = null;
       void this.sharpenSpines(faces());

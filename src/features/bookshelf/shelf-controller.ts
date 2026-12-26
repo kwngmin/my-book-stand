@@ -35,6 +35,7 @@ interface ShelfInput {
   halfView: number;
   /** 책마다의 표지 주소(L). geometry 의 ids 와 순서가 같다 */
   covers: readonly (string | null)[];
+  titles: readonly string[];
   /** 가운데로 데려올 책 */
   focusId: string | null;
   /** 데려올 책을 위에서 떨어뜨릴지(새로 꽂은 책) */
@@ -89,6 +90,7 @@ export class ShelfController {
     openness: (id) => this.motion.openness(id),
   });
   private covers: readonly (string | null)[] = [];
+  private titles: readonly string[] = [];
   /** 마지막으로 표지를 받으려던 책의 번호와 가던 방향 */
   private aimed = 0;
   private direction = 1;
@@ -143,6 +145,8 @@ export class ShelfController {
       this.settle();
     };
     track.addEventListener("load", onLoad, { capture: true, signal: controller.signal });
+    // 이웃 책 제목의 글꼴은 첫 화면이 다 뜬 뒤에 받는다
+    window.addEventListener("load", onLoad, { signal: controller.signal });
 
     this.refresh();
     this.aim();
@@ -158,10 +162,11 @@ export class ShelfController {
   }
 
   /** 보여 줄 책 · 크기를 알린다. 연도가 그대로면 지금 자리에서 이어지고, 다르면 통째로 바꾼다 */
-  setShelf({ year, geometry, lift, halfView, covers, focusId, dropFocus }: ShelfInput) {
+  setShelf({ year, geometry, lift, halfView, covers, titles, focusId, dropFocus }: ShelfInput) {
     const { motion, shownYear } = this;
     const newCovers = covers !== this.covers;
     this.covers = covers;
+    this.titles = titles;
     const sameStage = motion.halfView === halfView && motion.liftPx === lift;
     if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) {
       if (newCovers) this.aim();
@@ -341,11 +346,13 @@ export class ShelfController {
       downlink: connection?.downlink,
       deviceMemory,
     });
-    const targets = preloadOrder(center, this.direction, plan, ids.length).flatMap((i): CoverTarget[] => {
+    const near = preloadOrder(center, this.direction, plan, ids.length);
+    const targets = near.flatMap((i): CoverTarget[] => {
       const url = this.covers[i];
       return url && needsSharp(heights[i]!, window.devicePixelRatio) ? [{ id: ids[i]!, url }] : [];
     });
-    this.sharpener.aim(targets, this.browsing ? Math.max(BROWSE_REST_MS, plan.delay) : plan.delay);
+    const titles = near.flatMap((i) => this.titles[i] ?? []);
+    this.sharpener.aim(targets, this.browsing ? Math.max(BROWSE_REST_MS, plan.delay) : plan.delay, titles);
   }
 
   /** 화면 안의 책등을 가운데에서 가까운 순서로 */

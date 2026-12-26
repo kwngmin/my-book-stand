@@ -10,6 +10,7 @@ import {
   type Ref,
 } from "react";
 import { StoreLinks } from "@/components/StoreLinks";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
@@ -59,6 +60,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
   const { scale, lift, maxHeight, maxWidth, side, compact, tight } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
+  const titles = books.map((book) => book.title);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -77,6 +79,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
       lift,
       halfView: size.width / 2,
       covers,
+      titles,
       focusId: focus?.id ?? null,
       dropFocus: focus?.isNew ?? false,
     }),
@@ -170,7 +173,13 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
       >
         {caption && (
           <>
-            <h2 className={cn(styles.captionTitle, "line-clamp-2 max-w-2xl font-bold text-balance")}>
+            <h2
+              className={cn(
+                styles.captionTitle,
+                titleFont(caption.title),
+                "line-clamp-2 max-w-2xl font-bold text-balance",
+              )}
+            >
               {caption.title}
             </h2>
             <p className={cn(styles.captionMeta, "line-clamp-1 max-w-2xl text-muted-foreground")}>

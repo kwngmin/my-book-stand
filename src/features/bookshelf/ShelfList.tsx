@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
@@ -271,7 +272,14 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         </span>
       </a>
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere">{book.title}</h3>
+        <h3
+          className={cn(
+            "line-clamp-2 text-base leading-snug font-semibold wrap-anywhere",
+            titleFont(book.title),
+          )}
+        >
+          {book.title}
+        </h3>
         <p className="line-clamp-1 text-[13px] text-muted-foreground">
           {[book.author, book.publisher].filter(Boolean).join(" · ")}
         </p>

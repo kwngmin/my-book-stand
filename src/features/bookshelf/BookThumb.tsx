@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { imageAt, loadSharp, needsSharp } from "./sharp-image";
 
@@ -59,7 +60,12 @@ export function BookThumb({ book, className, sizes, large = false }: BookThumbPr
           onError={() => setFailures((n) => n + 1)}
         />
       ) : (
-        <span className="line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep">
+        <span
+          className={cn(
+            "line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep",
+            titleFont(book.title),
+          )}
+        >
           {book.title}
         </span>
       )}

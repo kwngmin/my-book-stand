@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { saveMemo } from "./actions";
 import { MEMO_MAX, memoLength, tidyMemo } from "./memo";
@@ -104,7 +105,12 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
         <div className="grid shrink-0 gap-1 pr-8">
           <DialogTitle>메모</DialogTitle>
           <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
-            <a href={book?.link} target="_blank" rel="noopener noreferrer">
+            <a
+              href={book?.link}
+              className={titleFont(book?.title ?? "")}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {book?.title}
               <span className="sr-only"> — 예스24에서 보기(새 창)</span>
             </a>

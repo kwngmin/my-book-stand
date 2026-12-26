@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState, type CSSProperties } from "react";
+import { titleFont } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
 import { BookImage } from "./BookImage";
 import styles from "./bookshelf.module.css";
 import type { ShelfController } from "./shelf-controller";
@@ -56,7 +58,7 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
       <div className={styles.spine} data-face="spine">
         {!spineUrl && book.status !== "pending" && (
           <span className={styles.spineText}>
-            <span className={styles.spineTitle}>{book.title}</span>
+            <span className={cn(styles.spineTitle, titleFont(book.title))}>{book.title}</span>
             {thickness >= 22 && <span className={styles.spineAuthor}>{book.author}</span>}
           </span>
         )}
@@ -66,7 +68,7 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
         {!coverUrl && (
           <>
             <div>
-              <div className={styles.coverTitle}>{book.title}</div>
+              <div className={cn(styles.coverTitle, titleFont(book.title))}>{book.title}</div>
               <div className={styles.coverRule} />
             </div>
             <div className={styles.coverAuthor}>{book.author}</div>

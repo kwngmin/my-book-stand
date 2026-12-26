@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** 글자 로고. 웹 글꼴을 받지 않으므로 화면 글꼴로 쓰고, 책 세 권과 선반만 그림으로 둔다 */
+/** 글자 로고. 본문 글꼴로 쓰고, 책 세 권과 선반만 그림으로 둔다 */
 function Logo({ short }: { short?: boolean }) {
   return (
     <span className="flex items-center gap-2">
@@ -34,7 +34,12 @@ interface AppBarProps {
 export function AppBar({ crowded, children }: AppBarProps) {
   return (
     <header className="flex h-14 shrink-0 low:h-11 items-center justify-between gap-2 bg-background pr-2 pl-4">
-      <Link href="/" prefetch={false} aria-label="MyBookStand 처음으로" className="shrink-0 rounded-sm py-2">
+      <Link
+        href="/"
+        prefetch={false}
+        aria-label="MyBookStand 처음으로"
+        className="min-w-6 shrink-0 rounded-sm py-2"
+      >
         <Logo short={crowded} />
       </Link>
       <div className="flex min-w-0 items-center gap-1">{children}</div>

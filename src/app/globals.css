@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./title-fallback.css";
 
 @custom-variant dark (&:is(.dark *));
 /* 가로로 든 휴대폰 · 크게 확대한 화면. 머리줄과 아래 줄을 낮춰 책에 자리를 준다 */
@@ -18,10 +19,14 @@
 }
 
 @theme inline {
-  /* 웹 글꼴을 쓰지 않는다 — 늦게 온 글꼴이 책장을 다시 그리게 하지 않는다 */
+  /*
+   * 본문은 기기 글꼴. macOS · iOS 는 San Francisco 와 Apple SD Gothic Neo, Windows 는 맑은 고딕,
+   * Android 는 system-ui 가 고르는 기본 글꼴(Roboto 와 Noto Sans CJK, 삼성은 제 글꼴)이 나온다
+   */
   --font-sans:
-    "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
-    sans-serif;
+    -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  /* 책 제목은 나눔스퀘어네오(이름을 바꾼 수정본). 뒤의 것은 오기 전에 보일 기기 글꼴 */
+  --font-title: "MBS Title", "Title Apple", "Title Noto", "Title Malgun", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, searchForBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
 
@@ -119,7 +120,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
           <div className="flex items-center gap-3">
             <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
             <div className="min-w-0">
-              <p className="line-clamp-2 font-semibold">{preset.title}</p>
+              <p className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>{preset.title}</p>
               <p className="line-clamp-1 text-xs text-muted-foreground">{preset.author}</p>
             </div>
           </div>
@@ -153,7 +154,9 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
                       sizes="40px"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 font-semibold">{item.title}</span>
+                      <span className={cn("line-clamp-2 font-semibold", titleFont(item.title))}>
+                        {item.title}
+                      </span>
                       <span className="line-clamp-1 text-xs text-muted-foreground">
                         {[item.author, item.publisher, item.publishedOn.slice(0, 4)]
                           .filter(Boolean)

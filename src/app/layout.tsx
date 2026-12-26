@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { TITLE_FONT_CSS } from "@/lib/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -15,7 +16,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className="dark">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* 제목 글꼴의 목록. 머리에 두면 첫 화면이 이것을 기다리므로 맨 끝에 둔다 */}
+        <link rel="stylesheet" href={TITLE_FONT_CSS} />
+      </body>
     </html>
   );
 }

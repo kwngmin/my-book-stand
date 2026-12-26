@@ -11,6 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { titleFont } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
 import type { ShelfBook } from "./types";
 
 interface RemoveBookDialogProps {
@@ -33,7 +35,8 @@ export function RemoveBookDialog({ book, onClose, onConfirm, finalFocus }: Remov
         <AlertDialogHeader>
           <AlertDialogTitle>이 책을 책장에서 뺄까요?</AlertDialogTitle>
           <AlertDialogDescription className="wrap-anywhere">
-            「{asked?.title}」의 {lost}도 함께 지워집니다
+            「<span className={cn("font-bold", titleFont(asked?.title ?? ""))}>{asked?.title}</span>」의{" "}
+            {lost}도 함께 지워집니다
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
