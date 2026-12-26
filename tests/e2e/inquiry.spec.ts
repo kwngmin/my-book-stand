@@ -44,6 +44,7 @@ test("로그인하지 않아도 보내고, 실패하면 글이 남아 다시 보
   await email(page).fill("주소가 아님");
   await submit(page).click();
   await expect(inquiry(page).getByRole("alert")).toHaveText("이메일 주소를 확인해 주세요");
+  await expect(email(page)).toHaveAttribute("aria-invalid", "true");
   await email(page).fill("reader@example.com");
 
   await page.route("**/rank*", (route) =>
@@ -158,3 +159,65 @@ test("휴대폰에서는 화면을 다 쓰고, 자판이 올라와도 보내기�
       .toBe(true);
   await context.close();
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [820, 1180], // 메뉴가 뜨는 태블릿에도 자판이 있다
+] as const) {
+  test(`${width}×${height} 에서 문의하기를 누른 그 순간 내용 칸이 초점을 받아 지키고, 닫으면 프로필 버튼으로 돌아간다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto("/rank");
+    const profile = page.getByRole("button", { name: "프로필 메뉴" });
+    await profile.tap();
+    const item = page
+      .getByRole("menuitem", { name: "문의하기" })
+      .or(page.getByRole("dialog").getByRole("button", { name: "문의하기" }));
+    await expect(item).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      const log: string[] = [];
+      Object.assign(window, { log });
+      let clicked = false; // 그 전에 누른 항목이 받는 초점은 적지 않는다
+      let clicking = false;
+      document.addEventListener(
+        "click",
+        () => {
+          clicked = clicking = true;
+          setTimeout(() => (clicking = false));
+        },
+        true,
+      );
+      // iOS 는 누른 것을 처리하는 동안 받은 초점에만 자판을 올린다
+      document.addEventListener("focusin", ({ target }) => {
+        if (!clicked) return;
+        const el = target as HTMLElement;
+        log.push(`${el.ariaLabel ?? el.tagName}${clicking ? " 누르는 중" : ""}`);
+      });
+    });
+    const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
+    await item.tap();
+    await expect(content(page)).toBeFocused();
+    await page.keyboard.type("바로 쓰기");
+    // 메뉴가 다 닫힌 뒤에도 초점은 한 번도 옮겨 가지 않았다
+    await page.waitForTimeout(700);
+    await expect(page.getByRole("menu").or(page.getByRole("dialog", { name: "프로필 메뉴" }))).toHaveCount(0);
+    expect(await log()).toEqual(["내용 누르는 중"]);
+    await expect(content(page)).toHaveValue("바로 쓰기");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await content(page).fill("");
+    await inquiry(page).getByRole("button", { name: "닫기" }).tap();
+    await expect(inquiry(page)).toHaveCount(0);
+    await expect(profile).toBeFocused();
+    // 메뉴를 그냥 닫을 때도 돌아온다
+    await profile.tap();
+    await expect(item).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(item).toHaveCount(0);
+    await expect(profile).toBeFocused();
+    await context.close();
+  });
+}
