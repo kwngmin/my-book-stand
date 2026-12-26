@@ -31,12 +31,15 @@ const recorder = () => {
 
 const wait = (page, ms) => page.waitForTimeout(ms);
 
-/** 손가락으로 미는 것과 같은 간격(16ms)으로 끈다. path 는 [거리, 걸음 수] 의 목록 */
-async function drag(page, path, touch) {
+/**
+ * 손가락으로 미는 것과 같은 간격(16ms)으로 끈다. path 는 [거리, 걸음 수] 의 목록.
+ * start 를 주면 그 자리에서 세로로 끌고, 놓기 전에 hold(ms) 만큼 머문다
+ */
+async function drag(page, path, touch, { start, hold = 0 } = {}) {
   const { width, height } = page.viewportSize();
   const cdp = page.cdp;
-  let x = width / 2;
-  const y = height * 0.62;
+  let x = start?.x ?? width / 2;
+  let y = start?.y ?? height * 0.62;
   const send = (type) =>
     touch
       ? cdp.send("Input.dispatchTouchEvent", {
@@ -54,15 +57,20 @@ async function drag(page, path, touch) {
   await send("down");
   for (const [distance, steps] of path) {
     for (let i = 0; i < steps; i++) {
-      x += distance / steps;
+      if (start) y += distance / steps;
+      else x += distance / steps;
       await Promise.all([send("move"), wait(page, 14)]);
     }
   }
+  if (hold) await wait(page, hold);
   await send("up");
 }
 
 const year = (page, n) =>
   page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
+
+const openList = (page) => page.getByRole("button", { name: "목록보기" }).click();
+const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
 
 const SCENARIOS = {
   "펼치고 멈추기": async (page) => {
@@ -116,11 +124,11 @@ const SCENARIOS = {
     }
     await wait(page, 600);
   },
-  "보기 전환": async (page) => {
-    for (let i = 0; i < 3; i++) {
-      await page.getByRole("button", { name: "목록으로 보기" }).click();
-      await wait(page, 350);
-      await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+  "목록 창 열고 닫기": async (page) => {
+    for (let i = 0; i < 4; i++) {
+      await openList(page);
+      await wait(page, 500);
+      await closeList(page);
       await wait(page, 350);
     }
   },
@@ -176,22 +184,49 @@ const SCENARIOS = {
     await year(page, 0);
     await wait(page, 500);
   },
-  "책 빼기 · 꽂기": async (page) => {
-    await page.getByRole("button", { name: "목록으로 보기" }).click();
-    await page
-      .locator("[data-row]")
-      .getByRole("button", { name: /책장에서 빼기$/ })
-      .first()
-      .click();
-    await page.getByRole("button", { name: "책 빼기" }).click();
-    await wait(page, 900);
-    await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+  "100권 목록에서 끌어 옮기기": async (page, touch) => {
+    await openList(page);
+    await wait(page, 400);
+    const box = await page.locator("[role=dialog] [tabindex='-1']:has(ul)").boundingBox();
+    // 가운데로 짧게, 아래 끝까지 저절로 스크롤, 다시 위로
+    for (const [to, hold] of [
+      [0.6, 200],
+      [0.98, 1500],
+      [0.08, 1200],
+    ]) {
+      const grips = page.locator("[data-grip]");
+      const visible = await grips.evaluateAll((els) =>
+        els.findIndex((el) => el.getBoundingClientRect().top > 170),
+      );
+      const grip = await grips.nth(visible).boundingBox();
+      const start = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+      await drag(page, [[box.y + box.height * to - start.y, 14]], touch, { start, hold });
+      await wait(page, 500);
+    }
+    await closeList(page);
+    await wait(page, 300);
+  },
+  "책 빼기 · 여러 권 꽂기": async (page) => {
+    await openList(page);
+    for (let i = 0; i < 6; i++) {
+      await page
+        .locator("[data-row]")
+        .getByRole("button", { name: /책장에서 빼기$/ })
+        .first()
+        .click();
+      await page.getByRole("button", { name: "책 빼기" }).click();
+      await page.getByRole("alertdialog").waitFor({ state: "detached" });
+      await wait(page, 350);
+    }
+    await closeList(page);
     await wait(page, 300);
     await page.getByRole("button", { name: "책 꽂기" }).click();
-    await page.getByRole("searchbox").fill(process.env.ADD_QUERY ?? "데미안 4");
+    await page.getByRole("searchbox").fill(process.env.ADD_QUERY ?? "4");
     await page.keyboard.press("Enter");
-    await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
-    await page.getByRole("button", { name: /년에 꽂기$/ }).click();
+    const found = page.getByRole("list", { name: "검색 결과" }).getByRole("button");
+    await found.first().waitFor();
+    for (let i = 0; i < Math.min(6, await found.count()); i++) await found.nth(i).click();
+    await page.getByRole("button", { name: /권 꽂기$/ }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
     await wait(page, 1300);
   },
@@ -233,6 +268,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
   await page.cdp.send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
   const rows = {};
   for (const [name, run] of Object.entries(SCENARIOS)) {
+    if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
     await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });

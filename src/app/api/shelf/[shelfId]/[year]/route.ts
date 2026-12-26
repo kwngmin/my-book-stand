@@ -18,9 +18,10 @@ export async function GET(
   if (!profile) return NextResponse.json({ message: "책장을 찾을 수 없습니다" }, { status: 404 });
 
   const viewer = await getViewer();
-  const [shelf, years] = await Promise.all([
-    loadShelfYear(profile.id, year, viewer?.id === profile.id),
-    loadShelfYears(profile.id),
+  const isOwner = viewer?.id === profile.id;
+  const [shelf, { years }] = await Promise.all([
+    loadShelfYear(profile.id, year, isOwner),
+    loadShelfYears(profile, isOwner),
   ]);
   return NextResponse.json({ ...shelf, years } satisfies ShelfResponse, {
     headers: { "Cache-Control": "private, no-store" },

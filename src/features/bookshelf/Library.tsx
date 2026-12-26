@@ -2,7 +2,6 @@
 
 import { LoaderCircle } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
-import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
@@ -16,14 +15,13 @@ const PAGE = 40;
 
 interface LibraryProps {
   shelfId: string;
-  demo: boolean;
   /** 누르기 직전 — 그 책의 표지와 연도를 미리 받게 한다 */
   onIntent: (book: LibraryBook) => void;
   onOpen: (book: LibraryBook) => void;
 }
 
 /** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
-export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
+export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -64,33 +62,33 @@ export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
   }, [more, limit]);
 
   return (
-    <div
-      data-library
-      tabIndex={-1}
-      aria-busy={books === null && !failed}
-      className="absolute inset-0 overflow-y-auto overscroll-contain"
-    >
-      <div className="mx-auto max-w-4xl px-4 pb-24">
-        <h2 className="pt-4 pb-2 text-lg font-bold">라이브러리</h2>
-        {books === null && !failed && (
-          <p role="status" className="grid place-items-center py-24">
-            <LoaderCircle className="size-5 animate-spin" aria-hidden />
-            <span className="sr-only">라이브러리를 불러오는 중</span>
-          </p>
-        )}
-        {books === null && failed && (
-          <div role="alert" className="grid justify-items-center gap-3 py-24">
-            <p>라이브러리를 불러오지 못했습니다</p>
-            <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-              다시 시도
-            </Button>
-          </div>
-        )}
-        {books?.length === 0 && (
-          <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
-        )}
-        {books && books.length > 0 && (
-          <>
+    <>
+      <h2 className={`${styles.bar} text-lg font-bold`}>라이브러리</h2>
+      <div
+        data-library
+        tabIndex={-1}
+        aria-busy={books === null && !failed}
+        className={`${styles.underBar} overflow-y-auto overscroll-contain`}
+      >
+        <div className="mx-auto max-w-4xl px-4 pb-8">
+          {books === null && !failed && (
+            <p role="status" className="grid place-items-center py-24">
+              <LoaderCircle className="size-5 animate-spin" aria-hidden />
+              <span className="sr-only">라이브러리를 불러오는 중</span>
+            </p>
+          )}
+          {books === null && failed && (
+            <div role="alert" className="grid justify-items-center gap-3 py-24">
+              <p>라이브러리를 불러오지 못했습니다</p>
+              <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+                다시 시도
+              </Button>
+            </div>
+          )}
+          {books?.length === 0 && (
+            <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
+          )}
+          {books && books.length > 0 && (
             <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
               {books.slice(0, limit).map((book) => (
                 <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
@@ -124,10 +122,9 @@ export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
               ))}
               {more && <li ref={moreRef} aria-hidden className="h-px" />}
             </ul>
-            <SourceNote demo={demo} className="pt-4 text-center" />
-          </>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

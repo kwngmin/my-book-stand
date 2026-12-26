@@ -1,15 +1,32 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createPublicId } from "@/lib/public-id";
-import { uniqueBooks } from "./library";
+import { planAdding, sortByIds, uniqueBooks } from "./library";
 import type { Profile, RankedBook, Repository } from "./types";
 
 const profileSelect = { id: true, publicId: true, displayName: true, createdAt: true } as const;
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+
+type Tx = Prisma.TransactionClient;
+
+/** 같은 사람의 추가 · 순서 바꾸기를 한 줄로 세운다 */
+const lockProfile = (tx: Tx, profileId: string) =>
+  tx.$queryRaw`SELECT 1 FROM "profiles" WHERE "id" = ${profileId}::uuid FOR UPDATE`;
+
+const keepYear = (tx: Tx, profileId: string, year: number) =>
+  tx.shelfYear.createMany({ data: { profileId, year }, skipDuplicates: true });
+
+const shelfOrder = [
+  { position: { sort: "asc", nulls: "first" } },
+  { finishedOn: { sort: "desc", nulls: "first" } },
+  { createdAt: "desc" },
+  { id: "asc" },
+] satisfies Prisma.ShelfEntryOrderByWithRelationInput[];
 
 export function createPrismaRepository(prisma: PrismaClient): Repository {
   const findProfile = (id: string): Promise<Profile | null> =>
@@ -48,19 +65,25 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     },
 
     async listYears(profileId) {
-      const rows = await prisma.shelfEntry.findMany({
-        where: { profileId },
-        distinct: ["year"],
-        orderBy: { year: "desc" },
-        select: { year: true },
-      });
-      return rows.map((row) => row.year);
+      const where = { profileId };
+      const [added, filled] = await Promise.all([
+        prisma.shelfYear.findMany({ where, select: { year: true } }),
+        prisma.shelfEntry.findMany({ where, distinct: ["year"], select: { year: true } }),
+      ]);
+      const withBooks = new Set(filled.map((row) => row.year));
+      return [...new Set([...withBooks, ...added.map((row) => row.year)])]
+        .sort((a, b) => b - a)
+        .map((year) => ({ year, hasBooks: withBooks.has(year) }));
+    },
+
+    async addYear(profileId, year) {
+      await keepYear(prisma, profileId, year);
     },
 
     async listEntries(profileId, year) {
       const rows = await prisma.shelfEntry.findMany({
         where: { profileId, year },
-        orderBy: [{ finishedOn: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }, { id: "asc" }],
+        orderBy: shelfOrder,
         take: MAX_BOOKS_PER_YEAR,
         select: { id: true, isbn13: true, itemId: true, year: true, finishedOn: true, rating: true },
       });
@@ -76,23 +99,32 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       return uniqueBooks(rows);
     },
 
-    async addEntry(profileId, entry) {
-      try {
-        return await prisma.$transaction(async (tx) => {
-          // 같은 사람의 추가를 한 줄로 세운다. 동시에 여러 권을 넣어도 최대 권수를 넘지 못한다
-          await tx.$queryRaw`SELECT 1 FROM "profiles" WHERE "id" = ${profileId}::uuid FOR UPDATE`;
-          const count = await tx.shelfEntry.count({ where: { profileId, year: entry.year } });
-          if (count >= MAX_BOOKS_PER_YEAR) return { ok: false, reason: "full" } as const;
-          const { id } = await tx.shelfEntry.create({
-            data: { ...entry, profileId, finishedOn: entry.finishedOn ? new Date(entry.finishedOn) : null },
-            select: { id: true },
-          });
-          return { ok: true, id } as const;
+    addEntries(profileId, year, entries) {
+      return prisma.$transaction(async (tx) => {
+        // 동시에 넣어도 최대 권수를 넘거나 같은 책이 두 번 들어가지 않는다
+        await lockProfile(tx, profileId);
+        const shelf = await tx.shelfEntry.findMany({
+          where: { profileId, year },
+          select: { isbn13: true, createdAt: true },
         });
-      } catch (error) {
-        if (isUniqueViolation(error)) return { ok: false, reason: "duplicate" };
-        throw error;
-      }
+        const { fresh, room } = planAdding(shelf, entries);
+        if (fresh.length > room) return { ok: false, room } as const;
+        // 나중에 꽂은 책이 앞에 오므로, 앞에 둘 책일수록 1ms 씩 늦은 때를 적는다. 모두 이미 있던 책보다는 늦다
+        const newest = Math.max(0, ...shelf.map(({ createdAt }) => createdAt.getTime()));
+        const latest = Math.max(Date.now(), newest + fresh.length);
+        const data = fresh.map(({ isbn13, itemId, finishedOn }, i) => ({
+          id: randomUUID(),
+          profileId,
+          year,
+          isbn13,
+          itemId,
+          finishedOn: finishedOn ? new Date(finishedOn) : null,
+          createdAt: new Date(latest - i),
+        }));
+        await tx.shelfEntry.createMany({ data });
+        await keepYear(tx, profileId, year);
+        return { ok: true, ids: data.map(({ id }) => id) } as const;
+      });
     },
 
     async setRating(profileId, entryId, rating) {
@@ -104,8 +136,34 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     },
 
     async removeEntry(profileId, entryId) {
-      const { count } = await prisma.shelfEntry.deleteMany({ where: { id: entryId, profileId } });
-      return count > 0;
+      return prisma.$transaction(async (tx) => {
+        const where = { id: entryId, profileId };
+        const entry = await tx.shelfEntry.findFirst({ where, select: { year: true } });
+        if (!entry) return false;
+        await keepYear(tx, profileId, entry.year);
+        return (await tx.shelfEntry.deleteMany({ where })).count > 0;
+      });
+    },
+
+    async reorderEntries(profileId, year, ids) {
+      return prisma.$transaction(async (tx) => {
+        await lockProfile(tx, profileId);
+        const rows = await tx.shelfEntry.findMany({
+          where: { profileId, year },
+          orderBy: shelfOrder,
+          select: { id: true },
+        });
+        const asked = new Set(ids);
+        if (!rows.some((row) => asked.has(row.id))) return null;
+        const order = sortByIds(rows, ids).map((row) => row.id);
+        await tx.$executeRaw`
+          UPDATE "shelf_entries" AS e
+          SET "position" = v."position"
+          FROM unnest(${order}::uuid[]) WITH ORDINALITY AS v("id", "position")
+          WHERE e."id" = v."id" AND e."profile_id" = ${profileId}::uuid AND e."year" = ${year}
+        `;
+        return order;
+      });
     },
 
     async listRankingYears() {

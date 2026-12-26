@@ -124,12 +124,14 @@ export function useShelfYear({
     return select(year, undefined, { id, isNew: false });
   };
 
-  /** 지금 연도의 책을 고친다(평점 · 빼기). 화면에 바로 보인다 */
+  /** 지금 연도의 책을 고친다(평점 · 빼기 · 순서). 화면에 바로 보인다 */
   const edit = (year: number, change: (books: ShelfYear["books"]) => ShelfYear["books"]) => {
     edits.current++;
     const target = cache.current.get(year);
     if (!target) return;
-    const next = { ...target, books: change(target.books) };
+    const books = change(target.books);
+    if (books === target.books) return; // 바뀐 것은 없어도 그사이 오던 옛 응답은 버린다
+    const next = { ...target, books };
     cache.current.set(year, next);
     if (shown.current.year === year) commit(next);
   };
@@ -144,6 +146,12 @@ export function useShelfYear({
     if (JSON.stringify(cache.current.get(year)) === JSON.stringify(next)) return;
     cache.current.set(year, next);
     if (shown.current.year === year) commit(next);
+  };
+
+  /** 새로 추가한 연도의 책장으로 간다 */
+  const openAdded = (next: ShelfYear) => {
+    setYears((prev) => [...new Set([...prev, next.year])].sort((a, b) => b - a));
+    return select(next.year, next);
   };
 
   // 새 책을 꽂아 돌아왔을 때 — 다른 연도였으면 그 연도로 넘어가고, 같은 연도면 그 자리에 떨어진다
@@ -183,5 +191,5 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 다시 나타날 때만 돈다
   }, []);
 
-  return { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept };
+  return { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept, openAdded };
 }

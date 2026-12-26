@@ -6,6 +6,7 @@ import type { BookSearchItem } from "@/features/books/types";
 import { isIsbn13 } from "@/features/books/yes24-schema";
 import { NotSignedInError, requireOwner } from "@/lib/auth/viewer";
 import { getRepository } from "@/lib/repository";
+import { planAdding } from "@/lib/repository/library";
 import type { Profile } from "@/lib/repository/types";
 import { currentYear, MAX_BOOKS_PER_YEAR, MIN_YEAR } from "./limits";
 import { loadShelfYear } from "./shelf-data";
@@ -35,39 +36,76 @@ async function asOwner<I, T extends object>(
   }
 }
 
-const newBookSchema = z.object({
-  isbn13: z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"),
-  year: z
-    .int()
-    .min(MIN_YEAR)
-    .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다"),
+const yearSchema = z
+  .int("연도를 확인해 주세요")
+  .min(MIN_YEAR, `${MIN_YEAR}년부터 둘 수 있습니다`)
+  .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다");
+
+/** 연도를 책장에 둔다. 다른 기기에서 이미 추가했으면 그 연도의 책장을 그대로 돌려준다 */
+export async function addYear(input: unknown): Promise<ActionResult<{ shelf: ShelfYear }>> {
+  return asOwner<{ year: number }, { shelf: ShelfYear }>(
+    z.object({ year: yearSchema }),
+    input,
+    async (owner, { year }) => {
+      await (await getRepository()).addYear(owner.id, year);
+      return { ok: true, shelf: await loadShelfYear(owner.id, year, true) };
+    },
+  );
+}
+
+const newBooksSchema = z.object({
+  isbn13s: z
+    .array(z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"))
+    .min(1, "꽂을 책을 골라 주세요")
+    .max(MAX_BOOKS_PER_YEAR, `한 번에 ${MAX_BOOKS_PER_YEAR}권까지 꽂을 수 있습니다`)
+    .transform((isbn13s) => [...new Set(isbn13s)]),
+  year: yearSchema,
 });
 
-export async function addBook(input: unknown): Promise<ActionResult<{ entryId: string; shelf: ShelfYear }>> {
-  return asOwner<z.infer<typeof newBookSchema>, { entryId: string; shelf: ShelfYear }>(
-    newBookSchema,
+export interface AddedBooks {
+  /** 새로 꽂은 기록. 고른 순서대로 */
+  entryIds: string[];
+  /** 이미 있거나 꽂을 수 없어 건너뛴 권수 */
+  skipped: number;
+  shelf: ShelfYear;
+}
+
+const noRoom = (year: number, room: number) => ({
+  ok: false as const,
+  message:
+    room === 0
+      ? `${year}년 책장이 가득 찼습니다(최대 ${MAX_BOOKS_PER_YEAR}권)`
+      : `${year}년에는 ${room}권까지 더 꽂을 수 있습니다(최대 ${MAX_BOOKS_PER_YEAR}권)`,
+});
+
+/** 고른 책을 한 연도에 한꺼번에 꽂는다. 자리가 모자라면 한 권도 꽂지 않는다 */
+export async function addBooks(input: unknown): Promise<ActionResult<AddedBooks>> {
+  return asOwner<z.infer<typeof newBooksSchema>, AddedBooks>(
+    newBooksSchema,
     input,
-    async (owner, { isbn13, year }) => {
-      // 상품 번호는 브라우저가 보낸 값을 믿지 않고 예스24에서 다시 확인한 값을 쓴다
-      const book = await getBookNow(isbn13);
-      if (!book) return { ok: false, message: "꽂을 수 없는 책입니다" };
+    async (owner, { isbn13s, year }) => {
       const repository = await getRepository();
-      const added = await repository.addEntry(owner.id, {
-        isbn13,
-        itemId: book.itemId,
-        year,
-        finishedOn: null,
-      });
-      if (!added.ok) {
-        return {
-          ok: false,
-          message:
-            added.reason === "full"
-              ? `${year}년 책장이 가득 찼습니다(최대 ${MAX_BOOKS_PER_YEAR}권)`
-              : `이미 ${year}년에 꽂은 책입니다`,
-        };
-      }
-      return { ok: true, entryId: added.id, shelf: await loadShelfYear(owner.id, year, true) };
+      // 이미 꽂은 책과 자리부터 본다. 꽂지 않을 책까지 예스24에 묻지 않는다
+      const asked = isbn13s.map((isbn13) => ({ isbn13 }));
+      const { fresh, room } = planAdding(await repository.listEntries(owner.id, year), asked);
+      if (fresh.length === 0) return { ok: false, message: `이미 ${year}년에 꽂은 책입니다` };
+      if (fresh.length > room) return noRoom(year, room);
+      // 상품 번호는 브라우저가 보낸 값을 믿지 않고 예스24에서 다시 확인한 값을 쓴다.
+      // 여기서 받은 정보는 캐시에 남아, 아래에서 책장을 읽을 때 다시 묻지 않는다
+      const books = await Promise.all(fresh.map(({ isbn13 }) => getBookNow(isbn13)));
+      const entries = books.flatMap((book) =>
+        book ? [{ isbn13: book.isbn13, itemId: book.itemId, finishedOn: null }] : [],
+      );
+      if (entries.length === 0) return { ok: false, message: "꽂을 수 없는 책입니다" };
+      const added = await repository.addEntries(owner.id, year, entries);
+      if (!added.ok) return noRoom(year, added.room);
+      if (added.ids.length === 0) return { ok: false, message: `이미 ${year}년에 꽂은 책입니다` };
+      return {
+        ok: true,
+        entryIds: added.ids,
+        skipped: isbn13s.length - added.ids.length,
+        shelf: await loadShelfYear(owner.id, year, true),
+      };
     },
   );
 }
@@ -87,6 +125,27 @@ export async function removeBook(input: unknown): Promise<ActionResult> {
     await (await getRepository()).removeEntry(owner.id, entryId);
     return { ok: true };
   });
+}
+
+const orderSchema = z.object({
+  year: yearSchema,
+  order: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_BOOKS_PER_YEAR)
+    .refine((ids) => new Set(ids).size === ids.length, "같은 책이 두 번 들어 있습니다"),
+});
+
+/** 한 연도의 책 순서를 바꾼다. 실제로 저장된 순서를 돌려준다 */
+export async function reorderBooks(input: unknown): Promise<ActionResult<{ order: string[] }>> {
+  return asOwner<z.infer<typeof orderSchema>, { order: string[] }>(
+    orderSchema,
+    input,
+    async (owner, { year, order }) => {
+      const saved = await (await getRepository()).reorderEntries(owner.id, year, order);
+      return saved ? { ok: true, order: saved } : { ok: false, message: "책장에 없는 책입니다" };
+    },
+  );
 }
 
 // 한 사람이 검색으로 예스24 하루 한도를 다 써 버리지 않게 한다(서버 인스턴스마다 따로 센다)

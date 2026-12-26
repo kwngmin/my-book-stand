@@ -1,17 +1,29 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
-import { SourceNote } from "@/components/SourceNote";
-import { StoreLinks } from "@/components/StoreLinks";
+import { Menu, Trash2 } from "lucide-react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type Ref,
+  type RefObject,
+} from "react";
+import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
+import { startRowDrag } from "./row-drag";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfYear } from "./types";
 
 export interface ShelfListHandle {
-  /** 책을 넣거나 빼기 직전에 부른다. 지금 보이는 줄의 자리를 적어 두었다가 새 자리까지 미끄러지게 한다 */
+  /** 책을 넣거나 빼거나 옮기기 직전에 부른다. 지금 보이는 줄의 자리를 적어 두었다가 새 자리까지 미끄러지게 한다 */
   capture: () => void;
   /** 키보드 초점을 받을 곳 — index 번째 줄(없으면 마지막 줄)의 빼기 버튼 */
   focusTarget: (index: number) => HTMLElement | null;
@@ -19,36 +31,44 @@ export interface ShelfListHandle {
 
 interface ShelfListProps {
   shelf: ShelfYear;
-  demo: boolean;
   /** 새 연도를 기다리는 중 — 옛 목록을 흐리게 둔다 */
   waiting: boolean;
-  /** 목록으로 바꿀 때 보이게 할 책(커버플로우에서 보던 책) */
+  /** 목록을 열 때 보이게 할 책(커버플로우에서 보던 책) */
   getRevealId: () => string | null;
   handle: Ref<ShelfListHandle>;
+  scrollRef: RefObject<HTMLDivElement | null>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
   onRemove?: (book: ShelfBook) => void;
+  /** 새 순서의 id 전부 */
+  onReorder?: (order: string[]) => void;
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const rowsIn = (scroller: HTMLElement | null) => [
+  ...(scroller?.querySelectorAll<HTMLElement>("[data-row]") ?? []),
+];
 
 const formatDay = (date: string) => {
   const [, month, day] = date.split("-").map(Number);
   return `${month}월 ${day}일에 다 읽음`;
 };
 
-/** 목록 보기 */
+/** 한 연도의 목록. 순서를 바꾸고 평점을 주고 책을 뺀다 */
 export function ShelfList(props: ShelfListProps) {
-  const { shelf, demo, waiting, getRevealId, handle, onRate, onRemove } = props;
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const { shelf, waiting, getRevealId, handle, scrollRef, onReorder } = props;
   const captured = useRef<Map<string, number> | null>(null);
+  const cancelDrag = useRef<(() => void) | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   const ids = shelf.books.map((book) => book.id).join();
 
-  const rows = () => [...(scrollRef.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [])];
+  const rows = () => rowsIn(scrollRef.current);
+  const capture = () => {
+    captured.current = new Map(rows().map((row) => [row.dataset.row!, row.getBoundingClientRect().top]));
+  };
 
   useImperativeHandle(handle, () => ({
-    capture: () => {
-      captured.current = new Map(rows().map((row) => [row.dataset.row!, row.getBoundingClientRect().top]));
-    },
+    capture,
     focusTarget: (index) => {
       const row = rows()[index] ?? rows().at(-1);
       return row?.querySelector<HTMLElement>("[data-remove]") ?? scrollRef.current;
@@ -58,14 +78,21 @@ export function ShelfList(props: ShelfListProps) {
   // 다른 연도는 맨 위에서 시작한다
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [shelf.year]);
+  }, [scrollRef, shelf.year]);
 
-  // 커버플로우에서 넘어오면 보던 책이 보이는 곳에서 시작한다(이 화면이 나타날 때마다 돈다)
+  // 열릴 때마다 커버플로우에서 보던 책이 보이는 곳에서 시작한다.
+  // 창이 드러나 크기가 생긴 뒤에야 자리를 잴 수 있다. 화면에 그려지기 전에 불린다
   useLayoutEffect(() => {
-    const id = getRevealId();
     const scroller = scrollRef.current;
-    const row = id && scroller?.querySelector<HTMLElement>(`[data-row="${id}"]`);
-    if (row) scroller?.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => {
+      if (scroller.clientHeight === 0) return;
+      observer.disconnect();
+      const row = scroller.querySelector<HTMLElement>(`[data-row="${getRevealId()}"]`);
+      if (row) scroller.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 나타나는 순간에만 맞춘다
   }, []);
 
@@ -75,7 +102,7 @@ export function ShelfList(props: ShelfListProps) {
     if (!before || reducedMotion()) return;
     const limit = window.innerHeight;
     // 자리를 한꺼번에 다 잰 뒤에 움직인다
-    const moves = rows().map((row) => ({ row, top: row.getBoundingClientRect().top }));
+    const moves = rowsIn(scrollRef.current).map((row) => ({ row, top: row.getBoundingClientRect().top }));
     for (const { row, top } of moves) {
       if (top < -200 || top > limit) continue;
       const from = before.get(row.dataset.row!);
@@ -91,7 +118,73 @@ export function ShelfList(props: ShelfListProps) {
         });
       }
     }
-  }, [ids]);
+  }, [scrollRef, ids]);
+
+  // 끄는 동안 목록이 바뀌거나 화면을 떠나면 그만둔다
+  useEffect(() => () => cancelDrag.current?.(), [ids, waiting]);
+
+  /** 다시 그려도 모든 줄의 자리는 이미 비켜난 그대로이고, 옮긴 줄만 제자리로 미끄러진다 */
+  const move = (from: number, to: number, focus: HTMLElement) => {
+    const order = shelf.books.map((book) => book.id);
+    const [id] = order.splice(from, 1);
+    order.splice(to, 0, id!);
+    const list = rows();
+    const row = list[from]!;
+    capture();
+    for (const each of list) each.style.transition = each.style.transform = "";
+    row.dataset.lifted = "";
+    flushSync(() => {
+      setAnnouncement(`${shelf.books[from]!.title}, ${order.length}권 중 ${to + 1}번째로 옮겼습니다`);
+      onReorder?.(order);
+    });
+    setTimeout(() => {
+      if (row.dataset.dragging === undefined) delete row.dataset.lifted;
+    }, 300);
+    // 줄이 옮겨지면 브라우저가 초점을 놓친다
+    focus.focus({ preventScroll: true });
+    return row;
+  };
+
+  const grab = (index: number, event: PointerEvent<HTMLElement>) => {
+    const scroller = scrollRef.current;
+    if (!scroller || !event.isPrimary || event.button !== 0 || cancelDrag.current) return;
+    const grip = event.currentTarget;
+    cancelDrag.current = startRowDrag({
+      scroller,
+      rows: rows(),
+      from: index,
+      handle: grip,
+      pointerId: event.pointerId,
+      clientY: event.clientY,
+      onDrop: (to) => void move(index, to, grip),
+      onEnd: () => (cancelDrag.current = null),
+    });
+  };
+
+  const nudge = (index: number, event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (step === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const to = index + step;
+    if (cancelDrag.current || to < 0 || to >= shelf.books.length) return;
+    move(index, to, event.currentTarget).scrollIntoView({ block: "nearest" });
+  };
+
+  // 줄마다 넘기는 함수가 그대로여야 한 줄이 바뀔 때 나머지 줄을 다시 그리지 않는다
+  const latest = useRef({ ...props, grab, nudge });
+  useLayoutEffect(() => {
+    latest.current = { ...props, grab, nudge };
+  });
+  const rate = useCallback((book: ShelfBook, rating: number | null) => {
+    latest.current.onRate?.(book, rating);
+  }, []);
+  const remove = useCallback((book: ShelfBook) => latest.current.onRemove?.(book), []);
+  const onGrab = useCallback((index: number, event: PointerEvent<HTMLElement>) => {
+    latest.current.grab(index, event);
+  }, []);
+  const onNudge = useCallback((index: number, event: KeyboardEvent<HTMLElement>) => {
+    latest.current.nudge(index, event);
+  }, []);
 
   return (
     <div
@@ -99,53 +192,109 @@ export function ShelfList(props: ShelfListProps) {
       tabIndex={-1}
       aria-busy={waiting}
       className={cn(
-        "absolute inset-0 overflow-y-auto overscroll-contain transition-opacity duration-150",
+        "relative -mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 outline-none transition-opacity duration-150",
         waiting && "opacity-30",
       )}
     >
-      <div key={shelf.year} className="mx-auto max-w-3xl animate-in px-4 pb-24 duration-200 fade-in-0">
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+      {onReorder && (
+        <p id="reorder-help" hidden>
+          끌거나 위아래 방향키로 순서를 바꿉니다
+        </p>
+      )}
+      {shelf.books.length === 0 ? (
+        <p className="grid h-full place-items-center text-muted-foreground">
+          {shelf.year}년에 꽂은 책이 없습니다
+        </p>
+      ) : (
         <ul>
-          {shelf.books.map((book) => (
-            <li key={book.id} data-row={book.id} className={cn(styles.listItem, "flex gap-4 border-b py-4")}>
-              <a href={book.link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden>
-                <BookThumb book={book} className="w-14" sizes="56px" />
-              </a>
-              <div className="min-w-0 flex-1">
-                <h2 className="line-clamp-2 leading-snug font-semibold">{book.title}</h2>
-                <p className="line-clamp-1 text-[13px] text-muted-foreground">
-                  {[book.author, book.publisher].filter(Boolean).join(" · ")}
-                </p>
-                {book.finishedOn && (
-                  <p className="text-[13px] text-muted-foreground tabular-nums">
-                    {formatDay(book.finishedOn)}
-                  </p>
-                )}
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <StarRating
-                    compact
-                    title={book.title}
-                    value={book.rating}
-                    onRate={onRate && ((rating) => onRate(book, rating))}
-                  />
-                  <StoreLinks title={book.title} yes24Url={book.link} aladinUrl={book.aladinUrl} />
-                </div>
-              </div>
-              {onRemove && (
-                <button
-                  type="button"
-                  data-remove
-                  onClick={() => onRemove(book)}
-                  aria-label={`${book.title} 책장에서 빼기`}
-                  className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
-              )}
-            </li>
+          {shelf.books.map((book, i) => (
+            <Row
+              key={book.id}
+              book={book}
+              index={i}
+              onRate={props.onRate && rate}
+              onRemove={props.onRemove && remove}
+              onGrab={onReorder && onGrab}
+              onNudge={onReorder && onNudge}
+            />
           ))}
         </ul>
-        <SourceNote demo={demo} className="pt-4 text-center" />
-      </div>
+      )}
     </div>
   );
 }
+
+interface RowProps {
+  book: ShelfBook;
+  index: number;
+  onRate?: (book: ShelfBook, rating: number | null) => void;
+  onRemove?: (book: ShelfBook) => void;
+  onGrab?: (index: number, event: PointerEvent<HTMLElement>) => void;
+  onNudge?: (index: number, event: KeyboardEvent<HTMLElement>) => void;
+}
+
+const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }: RowProps) {
+  return (
+    <li data-row={book.id} className={cn(styles.listItem, "flex gap-4 border-b py-4")}>
+      {onGrab && (
+        <button
+          type="button"
+          data-grip
+          aria-label={`${book.title} 순서 바꾸기, 지금 ${index + 1}번째`}
+          aria-describedby="reorder-help"
+          onPointerDown={(event) => onGrab(index, event)}
+          onKeyDown={(event) => onNudge?.(index, event)}
+          className={cn(
+            styles.grip,
+            "-mr-2 -ml-2 grid h-21 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Menu className="size-5" aria-hidden />
+        </button>
+      )}
+      {/* 예스24 약관: 책 정보가 보이는 곳에는 그 책의 상품 페이지로 가는 링크를 둔다 */}
+      <a
+        href={book.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${book.title} — 예스24에서 보기(새 창)`}
+        className="h-fit rounded-[3px]"
+      >
+        <span aria-hidden>
+          <BookThumb book={book} className="w-14" sizes="56px" />
+        </span>
+      </a>
+      <div className="min-w-0 flex-1">
+        <h3 className="line-clamp-2 text-base leading-snug font-semibold">{book.title}</h3>
+        <p className="line-clamp-1 text-[13px] text-muted-foreground">
+          {[book.author, book.publisher].filter(Boolean).join(" · ")}
+        </p>
+        {book.finishedOn && (
+          <p className="text-[13px] text-muted-foreground tabular-nums">{formatDay(book.finishedOn)}</p>
+        )}
+        <div className="mt-1.5">
+          <StarRating
+            compact
+            title={book.title}
+            value={book.rating}
+            onRate={onRate && ((rating) => onRate(book, rating))}
+          />
+        </div>
+      </div>
+      {onRemove && (
+        <button
+          type="button"
+          data-remove
+          onClick={() => onRemove(book)}
+          aria-label={`${book.title} 책장에서 빼기`}
+          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
+      )}
+    </li>
+  );
+});
