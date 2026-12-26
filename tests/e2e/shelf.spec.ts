@@ -420,15 +420,42 @@ test.describe("고해상도 화면", () => {
   });
 
   test("늦게 온 XL 은 L 위에 서서히 떠오른다", async ({ page }) => {
+    // 효과는 0.3초면 끝나 밖에서 들여다보면 놓칠 수 있다. 부르는 순간을 페이지 안에서 적어 둔다
+    await page.addInitScript(() => {
+      const fades: object[] = [];
+      Object.assign(window, { fades });
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (keyframes, options) {
+        const animation = animate.call(this, keyframes, options);
+        if (this instanceof HTMLImageElement && this.src.endsWith("/XL")) {
+          const [from] = (animation.effect as KeyframeEffect).getKeyframes();
+          const book = this.closest<HTMLElement>("[data-book-id]");
+          fades.push({
+            book: book?.id,
+            from: from?.opacity,
+            lasts: Number(animation.effect?.getTiming().duration) > 100,
+          });
+        }
+        return animation;
+      };
+    });
+    let release = () => {};
+    const opened = new Promise<void>((resolve) => (release = resolve));
     await page.route(/\/cover\/.*\/XL$/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await opened;
       await route.continue();
     });
     await signIn(page);
     await expect(cover(page).locator('img[src$="/L"]')).toHaveCSS("opacity", "1");
-    await sharp(page).waitFor({ state: "attached" });
-    expect(await sharp(page).evaluate((el) => el.getAnimations().length)).toBe(1);
+    await expect(cover(page)).toHaveAttribute("style", /scaleX\(1\)/);
+    await expect(sharp(page)).toHaveCount(0);
+    release();
     await expect(sharp(page)).toHaveCSS("opacity", "1");
+    // 펼친 책에서 한 번만. 접혀 있는 양옆 표지에는 효과가 없다
+    const book = await selected(page).getAttribute("id");
+    expect(await page.evaluate(() => (window as unknown as { fades: object[] }).fades)).toEqual([
+      { book, from: "0", lasts: true },
+    ]);
   });
 
   test("XL 이 없거나 대체 이미지면 L 을 그대로 둔다", async ({ page }) => {
