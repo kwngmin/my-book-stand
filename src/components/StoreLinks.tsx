@@ -1,5 +1,5 @@
-import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { OpenIcon } from "./icons";
 
 interface StoreLinksProps {
   title: string;
@@ -43,7 +43,7 @@ export function StoreLinks({
           )}
         >
           {name}
-          {!compact && !large && <ExternalLink className="size-3" aria-hidden />}
+          {!compact && !large && <OpenIcon className="size-3" />}
         </a>
       ))}
     </div>

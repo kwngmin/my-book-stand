@@ -90,8 +90,8 @@ test("메모는 방문자에게 내용도, 있다는 사실도 나가지 않는�
   await page.context().addCookies([{ ...cookie!, value: "demo-reader-0" }]);
   await page.goto(`${VISITOR}?year=2025`);
   // 닉네임을 받지 못한 사람은 무작위 ID 대신 이렇게 보인다
-  await expect(page.locator("header")).toContainText("익명의 사용자");
-  await expect(page.locator("header")).not.toContainText(/님|dem2reader/);
+  await expect(page.getByRole("button", { name: /프로필 메뉴/ })).toContainText("익명의 사용자");
+  await expect(page.getByRole("button", { name: /프로필 메뉴/ })).not.toContainText(/님|dem2reader/);
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await page.getByRole("menuitem", { name: "내 정보" }).click();
   await expect(page.getByLabel("닉네임", { exact: true })).toHaveValue("");
@@ -385,7 +385,13 @@ for (const [width, height] of [
         ...document.querySelectorAll<HTMLElement>(
           "main h2, main button, main a, [aria-selected=true] [data-face=cover]",
         ),
-      ].filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      ].filter((el) => {
+        if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+        // 연도가 많으면 옆으로 밀려 잘려 있다
+        const years = el.closest('[aria-label="연도"]')?.getBoundingClientRect();
+        const { left, right } = el.getBoundingClientRect();
+        return !years || (left >= years.left && right <= years.right);
+      });
       const name = (el: HTMLElement) => el.ariaLabel ?? el.dataset.face ?? el.tagName;
       const out: string[] = [];
       parts.forEach((a, i) => {

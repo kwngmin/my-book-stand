@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DockFrame } from "@/components/Dock";
-import { Screen } from "@/components/Screen";
+import { AppBar } from "@/components/AppBar";
 import { nicknameOf } from "@/features/account/nickname";
 import { currentYear } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
@@ -19,22 +18,19 @@ type Props = PageProps<"/s/[shelfId]">;
 
 export default function ShelfPage(props: Props) {
   return (
-    <Screen>
-      <Suspense fallback={<ShelfFallback />}>
-        <Shelf {...props} />
-      </Suspense>
-    </Screen>
+    <Suspense fallback={<ShelfFallback />}>
+      <Shelf {...props} />
+    </Suspense>
   );
 }
 
 function ShelfFallback() {
   return (
     <>
-      <div className="h-14 shrink-0" />
+      <AppBar />
       <main className="flex-1" aria-busy>
         <p className="sr-only">책장을 불러오는 중</p>
       </main>
-      <DockFrame label="책장 메뉴" />
     </>
   );
 }

@@ -1,0 +1,206 @@
+/* 세 화면의 툴바와 책 꽂기. Material 3 의 floating toolbar 를 따른다(가로는 높이 64, 옆의 FAB 는 56, 사이 8, 세로는 화면 끝에서 24px).
+   휴대폰에서는 아래 가운데에, 넓은 화면과 가로로 든 휴대폰에서는 왼쪽에 세로로 둔다. 어느 쪽인지와 크기는 globals.css 에서 정한다.
+   뒤를 흐리는 효과는 스크롤을 느리게 하므로 쓰지 않는다 */
+.dock {
+  position: absolute;
+  inset: auto 0 var(--tool-bottom);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+/* 없는 책장이나 오류 화면에서는 갈 곳이 없으므로 감춘다(떠나온 화면은 가려진 채 남아 있을 수 있다) */
+:global(main[data-dead-end]:not([style*="display: none"])) ~ .dock {
+  display: none;
+}
+.toolbar {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  width: var(--tool-width);
+  height: var(--tool-height);
+  padding: 4px;
+  border-radius: 32px;
+  background: var(--secondary);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 4px 14px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+}
+.item {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 28px;
+  color: var(--muted-foreground);
+  outline-offset: -2px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 고른 화면. 자리는 그대로 두고 바탕만 드러낸다 */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--foreground);
+  opacity: 0;
+  transform: scale(0.86);
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.item[aria-current] {
+  color: var(--background);
+}
+.item[aria-current]::before {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .item:not([aria-current]):hover {
+    color: var(--foreground);
+  }
+}
+.label {
+  font-size: var(--tool-label);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+.beta {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 11px);
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--background);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+/* 책 꽂기 */
+.fab {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--fab);
+  height: var(--fab);
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--background);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+/* 남의 책장. 자리는 비워 두어 툴바가 움직이지 않는다 */
+.fab[data-hidden] {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms ease,
+    transform 160ms ease,
+    visibility 0s 160ms;
+}
+
+/* 출처와 문의하기. 휴대폰에서는 툴바 아래의 여백을 쓰고, 툴바가 왼쪽에 있으면 앱바의 로고 옆에 둔다 */
+.note {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: calc(var(--note-height) + env(safe-area-inset-bottom));
+  padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: min(0.6875rem, 13px);
+  line-height: var(--note-height);
+  white-space: nowrap;
+}
+.note a {
+  display: inline-block;
+  margin: -2px -6px 0;
+  padding: 2px 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note a:hover {
+  color: var(--foreground);
+}
+
+@media (width < 312px) {
+  .label {
+    line-height: 1.1;
+    white-space: pre-line;
+  }
+  .item {
+    gap: 0;
+  }
+  .beta {
+    left: auto;
+    right: 0;
+  }
+}
+/* 왼쪽에 세로로 */
+@media (min-width: 640px), (min-width: 540px) and (max-height: 480px) {
+  .dock {
+    inset: var(--app-bar) auto 0 calc(var(--tool-margin) + env(safe-area-inset-left));
+    flex-direction: column;
+  }
+  .toolbar {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: 1fr;
+  }
+  .label {
+    line-height: 1.15;
+    white-space: pre-line;
+  }
+  .item {
+    gap: 1px;
+  }
+  .beta {
+    top: 1px;
+    left: auto;
+    right: 0;
+  }
+  .note {
+    inset: 0 auto auto calc(172px + env(safe-area-inset-left));
+    align-items: center;
+    height: var(--app-bar);
+    padding: 0;
+    background: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item::before,
+  .fab {
+    transition-duration: 1ms !important;
+  }
+}

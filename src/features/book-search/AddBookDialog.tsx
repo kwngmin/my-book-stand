@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { CheckIcon, ProgressIcon, SearchIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,8 @@ interface AddBookDialogProps {
   onOpenChange: (open: boolean) => void;
   /** 이 연도의 책장에 꽂는다 */
   year: number;
+  /** 고를 수 있는 연도. 없으면 연도를 바꿀 수 없다 */
+  years?: number[];
   demo: boolean;
   /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
   preset?: PickedBook;
@@ -42,7 +44,8 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+  const [year, setYear] = useState(initialYear);
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
   const [message, setMessage] = useState("");
@@ -87,12 +90,34 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>책 꽂기</DialogTitle>
-        <DialogDescription>
-          {preset ? `내 책장의 ${year}년에 꽂힙니다` : `${year}년에 꽂을 책을 찾습니다`}
-        </DialogDescription>
-      </DialogHeader>
+      {years ? (
+        // 닫기 버튼을 비켜난다
+        <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
+          <DialogTitle>책 꽂기</DialogTitle>
+          <DialogDescription className="sr-only">꽂을 연도와 책을 고릅니다</DialogDescription>
+          <select
+            aria-label="꽂을 연도"
+            value={year}
+            disabled={adding}
+            onChange={(event) => {
+              setYear(Number(event.target.value));
+              setMessage("");
+            }}
+            className="h-[40px] min-w-0 rounded-full border border-input bg-background px-3 text-base font-semibold tabular-nums"
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}년
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : (
+        <DialogHeader>
+          <DialogTitle>책 꽂기</DialogTitle>
+          <DialogDescription>내 책장의 {year}년에 꽂힙니다</DialogDescription>
+        </DialogHeader>
+      )}
 
       {!preset && (
         <form onSubmit={search} className="flex gap-2" role="search">
@@ -109,7 +134,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
             className={cn(field, "min-w-0 flex-1")}
           />
           <Button type="submit" className="h-10 px-4" disabled={searching}>
-            {searching ? <LoaderCircle className="animate-spin" aria-hidden /> : <Search aria-hidden />}
+            {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
             찾기
           </Button>
         </form>
@@ -163,7 +188,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
                           .join(" · ")}
                       </span>
                     </span>
-                    {selected && <Check className="size-5 shrink-0 text-gold" aria-hidden />}
+                    {selected && <CheckIcon className="shrink-0 text-gold" />}
                   </button>
                 </li>
               );
@@ -181,7 +206,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
       {picked.length > 0 && (
         <div className="border-t pt-4">
           <Button className="h-11 w-full" onClick={add} disabled={adding}>
-            {adding && <LoaderCircle className="animate-spin" aria-hidden />}
+            {adding && <ProgressIcon className="animate-spin" />}
             {preset ? `${year}년에 꽂기` : `${year}년에 ${picked.length}권 꽂기`}
           </Button>
         </div>

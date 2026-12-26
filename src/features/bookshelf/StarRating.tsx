@@ -1,7 +1,7 @@
 "use client";
 
-import { Star } from "lucide-react";
 import { useState, type CSSProperties } from "react";
+import { StarIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import styles from "./star-rating.module.css";
 
@@ -27,13 +27,12 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
   /** 방금 준 점수. 효과가 끝나면 null */
   const [burst, setBurst] = useState<{ rating: number; id: number } | null>(null);
   const icon = (n: number) => (
-    <Star
-      aria-hidden
+    <StarIcon
+      filled={n <= (value ?? 0)}
       className={cn(
-        compact ? "size-4" : "size-(--star)",
-        n <= (value ?? 0) ? "fill-gold text-gold" : "text-[#8f8577]",
+        compact ? "size-[20px]" : "size-(--star)",
+        n <= (value ?? 0) ? "text-gold" : "text-[#8f8577]",
       )}
-      strokeWidth={1.5}
     />
   );
   if (!onRate) {
@@ -41,7 +40,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       <div
         role="img"
         aria-label={value ? `5점 만점에 ${value}점` : "평점 없음"}
-        className={cn("flex items-center gap-0.5", compact ? "h-8" : "h-(--star-hit)")}
+        className={cn("flex items-center gap-0.5", compact ? "h-10" : "h-(--star-hit)")}
       >
         {STARS.map((n) => (
           <span key={n}>{icon(n)}</span>
@@ -55,7 +54,11 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     onRate(rating);
   };
   return (
-    <div role="group" aria-label={`${title} 평점`} className="flex">
+    <div
+      role="group"
+      aria-label={`${title} 평점`}
+      className={cn("flex", compact && "-ml-2.5 max-[372px]:-ml-1.5 max-[300px]:-ml-1")}
+    >
       {STARS.map((n) => (
         <button
           key={n}
@@ -65,7 +68,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           onClick={() => rate(n)}
           className={cn(
             "relative grid place-items-center rounded-full hover:bg-accent",
-            compact ? "size-7" : "size-(--star-hit)",
+            compact ? "h-[40px] w-[40px] min-w-0 shrink" : "size-(--star-hit)",
           )}
         >
           <span

@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -9,6 +8,7 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
+import { NextIcon, PreviousIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -51,13 +51,13 @@ interface CoverFlowProps {
 }
 
 const ARROWS = [
-  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: ChevronLeft },
-  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
+  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: PreviousIcon },
+  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: NextIcon },
 ] as const;
 
 export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift, maxHeight, maxWidth, side, compact, tight } = fitStage(size.width, size.height);
+  const { scale, lift, maxHeight, maxWidth, side, compact } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map((book) => book.title);
@@ -163,7 +163,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
         className={styles.caption}
         data-on={settled}
         data-compact={compact ? "" : undefined}
-        data-tight={tight ? "" : undefined}
         style={{
           ["--lift" as string]: `${lift}px`,
           // 펼친 책의 윗변에 붙인다. 책마다 높이가 달라 transform 으로만 옮긴다
@@ -199,7 +198,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               title={caption.title}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}
-              className="mt-1 flex-nowrap"
+              className={cn("flex-nowrap", !compact && "mt-1")}
             />
           </>
         )}
@@ -218,7 +217,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               className={cn(styles.arrow, side)}
               style={{ ["--arrow-bottom" as string]: `calc(var(--ground) + ${lift + tallest / 2}px)` }}
             >
-              <Icon className="size-[24px]" aria-hidden />
+              <Icon />
             </button>
           );
         })}
