@@ -163,11 +163,16 @@ test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가�
   expect(new Set(titles).size).toBe(titles.length);
   await expect(page.locator("[data-library]")).not.toContainText(/20\d\d|읽음/);
   const book = page.locator("[data-library] li", { hasText: "월든" }).first();
-  await expect(book.getByRole("link", { name: "월든 — 예스24에서 보기(새 창)" })).toBeVisible();
-  await book.getByRole("button").click();
+  // 행 전체가 책을 여는 버튼이다. 예스24 링크는 펼쳐진 책에 있다
+  await expect(page.locator("[data-library]").getByRole("link")).toHaveCount(0);
+  await book.scrollIntoViewIfNeeded();
+  const row = (await book.boundingBox())!;
+  expect((await book.getByRole("button").boundingBox())!.width).toBe(row.width);
+  await page.mouse.click(row.x + row.width - 4, row.y + row.height / 2);
   await expect(yearButton(page)).toHaveText("2026년");
   await expect(activeTitle(page)).toHaveText("월든");
   await expect(page.getByRole("listbox")).toBeFocused();
+  await expect(page.getByRole("link", { name: "월든 — 예스24에서 보기(새 창)" })).toBeVisible();
   // 뒤로 가면 보던 화면과 연도로 돌아온다
   await page.goBack();
   await expect(library).toHaveAttribute("aria-current", "page");
@@ -178,6 +183,68 @@ test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가�
   await page.goForward();
   await expect(page.locator("[data-library]")).toBeVisible();
 });
+
+for (const [who, width, height] of [
+  ["주인", 390, 844],
+  ["주인", 1440, 900],
+  ["방문자", 390, 844],
+  ["방문자", 1440, 900],
+  ["방문자", 568, 320],
+] as const) {
+  test(`${who}가 ${width}×${height} 라이브러리에서 연 책은 정보를 못 불러왔어도 예스24 상품 링크가 보인다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const states = ["pending", "missing", "ready"] as const;
+    // 실제 응답(book-info.ts 의 placeholder)처럼 제목과 이미지가 없고 링크는 상품 번호로 만든 주소다
+    const unknown = (status: string) => ({
+      status,
+      title: status === "pending" ? "불러오는 중" : "정보를 찾을 수 없는 책",
+      author: "",
+      publisher: "",
+      coverUrl: null,
+      spineUrl: null,
+    });
+    let ids: string[] = [];
+    await page.route("**/api/library/*", async (route) => {
+      const response = await route.fetch();
+      const { books } = (await response.json()) as { books: { id: string; year: number }[] };
+      const chosen = books.filter((book) => book.year === 2026).slice(0, 3);
+      ids = chosen.map(({ id }) => id);
+      const json = {
+        books: chosen.map((book, i) => ({
+          ...book,
+          ...(states[i] === "ready" ? {} : unknown(states[i]!)),
+        })),
+      };
+      await route.fulfill({ response, json });
+    });
+    await page.route("**/api/shelf/*/2026", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { books: { id: string; itemId: number }[] };
+      const books = body.books.map((book) => {
+        const i = ids.indexOf(book.id);
+        const link = `https://www.yes24.com/product/goods/${i}`;
+        return i < 0 ? book : { ...book, link, ...(states[i] === "ready" ? {} : unknown(states[i]!)) };
+      });
+      await route.fulfill({ response, json: { ...body, books } });
+    });
+    if (who === "주인") {
+      await signIn(page);
+      await page.goto(`${new URL(page.url()).pathname}?year=2024&view=library`);
+    } else await page.goto(`${VISITOR}?year=2024&view=library`);
+    // 다른 해의 책장으로 넘어가며 펼쳐지는 것(첫 책)과 그 해 안에서 펼쳐지는 것을 모두 본다
+    for (const i of states.keys()) {
+      await page.locator("[data-library-book]").nth(i).click();
+      const link = page.locator("main [data-on]").getByRole("link", { name: /예스24에서 보기/ });
+      await expect(link).toHaveAttribute("href", `https://www.yes24.com/product/goods/${i}`);
+      await expect(link).toBeVisible();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await link.click({ trial: true }); // 다른 것에 가려지지 않았다
+      await tab(page, "라이브러리").click();
+    }
+  });
+}
 
 test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도와 책으로 돌아온다", async ({ page }) => {
   await signIn(page);

@@ -24,7 +24,10 @@ interface LibraryProps {
   onOpen: (book: LibraryBook) => void;
 }
 
-/** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
+/**
+ * 연도 구분 없이 모든 책. 예스24 상품 링크는 행을 누르면 펼쳐지는 책장의 책에 있다(출처 문구는 화면의 공통 틀에).
+ * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다
+ */
 export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -95,14 +98,14 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
           {books && books.length > 0 && (
             <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
               {books.slice(0, limit).map((book) => (
-                <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
+                <li key={book.id} className={`${styles.libraryItem} border-b`}>
                   <button
                     type="button"
                     data-library-book
                     onClick={() => onOpen(book)}
                     onPointerDown={() => onIntent(book)}
                     onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
+                    className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
                   >
                     {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
                     <span aria-hidden className="shrink-0">
@@ -115,15 +118,6 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
                       <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
                     </span>
                   </button>
-                  <a
-                    href={book.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${book.title} — 예스24에서 보기(새 창)`}
-                    className="shrink-0 rounded-md px-2 py-3 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    예스24
-                  </a>
                 </li>
               ))}
               {more && <li ref={moreRef} aria-hidden className="h-px" />}
