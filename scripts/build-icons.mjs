@@ -24,6 +24,7 @@ const ICONS = {
   ios_share: {},
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},
+  language: {},
   list_arrow: {},
   login: {},
   logout: {},
