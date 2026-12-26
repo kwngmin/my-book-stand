@@ -52,7 +52,7 @@ interface MemoDialogProps {
   onSaved: (target: MemoTarget, memo: string | null) => void;
 }
 
-interface OpeningBookProps {
+interface FlippingCoverProps {
   /** 열리는 쪽인지 닫히는 쪽인지. 도중에 바뀌면 지금 모습에서 되돌아간다 */
   opening: boolean;
   /** 다 열려 쓸 수 있는지. 움직이는 동안에는 메모를 누르거나 초점을 줄 수 없다 */
@@ -62,13 +62,14 @@ interface OpeningBookProps {
   children: ReactNode;
 }
 
-/** 표지가 넘어가고 속지가 화면을 채우는 움직임. children 은 그 위에 나타나는 메모 */
-function OpeningBook({ opening, ready, coverOf, onDone, children }: OpeningBookProps) {
-  const paper = useRef<HTMLDivElement>(null);
-  const tint = useRef<HTMLDivElement>(null);
+/** 표지가 뒤집히며 창이 되는 움직임. children 은 그 위에 나타나는 메모 */
+function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCoverProps) {
+  const shade = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLDivElement>(null);
-  const hinge = useRef<HTMLDivElement>(null);
+  const turner = useRef<HTMLDivElement>(null);
   const front = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const motion = useRef<MemoOpening | null>(null);
   const latest = useRef({ coverOf, onDone });
@@ -78,12 +79,13 @@ function OpeningBook({ opening, ready, coverOf, onDone, children }: OpeningBookP
 
   useLayoutEffect(() => {
     const parts = {
-      root: paper.current!.parentElement!,
-      paper: paper.current!,
-      tint: tint.current!,
+      root: surface.current!.parentElement!,
+      shade: shade.current!,
+      surface: surface.current!,
       leaf: leaf.current!,
-      hinge: hinge.current!,
+      turner: turner.current!,
       front: front.current!,
+      back: back.current!,
       page: page.current!,
     };
     const made = new MemoOpening(
@@ -102,23 +104,22 @@ function OpeningBook({ opening, ready, coverOf, onDone, children }: OpeningBookP
 
   return (
     <>
-      <div ref={paper} className={styles.paper} data-paper>
-        <div ref={tint} className={styles.tint} />
+      <div ref={shade} className={styles.shade} data-shade />
+      <div ref={surface} className={styles.surface} />
+      <div ref={leaf} className={styles.leaf} data-leaf aria-hidden>
+        <div ref={turner} className={styles.turner}>
+          <div ref={front} className={styles.front} />
+          <div ref={back} className={styles.back} />
+        </div>
       </div>
       <div ref={page} className={styles.page} inert={!ready}>
         {children}
-      </div>
-      <div ref={leaf} className={styles.leaf} data-leaf aria-hidden>
-        <div ref={hinge} className={styles.hinge}>
-          <div ref={front} className={styles.front} />
-          <div className={styles.back} />
-        </div>
       </div>
     </>
   );
 }
 
-/** 펼친 책을 열면 나오는 메모. 화면을 다 쓰고, 자판이 올라오면 남은 자리에 맞춘다. 책장 주인만 쓰고 본다 */
+/** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 책장 주인만 쓰고 본다 */
 export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: MemoDialogProps) {
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
@@ -204,7 +205,7 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
   return (
     <Dialog
       open={mounted}
-      // 화면을 다 덮어 바깥이 없다
+      // 바깥(막)을 누른 것은 아래에서 가려 듣는다
       disablePointerDismissal
       onOpenChange={(open) => {
         if (!open && target) requestClose();
@@ -217,6 +218,9 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
           initialFocus={popupRef}
           className={cn(styles.popup, "text-sm text-popover-foreground")}
           onClick={(event) => {
+            // 두 번 눌러 연 둘째 손가락이 막을 누른 것으로 여겨지지 않게, 다 열린 뒤에만 닫는다
+            if (ready && event.target instanceof HTMLElement && "shade" in event.target.dataset)
+              requestClose();
             const cover = !target && shown && coverOf(shown.book.id);
             if (!cover) return;
             const [x, y] = [event.clientX - cover.left, event.clientY - cover.top];
@@ -227,7 +231,7 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
             if (event.key === "Enter" || event.key === " ") reopen();
           }}
         >
-          <OpeningBook
+          <FlippingCover
             opening={target !== null}
             ready={ready}
             coverOf={() => (shown ? coverOf(shown.book.id) : null)}
@@ -295,7 +299,7 @@ export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: 
               <CloseIcon />
               <span className="sr-only">닫기</span>
             </DialogPrimitive.Close>
-          </OpeningBook>
+          </FlippingCover>
         </DialogPrimitive.Popup>
       </DialogPortal>
       <AlertDialog open={asking} onOpenChange={setAsking}>

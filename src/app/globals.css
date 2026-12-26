@@ -82,9 +82,6 @@
   --floor: #1f1c19;
   --deep: #0e0c0a;
   --glow: #2b2622;
-  /* 책을 열 때의 속지와 표지 안쪽 */
-  --paper: #cdc3b2;
-  --paper-back: #b8ad9b;
   --line: rgb(241 236 228 / 0.14);
 
   --card: var(--floor);

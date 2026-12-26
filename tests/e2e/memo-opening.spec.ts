@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// 펼친 책이 열려 메모가 되는 움직임. 저장하지 않으므로 책장 기록은 바뀌지 않는다.
+// 펼친 책의 표지가 뒤집혀 메모 창이 되는 움직임. 저장하지 않으므로 책장 기록은 바뀌지 않는다.
 const cover = (page: Page) => page.locator("[role=option][aria-selected=true] [data-face=cover]");
 const memo = (page: Page) => page.getByRole("dialog", { name: "메모" });
 const field = (page: Page) => memo(page).getByRole("textbox");
-const paper = "[data-paper]";
+const leaf = "[data-leaf]";
 
 async function signIn(page: Page, query = "") {
   await page.goto("/login");
@@ -15,7 +15,7 @@ async function signIn(page: Page, query = "") {
   await page.waitForTimeout(1200);
 }
 
-/** 프레임마다 속지의 자리를 적는다 */
+/** 프레임마다 뒤집히는 표지의 자리를 적는다 */
 const watch = (page: Page) =>
   page.evaluate((selector) => {
     const seen: { t: number; x: number; y: number; width: number; height: number }[] = [];
@@ -26,7 +26,7 @@ const watch = (page: Page) =>
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
-  }, paper);
+  }, leaf);
 const watched = (page: Page) =>
   page.evaluate(
     () =>
@@ -39,11 +39,13 @@ for (const [width, height] of [
   [1440, 900],
   [844, 390],
 ] as const) {
-  test(`${width}×${height} 에서 책은 놓인 자리에서 열려 화면을 채우고, 닫기 · Esc · 뒤로 가기로 제자리에 돌아온다`, async ({
+  test(`${width}×${height} 에서 표지는 놓인 자리에서 뒤집혀 창이 되고, 닫기 · Esc · 뒤로 가기로 제자리에 돌아온다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await signIn(page);
+    // 휴대폰은 전체 화면, 넓은 화면은 모서리가 둥근 가운데 창
+    const frame = width === 1440 ? { x: 464, y: 90, width: 512, height: 720 } : { x: 0, y: 0, width, height };
     const url = page.url();
     const place = (await cover(page).boundingBox())!;
     const requested: string[] = [];
@@ -56,7 +58,9 @@ for (const [width, height] of [
       await watch(page);
       await cover(page).click({ position: { x: 20, y: 20 } });
       await expect(field(page)).toBeFocused();
-      expect(await memo(page).boundingBox()).toEqual({ x: 0, y: 0, width, height });
+      expect(await memo(page).boundingBox()).toEqual(frame);
+      // 떼어 낸 표지는 책장에 남아 있지 않다
+      await expect(cover(page)).toBeHidden();
       await close();
       await expect(memo(page)).toHaveCount(0);
       await expect(page.getByRole("listbox")).toBeFocused();
@@ -140,14 +144,14 @@ test("쓰던 글이 있으면 뒤로 가기도 한 번 묻고, 글과 화면이 
   await expect(field(page)).toHaveValue("");
 });
 
-test("도는 중에 창 크기가 바뀌어도 화면을 채우고, 새 자리로 돌아온다", async ({ page }) => {
+test("도는 중에 창 크기가 바뀌어도 창이 제자리에 서고, 새 자리로 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
   await cover(page).click();
   await page.waitForTimeout(150);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(field(page)).toBeFocused();
-  expect(await page.locator(paper).boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
+  expect(await memo(page).boundingBox()).toEqual({ x: 0, y: 0, width: 844, height: 390 });
   await page.waitForTimeout(500);
   await watch(page);
   await page.keyboard.press("Escape");
@@ -177,6 +181,19 @@ test("표지가 없는 책도 열리고, 동작 줄이기에서는 넘기지 않
   await expect(field(page)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(memo(page)).toHaveCount(0);
-  const { width } = page.viewportSize()!;
-  expect((await watched(page)).every((box) => box.width === width)).toBe(true);
+  expect((await watched(page)).every((box) => box.width === 0)).toBe(true);
+  await expect(cover(page)).toBeVisible();
+});
+
+test("넓은 화면에서 창 바깥을 누르면 닫히고, 쓰던 글이 있으면 묻는다", async ({ page }) => {
+  await signIn(page);
+  await cover(page).click();
+  await expect(field(page)).toBeFocused();
+  await page.mouse.click(20, 400);
+  await expect(memo(page)).toHaveCount(0);
+  await cover(page).click();
+  await field(page).fill("쓰던 글");
+  await page.mouse.click(20, 400);
+  await page.getByRole("alertdialog").getByRole("button", { name: "계속 쓰기" }).click();
+  await expect(field(page)).toHaveValue("쓰던 글");
 });

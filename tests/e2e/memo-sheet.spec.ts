@@ -178,11 +178,8 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   await page.waitForTimeout(300);
   await expect(field(page)).toHaveValue("쓰던 글\n".repeat(60));
   await expect(save(page)).toBeInViewport({ ratio: 1 });
-  // 넓은 화면에서도 화면을 다 쓰고, 글은 가운데 단에 놓인다
-  expect((await memo(page).boundingBox())!.width).toBe(890);
-  const column = (await field(page).boundingBox())!;
-  expect(column.width).toBeLessThan(720);
-  expect(Math.abs(column.x + column.width / 2 - 445)).toBeLessThan(1);
+  // 넓은 화면에서는 가운데 창
+  expect(await memo(page).boundingBox()).toEqual({ x: 189, y: 32, width: 512, height: 562 });
   await context.close();
 });
 
