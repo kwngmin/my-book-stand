@@ -296,7 +296,7 @@ describe("자리 계산", () => {
     // 큰 책 한 권 때문에 다른 책이 작아지지 않는다
     expect(geometry.heights.slice(0, 20)).toEqual(buildGeometry(books, scale, maxHeight, maxWidth).heights);
     expect(below).toBe(0);
-    expect(tallest + lift + 166).toBeLessThanOrEqual(height);
+    expect(tallest + lift + 158).toBeLessThanOrEqual(height);
     expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
   });
 

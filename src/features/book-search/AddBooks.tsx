@@ -1,0 +1,85 @@
+"use client";
+
+import { usePathname, useSearchParams } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
+import { AddIcon } from "@/components/icons";
+import { Toast } from "@/components/Toast";
+import styles from "@/components/toolbar.module.css";
+import type { AddedBooks } from "@/features/bookshelf/actions";
+import { useToast } from "@/features/bookshelf/use-toast";
+import { useAddBooks } from "./add-books";
+import { AddBookDialog } from "./AddBookDialog";
+
+interface AddBooksProps {
+  /** 내 책장의 주소 */
+  shelfId: string;
+  /** 이 틀을 처음 그렸을 때 내 책장에 있던 연도 */
+  years: number[];
+  demo: boolean;
+}
+
+/** 툴바 옆의 책 꽂기. 홈 · 라이브러리 · 순위 어디서든 내 책장에 꽂는다 */
+export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) {
+  const link = useAddBooks();
+  const pathname = usePathname();
+  const inLibrary = useSearchParams().get("view") === "library";
+  const onMyShelf = pathname === `/s/${shelfId}`;
+  const atHome = onMyShelf && !inLibrary;
+  const hidden = pathname.startsWith("/s/") && !onMyShelf;
+
+  /** 내 책장을 아직 열지 않은 채 순위에서 꽂은 연도 */
+  const addedYears = useRef<number[]>([]);
+  const [target, setTarget] = useState({ open: false, years: initialYears, year: initialYears[0]! });
+  const { toast, notify } = useToast();
+
+  const open = () => {
+    const shelf = link.myShelf();
+    const years = [...new Set([...(shelf?.years ?? initialYears), ...addedYears.current])];
+    years.sort((a, b) => b - a);
+    // 홈이 아니면 올해와 가장 가까운 연도
+    setTarget({ open: true, years, year: atHome && shelf ? shelf.year : years[0]! });
+  };
+
+  const added = (result: AddedBooks) => {
+    addedYears.current.push(result.shelf.year);
+    link.myShelf()?.keep(result);
+  };
+
+  useLayoutEffect(() => {
+    link.connect({ open, added });
+  });
+
+  const onAdded = (result: AddedBooks) => {
+    const { entryIds, skipped, shelf } = result;
+    const mine = link.myShelf();
+    if (atHome && mine) mine.show(result);
+    else added(result);
+    const skipping = skipped > 0 ? `. ${skipped}권은 건너뛰었습니다` : "";
+    if (!atHome || skipped > 0) notify(`${shelf.year}년에 ${entryIds.length}권 꽂았습니다${skipping}`);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="책 꽂기"
+        aria-haspopup="dialog"
+        title="책 꽂기"
+        className={styles.fab}
+        data-hidden={hidden ? "" : undefined}
+        onClick={open}
+      >
+        <AddIcon />
+      </button>
+      <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
+      <AddBookDialog
+        open={target.open}
+        onOpenChange={(next) => setTarget((prev) => ({ ...prev, open: next }))}
+        year={target.year}
+        years={target.years}
+        demo={demo}
+        onAdded={onAdded}
+      />
+    </>
+  );
+}

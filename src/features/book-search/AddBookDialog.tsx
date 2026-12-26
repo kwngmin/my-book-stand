@@ -19,6 +19,8 @@ interface AddBookDialogProps {
   onOpenChange: (open: boolean) => void;
   /** 이 연도의 책장에 꽂는다 */
   year: number;
+  /** 고를 수 있는 연도. 없으면 연도를 바꿀 수 없다 */
+  years?: number[];
   demo: boolean;
   /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
   preset?: PickedBook;
@@ -42,7 +44,8 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+  const [year, setYear] = useState(initialYear);
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
   const [message, setMessage] = useState("");
@@ -87,12 +90,34 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>책 꽂기</DialogTitle>
-        <DialogDescription>
-          {preset ? `내 책장의 ${year}년에 꽂힙니다` : `${year}년에 꽂을 책을 찾습니다`}
-        </DialogDescription>
-      </DialogHeader>
+      {years ? (
+        // 닫기 버튼을 비켜난다
+        <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
+          <DialogTitle>책 꽂기</DialogTitle>
+          <DialogDescription className="sr-only">꽂을 연도와 책을 고릅니다</DialogDescription>
+          <select
+            aria-label="꽂을 연도"
+            value={year}
+            disabled={adding}
+            onChange={(event) => {
+              setYear(Number(event.target.value));
+              setMessage("");
+            }}
+            className="h-[40px] min-w-0 rounded-full border border-input bg-background px-3 text-base font-semibold tabular-nums"
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}년
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : (
+        <DialogHeader>
+          <DialogTitle>책 꽂기</DialogTitle>
+          <DialogDescription>내 책장의 {year}년에 꽂힙니다</DialogDescription>
+        </DialogHeader>
+      )}
 
       {!preset && (
         <form onSubmit={search} className="flex gap-2" role="search">

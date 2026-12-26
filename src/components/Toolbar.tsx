@@ -12,7 +12,7 @@ type Tab = "home" | "library" | "rank";
 const TABS = [
   { tab: "home", label: "홈", Icon: HomeIcon },
   { tab: "library", label: "라이브러리", Icon: LibraryIcon },
-  { tab: "rank", label: "북 오브 더 이어", Icon: TrophyIcon },
+  { tab: "rank", label: "북 오브\n더 이어", Icon: TrophyIcon },
 ] as const;
 
 /** 뒤로 가서 주소가 바뀌면 끝난다 */
@@ -101,7 +101,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
             href={href}
             prefetch={shelf && tab !== "rank" ? false : null}
             aria-current={tab === current ? "page" : undefined}
-            aria-label={tab === "rank" ? `${label} 베타` : undefined}
+            aria-label={tab === "rank" ? "북 오브 더 이어 베타" : undefined}
             className={styles.item}
             onNavigate={(event) => {
               event.preventDefault();

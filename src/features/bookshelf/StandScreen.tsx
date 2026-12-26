@@ -16,14 +16,13 @@ import { AppBar } from "@/components/AppBar";
 import { AddIcon, ExportIcon, ListIcon, ProgressIcon, ShareIcon } from "@/components/icons";
 import { sharePage } from "@/components/share";
 import { Toast } from "@/components/Toast";
-import tools from "@/components/toolbar.module.css";
 import { YearRail } from "@/components/YearRail";
 import { Button } from "@/components/ui/button";
 import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
-import { AddBookDialog } from "@/features/book-search/AddBookDialog";
+import { useAddBooks } from "@/features/book-search/add-books";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
-import { rateBook, removeBook, reorderBooks } from "./actions";
+import { rateBook, removeBook, reorderBooks, type AddedBooks } from "./actions";
 import { AddYearDialog } from "./AddYearDialog";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
@@ -63,7 +62,7 @@ const PLANK = 6;
 const SHORT = 225;
 
 const barButton =
-  "grid size-(--icon-button) place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
+  "grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
 
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
@@ -73,8 +72,6 @@ export function StandScreen(props: StandScreenProps) {
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
   if (isHere && askedLibrary !== inLibrary) setInLibrary(askedLibrary);
   const [listing, setListing] = useState(props.initialView === "list");
-  /** 책을 꽂을 연도. 창을 연 순간에 정하고, 그 뒤로 화면의 연도가 바뀌어도 그대로다 */
-  const [adding, setAdding] = useState({ open: false, year: props.initial.year });
   const [addingYear, setAddingYear] = useState(false);
   const [removing, setRemoving] = useState<ShelfBook | null>(null);
   const [noting, setNoting] = useState<MemoTarget | null>(null);
@@ -86,15 +83,28 @@ export function StandScreen(props: StandScreenProps) {
   const measured = useElementSize(stageRef);
   const size = measured && { width: measured.width, height: measured.height - PLANK };
   const stage = size && fitStage(size.width, size.height);
-  const { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept, openAdded } =
-    useShelfYear({
-      shelfId,
-      years: props.years,
-      initial: props.initial,
-      flow: flowRef,
-      isFlowVisible: () => !inLibrary,
-      onError: notify,
-    });
+  const {
+    shelf,
+    years,
+    selected,
+    focus,
+    waiting,
+    select,
+    open,
+    prepare,
+    edit,
+    refresh,
+    accept,
+    absorb,
+    openAdded,
+  } = useShelfYear({
+    shelfId,
+    years: props.years,
+    initial: props.initial,
+    flow: flowRef,
+    isFlowVisible: () => !inLibrary,
+    onError: notify,
+  });
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -222,7 +232,22 @@ export function StandScreen(props: StandScreenProps) {
     [shelf],
   );
 
-  const openAdding = () => setAdding({ open: true, year: selected });
+  // 책 꽂기 창은 공통 틀에 있다. 순위에 가 있는 동안에도 꽂은 책을 받을 수 있게 떠날 때 지우지 않는다
+  const addBooks = useAddBooks();
+  const [version, setVersion] = useState(0);
+  useLayoutEffect(() => {
+    if (!isOwner) return;
+    const shelf = {
+      years,
+      year: selected,
+      show: ({ entryIds, shelf: next }: AddedBooks) => accept(next, entryIds[0]!),
+      keep: ({ shelf: next }: AddedBooks) => {
+        absorb(next);
+        setVersion((n) => n + 1);
+      },
+    };
+    addBooks.connect({ shelf });
+  });
 
   const count = shelf.books.length;
   const editing = isOwner ? { onRate: rate } : {};
@@ -255,7 +280,16 @@ export function StandScreen(props: StandScreenProps) {
       </AppBar>
 
       <main className={styles.screen}>
-        <div className={cn(styles.bar, "justify-end")}>
+        <div className={styles.bar}>
+          <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
+            <YearRail
+              years={years}
+              selected={selected}
+              onSelect={(year) => void select(year)}
+              onIntent={prepare}
+              onAddYear={isOwner ? () => setAddingYear(true) : undefined}
+            />
+          </div>
           {!inLibrary && (
             <button
               ref={listButtonRef}
@@ -264,7 +298,7 @@ export function StandScreen(props: StandScreenProps) {
               aria-haspopup="dialog"
               title="목록보기"
               onClick={() => showList(true)}
-              className={cn(barButton, "mr-auto")}
+              className={barButton}
             >
               <ListIcon />
             </button>
@@ -304,8 +338,6 @@ export function StandScreen(props: StandScreenProps) {
             {
               "--plank": `${PLANK}px`,
               "--below": `${stage?.below ?? 0}px`,
-              // 한쪽 위에 버튼이 놓이는 너비. 가운데의 책 이름이 비켜난다
-              "--bar-side": isOwner ? "calc(var(--icon-button) * 2 + 4px)" : "calc(var(--icon-button) + 4px)",
             } as CSSProperties
           }
         >
@@ -326,26 +358,19 @@ export function StandScreen(props: StandScreenProps) {
             <div className="absolute inset-0 grid animate-in place-content-center justify-items-center gap-4 px-6 text-center duration-300 fade-in-0">
               <p className="text-lg font-bold">{shelf.year}년 책장이 비어 있습니다</p>
               {isOwner && (
-                <Button className="h-12 px-5" onClick={openAdding}>
+                <Button className="h-12 px-5" onClick={() => addBooks.open()}>
                   <AddIcon className="size-5" />첫 책 꽂기
                 </Button>
               )}
             </div>
           )}
         </div>
-        <YearRail
-          years={years}
-          selected={selected}
-          hidden={inLibrary}
-          onSelect={(year) => void select(year)}
-          onIntent={prepare}
-          onAddYear={isOwner ? () => setAddingYear(true) : undefined}
-        />
 
         <Activity mode={inLibrary ? "visible" : "hidden"}>
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">
             <Library
               shelfId={shelfId}
+              version={version}
               onIntent={(book) => {
                 prepare(book.year);
                 if (book.coverUrl) flowRef.current?.preload(book.id, book.coverUrl);
@@ -365,19 +390,7 @@ export function StandScreen(props: StandScreenProps) {
           </p>
         )}
         {/* 목록 창이 열려 있으면 그 안에 띄운다 */}
-        <Toast text={listing ? "" : toast} className="bottom-[calc(var(--home-bottom)+12px)]" />
-        {isOwner && (
-          <button
-            type="button"
-            aria-label="책 꽂기"
-            title="책 꽂기"
-            className={tools.fab}
-            data-hidden={inLibrary ? "" : undefined}
-            onClick={openAdding}
-          >
-            <AddIcon />
-          </button>
-        )}
+        <Toast text={listing ? "" : toast} className="bottom-[calc(var(--dock)+16px)]" />
       </main>
 
       <ShelfListDialog
@@ -409,16 +422,6 @@ export function StandScreen(props: StandScreenProps) {
 
       {isOwner && (
         <>
-          <AddBookDialog
-            open={adding.open}
-            onOpenChange={(open) => setAdding((prev) => ({ ...prev, open }))}
-            year={adding.year}
-            demo={demo}
-            onAdded={({ entryIds, skipped, shelf: next }) => {
-              accept(next, entryIds[0]!);
-              if (skipped > 0) notify(`${entryIds.length}권을 꽂고 ${skipped}권은 건너뛰었습니다`);
-            }}
-          />
           <MemoDialog
             target={noting}
             demo={demo}

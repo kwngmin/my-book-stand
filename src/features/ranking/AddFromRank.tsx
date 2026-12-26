@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AddIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useAddBooks } from "@/features/book-search/add-books";
 import { AddBookDialog, type PickedBook } from "@/features/book-search/AddBookDialog";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ const round = "relative size-10 rounded-full before:absolute before:-inset-1";
 export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState(false);
+  const addBooks = useAddBooks();
   const label = `${book.title} 내 책장에 꽂기`;
   if (!signedIn) {
     return (
@@ -55,7 +57,10 @@ export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {
         year={year}
         demo={demo}
         preset={book}
-        onAdded={() => setAdded(true)}
+        onAdded={(result) => {
+          setAdded(true);
+          addBooks.added(result);
+        }}
       />
     </>
   );

@@ -33,7 +33,7 @@ function RankFallback() {
   return (
     <>
       <AppBar />
-      <main className="min-h-0 flex-1" aria-busy>
+      <main className="min-h-0 flex-1 pr-(--side-right) pl-(--side-nav)" aria-busy>
         <div className="mx-auto max-w-4xl px-4">
           <RankTitle />
         </div>
@@ -76,7 +76,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           shareParam="year"
         />
       </AppBar>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto pr-(--side-right) pl-(--side-nav)">
         <div className="mx-auto max-w-4xl px-4">
           <RankTitle />
           <div className="-mx-4 h-14 px-2">

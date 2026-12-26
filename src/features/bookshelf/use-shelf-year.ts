@@ -163,6 +163,14 @@ export function useShelfYear({
     else void select(next.year, next, { id: entryId, isNew: true });
   };
 
+  /** 다른 화면에서 꽂은 책을 넣는다. 보던 연도와 책은 그대로 둔다 */
+  const absorb = (next: ShelfYear) => {
+    edits.current++;
+    setYears((prev) => [...new Set([...prev, next.year])].sort((a, b) => b - a));
+    if (shown.current.year === next.year) commit(next);
+    else cache.current.set(next.year, next);
+  };
+
   // 예스24에서 아직 못 받은 책이 있으면 몇 번 더 물어본다
   const pending = shelf.books.some((book) => book.status === "pending");
   const [retries, setRetries] = useState(0);
@@ -191,5 +199,19 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 다시 나타날 때만 돈다
   }, []);
 
-  return { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept, openAdded };
+  return {
+    shelf,
+    years,
+    selected,
+    focus,
+    waiting,
+    select,
+    open,
+    prepare,
+    edit,
+    refresh,
+    accept,
+    absorb,
+    openAdded,
+  };
 }

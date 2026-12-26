@@ -57,7 +57,7 @@ const ARROWS = [
 
 export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift, maxHeight, maxWidth, side, compact, tight } = fitStage(size.width, size.height);
+  const { scale, lift, maxHeight, maxWidth, side, compact } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map((book) => book.title);
@@ -163,7 +163,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
         className={styles.caption}
         data-on={settled}
         data-compact={compact ? "" : undefined}
-        data-tight={tight ? "" : undefined}
         style={{
           ["--lift" as string]: `${lift}px`,
           // 펼친 책의 윗변에 붙인다. 책마다 높이가 달라 transform 으로만 옮긴다
@@ -199,7 +198,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               title={caption.title}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}
-              className="mt-1 flex-nowrap"
+              className={cn("flex-nowrap", !compact && "mt-1")}
             />
           </>
         )}

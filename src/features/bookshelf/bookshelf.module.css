@@ -6,32 +6,34 @@
   position: relative;
   flex: 1 1 0;
   min-height: 0;
-  /* 왼쪽 위 목록보기와 오른쪽 위 공유하기가 놓이는 높이. shelf-geometry.ts 의 BAR 와 맞춘다 */
-  --bar: 48px;
   overflow: hidden;
   background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
 }
-/* 책장이 서는 자리. 아래의 연도 줄과 툴바를 비켜난다 */
+/* 책장이 서는 자리. 위의 줄과 아래의 툴바를 비켜난다. 왼쪽 툴바는 --side-nav 만큼 안에서 비켜난다 */
 .stage {
   position: absolute;
-  inset: 0 0 var(--home-bottom);
-  /* 책이 서는 가운데. 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
-  --center: 50%;
+  inset: var(--bar) 0 var(--dock);
+  /* 책이 서는 가운데(scroller 안의 자리). 툴바가 왼쪽에 있어도 화면의 가운데를 지킨다 */
+  --center: calc(50% - var(--side-nav) / 2);
+  /* 책 이름의 왼쪽 끝. 오른쪽 끝은 화면 끝이다 */
+  --caption-left: 0px;
   /* 책이 서는 바닥. 세로로 긴 화면에서는 선반 아래를 비우고 올라간다(shelf-geometry.ts 의 below) */
   --ground: calc(var(--plank) + var(--below));
 }
 
-/* 가로로 든 휴대폰처럼 낮고 넓은 화면 — 책 이름을 옆에 두고 스크롤 없이 다 보이게 한다 */
-@media (min-width: 540px) and (max-height: 620px) {
-  .screen {
-    --bar: 42px;
+/* 가운데에 두면 표지가 왼쪽 화살표에 닿는 폭에서는 남은 자리의 가운데로 옮긴다 */
+@media (min-width: 640px) and (max-width: 999px) {
+  .stage {
+    --center: 50%;
+    --caption-left: var(--side-nav);
   }
 }
+/* 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
 .stage[data-side] {
   --center: 70%;
 }
 
-/* 책장 화면의 왼쪽 위 · 오른쪽 위 버튼 */
+/* 화면 맨 위의 줄. 홈에서는 연도와 버튼, 라이브러리에서는 제목과 버튼 */
 .bar {
   position: absolute;
   inset: 0 0 auto;
@@ -42,14 +44,32 @@
   padding-inline: calc(4px + env(safe-area-inset-left)) calc(4px + env(safe-area-inset-right));
   pointer-events: none;
 }
+/* 가로로 든 휴대폰은 낮아서 왼쪽 툴바가 이 줄의 옆까지 올라온다 */
+@media (min-width: 540px) and (max-height: 480px) {
+  .bar {
+    left: var(--side-nav);
+    padding-left: 4px;
+  }
+}
 .bar > * {
   pointer-events: auto;
+}
+/* 연도와 연도 추가. 남는 폭을 다 쓰고, 많으면 그 안에서 옆으로 밀린다 */
+.years {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  transition: opacity 160ms ease;
+}
+.years[data-hidden] {
+  visibility: hidden;
+  opacity: 0;
 }
 /* 라이브러리는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
 .underBar {
   position: absolute;
   inset: var(--bar) 0 0;
-  padding-bottom: calc(var(--dock) + 8px);
+  padding: 0 var(--side-right) calc(var(--dock) + 8px) var(--side-nav);
 }
 
 .pane {
@@ -67,7 +87,7 @@
 
 .scroller {
   position: absolute;
-  inset: 0 0 var(--ground);
+  inset: 0 0 var(--ground) var(--side-nav);
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -89,7 +109,7 @@
 .pane:has(> .scroller:focus-visible)::after {
   content: "";
   position: absolute;
-  inset: 3px 3px calc(var(--ground) + 3px);
+  inset: 3px 3px calc(var(--ground) + 3px) calc(var(--side-nav) + 3px);
   z-index: 2;
   border: 2px solid var(--gold);
   border-radius: 8px;
@@ -213,13 +233,15 @@
 
 .fade {
   position: absolute;
-  inset-block: 0 var(--ground);
+  /* 위의 줄까지 덮어 경계가 보이지 않게 한다 */
+  inset-block: calc(-1 * var(--bar)) var(--ground);
   width: min(14%, 140px);
   pointer-events: none;
 }
 .fadeLeft {
   left: 0;
-  background: linear-gradient(90deg, var(--background), transparent);
+  width: calc(var(--side-nav) + min(14%, 140px));
+  background: linear-gradient(90deg, var(--background) var(--side-nav), transparent);
 }
 .fadeRight {
   right: 0;
@@ -243,7 +265,7 @@
 }
 .arrowLeft {
   border-radius: 0 12px 12px 0;
-  left: env(safe-area-inset-left);
+  left: max(var(--side-nav), env(safe-area-inset-left));
 }
 .arrowRight {
   border-radius: 12px 0 0 12px;
@@ -280,7 +302,7 @@
 
 .caption {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: var(--caption-left) 0;
   bottom: calc(var(--ground) + var(--lift) + var(--gap));
   z-index: 1;
   /* 글자 크기를 바꾸면 shelf-geometry.ts 의 CAPTION_HEIGHT 도 맞춘다 */
@@ -318,9 +340,8 @@
   font-size: var(--title);
   line-height: 1.3;
 }
-.caption[data-tight] .captionTitle {
-  /* 왼쪽 위 · 오른쪽 위 버튼을 비켜난다(20px 는 .caption 이 이미 비웠다) */
-  margin-inline: calc(var(--bar-side) - 18px);
+.caption[data-compact] :is(.captionTitle, .captionMeta) {
+  line-height: 1.25;
 }
 .captionMeta {
   overflow-wrap: anywhere;
@@ -337,14 +358,15 @@
     visibility 0s;
 }
 .stage[data-side] .caption {
-  inset-block: var(--bar) var(--ground);
-  right: 58%;
+  inset-block: 0 var(--ground);
+  left: var(--side-nav);
+  right: calc((100% - var(--side-nav)) * 0.5);
   /* 왼쪽 화살표를 비켜난다 */
   padding-inline: 48px 0;
   justify-content: center;
 }
 .stage[data-side] .fadeLeft {
-  width: 48%;
+  width: calc(var(--side-nav) + (100% - var(--side-nav)) * 0.5);
   background: linear-gradient(90deg, var(--background) 78%, transparent);
 }
 .caption :is(a, button) {

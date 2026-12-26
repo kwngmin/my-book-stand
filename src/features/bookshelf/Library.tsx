@@ -17,13 +17,15 @@ const PAGE = 40;
 
 interface LibraryProps {
   shelfId: string;
+  /** 책을 꽂을 때마다 바뀐다. 보고 있던 목록을 다시 받는다 */
+  version: number;
   /** 누르기 직전 — 그 책의 표지와 연도를 미리 받게 한다 */
   onIntent: (book: LibraryBook) => void;
   onOpen: (book: LibraryBook) => void;
 }
 
 /** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
-export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
+export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -49,7 +51,7 @@ export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
       live = false;
       clearTimeout(timer);
     };
-  }, [shelfId, attempt]);
+  }, [shelfId, version, attempt]);
 
   const more = books !== null && books.length > limit;
   useEffect(() => {
