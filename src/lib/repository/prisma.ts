@@ -193,12 +193,9 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       });
     },
 
+    // Prisma 의 distinct 는 모든 줄을 가져와 앱에서 거르므로, DB 가 묶게 한다
     async listRankingYears() {
-      const rows = await prisma.shelfEntry.findMany({
-        distinct: ["year"],
-        orderBy: { year: "desc" },
-        select: { year: true },
-      });
+      const rows = await prisma.shelfEntry.groupBy({ by: ["year"], orderBy: { year: "desc" } });
       return rows.map((row) => row.year);
     },
 
