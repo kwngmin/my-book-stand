@@ -117,7 +117,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
           {...trigger}
           render={
             <Button
-              variant="outline"
+              variant="tonal"
               size="lg"
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
