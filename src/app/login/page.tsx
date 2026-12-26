@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { Screen } from "@/components/Screen";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/features/account/actions";
@@ -25,6 +26,12 @@ const SPINES = [
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <Screen>
+      {/* 앱바가 없어도 앱바의 오른쪽 끝 버튼과 같은 자리에 선다. 높이가 없어 가운데 내용을 밀지 않는다 */}
+      <div className="relative z-[4] h-0 shrink-0">
+        <div className="absolute top-[env(safe-area-inset-top)] right-[calc(4px+env(safe-area-inset-right))] flex h-(--app-bar) items-center">
+          <LanguagePicker />
+        </div>
+      </div>
       <main className="flex flex-1 flex-col items-center justify-center gap-10 px-6 py-10 text-center">
         <div aria-hidden className="flex items-end border-b-4 border-[#4a4038] px-4">
           {SPINES.map(([color, height, width]) => (

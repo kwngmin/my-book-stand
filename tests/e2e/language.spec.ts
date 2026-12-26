@@ -197,6 +197,58 @@ test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류
   );
 });
 
+for (const [name, options] of [
+  ["휴대폰", phone],
+  ["데스크톱", { viewport: { width: 1440, height: 900 } }],
+] as const)
+  test(`${name}의 로그인 화면에서 언어를 고르면 주소와 안내가 남고, 버튼은 앱바의 오른쪽 끝 자리에 있다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext(options);
+    const page = await context.newPage();
+    const place = async (button: ReturnType<Page["locator"]>) => {
+      const { x, y, width, height } = (await button.boundingBox())!;
+      return { right: x + width, y, height };
+    };
+    await page.goto("/s/dem2reader");
+    const profile = page.locator("header button").filter({ visible: true }).last();
+    await expect(profile).toBeVisible();
+    const corner = await place(profile);
+
+    const pick = async (button: string, language: string) => {
+      await page.getByRole("button", { name: button }).click();
+      const items = page.getByRole("menuitemradio").or(page.getByRole("dialog").locator("li button"));
+      await expect(items).toHaveText(LANGUAGES);
+      await items.filter({ hasText: language }).click();
+      await expect(items).toHaveCount(0);
+    };
+    await page.goto("/login?error=1");
+    await expect(page.getByRole("button", { name: "언어 고르기" })).toHaveAttribute(
+      "aria-haspopup",
+      name === "휴대폰" ? "dialog" : "menu",
+    );
+    expect(await place(page.getByRole("button", { name: "언어 고르기" }))).toEqual(corner);
+    await pick("언어 고르기", "English");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("main").getByRole("alert")).toHaveText("Couldn't log in. Please try again");
+    await expect(page).toHaveURL(/\/login\?error=1$/);
+    await expect(page).toHaveTitle("Log in · MyBookStand");
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("MyBookStand");
+
+    await page.goto("/login?bye=1");
+    await pick("Choose language", "日本語");
+    await expect(page.locator("main").getByRole("status")).toHaveText(
+      "退会しました。記録はすべて削除されました",
+    );
+    await expect(page).toHaveURL(/\/login\?bye=1$/);
+    // 로그인한 뒤에도 고른 언어다
+    await page.locator("form button").click();
+    await page.waitForURL(/\/s\//);
+    await expect(page.getByRole("link", { name: "ライブラリ" })).toBeVisible();
+    await context.close();
+  });
+
 /** 책 정보(lang="ko")와 사용자가 쓴 글을 빼고 남은 한국어, 그리고 화면이나 버튼 밖으로 넘친 글자 */
 const flaws = (page: Page, ours: string[]) =>
   page.evaluate((ours) => {
