@@ -16,7 +16,7 @@ interface AddFromRankProps {
 }
 
 /** 보이는 크기는 40px, 누르는 자리는 48px */
-const round = "relative size-10 rounded-full before:absolute before:-inset-1";
+const round = "touch-target size-10 rounded-full";
 
 /** 순위에서 본 책을 내 책장에 꽂는다. 로그인 전이면 로그인으로 보낸다 */
 export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {

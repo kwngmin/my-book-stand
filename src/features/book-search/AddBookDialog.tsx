@@ -134,7 +134,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
             className={cn(field, "min-w-0 flex-1")}
           />
           <Button type="submit" className="h-10 px-4" disabled={searching}>
-            {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
+            {searching ? <ProgressIcon onLight className="animate-spin" /> : <SearchIcon onLight />}
             찾기
           </Button>
         </form>
@@ -206,7 +206,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
       {picked.length > 0 && (
         <div className="border-t pt-4">
           <Button className="h-11 w-full" onClick={add} disabled={adding}>
-            {adding && <ProgressIcon className="animate-spin" />}
+            {adding && <ProgressIcon onLight className="animate-spin" />}
             {preset ? `${year}년에 꽂기` : `${year}년에 ${picked.length}권 꽂기`}
           </Button>
         </div>

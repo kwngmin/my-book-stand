@@ -26,10 +26,10 @@ export interface LibraryEntry {
   year: number;
 }
 
-/** 책장에 있는 연도 */
+/** 책장에 있는 연도와 꽂은 권수 */
 export interface StoredYear {
   year: number;
-  hasBooks: boolean;
+  count: number;
 }
 
 export interface NewEntry {
@@ -65,10 +65,8 @@ export interface Repository {
   /** 책장 기록까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
 
-  /** 직접 추가했거나 책이 있는 연도. 최근 연도부터 */
+  /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
   listYears(profileId: string): Promise<StoredYear[]>;
-  /** 이미 있으면 그대로 둔다 */
-  addYear(profileId: string, year: number): Promise<void>;
   /** 직접 정한 순서대로. 정하지 않은 책은 그 앞에 최근에 읽은 것부터 */
   listEntries(profileId: string, year: number): Promise<Entry[]>;
   /** 연도 구분 없이 모든 책. 나중에 꽂은 책부터 */

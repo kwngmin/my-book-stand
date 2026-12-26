@@ -55,7 +55,9 @@
   --icon-button: 48px;
   --fab: 56px;
   --note-height: 22px;
-  /* 툴바의 세 버튼은 폭이 같다. 가장 긴 이름(북 오브 더 이어)이 들어가는 폭에 맞춘다 */
+  /* 책장 위의 줄에 있는 버튼을 누르는 높이. 줄이 낮으면 그 아래까지 쓴다 */
+  --bar-touch: 48px;
+  /* 툴바의 세 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기와 함께 화면 안에 들어간다 */
   --tool-label: min(0.6875rem, 13px, (100vw - 96px) / 21);
   --tool-width: calc(var(--tool-label) * 21 + 12px);
   --tool-height: 64px;
@@ -103,6 +105,8 @@
     --app-bar: 44px;
     --bar: 44px;
     --icon-button: 44px;
+    /* 앱바도 낮아 프로필 버튼을 누르는 자리(48px)가 이 줄로 4px 내려온다. 그만큼 더 내린다 */
+    --bar-touch: 52px;
     --tool-height: 52px;
     --dock: calc(var(--tool-bottom) + var(--tool-height) + 2px);
   }
@@ -112,7 +116,7 @@
     --icon-button: 40px;
   }
 }
-/* 아주 좁으면 툴바의 이름을 두 줄로 적는다 */
+/* 아주 좁으면 툴바의 이름을 조금 줄인다 */
 @media (width < 312px) {
   :root {
     --tool-label: min(0.6875rem, 10.5px);
@@ -162,6 +166,37 @@
   :focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * 누르는 자리. Material 3 의 최소 48×48 까지, 보이는 크기는 그대로 두고 보이지 않는 상자를 덧댄다.
+ * 이웃한 버튼의 누르는 자리와 겹치지 않게 버튼 가운데 사이를 48px 이상 띄운다
+ */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 48px);
+    height: max(100%, 48px);
+    transform: translate(-50%, -50%);
+  }
+}
+/* 책장 위의 줄에 있는 버튼. 줄의 윗변부터 --bar-touch 만큼 */
+@utility touch-bar {
+  position: relative;
+  margin-inline: calc((48px - var(--icon-button)) / 2);
+  &::after {
+    content: "";
+    position: absolute;
+    top: calc((var(--icon-button) - var(--bar)) / 2);
+    left: 50%;
+    width: max(100%, 48px);
+    height: var(--bar-touch);
+    transform: translateX(-50%);
   }
 }
 

@@ -13,20 +13,18 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { AppBar } from "@/components/AppBar";
-import { AddIcon, ExportIcon, ListIcon, ProgressIcon, ShareIcon } from "@/components/icons";
-import { sharePage } from "@/components/share";
+import { AddIcon, ListIcon, ProgressIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
-import { YearRail } from "@/components/YearRail";
 import { Button } from "@/components/ui/button";
 import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
 import { rateBook, removeBook, reorderBooks, type AddedBooks } from "./actions";
-import { AddYearDialog } from "./AddYearDialog";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
+import { MIN_YEAR } from "./limits";
 import { imageAt } from "./sharp-image";
 import { fitStage } from "./shelf-geometry";
 import { MemoDialog, type MemoTarget } from "./MemoDialog";
@@ -37,13 +35,16 @@ import type { LibraryBook, ShelfBook, ShelfYear } from "./types";
 import { useElementSize } from "./use-element-size";
 import { useShelfYear } from "./use-shelf-year";
 import { useToast } from "./use-toast";
+import { YearPicker } from "./YearPicker";
 
 /** 주소의 view 값. list 는 커버플로우 위에 목록 창이 열린 상태다 */
 type ShelfView = "flow" | "list" | "library";
 
 interface StandScreenProps {
   shelfId: string;
+  /** 책장에 있는 연도와 권수 */
   years: number[];
+  counts: Record<number, number>;
   currentYear: number;
   initial: ShelfYear;
   initialView: ShelfView;
@@ -62,7 +63,7 @@ const PLANK = 6;
 const SHORT = 225;
 
 const barButton =
-  "grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
+  "touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
 
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
@@ -72,7 +73,6 @@ export function StandScreen(props: StandScreenProps) {
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
   if (isHere && askedLibrary !== inLibrary) setInLibrary(askedLibrary);
   const [listing, setListing] = useState(props.initialView === "list");
-  const [addingYear, setAddingYear] = useState(false);
   const [removing, setRemoving] = useState<ShelfBook | null>(null);
   const [noting, setNoting] = useState<MemoTarget | null>(null);
   const { toast, notify } = useToast();
@@ -86,6 +86,7 @@ export function StandScreen(props: StandScreenProps) {
   const {
     shelf,
     years,
+    counts,
     selected,
     focus,
     waiting,
@@ -96,15 +97,20 @@ export function StandScreen(props: StandScreenProps) {
     refresh,
     accept,
     absorb,
-    openAdded,
   } = useShelfYear({
     shelfId,
     years: props.years,
+    counts: props.counts,
     initial: props.initial,
     flow: flowRef,
     isFlowVisible: () => !inLibrary,
     onError: notify,
   });
+
+  // 주인은 올해부터 가장 먼 해까지 다 고르고, 남은 책이 있는 해만 고른다. 보던 해는 책이 다 빠져도 남겨 둔다
+  const openYears = isOwner
+    ? Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i)
+    : [...new Set([...years, selected])].sort((a, b) => b - a);
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -136,7 +142,7 @@ export function StandScreen(props: StandScreenProps) {
     followAddress.current = () => {
       if (window.location.pathname !== `/s/${shelfId}`) return;
       const year = Number(new URLSearchParams(window.location.search).get("year")) || props.initial.year;
-      if (years.includes(year)) void select(year);
+      if (openYears.includes(year)) void select(year);
     };
   });
   const revisited = useRef(false);
@@ -272,22 +278,19 @@ export function StandScreen(props: StandScreenProps) {
         />
       )}
       <AppBar>
-        <ProfileMenu
-          viewer={viewer}
-          myShelfHref={isOwner ? null : viewerHref}
-          rankHref={`/rank?from=${shelfId}`}
-        />
+        <ProfileMenu viewer={viewer} myShelfHref={isOwner ? null : viewerHref} />
       </AppBar>
 
       <main className={styles.screen}>
         <div className={styles.bar}>
           <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
-            <YearRail
-              years={years}
+            <YearPicker
+              years={openYears}
               selected={selected}
+              counts={counts}
+              visible={!inLibrary}
               onSelect={(year) => void select(year)}
               onIntent={prepare}
-              onAddYear={isOwner ? () => setAddingYear(true) : undefined}
             />
           </div>
           {!inLibrary && (
@@ -303,26 +306,6 @@ export function StandScreen(props: StandScreenProps) {
               <ListIcon />
             </button>
           )}
-          {isOwner && (
-            <button
-              type="button"
-              aria-label="내보내기"
-              title="내보내기"
-              onClick={() => notify("내보내기는 준비 중입니다")}
-              className={barButton}
-            >
-              <ExportIcon />
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="공유하기"
-            title="공유하기"
-            onClick={() => void sharePage(notify)}
-            className={barButton}
-          >
-            <ShareIcon />
-          </button>
         </div>
         <h1 className="sr-only">{isOwner ? "내 책장" : "공개 책장"}</h1>
         <p className="sr-only" aria-live="polite">
@@ -355,11 +338,18 @@ export function StandScreen(props: StandScreenProps) {
             <div className={styles.plank} />
           )}
           {count === 0 && !waiting && (
-            <div className="absolute inset-0 grid animate-in place-content-center justify-items-center gap-4 px-6 text-center duration-300 fade-in-0">
+            <div
+              key={shelf.year}
+              className={cn(
+                "absolute inset-0 grid animate-in place-content-center justify-items-center gap-4 px-6 text-center transition-opacity duration-150 fade-in-0",
+                // 다른 해로 떠나는 순간 사라진다. 지나온 해의 글이 새 연도 옆에 남지 않는다
+                selected !== shelf.year && "pointer-events-none opacity-0",
+              )}
+            >
               <p className="text-lg font-bold">{shelf.year}년 책장이 비어 있습니다</p>
               {isOwner && (
                 <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddIcon className="size-5" />첫 책 꽂기
+                  <AddIcon onLight className="size-5" />첫 책 꽂기
                 </Button>
               )}
             </div>
@@ -429,13 +419,6 @@ export function StandScreen(props: StandScreenProps) {
             onSaved={({ year, book }, memo) =>
               edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
             }
-          />
-          <AddYearDialog
-            open={addingYear}
-            onOpenChange={setAddingYear}
-            years={years}
-            currentYear={currentYear}
-            onAdded={(next) => void openAdded(next)}
           />
         </>
       )}

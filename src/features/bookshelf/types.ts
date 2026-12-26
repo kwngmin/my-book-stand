@@ -37,6 +37,8 @@ export type LibraryBook = Pick<
 /** 책장 화면이 다시 물어볼 때 받는 응답. 그사이 새로 생긴 연도도 함께 온다 */
 export interface ShelfResponse extends ShelfYear {
   years: number[];
+  /** 책이 있는 연도의 권수 */
+  counts: Record<number, number>;
 }
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; message: string };

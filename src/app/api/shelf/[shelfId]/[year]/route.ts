@@ -19,11 +19,11 @@ export async function GET(
 
   const viewer = await getViewer();
   const isOwner = viewer?.id === profile.id;
-  const [shelf, { years }] = await Promise.all([
+  const [shelf, { years, counts }] = await Promise.all([
     loadShelfYear(profile.id, year, isOwner),
     loadShelfYears(profile, isOwner),
   ]);
-  return NextResponse.json({ ...shelf, years } satisfies ShelfResponse, {
+  return NextResponse.json({ ...shelf, years, counts } satisfies ShelfResponse, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }

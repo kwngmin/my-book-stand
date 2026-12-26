@@ -184,7 +184,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
             <p className={cn(styles.captionMeta, "line-clamp-1 max-w-2xl text-muted-foreground")}>
               {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
             </p>
-            <div>
+            <div className="max-w-full">
               <StarRating
                 key={caption.id}
                 title={caption.title}

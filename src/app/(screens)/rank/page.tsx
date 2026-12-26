@@ -19,7 +19,7 @@ import { getRepository } from "@/lib/repository";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "북 오브 더 이어" };
+export const metadata: Metadata = { title: "어워드" };
 
 export default function RankPage({ searchParams }: PageProps<"/rank">) {
   return (
@@ -46,7 +46,7 @@ function RankFallback() {
 function RankTitle() {
   return (
     <h1 className="flex items-center gap-2 pt-4 text-2xl font-extrabold tracking-tight">
-      북 오브 더 이어
+      어워드
       <BetaBadge />
     </h1>
   );
@@ -72,7 +72,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         <ProfileMenu
           viewer={viewer && { nickname: nicknameOf(viewer) }}
           myShelfHref={myShelfHref}
-          rankHref={from ? `/rank?from=${from}` : "/rank"}
           shareParam="year"
         />
       </AppBar>

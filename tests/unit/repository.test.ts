@@ -105,8 +105,8 @@ test(`동시에 넣어도 한 연도에 ${MAX_BOOKS_PER_YEAR}권을 넘지 못�
   expect(await repository.listEntries(me, 2026)).toHaveLength(MAX_BOOKS_PER_YEAR);
   expect(await addOne(me, book(1, 2025))).toMatchObject({ ok: true });
   expect(await repository.listYears(me)).toEqual([
-    { year: 2026, hasBooks: true },
-    { year: 2025, hasBooks: true },
+    { year: 2026, count: MAX_BOOKS_PER_YEAR },
+    { year: 2025, count: 1 },
   ]);
 });
 
@@ -253,15 +253,15 @@ test("남의 책이나 다른 연도의 책은 옮기지 못한다", async () =>
   expect(await other.ids()).toEqual(theirs);
 });
 
-test("추가한 연도는 비어 있어도 남고, 마지막 책을 빼도 연도는 남는다", async () => {
+test("전에 추가해 둔 빈 연도도, 마지막 책을 뺀 연도도 남는다", async () => {
   const me = await join();
-  await Promise.all([repository.addYear(me, 2011), repository.addYear(me, 2011)]);
+  await db.exec(`INSERT INTO "shelf_years" ("profile_id", "year") VALUES ('${me}', 2011)`);
   const added = await addOne(me, book(1, 2013));
   if (!added.ok) throw new Error();
   await repository.removeEntry(me, added.id);
   expect(await repository.listYears(me)).toEqual([
-    { year: 2013, hasBooks: false },
-    { year: 2011, hasBooks: false },
+    { year: 2013, count: 0 },
+    { year: 2011, count: 0 },
   ]);
   await repository.deleteProfile(me);
   expect(await repository.listYears(me)).toEqual([]);
