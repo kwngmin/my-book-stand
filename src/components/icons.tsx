@@ -36,12 +36,12 @@ const twoGrounds = ({ dark, light }: { dark: Shape; light: Shape }) =>
   };
 
 export const AddIcon = twoGrounds(paths.add);
-export const AddYearIcon = symbol(paths.calendar_add_on);
 export const AwardIcon = twoGrounds(paths.editor_choice);
 export const BookmarkIcon = symbol(paths.bookmark);
+export const CalendarIcon = symbol(paths.calendar_today);
 export const CheckIcon = symbol(paths.check);
 export const CloseIcon = symbol(paths.close);
-export const ContactIcon = symbol(paths.mail);
+export const ContactIcon = symbol(paths.chat);
 export const DeleteIcon = symbol(paths.delete_);
 export const DragIcon = symbol(paths.menu);
 export const ExportIcon = symbol(paths.download);
@@ -50,7 +50,9 @@ export const LibraryIcon = twoGrounds(paths.home_storage);
 export const ListIcon = symbol(paths.tune);
 export const LoginIcon = symbol(paths.login);
 export const LogoutIcon = symbol(paths.logout);
+export const NewerIcon = symbol(paths.keyboard_arrow_up);
 export const NextIcon = symbol(paths.chevron_right);
+export const OlderIcon = symbol(paths.keyboard_arrow_down);
 export const OpenIcon = symbol(paths.open_in_new);
 export const PersonIcon = symbol(paths.person);
 export const PreviousIcon = symbol(paths.chevron_left);

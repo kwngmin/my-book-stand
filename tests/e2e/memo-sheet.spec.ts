@@ -271,7 +271,7 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
     "공유하기",
-    "어워드베타",
+    "내려받기",
     "내 정보",
     "문의하기",
     "로그아웃",
@@ -337,7 +337,9 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
 
   // 순위로 가서 시트를 연 채 뒤로 가도 남지 않는다
   await open();
-  await menu.getByRole("link", { name: /어워드/ }).tap();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await page.getByRole("link", { name: /어워드/ }).tap();
   await page.waitForURL(/\/rank/);
   await page.waitForTimeout(400);
   await open();
@@ -374,10 +376,7 @@ for (const [width, height] of [
       await route.fulfill({ response, json: { ...body, books, years } });
     });
     await signIn(page, "");
-    await page
-      .getByRole("group", { name: "연도" })
-      .getByRole("button", { name: "2025", exact: true })
-      .evaluate((el: HTMLElement) => el.click());
+    await page.getByRole("button", { name: "이전 연도" }).evaluate((el: HTMLElement) => el.click());
     await expect(page.locator("main h2").first()).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -388,10 +387,7 @@ for (const [width, height] of [
         ),
       ].filter((el) => {
         if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
-        // 연도가 많으면 옆으로 밀려 잘려 있다
-        const years = el.closest('[aria-label="연도"]')?.getBoundingClientRect();
-        const { left, right } = el.getBoundingClientRect();
-        return !years || (left >= years.left && right <= years.right);
+        return true;
       });
       const name = (el: HTMLElement) => el.ariaLabel ?? el.dataset.face ?? el.tagName;
       const out: string[] = [];
@@ -412,10 +408,15 @@ for (const [width, height] of [
   });
 }
 
-test("내보내기는 준비 중이라고 알리고, 문의하기는 메일을 연다", async ({ page }) => {
+test("내려받기는 준비 중이라고 알리고, 문의하기는 메일을 연다", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("button", { name: "내보내기" }).click();
-  await expect(page.getByText("내보내기는 준비 중입니다")).toBeVisible();
+  await expect(page.locator("main").getByRole("button", { name: /내보내기|내려받기|공유하기/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.getByRole("menuitem", { name: "내려받기" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByText("내려받기는 준비 중입니다")).toBeVisible();
   await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem", { name: "문의하기" })).toHaveAttribute("href", /^mailto:.+@.+/);

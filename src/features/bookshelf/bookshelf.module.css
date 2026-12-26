@@ -33,7 +33,7 @@
   --center: 70%;
 }
 
-/* 화면 맨 위의 줄. 홈에서는 연도와 버튼, 라이브러리에서는 제목과 버튼 */
+/* 화면 맨 위의 줄. 홈에서는 연도와 목록보기, 라이브러리에서는 제목 */
 .bar {
   position: absolute;
   inset: 0 0 auto;
@@ -54,17 +54,12 @@
 .bar > * {
   pointer-events: auto;
 }
-/* 연도와 연도 추가. 남는 폭을 다 쓰고, 많으면 그 안에서 옆으로 밀린다 */
+/* 연도 고르기. 남는 폭을 다 써서 목록보기를 오른쪽 끝으로 민다 */
 .years {
   flex: 1;
   min-width: 0;
-  height: var(--bar-touch);
-  align-self: flex-start;
+  height: 100%;
   transition: opacity 160ms ease;
-}
-/* 줄이 낮으면 누르는 자리만 줄 아래로 넘친다. 보이는 것은 줄의 가운데에 둔다 */
-.years > * {
-  padding-bottom: calc(var(--bar-touch) - var(--bar));
 }
 .years[data-hidden] {
   visibility: hidden;

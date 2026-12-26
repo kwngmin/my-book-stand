@@ -66,9 +66,7 @@ async function drag(page, path, touch, { start, hold = 0 } = {}) {
   await send("up");
 }
 
-const year = (page, n) =>
-  page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
-
+const yearStep = (page, name) => page.getByRole("button", { name, exact: true }).click();
 const openList = (page) => page.getByRole("button", { name: "목록보기" }).click();
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
@@ -128,12 +126,40 @@ const SCENARIOS = {
     }
     await wait(page, 500);
   },
-  "연도 전환(연달아)": async (page) => {
-    for (const n of [1, 0, 2, 1, 0]) {
-      await year(page, n);
-      await wait(page, n === 2 ? 90 : 520);
+  "연도 위 · 아래 연타": async (page) => {
+    for (const [name, times, gap] of [
+      ["이전 연도", 2, 700],
+      ["다음 연도", 2, 90],
+      ["이전 연도", 8, 90],
+      ["다음 연도", 8, 60],
+      ["이전 연도", 1, 90],
+      ["다음 연도", 1, 90],
+    ]) {
+      for (let i = 0; i < times; i++) {
+        await yearStep(page, name);
+        await wait(page, gap);
+      }
+      await wait(page, 700);
     }
-    await wait(page, 600);
+  },
+  "연도 시트 열고 닫기": async (page) => {
+    const open = page.getByRole("button", { name: /연도 고르기$/ });
+    for (let i = 0; i < 3; i++) {
+      await open.click();
+      await wait(page, 600);
+      await page.keyboard.press("Escape");
+      await wait(page, 450);
+    }
+    // 골라서 닫는 것까지
+    for (const name of [/^2025년/, /^2026년/]) {
+      await open.click();
+      await wait(page, 500);
+      await page
+        .getByRole("menuitemradio", { name })
+        .or(page.getByRole("dialog").getByRole("button", { name }))
+        .click();
+      await wait(page, 1000);
+    }
   },
   "목록 창 열고 닫기": async (page) => {
     for (let i = 0; i < 4; i++) {

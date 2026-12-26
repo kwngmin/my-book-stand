@@ -72,7 +72,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         <ProfileMenu
           viewer={viewer && { nickname: nicknameOf(viewer) }}
           myShelfHref={myShelfHref}
-          rankHref={from ? `/rank?from=${from}` : "/rank"}
           shareParam="year"
         />
       </AppBar>

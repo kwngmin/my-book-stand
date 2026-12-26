@@ -68,16 +68,12 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       const where = { profileId };
       const [added, filled] = await Promise.all([
         prisma.shelfYear.findMany({ where, select: { year: true } }),
-        prisma.shelfEntry.findMany({ where, distinct: ["year"], select: { year: true } }),
+        prisma.shelfEntry.groupBy({ by: ["year"], where, _count: true }),
       ]);
-      const withBooks = new Set(filled.map((row) => row.year));
-      return [...new Set([...withBooks, ...added.map((row) => row.year)])]
+      const counts = new Map(filled.map((row) => [row.year, row._count]));
+      return [...new Set([...counts.keys(), ...added.map((row) => row.year)])]
         .sort((a, b) => b - a)
-        .map((year) => ({ year, hasBooks: withBooks.has(year) }));
-    },
-
-    async addYear(profileId, year) {
-      await keepYear(prisma, profileId, year);
+        .map((year) => ({ year, count: counts.get(year) ?? 0 }));
     },
 
     async listEntries(profileId, year) {

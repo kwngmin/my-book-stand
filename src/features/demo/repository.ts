@@ -129,13 +129,11 @@ export const demoRepository: Repository = {
   },
 
   async listYears(profileId) {
-    const withBooks = new Set(years(store.entries.filter((e) => e.profileId === profileId)));
-    return [...new Set([...withBooks, ...(store.years.get(profileId) ?? [])])]
+    const mine = store.entries.filter((e) => e.profileId === profileId);
+    return [...new Set([...years(mine), ...(store.years.get(profileId) ?? [])])]
       .sort((a, b) => b - a)
-      .map((year) => ({ year, hasBooks: withBooks.has(year) }));
+      .map((year) => ({ year, count: mine.filter((e) => e.year === year).length }));
   },
-
-  addYear: async (profileId, year) => keepYear(profileId, year),
 
   listEntries: async (profileId, year) =>
     shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating, memo }) => ({

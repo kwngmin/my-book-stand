@@ -2,27 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useTransition,
-  type ComponentType,
-  type SyntheticEvent,
-} from "react";
+import { useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
-import { BetaBadge } from "@/components/BetaBadge";
 import {
-  AwardIcon,
   BookmarkIcon,
   ContactIcon,
+  ExportIcon,
   LoginIcon,
   LogoutIcon,
   PersonIcon,
   ShareIcon,
   type IconProps,
 } from "@/components/icons";
-import { usePhone } from "@/components/phone-dialog";
+import { useMenuOrSheet } from "@/components/menu-or-sheet";
 import { sharePage } from "@/components/share";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -51,7 +43,6 @@ interface ProfileMenuProps {
   viewer: MenuViewer | null;
   /** 내 책장이 아닌 곳을 보고 있을 때 내 책장으로 돌아가는 주소 */
   myShelfHref?: string | null;
-  rankHref: string;
   /** 공유할 주소에 남길 값의 이름(순위의 연도). 나머지는 뺀다 */
   shareParam?: string;
 }
@@ -59,26 +50,22 @@ interface ProfileMenuProps {
 interface MenuEntry {
   Icon: ComponentType<IconProps>;
   label: string;
-  beta?: boolean;
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
 }
 
-function EntryBody({ Icon, label, beta }: MenuEntry) {
+function EntryBody({ Icon, label }: MenuEntry) {
   return (
     <>
       <Icon />
-      <span className="flex items-center gap-1.5">
-        {label}
-        {beta && <BetaBadge />}
-      </span>
+      {label}
     </>
   );
 }
 
 /** 앱바 오른쪽 위의 프로필 버튼. 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다 */
-export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: ProfileMenuProps) {
+export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProps) {
   const signedIn = viewer !== null;
   const router = useRouter();
   /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
@@ -89,8 +76,6 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
   const { toast, notify } = useToast();
   const [, start] = useTransition();
 
-  const phone = usePhone();
-  const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   /** 시트가 다 닫히면 내 정보를 연다. 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
   const [infoNext, setInfoNext] = useState(false);
@@ -99,26 +84,24 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
     setShowingInfo(true);
   };
 
-  // 휴대폰을 펴거나 돌려 메뉴와 시트가 바뀌면 열려 있던 것을 닫는다
+  const { phone, open, setOpen, trigger, menu } = useMenuOrSheet(() => setInfoNext(false));
+  // 시트가 닫히던 중에 메뉴로 바뀌면 다 닫혔다는 소식이 오지 않는다
   const [wasPhone, setWasPhone] = useState(phone);
   if (phone !== wasPhone) {
     setWasPhone(phone);
-    setOpen(false);
     if (infoNext) showInfoNext();
   }
 
   const close = () => setOpen(false);
-  // 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다
-  useLayoutEffect(() => () => setOpen(false), []);
   const { attach, grab } = useSheet(open && phone, close);
 
   const entries: MenuEntry[] = [
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: "로그인", href: "/login" }]),
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
     { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
-    { Icon: AwardIcon, label: "어워드", beta: true, href: rankHref },
     ...(signedIn
       ? [
+          { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
           {
             Icon: PersonIcon,
             label: "내 정보",
@@ -130,29 +113,12 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
     ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
   ];
 
-  // 휴대폰에서는 같은 버튼이 메뉴 대신 시트를 연다. 버튼을 바꿔 끼우면 초점을 잃는다
-  const skipMenu = (event: SyntheticEvent & { preventBaseUIHandler: () => void }) =>
-    event.preventBaseUIHandler();
-  const opensSheet = phone && {
-    "aria-haspopup": "dialog" as const,
-    "aria-expanded": open,
-    onPointerDown: skipMenu,
-    onMouseDown: skipMenu,
-    onKeyDown: skipMenu,
-    onKeyUp: skipMenu,
-    onClick: (event: Parameters<typeof skipMenu>[0]) => {
-      skipMenu(event);
-      setInfoNext(false);
-      setOpen(true);
-    },
-  };
-
   return (
     <>
-      <DropdownMenu open={open && !phone} onOpenChange={(next) => !phone && setOpen(next)}>
+      <DropdownMenu {...menu}>
         <DropdownMenuTrigger
           ref={buttonRef}
-          {...opensSheet}
+          {...trigger}
           render={
             <Button
               variant="outline"

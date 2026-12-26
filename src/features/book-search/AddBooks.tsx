@@ -36,8 +36,11 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
     const shelf = link.myShelf();
     const years = [...new Set([...(shelf?.years ?? initialYears), ...addedYears.current])];
     years.sort((a, b) => b - a);
-    // 홈이 아니면 올해와 가장 가까운 연도
-    setTarget({ open: true, years, year: atHome && shelf ? shelf.year : years[0]! });
+    // 홈에서는 보고 있는 연도(책이 없어도), 아니면 책장에서 가장 최근 연도
+    const year = atHome && shelf ? shelf.year : years[0]!;
+    if (!years.includes(year)) years.push(year);
+    years.sort((a, b) => b - a);
+    setTarget({ open: true, years, year });
   };
 
   const added = (result: AddedBooks) => {

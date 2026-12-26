@@ -42,18 +42,6 @@ const yearSchema = z
   .min(MIN_YEAR, `${MIN_YEAR}년부터 둘 수 있습니다`)
   .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다");
 
-/** 연도를 책장에 둔다. 다른 기기에서 이미 추가했으면 그 연도의 책장을 그대로 돌려준다 */
-export async function addYear(input: unknown): Promise<ActionResult<{ shelf: ShelfYear }>> {
-  return asOwner<{ year: number }, { shelf: ShelfYear }>(
-    z.object({ year: yearSchema }),
-    input,
-    async (owner, { year }) => {
-      await (await getRepository()).addYear(owner.id, year);
-      return { ok: true, shelf: await loadShelfYear(owner.id, year, true) };
-    },
-  );
-}
-
 const newBooksSchema = z.object({
   isbn13s: z
     .array(z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"))

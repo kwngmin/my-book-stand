@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
 import { nicknameOf } from "@/features/account/nickname";
-import { currentYear } from "@/features/bookshelf/limits";
+import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
 import { getViewer } from "@/lib/auth/viewer";
@@ -42,9 +42,14 @@ async function Shelf({ params, searchParams }: Props) {
 
   await io(); // 오늘 날짜는 요청마다 새로 읽는다
   const isOwner = viewer?.id === owner.id;
-  const { years, first } = await loadShelfYears(owner, isOwner);
+  const { years, counts, first } = await loadShelfYears(owner, isOwner);
   const asked = Number(query.year);
-  const year = years.includes(asked) ? asked : first;
+  const thisYear = currentYear();
+  // 주인은 책이 없는 해도 볼 수 있다. 보기만 해서는 책장에 남지 않는다
+  const canOpen = isOwner
+    ? Number.isInteger(asked) && asked >= MIN_YEAR && asked <= thisYear
+    : years.includes(asked);
+  const year = canOpen ? asked : first;
   const viewerHref = viewer ? `/s/${viewer.publicId}` : null;
 
   return (
@@ -52,7 +57,8 @@ async function Shelf({ params, searchParams }: Props) {
       key={`${owner.publicId}-${isOwner}`}
       shelfId={owner.publicId}
       years={years}
-      currentYear={currentYear()}
+      counts={counts}
+      currentYear={thisYear}
       initial={await loadShelfYear(owner.id, year, isOwner)}
       initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
       isOwner={isOwner}
