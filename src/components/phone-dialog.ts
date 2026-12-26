@@ -32,6 +32,13 @@ export const phoneFullScreen = [
   "phone:data-closed:slide-out-to-bottom-6 phone:data-closed:zoom-out-100",
 ];
 
+/**
+ * phoneFullScreen 인 창의 막(DialogContent 의 overlayClassName). 창은 자판 위의 보이는 자리에만 맞으므로,
+ * 메모 창의 .surface 처럼 창과 같은 색의 바탕을 화면 전체에 따로 깔아 자판 뒤까지 덮는다.
+ * 창 안에 두면 창이 움직이는 동안(transform) 창의 크기로 잘린다
+ */
+export const phoneSurface = "phone:bg-popover";
+
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
 export function followVisibleArea(popup: HTMLDivElement | null) {
   const view = window.visualViewport;
