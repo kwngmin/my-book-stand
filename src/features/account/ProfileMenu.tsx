@@ -98,17 +98,17 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   const entries: MenuEntry[] = [
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: "로그인", href: "/login" }]),
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
-    { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
     ...(signedIn
       ? [
-          { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
           {
             Icon: PersonIcon,
             label: "내 정보",
             onSelect: () => (phone ? setInfoNext(true) : setShowingInfo(true)),
           },
+          { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
         ]
       : []),
+    { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
     { Icon: ContactIcon, label: "문의하기", href: `mailto:${CONTACT_EMAIL}` },
     ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
   ];

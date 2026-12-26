@@ -5,6 +5,7 @@ import {
   getShelfWindow,
   nearestIndex,
   preferThinNeighbor,
+  raise,
   type SizedBook,
 } from "@/features/bookshelf/shelf-geometry";
 import { faceScales, ShelfMotion } from "@/features/bookshelf/shelf-motion";
@@ -17,9 +18,17 @@ const makeBooks = (n: number, seed = 1): SizedBook[] =>
     thicknessMm: 6 + ((i * 11 * seed) % 46),
   }));
 
+/** 제목이 한 줄인 책과 두 줄인 책이 섞여, 책마다 올라서는 높이가 다르다 */
+const buildRaised = (books: readonly SizedBook[], scale: number) =>
+  raise(
+    buildGeometry(books, scale),
+    fitStage(1440, 800),
+    books.map((book) => 1 + (book.id.length % 2)),
+  );
+
 function shelf(n = 100) {
   const books = makeBooks(n);
-  const motion = new ShelfMotion(buildGeometry(books, 2));
+  const motion = new ShelfMotion(buildRaised(books, 2));
   motion.replaceAll(motion.geometry, null, null);
   motion.showRow();
   return { books, motion };
@@ -95,11 +104,11 @@ describe("움직임", () => {
       else if (dice < 0.15 && list.length > 60) {
         // 보이는 책을 뺀다
         list = list.filter((_, i) => i !== near);
-        motion.update(buildGeometry(list, 2));
+        motion.update(buildRaised(list, 2));
       } else if (dice < 0.16) {
         const added = { ...books[step % 100]!, id: `new${step}` };
         list = [...list.slice(0, near), added, ...list.slice(near)];
-        motion.update(buildGeometry(list, 2), random() < 0.5 ? added.id : null);
+        motion.update(buildRaised(list, 2), random() < 0.5 ? added.id : null);
       }
       // 명령을 받은 순간에는 아무것도 움직이지 않는다
       expect(maxJump(before, snapshot(motion))).toBeLessThan(0.6);
@@ -145,7 +154,7 @@ describe("움직임", () => {
   test("새 책은 위에서 떨어지고, 다 꽂힌 뒤에 펼쳐진다", () => {
     const { books, motion } = shelf(10);
     run(motion, 2000);
-    motion.update(buildGeometry([{ ...books[3]!, id: "new" }, ...books], 2), "new");
+    motion.update(buildRaised([{ ...books[3]!, id: "new" }, ...books], 2), "new");
     expect(snapshot(motion).get("new")!.lift).toBeGreaterThan(300);
     expect(motion.openId).not.toBe("new");
     expect(run(motion, 3000)).toBe(false);
@@ -160,7 +169,7 @@ describe("움직임", () => {
     run(motion, 600);
     expect(motion.hasLeft("b4")).toBe(true);
     motion.update(
-      buildGeometry(
+      buildRaised(
         books.filter((b) => b.id !== "b4"),
         2,
       ),
@@ -176,7 +185,7 @@ describe("움직임", () => {
     run(motion, 400);
     expect(motion.isRowHidden).toBe(true);
     expect(motion.openId).toBeNull();
-    motion.replaceAll(buildGeometry(makeBooks(5, 2), 2), null, null);
+    motion.replaceAll(buildRaised(makeBooks(5, 2), 2), null, null);
     motion.showRow();
     expect(run(motion, 3000)).toBe(false);
     expect(motion.rowPose.opacity).toBe(1);
@@ -192,7 +201,7 @@ describe("움직임", () => {
     motion.dragBy(12);
     const before = snapshot(motion);
     motion.update(
-      buildGeometry(
+      buildRaised(
         books.filter((b) => b.id !== "b2"),
         2,
       ),
@@ -214,7 +223,7 @@ describe("움직임", () => {
     const height = shownHeight();
     const before = snapshot(motion);
     motion.update(
-      buildGeometry(
+      buildRaised(
         books.map((b) => (b.id === "b3" ? { ...b, heightMm: 240, thicknessMm: 50 } : b)),
         2,
       ),
@@ -232,7 +241,7 @@ describe("움직임", () => {
     run(motion, 1500);
     expect(motion.step(16)).toBe(false);
     // 첫 책을 꽂으면 살아난다
-    motion.update(buildGeometry(makeBooks(1), 2), "b0");
+    motion.update(buildRaised(makeBooks(1), 2), "b0");
     run(motion, 3000);
     expect(motion.openId).toBe("b0");
   });
@@ -296,20 +305,62 @@ describe("자리 계산", () => {
     // 큰 책 한 권 때문에 다른 책이 작아지지 않는다
     expect(geometry.heights.slice(0, 20)).toEqual(buildGeometry(books, scale, maxHeight, maxWidth).heights);
     expect(below).toBe(0);
-    expect(tallest + lift + 158).toBeLessThanOrEqual(height);
+    const stage = fitStage(width, height);
+    for (const lines of [1, 2]) {
+      const { lifts, heights } = raise(geometry, stage, Array(all.length).fill(lines));
+      // 책마다 윗변이 같은 높이에 오고, 그 위에 책 이름이 들어갈 자리가 남는다
+      const tops = heights.map((h, i) => h + lifts[i]!);
+      expect(new Set(tops).size).toBe(1);
+      expect(tops[0]! + stage.caption.titleLine * lines).toBeLessThan(stage.height);
+    }
+    expect(tallest + lift / 2 + 157).toBeLessThanOrEqual(height);
     expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
   });
 
-  test("세로로 긴 모니터에서는 책장이 커지지 않고, 남는 자리를 위아래로 똑같이 나눈다", () => {
-    const a4 = { id: "a4", widthMm: 210, heightMm: 297, thicknessMm: 20 };
+  test("세로로 긴 모니터에서는 책장이 최대 높이를 넘지 않고, 남는 자리를 위아래로 똑같이 나눈다", () => {
     const [tall, taller] = [fitStage(1080, 1756), fitStage(1080, 2396)];
-    expect(tall.below).toBeGreaterThan(300);
-    expect(taller.below - tall.below).toBe(320);
+    expect(tall.height).toBe(792);
+    expect(taller.height).toBe(792);
     expect(taller.scale).toBe(tall.scale);
-    // 큰 판형도 줄이지 않는다
-    expect(buildGeometry([a4], tall.scale, tall.maxHeight, tall.maxWidth).heights[0]).toBe(
-      Math.round(297 * tall.scale),
-    );
+    for (const [stage, height] of [
+      [tall, 1756],
+      [taller, 2396],
+    ] as const) {
+      expect(stage.captionTop).toBe(stage.below);
+      expect(stage.captionTop + stage.height + stage.below).toBe(height);
+    }
+  });
+
+  test.each([
+    [390, 642],
+    [390, 478],
+    [320, 700],
+    [280, 900],
+    [1080, 1756],
+    [2560, 1330],
+  ])("%i×%i 에서 최대 높이 때문에 보통 단행본이 줄지 않는다", (width, height) => {
+    const { scale, maxHeight } = fitStage(width, height);
+    expect(maxHeight).toBeGreaterThanOrEqual(Math.floor(225 * scale));
+  });
+
+  test("펼친 책의 올라설 높이가 바뀌면 이어서 옮기고, 책장의 높이가 바뀌면 책 이름과 함께 곧장 옮긴다", () => {
+    const { motion } = shelf(5);
+    run(motion, 3000);
+    const lift = () => snapshot(motion).get("b0")!.lift;
+    const { geometry } = motion;
+    const from = lift();
+    motion.relift({ ...geometry, lifts: geometry.lifts.map((v) => v - 39) });
+    expect(lift()).toBe(from);
+    let last = from;
+    for (let i = 0; i < 100; i++) {
+      motion.step(16);
+      expect(lift()).toBeLessThanOrEqual(last);
+      expect(last - lift()).toBeLessThan(5);
+      last = lift();
+    }
+    expect(last).toBe(from - 39);
+    motion.relift({ ...geometry, ceiling: geometry.ceiling + 10 });
+    expect(lift()).toBe(from);
   });
 
   test("다 펼쳐져 멈춘 책만 눌린 것으로 본다", () => {

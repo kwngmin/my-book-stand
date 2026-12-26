@@ -109,7 +109,8 @@
 .pane:has(> .scroller:focus-visible)::after {
   content: "";
   position: absolute;
-  inset: 3px 3px calc(var(--ground) + 3px) calc(var(--side-nav) + 3px);
+  /* 책 이름이 맨 위까지 오는 화면에서 글자에 걸리지 않게 위로 조금 넘긴다 */
+  inset: -4px 3px calc(var(--ground) + 3px) calc(var(--side-nav) + 3px);
   z-index: 2;
   border: 2px solid var(--gold);
   border-radius: 8px;
@@ -300,18 +301,11 @@
   background: linear-gradient(#322b25, var(--floor));
 }
 
+/* 책장의 맨 위에 고정한다. 자리(top)와 글자 크기는 shelf-geometry.ts 에서 정하고, 펼친 책이 바로 아래까지 올라온다 */
 .caption {
   position: absolute;
   inset-inline: var(--caption-left) 0;
-  bottom: calc(var(--ground) + var(--lift) + var(--gap));
   z-index: 1;
-  /* 글자 크기를 바꾸면 shelf-geometry.ts 의 CAPTION_HEIGHT 도 맞춘다 */
-  --title: 26px;
-  --meta: 16px;
-  --star: 30px;
-  --star-hit: 42px;
-  /* 구매 버튼과 표지 사이. 버튼을 누르려다 책이 눌리지 않게 띄운다 */
-  --gap: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -324,30 +318,16 @@
     opacity 120ms ease,
     visibility 0s 120ms;
 }
-.caption[data-compact] {
-  --title: 22px;
-  --meta: 15px;
-  --star: 26px;
-  --star-hit: 36px;
-}
-@media (min-width: 640px) {
-  .caption:not([data-compact]) {
-    --title: 30px;
-  }
-}
 .captionTitle {
   overflow-wrap: anywhere;
   font-size: var(--title);
-  line-height: 1.3;
-}
-.caption[data-compact] :is(.captionTitle, .captionMeta) {
-  line-height: 1.25;
+  line-height: var(--title-line);
 }
 .captionMeta {
   overflow-wrap: anywhere;
-  margin-top: 2px;
+  margin-top: var(--meta-gap);
   font-size: var(--meta);
-  line-height: 1.5;
+  line-height: var(--meta-line);
 }
 .caption[data-on] {
   opacity: 1;
@@ -358,12 +338,10 @@
     visibility 0s;
 }
 .stage[data-side] .caption {
-  inset-block: 0 var(--ground);
   left: var(--side-nav);
   right: calc((100% - var(--side-nav)) * 0.5);
   /* 왼쪽 화살표를 비켜난다 */
   padding-inline: 48px 0;
-  justify-content: center;
 }
 .stage[data-side] .fadeLeft {
   width: calc(var(--side-nav) + (100% - var(--side-nav)) * 0.5);

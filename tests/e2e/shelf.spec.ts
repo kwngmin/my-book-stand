@@ -38,6 +38,14 @@ const closeList = async (page: Page) => {
   await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 };
+/** 2025년의 앞쪽 책들을 바꿔치기한다 */
+const fakeBooks = (page: Page, fakes: object[]) =>
+  page.route("**/api/shelf/*/2025", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { books: object[] };
+    const books = body.books.map((book, i) => ({ ...book, ...fakes[i] }));
+    await route.fulfill({ response, json: { ...body, books } });
+  });
 const selected = (page: Page) => page.locator("[role=option][aria-selected=true]");
 
 test("방향키로 넘기면 선택된 책이 낭독기에 전달되고 펼쳐진다", async ({ page }) => {
@@ -287,10 +295,12 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
-    await signIn(page);
-    await page.waitForTimeout(1200);
     // 제목이 길어도 두 줄까지다
-    await activeTitle(page).evaluate((el) => (el.textContent = "아주 긴 제목의 책 ".repeat(12)));
+    await fakeBooks(page, [{ title: "아주 긴 제목의 책 ".repeat(12) }]);
+    await signIn(page);
+    await older(page).click();
+    await expect(activeTitle(page)).toContainText("아주 긴 제목의 책");
+    await page.waitForTimeout(1200);
     const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
     const toolbar = await boxOf(page.getByRole("navigation", { name: "화면" }));
     const rail = await boxOf(page.getByRole("group", { name: "연도" }));
@@ -392,6 +402,84 @@ for (const size of [
           p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y;
         expect(apart, `${a} 와 ${b}`).toBe(true);
       }
+  });
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [280, 653],
+  [1440, 900],
+  [1080, 1920],
+  [844, 390],
+] as const) {
+  test(`${width}×${height} 에서 어떤 책을 펼쳐도 제목은 그 자리에 있고, 책이 바로 아래까지 올라온다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const long = "두 줄이 되고도 남는 아주 긴 제목 ".repeat(8);
+    await fakeBooks(page, [
+      { title: "작은 책", widthMm: 105, heightMm: 148 },
+      { title: long, widthMm: 152, heightMm: 225 },
+      { title: "아주 큰 책", widthMm: 210, heightMm: 297 },
+      { title: `${long}작은 책`, widthMm: 110, heightMm: 160 },
+      { title: "보통 책", widthMm: 152, heightMm: 225 },
+    ]);
+    await signIn(page);
+    await older(page).click();
+    await expect(activeTitle(page)).toHaveText("작은 책");
+    await page.getByRole("listbox").focus();
+    // 넘기는 내내 제목의 자리와, 보이는 책 정보를 책이 가리는지 적어 둔다
+    await page.evaluate(() => {
+      const seen = { tops: new Set<number>(), covered: 0 };
+      Object.assign(window, { seen });
+      const look = () => {
+        const title = document.querySelector("[role=listbox] ~ div h2")!;
+        const caption = title.parentElement!;
+        seen.tops.add(Math.round(title.getBoundingClientRect().top * 10) / 10);
+        if (Number(getComputedStyle(caption).opacity) > 0.5) {
+          const info = caption.getBoundingClientRect();
+          for (const cover of document.querySelectorAll("[data-turning] [data-face=cover]")) {
+            const box = cover.getBoundingClientRect();
+            const across = Math.min(box.right, info.right) - Math.max(box.left, info.left);
+            if (across > 1) seen.covered = Math.max(seen.covered, info.bottom - box.top);
+          }
+        }
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const gaps: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      if (i > 0) await page.keyboard.press("ArrowRight");
+      await expect(selected(page)).toHaveAttribute("aria-posinset", String(i + 1));
+      await page.waitForTimeout(1000);
+      const link = (await page
+        .locator("main")
+        .getByRole("link", { name: /알라딘에서 보기/ })
+        .boundingBox())!;
+      const book = (await selected(page).locator("[data-face=cover]").boundingBox())!;
+      gaps.push(Math.round(book.y - link.y - link.height));
+      if (height > 480) {
+        const shelf = (await page.getByRole("listbox").boundingBox())!;
+        const title = (await activeTitle(page).boundingBox())!;
+        expect(shelf.y + shelf.height - title.y).toBeLessThanOrEqual(792);
+      }
+    }
+    // 빠르게 되돌아가도 마찬가지다
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(90);
+    }
+    await page.waitForTimeout(800);
+    const { tops, covered } = await page.evaluate(() => {
+      const { seen } = window as unknown as { seen: { tops: Set<number>; covered: number } };
+      return { tops: [...seen.tops], covered: seen.covered };
+    });
+    expect(tops).toHaveLength(1);
+    if (height > 480) {
+      expect(gaps).toEqual([12, 12, 12, 12, 12]);
+      expect(covered).toBeLessThanOrEqual(0);
+    }
   });
 }
 

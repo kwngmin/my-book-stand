@@ -9,9 +9,9 @@ test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 �
   const shelf = page.url();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText([
-    "공유하기",
-    "내려받기",
     "내 정보",
+    "내려받기",
+    "공유하기",
     "문의하기",
     "로그아웃",
   ]);
@@ -29,9 +29,10 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   const open = async () => {
     await page.getByRole("button", { name: "프로필 메뉴" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("menuitem", { name: "공유하기" })).toBeFocused();
+    await expect(page.getByRole("menuitem", { name: "내 정보" })).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menuitem", { name: "내려받기" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
     await expect(page.getByRole("menuitem", { name: "내 정보" })).toBeFocused();
     await page.keyboard.press("Enter");
   };

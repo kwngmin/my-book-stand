@@ -86,7 +86,6 @@ export const faceScales = (open: number) => {
 export class ShelfMotion {
   geometry: ShelfGeometry;
   reduced = false;
-  liftPx = 48;
   halfView = 600;
   /** 지금 펼치고 있거나 펼친 책 */
   openId: string | null = null;
@@ -101,6 +100,8 @@ export class ShelfMotion {
   private finger = 0;
   private resizes = new Map<string, Resize>();
   private readonly opens = new Map<string, Spring>();
+  /** 펼친 책의 올라설 높이가 바뀌었을 때(제목의 줄 수 · 책의 크기) 옛 높이와의 차이. 0 으로 가며 사라진다 */
+  private readonly rises = new Map<string, Spring>();
   private readonly drops = new Map<string, Spring>();
   private readonly leaving = new Map<string, Spring>();
   /** 목록이 바뀌는 순간 각 책이 서 있던 자리와 새 자리의 차이. slide 가 1 → 0 으로 가며 사라진다 */
@@ -200,7 +201,7 @@ export class ShelfMotion {
           ShelfMotion.leftOf(this.geometry, pushes, i) +
           GAP * open +
           (this.residuals.get(id) ?? 0) * this.slide.x,
-        lift: this.liftPx * open + leave * 90 + drop * 420,
+        lift: (this.geometry.lifts[i]! + (this.rises.get(id)?.x ?? 0)) * open + leave * 90 + drop * 420,
         open,
         opacity: (1 - leave) * clamp((1 - drop) * 4, 0, 1),
         ...this.stretch(id, open),
@@ -317,6 +318,7 @@ export class ShelfMotion {
   replaceAll(geometry: ShelfGeometry, focusId: string | null, dropId: string | null) {
     this.geometry = geometry;
     this.opens.clear();
+    this.rises.clear();
     this.drops.clear();
     this.leaving.clear();
     this.residuals.clear();
@@ -355,8 +357,8 @@ export class ShelfMotion {
 
     const current = this.openId ?? this.landingId ?? this.nearestId();
     const anchor = this.survivor(prev, next, current);
-    this.geometry = next;
-    for (const map of [this.opens, this.drops, this.leaving]) {
+    this.relift(next);
+    for (const map of [this.opens, this.rises, this.drops, this.leaving]) {
       for (const id of map.keys()) if (!next.indexOf.has(id)) map.delete(id);
     }
     for (const id of next.ids) if (!prev.indexOf.has(id)) this.drops.set(id, { x: 1, v: 0 });
@@ -403,6 +405,21 @@ export class ShelfMotion {
     // 새로 꽂는 책은 다 떨어진 뒤에 펼친다
     this.goTo(goal, this.drops.has(goal));
     this.pos.v = velocity;
+  }
+
+  /** 올라서는 높이를 바꾼다. 펼친 책은 지금 높이에서 새 높이로 이어 간다 */
+  relift(next: ShelfGeometry) {
+    const prev = this.geometry;
+    this.geometry = next;
+    // 책장의 높이가 바뀌면 책 이름도 그 순간 옮겨 간다. 책만 늦게 따라가면 겹친다
+    if (prev.ceiling !== next.ceiling) return this.rises.clear();
+    for (const id of this.opens.keys()) {
+      const [from, to] = [prev, next].map((geometry) => geometry.lifts[geometry.indexOf.get(id) ?? -1]);
+      if (from === undefined || to === undefined || from === to) continue;
+      const rise = this.rises.get(id) ?? { x: 0, v: 0 };
+      rise.x += from - to;
+      this.rises.set(id, rise);
+    }
   }
 
   private resizesTo(next: ShelfGeometry) {
@@ -459,6 +476,10 @@ export class ShelfMotion {
     if (this.slide.x === 0) {
       this.residuals.clear();
       this.resizes.clear();
+    }
+    for (const [id, s] of this.rises) {
+      run(s, 0, SETTLE, 0.1);
+      if (s.x === 0) this.rises.delete(id);
     }
     for (const [id, s] of this.drops) {
       run(s, 0, DROP, 0.001);

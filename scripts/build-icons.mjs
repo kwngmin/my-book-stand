@@ -11,7 +11,6 @@ const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/m
 const ICONS = {
   add: { light: true },
   bookmark: {},
-  calendar_today: {},
   chat: {},
   check: {},
   chevron_left: {},

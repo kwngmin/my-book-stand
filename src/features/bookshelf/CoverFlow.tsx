@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type Ref,
 } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
@@ -15,10 +16,11 @@ import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
 import { ShelfController } from "./shelf-controller";
-import { buildGeometry, fitStage } from "./shelf-geometry";
+import { buildGeometry, fitStage, LINKS_HEIGHT, META_GAP, raise } from "./shelf-geometry";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfFocus, ShelfYear } from "./types";
 import type { ElementSize } from "./use-element-size";
+import { useTitleLines } from "./use-title-lines";
 
 /** 부모가 책장의 움직임을 기다리거나 부탁할 때 쓰는 손잡이 */
 export interface CoverFlowHandle {
@@ -57,10 +59,12 @@ const ARROWS = [
 
 export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift, maxHeight, maxWidth, side, compact } = fitStage(size.width, size.height);
-  const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
+  const stage = fitStage(size.width, size.height);
+  const { scale, maxHeight, maxWidth, side } = stage;
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map((book) => book.title);
+  const lines = useTitleLines(titles, stage.caption.title, stage.titleWidth);
+  const geometry = raise(buildGeometry(books, scale, maxHeight, maxWidth), stage, lines);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -76,7 +80,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
     controller.setShelf({
       year,
       geometry,
-      lift,
       halfView: size.width / 2,
       covers,
       titles,
@@ -121,8 +124,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
   const caption = active ?? books[indexOf(lastActive?.id ?? null)];
   // 다른 책으로 떠나는 순간 책 이름과 버튼이 먼저 사라지고, 새 책의 자리에서 다시 드러난다
   const settled = active && view.activeId === view.cursorId ? "" : undefined;
-  // 화살표는 책마다 흔들리지 않게 가장 큰 책의 가운데에 둔다
-  const tallest = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
+  const titleLines = caption ? lines[books.indexOf(caption)]! : 1;
 
   return (
     <>
@@ -162,13 +164,18 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
       <div
         className={styles.caption}
         data-on={settled}
-        data-compact={compact ? "" : undefined}
-        style={{
-          ["--lift" as string]: `${lift}px`,
-          // 펼친 책의 윗변에 붙인다. 책마다 높이가 달라 transform 으로만 옮긴다
-          transform:
-            side || !caption ? undefined : `translateY(${-geometry.heights[books.indexOf(caption)]!}px)`,
-        }}
+        style={
+          {
+            top: stage.captionTop,
+            "--title": `${stage.caption.title}px`,
+            "--title-line": `${stage.caption.titleLine}px`,
+            "--meta": `${stage.caption.meta}px`,
+            "--meta-line": `${stage.caption.metaLine}px`,
+            "--meta-gap": `${META_GAP}px`,
+            "--star": `${stage.caption.star}px`,
+            "--star-hit": `${stage.caption.starHit}px`,
+          } as CSSProperties
+        }
       >
         {caption && (
           <>
@@ -176,12 +183,22 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               className={cn(
                 styles.captionTitle,
                 titleFont(caption.title),
-                "line-clamp-2 max-w-2xl font-bold text-balance",
+                "line-clamp-2 max-w-[672px] font-bold text-balance",
               )}
+              // 책은 이 줄 수에 맞춰 올라선다
+              style={
+                side
+                  ? undefined
+                  : {
+                      maxWidth: stage.titleWidth,
+                      height: titleLines * stage.caption.titleLine,
+                      WebkitLineClamp: titleLines,
+                    }
+              }
             >
               {caption.title}
             </h2>
-            <p className={cn(styles.captionMeta, "line-clamp-1 max-w-2xl text-muted-foreground")}>
+            <p className={cn(styles.captionMeta, "line-clamp-1 max-w-[672px] text-muted-foreground")}>
               {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
             </p>
             <div className="max-w-full">
@@ -192,13 +209,13 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
-            {/* 별점을 누르려다 눌리지 않게 띄운다 */}
             <StoreLinks
               large
               title={caption.title}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}
-              className={cn("flex-nowrap", !compact && "mt-1")}
+              className="flex-nowrap"
+              style={{ height: LINKS_HEIGHT, marginTop: stage.caption.linksGap }}
             />
           </>
         )}
@@ -215,7 +232,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               aria-disabled={atEnd}
               onClick={() => !atEnd && controller.stepBy(step)}
               className={cn(styles.arrow, side)}
-              style={{ ["--arrow-bottom" as string]: `calc(var(--ground) + ${lift + tallest / 2}px)` }}
+              style={{ ["--arrow-bottom" as string]: `calc(var(--ground) + ${stage.arrow}px)` }}
             >
               <Icon />
             </button>

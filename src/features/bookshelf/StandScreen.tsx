@@ -59,11 +59,9 @@ interface StandScreenProps {
 
 /** 선반의 두께(px) */
 const PLANK = 6;
-/** 이보다 낮으면(px) 옆에 둔 책 이름을 한 줄로 줄인다 */
-const SHORT = 225;
 
 const barButton =
-  "touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground";
+  "touch-bar grid size-(--icon-button) shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground [&>svg]:size-[28px]";
 
 export function StandScreen(props: StandScreenProps) {
   const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
@@ -316,7 +314,7 @@ export function StandScreen(props: StandScreenProps) {
           className={cn(styles.stage, styles.pane)}
           data-hidden={inLibrary ? "" : undefined}
           data-side={stage?.side ? "" : undefined}
-          data-short={size && size.height < SHORT ? "" : undefined}
+          data-short={stage?.short ? "" : undefined}
           style={
             {
               "--plank": `${PLANK}px`,
