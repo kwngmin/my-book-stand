@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
-import { CalendarIcon, CheckIcon, NewerIcon, OlderIcon } from "@/components/icons";
+import { CheckIcon, NewerIcon, OlderIcon } from "@/components/icons";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -79,10 +79,9 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           {...trigger}
           aria-label={`${selected}년, 연도 고르기`}
           title="연도 고르기"
-          // 글자를 크게 키운 좁은 화면에서도 목록보기와 겹치지 않게 여백은 px 로 둔다
-          className="touch-bar flex h-(--icon-button) shrink-0 touch-manipulation items-center gap-[8px] rounded-full pr-[8px] pl-[12px] text-[min(1rem,22px,7vw)] font-semibold whitespace-nowrap tabular-nums select-none hover:bg-accent aria-expanded:bg-accent"
+          // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 글자를 크게 키운 좁은 화면에서도 목록보기와 겹치지 않는다
+          className="touch-bar flex h-(--icon-button) shrink-0 touch-manipulation items-center rounded-full px-[calc(var(--icon-button)/2-12px)] text-[min(1.125rem,25px)] font-semibold whitespace-nowrap tabular-nums select-none hover:bg-accent aria-expanded:bg-accent"
         >
-          <CalendarIcon className="shrink-0" />
           {selected}년
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -117,7 +116,7 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           onClick={() => year !== undefined && onSelect(year)}
           onPointerEnter={() => year !== undefined && onIntent(year)}
           onFocus={() => year !== undefined && onIntent(year)}
-          className="touch-bar grid size-(--icon-button) shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground select-none not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
+          className="touch-bar grid size-(--icon-button) shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground select-none [&>svg]:size-[28px] not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
         >
           <Icon />
         </button>

@@ -10,6 +10,7 @@ const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const DEVICES = {
   휴대폰: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
   데스크톱: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+  "세로 모니터": { viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 },
   "데스크톱 2x": { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
 };
 
@@ -94,6 +95,18 @@ const SCENARIOS = {
       await wait(page, 110);
     }
     await wait(page, 500);
+  },
+  // 돈키호테(225mm)에서 앞뒤로 오간다. 옆 책들과 키가 37mm 까지 다르다
+  "키 차이가 큰 책 넘기기": async (page) => {
+    await page.keyboard.press("Home");
+    for (let i = 0; i < 17; i++) await page.keyboard.press("ArrowRight");
+    await wait(page, 800);
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowRight", "ArrowLeft"])
+      for (const gap of [650, 90]) {
+        await page.keyboard.press(key);
+        await wait(page, gap);
+      }
+    await wait(page, 700);
   },
   "캐시가 빈 채로 20권 넘기기": async (page) => {
     for (let i = 0; i < 20; i++) {

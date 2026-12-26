@@ -137,7 +137,7 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   const page = await context.newPage();
   await signIn(page);
   const touch = await touchOn(context, page);
-  const at = { x: 195, y: 640 };
+  const at = { x: 195, y: 450 }; // 올라선 책의 가운데쯤
   // 세게 밀고 미끄러지는 동안 누른다
   await touch("touchStart", [{ x: 330, y: at.y }]);
   for (let x = 300; x >= 60; x -= 40) await touch("touchMove", [{ x, y: at.y }]);
@@ -270,9 +270,9 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(profile).toHaveAttribute("aria-haspopup", "dialog");
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
-    "공유하기",
-    "내려받기",
     "내 정보",
+    "내려받기",
+    "공유하기",
     "문의하기",
     "로그아웃",
   ]);

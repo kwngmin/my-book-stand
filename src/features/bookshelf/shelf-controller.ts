@@ -1,6 +1,12 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { preloadOrder, preloadPlan } from "./cover-loader";
-import { isSameGeometry, preferThinNeighbor, type ShelfGeometry, type ShelfWindow } from "./shelf-geometry";
+import {
+  isSameRise,
+  isSameRow,
+  preferThinNeighbor,
+  type ShelfGeometry,
+  type ShelfWindow,
+} from "./shelf-geometry";
 import { faceScales, ShelfMotion } from "./shelf-motion";
 import { ShelfSharpener, type CoverTarget } from "./shelf-sharpener";
 import { needsSharp } from "./sharp-image";
@@ -30,8 +36,6 @@ export interface ShelfView {
 interface ShelfInput {
   year: number;
   geometry: ShelfGeometry;
-  /** 펼친 책이 올라서는 높이(px) */
-  lift: number;
   halfView: number;
   /** 책마다의 표지 주소(L). geometry 의 ids 와 순서가 같다 */
   covers: readonly (string | null)[];
@@ -162,18 +166,20 @@ export class ShelfController {
   }
 
   /** 보여 줄 책 · 크기를 알린다. 연도가 그대로면 지금 자리에서 이어지고, 다르면 통째로 바꾼다 */
-  setShelf({ year, geometry, lift, halfView, covers, titles, focusId, dropFocus }: ShelfInput) {
+  setShelf({ year, geometry, halfView, covers, titles, focusId, dropFocus }: ShelfInput) {
     const { motion, shownYear } = this;
     const newCovers = covers !== this.covers;
     this.covers = covers;
     this.titles = titles;
-    const sameStage = motion.halfView === halfView && motion.liftPx === lift;
-    if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) {
+    if (shownYear === year && motion.halfView === halfView && isSameRow(motion.geometry, geometry)) {
+      if (!isSameRise(motion.geometry, geometry)) {
+        motion.relift(geometry);
+        this.refresh();
+      }
       if (newCovers) this.aim();
       return;
     }
     this.shownYear = year;
-    motion.liftPx = lift;
     motion.halfView = halfView;
     // 새로 꽂은 책은 한 번만 데려온다. 그 뒤로 창 크기가 바뀌어도 보던 책에 머문다
     const focus = focusId === this.usedFocus ? null : focusId;

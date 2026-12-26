@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { OpenIcon } from "./icons";
 
@@ -10,6 +11,7 @@ interface StoreLinksProps {
   /** 펼친 책의 정보 아래 — 외곽선 없이 낮은 색으로, 사이에 세로선을 둔다. 누르는 자리는 손가락에 맞춘다 */
   large?: boolean;
   className?: string;
+  style?: CSSProperties;
 }
 
 /** 구매 이동. 예스24 상품 링크는 약관상 필수이고, 판매처가 구분되게 이름을 적는다 */
@@ -20,13 +22,14 @@ export function StoreLinks({
   compact = false,
   large = false,
   className,
+  style,
 }: StoreLinksProps) {
   const stores = [
     { name: "예스24", href: yes24Url },
     { name: "알라딘", href: aladinUrl },
   ];
   return (
-    <div className={cn("flex flex-wrap", !large && "gap-1.5", className)}>
+    <div className={cn("flex flex-wrap", !large && "gap-1.5", className)} style={style}>
       {stores.map(({ name, href }, i) => (
         <a
           key={name}
@@ -38,7 +41,7 @@ export function StoreLinks({
             "inline-flex h-7 items-center gap-1 rounded-full border border-input px-2.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-accent",
             compact && "px-2",
             large &&
-              "relative h-8 rounded-md border-transparent px-3.5 font-normal text-[#a09585] hover:text-foreground",
+              "relative h-full rounded-md border-transparent px-[14px] text-[min(0.75rem,18px)] font-normal text-[#a09585] hover:text-foreground",
             large && i > 0 && "before:absolute before:left-0 before:h-3 before:w-px before:bg-input",
           )}
         >
