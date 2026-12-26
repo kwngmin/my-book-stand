@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, LoaderCircle, Search } from "lucide-react";
 import { useRef, useState, useTransition, type FormEvent } from "react";
+import { CheckIcon, ProgressIcon, SearchIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
             className={cn(field, "min-w-0 flex-1")}
           />
           <Button type="submit" className="h-10 px-4" disabled={searching}>
-            {searching ? <LoaderCircle className="animate-spin" aria-hidden /> : <Search aria-hidden />}
+            {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
             찾기
           </Button>
         </form>
@@ -163,7 +163,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
                           .join(" · ")}
                       </span>
                     </span>
-                    {selected && <Check className="size-5 shrink-0 text-gold" aria-hidden />}
+                    {selected && <CheckIcon className="shrink-0 text-gold" />}
                   </button>
                 </li>
               );
@@ -181,7 +181,7 @@ function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialo
       {picked.length > 0 && (
         <div className="border-t pt-4">
           <Button className="h-11 w-full" onClick={add} disabled={adding}>
-            {adding && <LoaderCircle className="animate-spin" aria-hidden />}
+            {adding && <ProgressIcon className="animate-spin" />}
             {preset ? `${year}년에 꽂기` : `${year}년에 ${picked.length}권 꽂기`}
           </Button>
         </div>

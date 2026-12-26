@@ -1,6 +1,5 @@
 "use client";
 
-import { BookMarked, LogIn, LogOut, Share2, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +11,16 @@ import {
   type SyntheticEvent,
 } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
+import { BetaBadge } from "@/components/BetaBadge";
+import {
+  BookmarkIcon,
+  LoginIcon,
+  LogoutIcon,
+  PersonIcon,
+  ShareIcon,
+  TrophyIcon,
+  type IconProps,
+} from "@/components/icons";
 import { usePhone } from "@/components/phone-dialog";
 import { sharePage } from "@/components/share";
 import { Button } from "@/components/ui/button";
@@ -44,7 +53,7 @@ interface ProfileMenuProps {
 }
 
 interface MenuEntry {
-  Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  Icon: ComponentType<IconProps>;
   label: string;
   beta?: boolean;
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
@@ -55,11 +64,11 @@ interface MenuEntry {
 function EntryBody({ Icon, label, beta }: MenuEntry) {
   return (
     <>
-      <Icon aria-hidden />
+      <Icon />
       {label}
       {beta && (
-        <span className="ml-auto shrink-0 rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold text-gold">
-          베타
+        <span className="ml-auto">
+          <BetaBadge />
         </span>
       )}
     </>
@@ -102,18 +111,18 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
   const { attach, grab } = useSheet(open && phone, close);
 
   const entries: MenuEntry[] = [
-    ...(signedIn ? [] : [{ Icon: LogIn, label: "로그인", href: "/login" }]),
-    ...(signedIn && myShelfHref ? [{ Icon: BookMarked, label: "내 책장", href: myShelfHref }] : []),
-    { Icon: Share2, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
-    { Icon: Trophy, label: "북 오브 더 이어", beta: true, href: rankHref },
+    ...(signedIn ? [] : [{ Icon: LoginIcon, label: "로그인", href: "/login" }]),
+    ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
+    { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
+    { Icon: TrophyIcon, label: "북 오브 더 이어", beta: true, href: rankHref },
     ...(signedIn
       ? [
           {
-            Icon: UserRound,
+            Icon: PersonIcon,
             label: "내 정보",
             onSelect: () => (phone ? setInfoNext(true) : setShowingInfo(true)),
           },
-          { Icon: LogOut, label: "로그아웃", onSelect: () => start(() => signOut()) },
+          { Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) },
         ]
       : []),
   ];
@@ -144,14 +153,18 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
           render={
             <Button
               variant="outline"
-              size={signedIn ? "lg" : "icon-lg"}
+              size={signedIn ? "lg" : "icon"}
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
-              className={cn("rounded-full", signedIn && "min-w-0 shrink pr-3.5 pl-2.5")}
+              // 보이는 높이는 40px, 누르는 자리는 위아래로 48px
+              className={cn(
+                "relative size-[40px] rounded-full before:absolute before:-inset-1",
+                signedIn && "w-auto min-w-0 shrink pr-3.5 pl-2.5",
+              )}
             />
           }
         >
-          <UserRound className="size-4.5" aria-hidden />
+          <PersonIcon className={signedIn ? "size-5" : "size-6"} />
           {signedIn && (
             <span className="flex min-w-0">
               {/* 길면 이름만 줄이고 "님"은 남긴다 */}
@@ -164,7 +177,7 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
           {entries.map((entry) => (
             <DropdownMenuItem
               key={entry.label}
-              className="h-10 gap-2.5 px-3"
+              className="h-11 gap-3 px-3"
               render={entry.href ? <Link href={entry.href} /> : undefined}
               onClick={entry.onSelect}
             >
@@ -193,7 +206,7 @@ export function ProfileMenu({ viewer, myShelfHref, rankHref, shareParam }: Profi
               {entries.map((entry) => {
                 const props = {
                   className:
-                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base -outline-offset-2 active:bg-accent [&>svg]:size-5 [&>svg]:shrink-0",
+                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
                   // 공유 창은 누른 그 순간에 불러야 브라우저가 막지 않는다
                   onClick: () => {
                     entry.onSelect?.();

@@ -5,8 +5,7 @@ import { cn } from "@/lib/utils";
 
 interface YearBarProps {
   years: number[];
-  /** 고른 연도가 없으면 null(라이브러리를 보는 중) */
-  selected: number | null;
+  selected: number;
   onSelect: (year: number) => void;
   /** 누르기 직전에 미리 받아 두게 한다 */
   onIntent?: (year: number) => void;
@@ -48,7 +47,7 @@ export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
       ref={listRef}
       role="group"
       aria-label="연도"
-      className="relative flex h-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]"
+      className="relative flex h-full min-w-0 items-center gap-2 overflow-x-auto overscroll-x-contain px-2 [scrollbar-width:none]"
     >
       {years.map((year) => (
         <button
@@ -59,8 +58,8 @@ export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
           onPointerEnter={() => onIntent?.(year)}
           onFocus={() => onIntent?.(year)}
           className={cn(
-            // 높이는 양옆의 아이콘 버튼(Dock)과 같다
-            "h-10 shrink-0 rounded-full border border-input px-4.5 text-base font-semibold low:h-8 low:px-4 low:text-sm text-muted-foreground tabular-nums hover:bg-accent",
+            // 글자를 크게 해도 줄의 높이를 넘지 않는다
+            "h-[40px] shrink-0 rounded-full border border-input px-[18px] text-[min(1rem,22px)] font-semibold text-muted-foreground tabular-nums hover:bg-accent low:px-[16px]",
             year === selected && "border-foreground bg-foreground text-background hover:bg-foreground",
           )}
         >

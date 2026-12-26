@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu, Trash2 } from "lucide-react";
 import {
   memo,
   useCallback,
@@ -15,6 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
+import { DeleteIcon, DragIcon } from "@/components/icons";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
@@ -241,7 +241,10 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
   return (
     <li
       data-row={book.id}
-      className={cn(styles.listItem, "flex gap-4 border-b px-4 py-4 max-[340px]:gap-1.5 max-[340px]:px-3")}
+      className={cn(
+        styles.listItem,
+        "flex gap-3 border-b px-4 py-4 max-[372px]:gap-1.5 max-[372px]:px-2 max-[300px]:gap-1",
+      )}
     >
       {onGrab && (
         <button
@@ -253,10 +256,10 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           onKeyDown={(event) => onNudge?.(index, event)}
           className={cn(
             styles.grip,
-            "-mr-2 -ml-2 max-[340px]:-mr-1.5 grid h-21 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
+            "-mr-2 -ml-3 max-[372px]:mx-0 grid h-21 w-(--icon-button) shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
           )}
         >
-          <Menu className="size-5" aria-hidden />
+          <DragIcon />
         </button>
       )}
       {/* 예스24 약관: 책 정보가 보이는 곳에는 그 책의 상품 페이지로 가는 링크를 둔다 */}
@@ -286,7 +289,8 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         {book.finishedOn && (
           <p className="text-[13px] text-muted-foreground tabular-nums">{formatDay(book.finishedOn)}</p>
         )}
-        <div className="mt-1.5">
+        {/* 아주 좁으면 휴지통 아래까지 쓴다 */}
+        <div className="mt-1.5 max-[300px]:-mr-8">
           <StarRating
             compact
             title={book.title}
@@ -301,9 +305,9 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           data-remove
           onClick={() => onRemove(book)}
           aria-label={`${book.title} 책장에서 빼기`}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="-mr-3 grid size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <Trash2 className="size-4" aria-hidden />
+          <DeleteIcon />
         </button>
       )}
     </li>

@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -9,6 +8,7 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
+import { NextIcon, PreviousIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -51,8 +51,8 @@ interface CoverFlowProps {
 }
 
 const ARROWS = [
-  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: ChevronLeft },
-  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
+  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: PreviousIcon },
+  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: NextIcon },
 ] as const;
 
 export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
@@ -218,7 +218,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               className={cn(styles.arrow, side)}
               style={{ ["--arrow-bottom" as string]: `calc(var(--ground) + ${lift + tallest / 2}px)` }}
             >
-              <Icon className="size-[24px]" aria-hidden />
+              <Icon />
             </button>
           );
         })}

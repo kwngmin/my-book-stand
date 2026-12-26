@@ -56,6 +56,24 @@
 
 :root {
   color-scheme: dark;
+  /* 화면 틀의 크기. 앱바, 아래에 떠 있는 툴바와 FAB, 홈의 연도 줄이 함께 쓴다 */
+  --app-bar: 56px;
+  --icon-button: 48px;
+  --fab: 56px;
+  --note-height: 22px;
+  --rail-height: 52px;
+  --rail-button: 48px;
+  --tool-height: 64px;
+  --tool-width: 212px;
+  --tool-center: 50%;
+  --tool-bottom: calc(var(--note-height) + 2px + env(safe-area-inset-bottom));
+  /* 툴바가 차지하는 높이. 스크롤되는 화면은 끝에 이만큼 비운다 */
+  --dock: calc(var(--tool-bottom) + var(--tool-height) + 4px);
+  /* 홈에서 책장 아래에 비우는 높이. 라이브러리를 볼 때도 그대로라 책 크기가 바뀌지 않는다 */
+  --home-bottom: calc(var(--dock) + var(--rail-height));
+  /* 책장이 이보다 낮아지면 페이지를 스크롤한다. 툴바도 페이지 끝에 있다 */
+  --screen-min: calc(var(--app-bar) + 320px + var(--home-bottom));
+
   /* 책장의 색은 여기서 한 번만 정한다 */
   --background: #171411;
   --foreground: #f1ece4;
@@ -82,6 +100,63 @@
   --input: rgb(241 236 228 / 0.32);
   --ring: var(--gold);
   --radius: 0.625rem;
+}
+
+/* 좁은 휴대폰 — 가운데에 두면 옆의 FAB 가 들어가지 않아, 둘을 합쳐 가운데에 둔다 */
+@media (width < 372px) {
+  :root {
+    --tool-width: 204px;
+    --tool-center: calc(50% - 32px);
+  }
+}
+/* 주소창이 있는 휴대폰처럼 조금 낮은 화면 */
+@media (max-height: 699px) {
+  :root {
+    --app-bar: 48px;
+    --icon-button: 44px;
+    --rail-height: 44px;
+    --rail-button: 44px;
+    --tool-height: 56px;
+    --dock: calc(var(--tool-bottom) + var(--tool-height) + 2px);
+  }
+}
+@media (width < 372px) {
+  :root {
+    --icon-button: 40px;
+  }
+}
+@media (min-width: 640px) {
+  :root {
+    --tool-width: 264px;
+    --tool-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+/* 노트북처럼 넓고 낮은 화면 — 연도 줄을 툴바 옆에 두어 책에 자리를 준다(toolbar.module.css 의 .rail) */
+@media (min-width: 800px) and (max-height: 800px) {
+  :root {
+    --tool-height: 56px;
+    --home-bottom: var(--dock);
+  }
+}
+/* 가로로 든 휴대폰(변형 low 와 같은 조건) */
+@media (min-width: 540px) and (max-height: 620px) {
+  :root {
+    --app-bar: 44px;
+    --icon-button: 40px;
+    --fab: 48px;
+    --tool-height: 52px;
+    --tool-width: 212px;
+    --tool-center: calc(100% - 178px - env(safe-area-inset-right));
+    --tool-bottom: max(4px, env(safe-area-inset-bottom));
+    --dock: calc(var(--tool-bottom) + var(--tool-height) + 4px);
+    --home-bottom: var(--dock);
+    --screen-min: calc(var(--app-bar) + 190px + var(--home-bottom));
+  }
+}
+@media (min-width: 800px) and (max-height: 620px) {
+  :root {
+    --tool-center: 50%;
+  }
 }
 
 @layer base {

@@ -88,9 +88,7 @@ const CAPTION_HEIGHT = 194;
 const COMPACT_CAPTION_HEIGHT = 166;
 const COMPACT_BELOW_HEIGHT = 560;
 /** 왼쪽 위 · 오른쪽 위 버튼의 높이(px) */
-const BAR = 44;
-/** 펼친 책이 선반에서 살짝 떠오르는 높이(px) */
-const LIFT = 8;
+const BAR = 46;
 const SIDE_BELOW_HEIGHT = 380;
 const SIDE_MIN_WIDTH = 540;
 const MAX_SCALE = 2.3;
@@ -104,8 +102,7 @@ const LARGE_HEIGHT = 300;
 export function fitStage(width: number, height: number): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
   const compact = height < COMPACT_BELOW_HEIGHT;
-  // 옆에 둘 때는 버튼도 책 이름 아래로 가므로 조금만 올라선다
-  const lift = side ? Math.round(height * 0.05) : LIFT;
+  const lift = Math.round(Math.min(56, height * 0.08));
   const captionHeight = compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT;
   const widest = Math.min(MAX_SCALE, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
   // 버튼 줄까지 비우면 책이 작아지는 화면에서는 책 이름을 두 버튼 사이에 둔다

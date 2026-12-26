@@ -2,25 +2,29 @@
    짜임: scroller(창) > track(책 줄 · 통째로 옮긴다) > book(자리 · 들림) > spine · cover(가로 비율로 돈다).
    움직임은 모두 shelf-controller.ts 가 transform 과 opacity 로만 쓴다(레이아웃을 다시 재지 않는다). */
 
-.stage {
+.screen {
   position: relative;
   flex: 1 1 0;
-  min-height: 380px;
-  /* 책이 서는 가운데. 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
-  --center: 50%;
+  min-height: 0;
   /* 왼쪽 위 목록보기와 오른쪽 위 공유하기가 놓이는 높이. shelf-geometry.ts 의 BAR 와 맞춘다 */
-  --bar: 46px;
-  /* 책이 서는 바닥. 세로로 긴 화면에서는 선반 아래를 비우고 올라간다(shelf-geometry.ts 의 below) */
-  --ground: calc(var(--plank) + var(--below));
+  --bar: 48px;
   overflow: hidden;
   background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
+}
+/* 책장이 서는 자리. 아래의 연도 줄과 툴바를 비켜난다 */
+.stage {
+  position: absolute;
+  inset: 0 0 var(--home-bottom);
+  /* 책이 서는 가운데. 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
+  --center: 50%;
+  /* 책이 서는 바닥. 세로로 긴 화면에서는 선반 아래를 비우고 올라간다(shelf-geometry.ts 의 below) */
+  --ground: calc(var(--plank) + var(--below));
 }
 
 /* 가로로 든 휴대폰처럼 낮고 넓은 화면 — 책 이름을 옆에 두고 스크롤 없이 다 보이게 한다 */
 @media (min-width: 540px) and (max-height: 620px) {
-  .stage {
-    min-height: 190px;
-    --bar: 38px;
+  .screen {
+    --bar: 42px;
   }
 }
 .stage[data-side] {
@@ -41,15 +45,14 @@
 .bar > * {
   pointer-events: auto;
 }
-/* 라이브러리는 그 아래에서 스크롤된다 */
+/* 라이브러리는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
 .underBar {
   position: absolute;
   inset: var(--bar) 0 0;
+  padding-bottom: calc(var(--dock) + 8px);
 }
 
 .pane {
-  position: absolute;
-  inset: 0;
   transition:
     opacity 180ms ease,
     visibility 0s;
@@ -230,7 +233,7 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
+  width: 48px;
   height: 64px;
   transform: translateY(50%);
   background: rgb(23 20 17 / 0.6);
@@ -246,7 +249,6 @@
   border-radius: 12px 0 0 12px;
   right: env(safe-area-inset-right);
 }
-/* 아주 낮은 화면에서 책 꽂기 버튼과 겹치지 않게 한다 */
 .stage[data-short] .arrow {
   height: 48px;
 }
@@ -265,22 +267,6 @@
 .arrow[aria-disabled="true"] {
   opacity: 0.22;
   cursor: default;
-}
-
-/* 책 꽂기. 선반 위, 하단 독과 화살표 사이에 띄운다 */
-.fab {
-  position: absolute;
-  right: calc(12px + env(safe-area-inset-right));
-  bottom: calc(var(--ground) + 10px);
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--background);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
 }
 
 /* 선반 */
@@ -354,7 +340,7 @@
   inset-block: var(--bar) var(--ground);
   right: 58%;
   /* 왼쪽 화살표를 비켜난다 */
-  padding-inline: 52px 20px;
+  padding-inline: 48px 0;
   justify-content: center;
 }
 .stage[data-side] .fadeLeft {

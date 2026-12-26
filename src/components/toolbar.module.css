@@ -1,0 +1,195 @@
+/* 화면 아래에 떠 있는 툴바. Material 3 의 floating toolbar 를 따른다(높이 64 · 옆의 FAB 56px).
+   크기는 globals.css 의 --tool-* 에서 정한다. 뒤를 흐리는 효과는 스크롤을 느리게 하므로 쓰지 않는다 */
+.toolbar {
+  position: absolute;
+  bottom: var(--tool-bottom);
+  left: calc(var(--tool-center) - var(--tool-width) / 2);
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1.7fr;
+  gap: 2px;
+  width: var(--tool-width);
+  height: var(--tool-height);
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--secondary);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 4px 14px rgb(0 0 0 / 0.5);
+}
+/* 없는 책장이나 오류 화면에서는 갈 곳이 없으므로 감춘다(떠나온 화면은 가려진 채 남아 있을 수 있다) */
+:global(main[data-dead-end]:not([style*="display: none"])) ~ .toolbar {
+  display: none;
+}
+.item {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  outline-offset: -2px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 고른 화면. 자리는 그대로 두고 바탕만 드러낸다 */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--foreground);
+  opacity: 0;
+  transform: scale(0.86);
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.item[aria-current] {
+  color: var(--background);
+}
+.item[aria-current]::before {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .item:not([aria-current]):hover {
+    color: var(--foreground);
+  }
+}
+.label {
+  /* 글자를 크게 해도 세 이름이 툴바 안에 들어간다 */
+  font-size: min(0.6875rem, 13px);
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.beta {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 11px);
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--background);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+}
+
+/* 출처와 문의하기. 휴대폰에서는 툴바 아래의 여백을 쓰고, 넓은 화면에서는 앱바의 로고 옆에 둔다 */
+.note {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: calc(var(--note-height) + env(safe-area-inset-bottom));
+  padding-inline: calc(16px + env(safe-area-inset-left)) calc(16px + env(safe-area-inset-right));
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: min(0.6875rem, 13px);
+  line-height: var(--note-height);
+  white-space: nowrap;
+}
+.note a {
+  display: inline-block;
+  margin: -2px -6px 0;
+  padding: 2px 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note a:hover {
+  color: var(--foreground);
+}
+@media (min-width: 640px), (min-width: 540px) and (max-height: 620px) {
+  .note {
+    position: absolute;
+    inset: 0 auto auto calc(172px + env(safe-area-inset-left));
+    align-items: center;
+    height: var(--app-bar);
+    padding: 0;
+    background: none;
+  }
+}
+
+/* 책 꽂기. 툴바의 오른쪽에 붙는다 */
+.fab {
+  position: absolute;
+  bottom: calc(var(--tool-bottom) + (var(--tool-height) - var(--fab)) / 2);
+  left: calc(var(--tool-center) + var(--tool-width) / 2 + 8px);
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: var(--fab);
+  height: var(--fab);
+  border-radius: 16px;
+  background: var(--gold);
+  color: var(--background);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  touch-action: manipulation;
+  transition:
+    opacity 160ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+.fab[data-hidden] {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 120ms ease,
+    transform 160ms ease,
+    visibility 0s 160ms;
+}
+
+/* 홈의 연도 줄. 툴바 바로 위에 두고, 낮은 화면에서는 툴바의 왼쪽에 둔다 */
+.rail {
+  position: absolute;
+  inset: auto 0 var(--dock);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--rail-height);
+  padding-inline: calc(8px + env(safe-area-inset-left)) calc(8px + env(safe-area-inset-right));
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+.rail[data-hidden] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    visibility 0s 120ms;
+}
+@media (min-width: 540px) and (max-height: 620px), (min-width: 800px) and (max-height: 800px) {
+  .rail {
+    right: calc(100% - var(--tool-center) + var(--tool-width) / 2 + 4px);
+    bottom: var(--tool-bottom);
+    justify-content: start;
+    height: var(--tool-height);
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item::before,
+  .fab,
+  .rail {
+    transition-duration: 1ms !important;
+  }
+}

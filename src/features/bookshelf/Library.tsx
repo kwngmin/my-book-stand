@@ -1,7 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
+import { ProgressIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -65,7 +65,7 @@ export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
 
   return (
     <>
-      <h2 className={`${styles.bar} text-lg font-bold`}>라이브러리</h2>
+      <h2 className={`${styles.bar} pl-4! text-lg font-bold`}>라이브러리</h2>
       <div
         data-library
         tabIndex={-1}
@@ -75,7 +75,7 @@ export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
         <div className="mx-auto max-w-4xl px-4 pb-8">
           {books === null && !failed && (
             <p role="status" className="grid place-items-center py-24">
-              <LoaderCircle className="size-5 animate-spin" aria-hidden />
+              <ProgressIcon className="size-5 animate-spin" />
               <span className="sr-only">라이브러리를 불러오는 중</span>
             </p>
           )}

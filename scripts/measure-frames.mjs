@@ -210,8 +210,7 @@ const SCENARIOS = {
     }
   },
   "라이브러리 열고 닫기": async (page) => {
-    const library = page.getByRole("button", { name: "라이브러리" });
-    if ((await library.count()) === 0) return;
+    const library = page.getByRole("link", { name: "라이브러리" });
     for (let i = 0; i < 3; i++) {
       await library.click();
       await wait(page, 500);
@@ -221,10 +220,18 @@ const SCENARIOS = {
         .click();
       await wait(page, 900);
     }
-    await library.click();
-    await wait(page, 300);
-    await year(page, 0);
-    await wait(page, 500);
+  },
+  "세 화면 오가기": async (page) => {
+    for (const name of [/북 오브/, "홈", "라이브러리", "홈", "라이브러리", /북 오브/, "라이브러리", "홈"]) {
+      await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
+      await wait(page, 650);
+    }
+    // 연달아 누르기
+    for (const name of ["라이브러리", "홈", /북 오브/, "라이브러리", /북 오브/, "홈"]) {
+      await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
+      await wait(page, 90);
+    }
+    await wait(page, 700);
   },
   "100권 목록에서 끌어 옮기기": async (page, touch) => {
     await openList(page);

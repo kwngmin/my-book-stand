@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import Link from "next/link";
 import { AppBar } from "@/components/AppBar";
-import { DockFrame } from "@/components/Dock";
-import { Screen } from "@/components/Screen";
-import { buttonVariants } from "@/components/ui/button";
+import { BetaBadge } from "@/components/BetaBadge";
 import { StoreLinks } from "@/components/StoreLinks";
 import { nicknameOf } from "@/features/account/nickname";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
@@ -26,23 +23,32 @@ export const metadata: Metadata = { title: "북 오브 더 이어" };
 
 export default function RankPage({ searchParams }: PageProps<"/rank">) {
   return (
-    <Screen>
-      <Suspense fallback={<RankFallback />}>
-        <Ranking searchParams={searchParams} />
-      </Suspense>
-    </Screen>
+    <Suspense fallback={<RankFallback />}>
+      <Ranking searchParams={searchParams} />
+    </Suspense>
   );
 }
 
 function RankFallback() {
   return (
     <>
-      <div className="h-14 shrink-0 low:h-11" />
-      <main className="flex-1" aria-busy>
+      <AppBar />
+      <main className="min-h-0 flex-1" aria-busy>
+        <div className="mx-auto max-w-4xl px-4">
+          <RankTitle />
+        </div>
         <p className="sr-only">순위를 불러오는 중</p>
       </main>
-      <DockFrame label="순위 연도" />
     </>
+  );
+}
+
+function RankTitle() {
+  return (
+    <h1 className="flex items-center gap-2 pt-4 text-2xl font-extrabold tracking-tight">
+      북 오브 더 이어
+      <BetaBadge />
+    </h1>
   );
 }
 
@@ -62,15 +68,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
 
   return (
     <>
-      <AppBar crowded>
-        {shelfId && (
-          <Link
-            href={`/s/${shelfId}`}
-            className={cn(buttonVariants({ variant: "ghost" }), "mr-1 h-9 rounded-full px-3")}
-          >
-            책장으로
-          </Link>
-        )}
+      <AppBar>
         <ProfileMenu
           viewer={viewer && { nickname: nicknameOf(viewer) }}
           myShelfHref={myShelfHref}
@@ -79,9 +77,17 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         />
       </AppBar>
       <main className="min-h-0 flex-1 overflow-y-auto">
-        <div key={year} className="mx-auto max-w-4xl animate-in px-4 pb-8 duration-300 fade-in-0">
-          <h1 className="pt-4 text-2xl font-extrabold tracking-tight">북 오브 더 이어</h1>
-          <p className="pt-1 pb-5 text-muted-foreground">{year}년에 많이 읽은 책</p>
+        <div className="mx-auto max-w-4xl px-4">
+          <RankTitle />
+          <div className="-mx-4 h-14 px-2">
+            <RankYears years={years} year={year} from={from} />
+          </div>
+        </div>
+        <div
+          key={year}
+          className="mx-auto max-w-4xl animate-in px-4 pb-[calc(var(--dock)+1rem)] duration-300 fade-in-0"
+        >
+          <p className="pt-1 pb-4 text-muted-foreground">{year}년에 많이 읽은 책</p>
           {items.length === 0 ? (
             <p className="py-24 text-center text-muted-foreground">아직 {year}년에 꽂힌 책이 없습니다</p>
           ) : (
@@ -101,9 +107,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           )}
         </div>
       </main>
-      <DockFrame label="순위 연도" demo={shared.demo}>
-        <RankYears years={years} year={year} from={from} />
-      </DockFrame>
     </>
   );
 }

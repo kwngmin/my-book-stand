@@ -1,6 +1,5 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useEffect, useState, useTransition, type FormEvent, type RefObject } from "react";
 import {
   AlertDialog,
@@ -11,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ProgressIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { changeNickname, deleteAccount, getMyInfo } from "./actions";
@@ -79,7 +79,7 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
         </p>
       ) : (
         <p role="status" className="grid h-[121px] place-items-center text-muted-foreground">
-          <LoaderCircle className="size-5 animate-spin" aria-hidden />
+          <ProgressIcon className="size-5 animate-spin" />
           <span className="sr-only">불러오는 중</span>
         </p>
       )}
@@ -129,7 +129,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
           className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
         />
         <Button type="submit" className="h-10 px-3" disabled={saving || value === saved}>
-          {saving && <LoaderCircle className="animate-spin" aria-hidden />}
+          {saving && <ProgressIcon className="animate-spin" />}
           닉네임 변경하기
         </Button>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useCallback, useRef, useState, useTransition } from "react";
+import { ProgressIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import {
@@ -101,10 +101,10 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
           // 가로로 든 휴대폰. 자판까지 올라오면 자리가 얼마 없다
           "[@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:pt-[max(0.5rem,env(safe-area-inset-top))]",
           "[@media(max-height:480px)]:pb-[max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom)))]",
-          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:top-[env(safe-area-inset-top,0px)] [@media(max-height:480px)]:*:data-[slot=dialog-close]:size-[36px]",
+          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:top-[env(safe-area-inset-top,0px)] [@media(max-height:480px)]:*:data-[slot=dialog-close]:size-[40px]",
         )}
       >
-        <div className="grid shrink-0 gap-1 pr-8 [@media(max-height:480px)]:flex [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
+        <div className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
           <DialogTitle>메모</DialogTitle>
           <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
             <a
@@ -149,7 +149,7 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
             onClick={save}
             disabled={saving || left < 0 || !changed}
           >
-            {saving && <LoaderCircle className="animate-spin" aria-hidden />}
+            {saving && <ProgressIcon className="animate-spin" />}
             저장
           </Button>
         </div>

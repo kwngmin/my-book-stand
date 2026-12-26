@@ -1,7 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useState, useTransition } from "react";
+import { ProgressIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addYear } from "./actions";
@@ -72,7 +72,7 @@ function AddYearForm({ years, currentYear, onOpenChange, onAdded }: AddYearDialo
           ))}
         </select>
         <Button className="h-10 px-4" onClick={add} disabled={adding}>
-          {adding && <LoaderCircle className="animate-spin" aria-hidden />}
+          {adding && <ProgressIcon className="animate-spin" />}
           추가하기
         </Button>
       </div>
