@@ -409,16 +409,16 @@ export function StandScreen(props: StandScreenProps) {
       </ShelfListDialog>
 
       {isOwner && (
-        <>
-          <MemoDialog
-            target={noting}
-            demo={demo}
-            onClose={() => setNoting(null)}
-            onSaved={({ year, book }, memo) =>
-              edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
-            }
-          />
-        </>
+        <MemoDialog
+          target={noting}
+          demo={demo}
+          coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
+          onOpen={openMemo}
+          onClose={() => setNoting(null)}
+          onSaved={({ year, book }, memo) =>
+            edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
+          }
+        />
       )}
     </>
   );

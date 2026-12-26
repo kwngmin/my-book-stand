@@ -83,17 +83,23 @@ export interface CaptionSize {
   metaLine: number;
   star: number;
   starHit: number;
-  /** 별점을 누르려다 구매 버튼이 눌리지 않게 띄운다 */
-  linksGap: number;
+  /** 구매 버튼을 누르는 높이 */
+  links: number;
+  /** 구매 버튼과 펼친 책 사이 */
+  bookGap: number;
+  /** 위의 연도 줄과 제목 사이에 적어도 비우는 높이 */
+  above: number;
 }
 const LARGE_CAPTION: CaptionSize = {
   title: 30,
   titleLine: 39,
   meta: 16,
   metaLine: 24,
-  star: 30,
+  star: 38,
   starHit: 42,
-  linksGap: 4,
+  links: 48,
+  bookGap: 8,
+  above: 16,
 };
 const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34 };
 const COMPACT_CAPTION: CaptionSize = {
@@ -101,24 +107,21 @@ const COMPACT_CAPTION: CaptionSize = {
   titleLine: 28,
   meta: 15,
   metaLine: 19,
-  star: 26,
+  star: 34,
   starHit: 36,
-  linksGap: 0,
+  links: 40,
+  bookGap: 4,
+  above: 4,
 };
+/** 낮지만 넓은 화면. 툴바가 왼쪽에 있어 휴대폰보다 자리가 남는다 */
+const LOW_CAPTION: CaptionSize = { ...COMPACT_CAPTION, above: 12 };
 export const META_GAP = 2;
-export const LINKS_HEIGHT = 32;
-/** 구매 버튼과 펼친 책 사이(px). 버튼을 누르려다 책이 눌리지 않게 띄운다 */
-export const CAPTION_GAP = 12;
+/** 별점과 구매 버튼 사이(px). 누르는 자리끼리 이만큼 비워, 별을 누르려다 판매처가 열리지 않게 한다 */
+export const LINKS_GAP = 8;
 
 /** 제목이 lines 줄일 때 제목의 윗변부터 펼친 책의 윗변까지(px) */
 const captionHeight = (size: CaptionSize, lines: number) =>
-  size.titleLine * lines +
-  META_GAP +
-  size.metaLine +
-  size.starHit +
-  size.linksGap +
-  LINKS_HEIGHT +
-  CAPTION_GAP;
+  size.titleLine * lines + META_GAP + size.metaLine + size.starHit + LINKS_GAP + size.links + size.bookGap;
 
 export interface StageLayout {
   /** 1mm 를 몇 px 로 그릴지. 화면 크기로만 정해서, 책을 넣고 빼도 다른 책의 크기가 바뀌지 않는다 */
@@ -151,8 +154,9 @@ const SIDE_MIN_WIDTH = 540;
 const SHORT_BELOW_HEIGHT = 225;
 /** 이보다 좁으면 휴대폰. 툴바가 아래에 있어 높이가 모자란다 */
 const PHONE_WIDTH = 640;
-/** 자리가 모자란 화면에서 책이 올라서는 높이(px) */
+/** 보통 책이 올라서는 높이(px). 자리가 모자라면 MIN_LIFT 까지 덜 올라서서 책의 크기를 지킨다 */
 const MAX_LIFT = 56;
+const MIN_LIFT = 3;
 const MAX_SCALE = 2.3;
 const MIN_SCALE = 0.5;
 /** 보통 책의 크기(mm). 거의 모든 단행본이 이 안에 들어온다 */
@@ -179,14 +183,13 @@ export function fitStage(width: number, height: number): StageLayout {
   const highest = Math.min(MAX_LIFT, height * 0.08);
   // 휴대폰에서는 글자를 줄여서라도 책을 크게 그린다
   const compact = phone
-    ? height - highest / 2 - captionHeight(CAPTION, 2) < wanted
+    ? height - MIN_LIFT - CAPTION.above - captionHeight(CAPTION, 2) < wanted
     : height < COMPACT_BELOW_HEIGHT;
-  const caption = compact ? COMPACT_CAPTION : phone ? CAPTION : LARGE_CAPTION;
-  const above = side ? 4 : captionHeight(caption, 2);
-  // 높이 올라서느라 책이 작아지는 휴대폰에서는 절반까지 덜 올라선다
-  const lift = Math.round(
-    phone ? Math.min(highest, Math.max(highest / 2, height - above - wanted)) : highest,
-  );
+  const caption = compact ? (phone || side ? COMPACT_CAPTION : LOW_CAPTION) : phone ? CAPTION : LARGE_CAPTION;
+  const info = captionHeight(caption, 2);
+  const above = side ? 4 : caption.above + info;
+  // 높이 올라서느라 책이 작아지는 화면에서는 덜 올라선다
+  const lift = Math.round(side ? highest : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
   const room = Math.max(100, height - lift - above);
   const scale = Math.max(MIN_SCALE, Math.min(widest, room / TYPICAL_HEIGHT));
   const maxWidth = width * (side ? 0.36 : phone ? 0.74 : 0.6);
@@ -196,17 +199,18 @@ export function fitStage(width: number, height: number): StageLayout {
     // 책 이름은 책 옆에서 두 줄짜리 제목이 가운데에 오는 자리에 둔다
     const captionTop = Math.max(
       0,
-      Math.round((height - captionHeight(caption, short ? 1 : 2) + CAPTION_GAP) / 2),
+      Math.round((height - captionHeight(caption, short ? 1 : 2) + caption.bookGap) / 2),
     );
     return { ...common, maxHeight: room, height, below: 0, captionTop, titleWidth: 0, arrow: lift + middle };
   }
   const top = Math.min(lift + room, Math.round(MAX_SHELF_MM * scale));
-  const shelf = Math.min(height, top + above);
-  const below = Math.round((height - shelf) / 2);
+  const shelf = Math.min(height - caption.above, top + info);
+  // 위아래를 똑같이 비우되, 위에는 연도 줄과의 여백을 먼저 남긴다
+  const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - caption.above));
   return {
     ...common,
-    // 최대 높이에 걸리는 화면에서는 큰 판형이 덜 올라서고 그만큼 크게 남는다
-    maxHeight: Math.min(room, top - Math.round(lift / 2)),
+    // 큰 판형은 절반만 올라서고 그만큼 크게 남는다
+    maxHeight: top - Math.round(lift / 2),
     height: shelf,
     below,
     captionTop: height - below - shelf,

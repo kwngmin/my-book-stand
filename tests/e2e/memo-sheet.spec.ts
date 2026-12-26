@@ -178,7 +178,8 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   await page.waitForTimeout(300);
   await expect(field(page)).toHaveValue("쓰던 글\n".repeat(60));
   await expect(save(page)).toBeInViewport({ ratio: 1 });
-  expect((await memo(page).boundingBox())!.width).toBe(512); // 넓은 화면에서는 가운데 창
+  // 넓은 화면에서는 가운데 창
+  expect(await memo(page).boundingBox()).toEqual({ x: 189, y: 32, width: 512, height: 562 });
   await context.close();
 });
 
@@ -247,6 +248,49 @@ test("바텀시트는 손잡이를 끌어내리거나 눌러서 닫고, 조금 �
   await expect(page.locator("[data-row][data-dragging]")).toHaveCount(0);
   await touch("touchEnd", []);
   await expect(sheet(page).getByRole("button", { name: "닫기", exact: true })).toBeVisible();
+  await context.close();
+});
+
+test("바텀시트를 끌어내려 닫을 때 옅어진 막이 다시 어두워지지 않는다", async ({ browser }) => {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await signIn(page);
+  const touch = await touchOn(context, page);
+  for (const [opener, distance] of [
+    ["목록보기", 300],
+    [/연도 고르기$/, 200],
+    [/프로필 메뉴$/, 130],
+  ] as const) {
+    await page.getByRole("button", { name: opener }).tap();
+    await page.waitForTimeout(450);
+    const y = (await page.locator("[data-sheet-handle]:visible").boundingBox())!.y + 24;
+    // 천천히 끌어 놓으면 시트가 막보다 늦게 닫힌다
+    await touch("touchStart", [{ x: 195, y }]);
+    for (let i = 1; i <= 10; i++) {
+      await touch("touchMove", [{ x: 195, y: y + (distance * i) / 10 }]);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForTimeout(120);
+    await page.evaluate(() => {
+      const seen: number[] = [];
+      Object.assign(window, { seen });
+      const look = () => {
+        const overlay = [...document.querySelectorAll<HTMLElement>("[data-slot=dialog-overlay]")].find(
+          (el) => el.getClientRects().length > 0,
+        );
+        if (overlay) seen.push(Number(getComputedStyle(overlay).opacity));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await touch("touchEnd", []);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.every((value, i) => i === 0 || value <= seen[i - 1]! + 0.001)).toBe(true);
+    await page.reload();
+    await page.waitForTimeout(1000);
+  }
   await context.close();
 });
 

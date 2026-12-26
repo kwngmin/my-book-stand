@@ -351,10 +351,14 @@ for (const size of [
     expect(source.y + source.height).toBeLessThanOrEqual(size.height);
     expect(yes24.x).toBeLessThan(aladin.x);
     // 구매 버튼은 별점 아래, 표지 바로 위에 있다(가로로 든 휴대폰은 책 옆에 둔다)
-    expect(yes24.y).toBeGreaterThanOrEqual(stars.y + stars.height);
+    // 별을 누르려다 판매처가 열리지 않게 누르는 자리끼리 8px 넘게 비우고, 두 판매처 사이도 띄운다
+    expect(yes24.y - stars.y - stars.height).toBeGreaterThanOrEqual(7.9);
+    expect(aladin.x - yes24.x - yes24.width).toBeGreaterThanOrEqual(7.9);
+    for (const store of [yes24, aladin])
+      expect(Math.min(store.width, store.height)).toBeGreaterThanOrEqual(40);
     if (size.height > 480) {
-      expect(book.y - yes24.y - yes24.height).toBeGreaterThanOrEqual(11.5);
-      expect(book.y - yes24.y - yes24.height).toBeLessThanOrEqual(20);
+      expect(book.y - yes24.y - yes24.height).toBeGreaterThanOrEqual(3.5);
+      expect(book.y - yes24.y - yes24.height).toBeLessThanOrEqual(12);
     }
     // 출처는 화면의 가운데에 있다
     const note = await boxOf(page.getByRole("contentinfo").locator("p"));
@@ -462,7 +466,7 @@ for (const [width, height] of [
       if (height > 480) {
         const shelf = (await page.getByRole("listbox").boundingBox())!;
         const title = (await activeTitle(page).boundingBox())!;
-        expect(shelf.y + shelf.height - title.y).toBeLessThanOrEqual(792);
+        expect(shelf.y + shelf.height - title.y).toBeLessThanOrEqual(808);
       }
     }
     // 빠르게 되돌아가도 마찬가지다
@@ -477,7 +481,7 @@ for (const [width, height] of [
     });
     expect(tops).toHaveLength(1);
     if (height > 480) {
-      expect(gaps).toEqual([12, 12, 12, 12, 12]);
+      expect(new Set(gaps)).toEqual(new Set([height > 700 ? 8 : 4]));
       expect(covered).toBeLessThanOrEqual(0);
     }
   });

@@ -313,14 +313,14 @@ describe("자리 계산", () => {
       expect(new Set(tops).size).toBe(1);
       expect(tops[0]! + stage.caption.titleLine * lines).toBeLessThan(stage.height);
     }
-    expect(tallest + lift / 2 + 157).toBeLessThanOrEqual(height);
+    expect(tallest + lift / 2 + 165).toBeLessThanOrEqual(height);
     expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
   });
 
   test("세로로 긴 모니터에서는 책장이 최대 높이를 넘지 않고, 남는 자리를 위아래로 똑같이 나눈다", () => {
     const [tall, taller] = [fitStage(1080, 1756), fitStage(1080, 2396)];
-    expect(tall.height).toBe(792);
-    expect(taller.height).toBe(792);
+    expect(tall.height).toBe(808);
+    expect(taller.height).toBe(808);
     expect(taller.scale).toBe(tall.scale);
     for (const [stage, height] of [
       [tall, 1756],

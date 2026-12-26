@@ -204,13 +204,23 @@ const SCENARIOS = {
       await wait(page, 400);
     }
   },
-  "메모 창 열고 닫기": async (page) => {
-    for (let i = 0; i < 4; i++) {
-      await page.getByRole("listbox").focus();
+  "책 열고 닫기(메모)": async (page) => {
+    await page.getByRole("listbox").focus();
+    for (let i = 0; i < 3; i++) {
       await page.keyboard.press("Enter");
-      await wait(page, 400);
+      await wait(page, 850);
       await page.keyboard.press("Escape");
-      await wait(page, 300);
+      await wait(page, 750);
+    }
+    // 도는 도중에 되돌리기
+    for (const [key, gap] of [
+      ["Enter", 250],
+      ["Escape", 180],
+      ["Enter", 220],
+      ["Escape", 750],
+    ]) {
+      await page.keyboard.press(key);
+      await wait(page, gap);
     }
   },
   "창 크기 바꾸기": async (page) => {

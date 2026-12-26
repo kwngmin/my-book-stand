@@ -28,7 +28,7 @@ export const sheetClass = {
   full: cn(styles.sheet, "phone:translate-y-0"),
   /** 내용만큼만 올라온다 */
   fit: cn(styles.sheet, styles.fit, "phone:translate-y-0"),
-  overlay: "phone:bg-black/32 phone:duration-200",
+  overlay: cn(styles.overlay, "phone:bg-black/32"),
 };
 
 /** 바텀시트를 끌어내려 닫게 한다 */

@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useRef, useState, useTransition } from "react";
-import { ProgressIcon } from "@/components/icons";
-import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { CloseIcon, ProgressIcon } from "@/components/icons";
+import { followVisibleArea } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import {
   AlertDialog,
@@ -15,12 +24,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogDescription, DialogPortal, DialogTitle } from "@/components/ui/dialog";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { saveMemo } from "./actions";
 import { MEMO_MAX, memoLength, tidyMemo } from "./memo";
+import { MemoOpening, type RestingCover } from "./memo-opening";
+import styles from "./memo.module.css";
 import type { ShelfBook } from "./types";
+import { useBackToClose } from "./use-back-to-close";
 
 /** 메모를 쓰는 책. 창을 열 때마다 새로 만들고, 그 순간의 연도를 함께 붙든다 */
 export interface MemoTarget {
@@ -29,41 +41,131 @@ export interface MemoTarget {
 }
 
 interface MemoDialogProps {
-  /** 없으면 닫혀 있다 */
+  /** 없으면 닫혀 있거나 닫히는 중이다 */
   target: MemoTarget | null;
   demo: boolean;
+  /** 책장에 놓인 표지와 그 자리 */
+  coverOf: (id: string) => RestingCover | null;
+  /** 닫히는 중에 책을 다시 눌렀다 */
+  onOpen: (id: string) => void;
   onClose: () => void;
   onSaved: (target: MemoTarget, memo: string | null) => void;
 }
 
-/** 책을 두 번 누른 둘째 손가락이 창 바깥을 누른 것으로 여겨지지 않게 기다리는 시간(ms) */
-const DOUBLE_TAP_MS = 500;
+interface FlippingCoverProps {
+  /** 열리는 쪽인지 닫히는 쪽인지. 도중에 바뀌면 지금 모습에서 되돌아간다 */
+  opening: boolean;
+  /** 다 열려 쓸 수 있는지. 움직이는 동안에는 메모를 누르거나 초점을 줄 수 없다 */
+  ready: boolean;
+  coverOf: () => RestingCover | null;
+  onDone: (opened: boolean) => void;
+  children: ReactNode;
+}
 
-/** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 자판이 올라오면 남은 자리에 맞춘다. 책장 주인만 쓰고 본다 */
-export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) {
+/** 표지가 뒤집히며 창이 되는 움직임. children 은 그 위에 나타나는 메모 */
+function FlippingCover({ opening, ready, coverOf, onDone, children }: FlippingCoverProps) {
+  const shade = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const leaf = useRef<HTMLDivElement>(null);
+  const turner = useRef<HTMLDivElement>(null);
+  const front = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const motion = useRef<MemoOpening | null>(null);
+  const latest = useRef({ coverOf, onDone });
+  useLayoutEffect(() => {
+    latest.current = { coverOf, onDone };
+  });
+
+  useLayoutEffect(() => {
+    const parts = {
+      root: surface.current!.parentElement!,
+      shade: shade.current!,
+      surface: surface.current!,
+      leaf: leaf.current!,
+      turner: turner.current!,
+      front: front.current!,
+      back: back.current!,
+      page: page.current!,
+    };
+    const made = new MemoOpening(
+      parts,
+      () => latest.current.coverOf(),
+      (opened) => latest.current.onDone(opened),
+    );
+    motion.current = made;
+    window.addEventListener("resize", made.refit);
+    return () => {
+      window.removeEventListener("resize", made.refit);
+      made.dispose();
+    };
+  }, []);
+  useLayoutEffect(() => motion.current?.play(opening ? 1 : 0), [opening]);
+
+  return (
+    <>
+      <div ref={shade} className={styles.shade} data-shade />
+      <div ref={surface} className={styles.surface} />
+      <div ref={leaf} className={styles.leaf} data-leaf aria-hidden>
+        <div ref={turner} className={styles.turner}>
+          <div ref={front} className={styles.front} />
+          <div ref={back} className={styles.back} />
+        </div>
+      </div>
+      <div ref={page} className={styles.page} inert={!ready}>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 책장 주인만 쓰고 본다 */
+export function MemoDialog({ target, demo, coverOf, onOpen, onClose, onSaved }: MemoDialogProps) {
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
+  const [mounted, setMounted] = useState(false);
+  const [ready, setReady] = useState(false);
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState(false);
   const [saving, start] = useTransition();
-  const openedAt = useRef(0);
   /** 저장 버튼을 잇달아 눌러도 한 번만 보낸다 */
   const busy = useRef(false);
+  const popupRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   if (target && target !== shown) {
     setShown(target);
     setText(target.book.memo ?? "");
     setMessage("");
     setAsking(false);
+    setMounted(true);
   }
+  if (!target && ready) setReady(false);
 
   const book = shown?.book;
 
   const attach = useCallback((popup: HTMLDivElement | null) => {
-    openedAt.current = performance.now();
+    popupRef.current = popup;
     return followVisibleArea(popup);
   }, []);
+
+  // 자판은 다 열린 뒤에 올리고, 닫기 시작할 때 내린다
+  useEffect(() => {
+    (ready ? fieldRef : popupRef).current?.focus({ preventScroll: true });
+  }, [ready]);
+
+  // 연 채로 다른 화면으로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다
+  const leave = useRef(onClose);
+  useLayoutEffect(() => {
+    leave.current = onClose;
+  });
+  useLayoutEffect(
+    () => () => {
+      setMounted(false);
+      leave.current();
+    },
+    [],
+  );
 
   const left = MEMO_MAX - memoLength(tidyMemo(text));
   const changed = tidyMemo(text) !== (book?.memo ?? "");
@@ -82,81 +184,124 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
     });
   };
 
+  /** 닫기 버튼 · Esc · 뒤로 가기. 닫기 시작했으면 true */
+  const requestClose = () => {
+    if (saving) return false;
+    if (asking) setAsking(false);
+    else if (changed) setAsking(true);
+    else {
+      onClose();
+      return true;
+    }
+    return false;
+  };
+  useBackToClose(target !== null, mounted, () => target === null || requestClose());
+
+  /** 닫히는 중에 책을 다시 누르면 그 자리에서 도로 열린다 */
+  const reopen = () => {
+    if (!target && shown) onOpen(shown.book.id);
+  };
+
   return (
     <Dialog
-      open={target !== null}
-      onOpenChange={(open, { reason, event }) => {
-        if (open || saving) return;
-        if (reason === "outside-press" && event.timeStamp - openedAt.current < DOUBLE_TAP_MS) return;
-        if (changed) setAsking(true);
-        else onClose();
+      open={mounted}
+      // 바깥(막)을 누른 것은 아래에서 가려 듣는다
+      disablePointerDismissal
+      onOpenChange={(open) => {
+        if (!open && target) requestClose();
       }}
     >
-      <DialogContent
-        ref={attach}
-        initialFocus={fieldRef}
-        className={cn(
-          "flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-y-auto sm:max-w-lg",
-          phoneFullScreen,
-          // 가로로 든 휴대폰. 자판까지 올라오면 자리가 얼마 없다
-          "[@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:pt-[max(0.5rem,env(safe-area-inset-top))]",
-          "[@media(max-height:480px)]:pb-[max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom)))]",
-          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:top-[env(safe-area-inset-top,0px)] [@media(max-height:480px)]:*:data-[slot=dialog-close]:size-[40px]",
-          // 보이는 것은 40px, 누르는 자리는 아래와 양옆으로 48px
-          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:after:absolute [@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-inset-x-[5px]",
-          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-top-px [@media(max-height:480px)]:*:data-[slot=dialog-close]:after:-bottom-[9px]",
-        )}
-      >
-        <div className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
-          <DialogTitle>메모</DialogTitle>
-          <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
-            <a
-              href={book?.link}
-              className={titleFont(book?.title ?? "")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {book?.title}
-              <span className="sr-only"> — 예스24에서 보기(새 창)</span>
-            </a>
-            {book?.author && ` · ${book.author}`}
-          </DialogDescription>
-        </div>
-        <textarea
-          ref={fieldRef}
-          aria-label={`${book?.title} 메모`}
-          aria-describedby="memo-left memo-message"
-          aria-invalid={left < 0}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            setMessage("");
+      <DialogPortal>
+        <DialogPrimitive.Popup
+          ref={attach}
+          // 움직이는 동안에는 창이 초점을 갖는다. 책장의 방향키가 듣지 않는다
+          initialFocus={popupRef}
+          className={cn(styles.popup, "text-sm text-popover-foreground")}
+          onClick={(event) => {
+            // 두 번 눌러 연 둘째 손가락이 막을 누른 것으로 여겨지지 않게, 다 열린 뒤에만 닫는다
+            if (ready && event.target instanceof HTMLElement && "shade" in event.target.dataset)
+              requestClose();
+            const cover = !target && shown && coverOf(shown.book.id);
+            if (!cover) return;
+            const [x, y] = [event.clientX - cover.left, event.clientY - cover.top];
+            if (x >= 0 && x <= cover.width && y >= 0 && y <= cover.height) reopen();
           }}
-          readOnly={saving}
-          placeholder="나만 볼 수 있는 메모입니다"
-          className="h-56 min-h-14 w-full min-w-0 shrink resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed -outline-offset-1 aria-invalid:border-destructive phone:h-auto phone:min-h-[32px] phone:flex-1"
-        />
-        <p id="memo-message" role="alert" className="shrink-0 text-destructive empty:hidden">
-          {message}
-        </p>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          <SourceNote demo={demo} className="mr-auto" />
-          <p
-            id="memo-left"
-            className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget || event.repeat) return;
+            if (event.key === "Enter" || event.key === " ") reopen();
+          }}
+        >
+          <FlippingCover
+            opening={target !== null}
+            ready={ready}
+            coverOf={() => (shown ? coverOf(shown.book.id) : null)}
+            onDone={(opened) => (opened ? setReady(true) : setMounted(false))}
           >
-            {left < 0 ? `${-left}자 넘었습니다` : `${left}자 남음`}
-          </p>
-          <Button
-            className="h-10 px-5 phone:h-auto phone:min-h-[40px]"
-            onClick={save}
-            disabled={saving || left < 0 || !changed}
-          >
-            {saving && <ProgressIcon onLight className="animate-spin" />}
-            저장
-          </Button>
-        </div>
-      </DialogContent>
+            <div className="grid shrink-0 gap-1 pr-10 [@media(max-height:480px)]:flex [@media(max-height:480px)]:min-h-[32px] [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
+              <DialogTitle>메모</DialogTitle>
+              <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
+                <a
+                  href={book?.link}
+                  className={titleFont(book?.title ?? "")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {book?.title}
+                  <span className="sr-only"> — 예스24에서 보기(새 창)</span>
+                </a>
+                {book?.author && ` · ${book.author}`}
+              </DialogDescription>
+            </div>
+            <textarea
+              ref={fieldRef}
+              aria-label={`${book?.title} 메모`}
+              aria-describedby="memo-left memo-message"
+              aria-invalid={left < 0}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                setMessage("");
+              }}
+              readOnly={saving}
+              placeholder="나만 볼 수 있는 메모입니다"
+              className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed -outline-offset-1 aria-invalid:border-destructive  phone:min-h-[32px]"
+            />
+            <p id="memo-message" role="alert" className="shrink-0 text-destructive empty:hidden">
+              {message}
+            </p>
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+              <SourceNote demo={demo} className="mr-auto" />
+              <p
+                id="memo-left"
+                className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
+              >
+                {left < 0 ? `${-left}자 넘었습니다` : `${left}자 남음`}
+              </p>
+              <Button
+                className="h-10 px-5 phone:h-auto phone:min-h-[40px]"
+                onClick={save}
+                disabled={saving || left < 0 || !changed}
+              >
+                {saving && <ProgressIcon onLight className="animate-spin" />}
+                저장
+              </Button>
+            </div>
+            <DialogPrimitive.Close
+              data-slot="dialog-close"
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-[max(0.25rem,env(safe-area-inset-top))] right-[max(0.25rem,env(safe-area-inset-right))] size-12"
+                />
+              }
+            >
+              <CloseIcon />
+              <span className="sr-only">닫기</span>
+            </DialogPrimitive.Close>
+          </FlippingCover>
+        </DialogPrimitive.Popup>
+      </DialogPortal>
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>
           <AlertDialogHeader>
