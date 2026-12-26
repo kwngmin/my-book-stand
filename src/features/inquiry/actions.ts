@@ -5,7 +5,7 @@ import { memoLength, tidyMemo } from "@/features/bookshelf/memo";
 import type { ActionResult } from "@/features/bookshelf/types";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRepository } from "@/lib/repository";
-import { INQUIRY_LIMITS, INQUIRY_MAX } from "./limits";
+import { EMAIL_INVALID, INQUIRY_LIMITS, INQUIRY_MAX } from "./limits";
 
 const inquirySchema = z.object({
   id: z.uuid(),
@@ -19,9 +19,9 @@ const inquirySchema = z.object({
   email: z
     .string()
     .trim()
-    .max(254, "이메일 주소를 확인해 주세요")
+    .max(254, EMAIL_INVALID)
     .transform((email) => email || null)
-    .pipe(z.email("이메일 주소를 확인해 주세요").nullable()),
+    .pipe(z.email(EMAIL_INVALID).nullable()),
   /** 사람에게는 보이지 않는 칸. 채워져 오면 자동으로 보낸 것이다 */
   trap: z.string().max(1000),
 });
