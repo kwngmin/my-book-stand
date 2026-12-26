@@ -196,7 +196,7 @@ for (const [who, width, height] of [
     // 실제 응답(book-info.ts 의 placeholder)처럼 제목과 이미지가 없고 링크는 상품 번호로 만든 주소다
     const unknown = (status: string) => ({
       status,
-      title: status === "pending" ? "불러오는 중" : "정보를 찾을 수 없는 책",
+      title: "",
       author: "",
       publisher: "",
       coverUrl: null,
@@ -240,6 +240,7 @@ for (const [who, width, height] of [
       await link.click({ trial: true }); // 다른 것에 가려지지 않았다
       await tab(page, "라이브러리").click();
     }
+    await page.unrouteAll({ behavior: "wait" });
   });
 }
 
@@ -564,7 +565,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드)$/;
+        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];
@@ -1186,7 +1187,9 @@ for (const [width, height] of [
     const items = page
       .getByRole("menuitemradio")
       .or(page.getByRole("dialog", { name: "연도" }).locator("li button"));
-    await expect(items).toHaveText(["2026년", "2025년", "2024년", "2023년"]);
+    // 다른 테스트가 지난 연도에 책을 꽂으면 뒤에 더 생긴다
+    await expect(items.nth(3)).toBeVisible();
+    expect((await items.allTextContents()).slice(0, 4)).toEqual(["2026년", "2025년", "2024년", "2023년"]);
     await items.nth(1).click();
     await expect(page).toHaveURL(/\/rank\?year=2025&from=dem2reader$/);
     await expect(yearButton(page)).toHaveText("2025년");

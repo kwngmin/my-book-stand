@@ -44,6 +44,7 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
 - `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 꽂기 · 로그인과 내 정보
 - `src/features/inquiry` — 문의하기. 로그인하지 않아도 보낼 수 있고 `inquiries` 표에 쌓인다. 읽는 화면이나 API 는 없어 DB 에서 직접 본다. 도배를 막는 상한은 `limits.ts` 에 있다
+- `src/i18n` — 다국어(한국어 · 영어 · 중국어 간체 · 번체 · 일본어). 문구는 `messages/` 에 언어마다 한 파일이고, 한국어에 있는 이름이 다른 언어에 빠지면 타입 오류가 난다. 화면은 `useT()` 나 `<T>`, 서버는 `getT()` 로 쓴다. 고른 언어는 쿠키(`lang`)에 남고 주소는 그대로다. 서버가 요청마다 쿠키를 읽어 그 언어로 그리므로 HTML 은 언어끼리 섞이지 않고, 브라우저에는 고른 언어의 문구만 간다. `use cache` 안에는 화면 문구를 넣지 않는다. 책 정보와 사용자가 쓴 글은 옮기지 않는다
 - `src/features/demo` — 예시 데이터
 - `public/fonts` — 책 제목 글꼴(나눔스퀘어네오를 조각으로 나누고 이름을 바꾼 것, SIL OFL 1.1). `scripts/build-title-font.py` 로 만들고 `src/lib/fonts.ts` 에서 쓴다. 본문은 기기 글꼴이다
 - `src/lib/repository` — 저장소. 실제(Prisma)와 예시(메모리)가 같은 규칙을 따릅니다
