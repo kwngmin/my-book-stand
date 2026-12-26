@@ -134,11 +134,14 @@ test("라이브러리에는 같은 책이 한 번만, 가장 최근 연도의 �
   };
   const latest = await add(1, 2026);
   const two = await add(2, 2025);
-  await add(1, 2023);
+  const older = await add(1, 2023);
   await addOne(other, book(9));
+  // 별점도 그 기록의 것이다
+  await repository.setRating(me, older, 1);
+  await repository.setRating(me, two, 4);
   expect(await repository.listLibrary(me)).toEqual([
-    { id: latest, isbn13: isbn(1), itemId: 2, year: 2026 },
-    { id: two, isbn13: isbn(2), itemId: 3, year: 2025 },
+    { id: latest, isbn13: isbn(1), itemId: 2, year: 2026, rating: null },
+    { id: two, isbn13: isbn(2), itemId: 3, year: 2025, rating: 4 },
   ]);
 });
 

@@ -29,6 +29,8 @@ export type LibraryBook = Pick<BookInfo, "title" | "author" | "coverUrl" | "colo
   /** 가장 최근 연도의 책장 기록 */
   id: string;
   year: number;
+  /** 그 기록의 별점. 책장에서도 누구에게나 보이는 값이다 */
+  rating: number | null;
 };
 
 /** 책장 화면이 다시 물어볼 때 받는 응답. 그사이 새로 생긴 연도도 함께 온다 */

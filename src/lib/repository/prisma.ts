@@ -98,7 +98,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       const rows = await prisma.shelfEntry.findMany({
         where: { profileId },
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-        select: { id: true, isbn13: true, itemId: true, year: true },
+        select: { id: true, isbn13: true, itemId: true, year: true, rating: true },
       });
       return uniqueBooks(rows);
     },

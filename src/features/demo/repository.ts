@@ -153,7 +153,7 @@ export const demoRepository: Repository = {
       store.entries
         .filter((e) => e.profileId === profileId)
         .sort((a, b) => b.createdAt - a.createdAt)
-        .map(({ id, isbn13, itemId, year }) => ({ id, isbn13, itemId, year })),
+        .map(({ id, isbn13, itemId, year, rating }) => ({ id, isbn13, itemId, year, rating })),
     ),
 
   async addEntries(profileId, year, entries) {

@@ -246,6 +246,137 @@ for (const [who, width, height] of [
   });
 }
 
+/** 라이브러리에 보이는 [제목, 저자] */
+const libraryRows = (page: Page) =>
+  page
+    .locator("[data-library-book] span.min-w-0")
+    .evaluateAll((els) => els.map((el) => [...el.children].map((child) => child.textContent)));
+const sortButton = (page: Page) => page.getByRole("button", { name: "정렬하기" });
+const libraryScroll = (page: Page) => page.locator("[data-library]").evaluate((el) => el.scrollTop);
+/** 라이브러리 응답의 책을 바꿔치기한다 */
+const fakeLibrary = (page: Page, change: (books: LibraryRow[]) => object[]) =>
+  page.route("**/api/library/*", async (route) => {
+    const response = await route.fetch();
+    const { books } = (await response.json()) as { books: LibraryRow[] };
+    await route.fulfill({ response, json: { books: change(books) } });
+  });
+interface LibraryRow {
+  id: string;
+  title: string;
+  rating: number | null;
+}
+
+test("넓은 화면에서 정렬하기는 메뉴로 뜨고, 고르면 맨 위부터 그 순서로 보인다. 새로고침하면 처음 순서다", async ({
+  page,
+}) => {
+  await signIn(page);
+  const list = (await page.getByRole("button", { name: "목록보기" }).boundingBox())!;
+  await tab(page, "라이브러리").click();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  // 책장의 목록보기와 같은 자리, 같은 크기다
+  expect(await sortButton(page).boundingBox()).toEqual(list);
+  const recent = await libraryRows(page);
+  await page.locator("[data-library]").evaluate((el) => el.scrollTo({ top: 1000 }));
+  await expect.poll(() => libraryScroll(page)).toBe(1000);
+
+  const pick = async (name: string) => {
+    await sortButton(page).click();
+    await page.getByRole("menuitemradio", { name }).click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+  };
+  await sortButton(page).click();
+  const options = page.getByRole("menuitemradio");
+  await expect(options).toHaveText(["최근 꽂은 순", "제목순", "저자순", "별점 높은 순"]);
+  await expect(options.first()).toHaveAttribute("aria-checked", "true");
+  // 고르지 않고 닫으면 보던 자리 그대로다
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(sortButton(page)).toBeFocused();
+  expect(await libraryScroll(page)).toBe(1000);
+  expect((await libraryRows(page)).slice(0, 40)).toEqual(recent.slice(0, 40));
+
+  await pick("제목순");
+  await expect(page.locator("[data-library-book]").first()).toContainText("1984");
+  expect(await libraryScroll(page)).toBe(0);
+  const korean = new Intl.Collator("ko", { numeric: true });
+  const titles = (await libraryRows(page)).map(([title]) => title!);
+  expect(titles).toEqual(titles.toSorted(korean.compare));
+  await pick("저자순");
+  await expect.poll(async () => (await libraryRows(page))[0]![0]).not.toBe("1984");
+  const authors = (await libraryRows(page)).map(([, author]) => author!);
+  expect(authors).toEqual(authors.toSorted(korean.compare));
+
+  // 화면을 오가도 남고, 새로고침하면 처음으로 돌아간다
+  await tab(page, "어워드").click();
+  await expect(page.getByRole("heading", { name: "어워드" })).toBeVisible();
+  await tab(page, "라이브러리").click();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  expect((await libraryRows(page)).map(([, author]) => author!).slice(0, 40)).toEqual(authors.slice(0, 40));
+  await sortButton(page).click();
+  await expect(page.getByRole("menuitemradio", { name: "저자순" })).toHaveAttribute("aria-checked", "true");
+  await page.reload();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  expect((await libraryRows(page)).slice(0, 40)).toEqual(recent.slice(0, 40));
+});
+
+test("휴대폰에서 정렬하기는 바텀시트로 뜨고, 못 불러온 책은 맨 뒤에 있다가 불러오면 제자리로 간다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  let loaded = false;
+  await fakeLibrary(page, (books) =>
+    ["하나", "둘", "셋", "넷"].map((title, i) => ({
+      ...books[i],
+      title: title === "셋" && !loaded ? "불러오는 중" : title,
+      status: title === "셋" && !loaded ? "pending" : "ready",
+      rating: [null, 3, 5, 3][i],
+    })),
+  );
+  await signIn(page);
+  await tab(page, "라이브러리").tap();
+  const titles = async () => (await libraryRows(page)).map(([title]) => title);
+  await expect.poll(titles).toEqual(["하나", "둘", "불러오는 중", "넷"]);
+  const sheet = page.getByRole("dialog", { name: "정렬" });
+  await sortButton(page).tap();
+  await expect(sheet.getByRole("listitem")).toHaveText(["최근 꽂은 순", "제목순", "저자순", "별점 높은 순"]);
+  await expect(sheet.locator("[aria-current=true]")).toHaveText("최근 꽂은 순");
+  await page.waitForTimeout(400);
+  const box = (await sheet.boundingBox())!;
+  expect(box.y + box.height).toBe(844);
+  for (const row of await sheet.getByRole("listitem").all())
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await sheet.getByRole("button", { name: "제목순" }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(sortButton(page)).toBeFocused();
+  await expect.poll(titles).toEqual(["넷", "둘", "하나", "불러오는 중"]);
+  // 뒤이어 다시 받아도 고른 정렬이 남는다
+  loaded = true;
+  await expect.poll(titles, { timeout: 8000 }).toEqual(["넷", "둘", "셋", "하나"]);
+  await sortButton(page).tap();
+  await expect(sheet.locator("[aria-current=true]")).toHaveText("제목순");
+  await sheet.getByRole("button", { name: "별점 높은 순" }).tap();
+  await expect.poll(titles).toEqual(["셋", "둘", "넷", "하나"]);
+  await context.close();
+});
+
+test("책이 없거나 불러오지 못한 라이브러리에는 정렬하기가 없다", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/api/library/*", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await tab(page, "라이브러리").click();
+  await expect(page.getByText("라이브러리를 불러오지 못했습니다")).toBeVisible();
+  await expect(sortButton(page)).toHaveCount(0);
+  await page.unroute("**/api/library/*");
+  await fakeLibrary(page, () => []);
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByText("아직 꽂은 책이 없습니다")).toBeVisible();
+  await expect(sortButton(page)).toHaveCount(0);
+});
+
 test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도와 책으로 돌아온다", async ({ page }) => {
   await signIn(page);
   const nav = await page.getByRole("navigation", { name: "화면" }).elementHandle();
@@ -341,7 +472,7 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "문의하기"]);
   const library = await (await request.get("/api/library/dem2reader")).text();
-  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|rating|memo/);
+  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|memo/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
   expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자|memo/);
   const books = (JSON.parse(body) as { books: { finishedOn: string | null }[] }).books;
