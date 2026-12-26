@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { PrismaClient } from "@/generated/prisma/client";
 import { createPrismaRepository } from "@/lib/repository/prisma";
@@ -394,4 +394,19 @@ test("모든 테이블에 RLS 가 켜져 있고 정책은 없다", async () => {
   expect(rows).toHaveLength(4);
   expect(rows.every((r) => (r as { relrowsecurity: boolean }).relrowsecurity)).toBe(true);
   expect((await db.query("SELECT 1 FROM pg_policies")).rows).toHaveLength(0);
+});
+
+// 모든 기록을 지우므로 맨 끝에 둔다
+test("순위의 연도: 겹치지 않게 최근부터, 기록이 없으면 비어 있다. 거르는 일은 DB 가 한다", async () => {
+  await db.exec(`DELETE FROM "shelf_entries"`);
+  expect(await repository.listRankingYears()).toEqual([]);
+  const [me, other] = [await join(), await join()];
+  await repository.addEntries(me, 2024, [book(1, 2024), book(2, 2024)]);
+  await repository.addEntries(me, 2026, [book(1), book(3)]);
+  await repository.addEntries(other, 2025, [book(1, 2025)]);
+  await repository.addEntries(other, 2024, [book(1, 2024)]);
+  const query = vi.spyOn(pool, "query");
+  expect(await repository.listRankingYears()).toEqual([2026, 2025, 2024]);
+  expect(JSON.stringify(query.mock.calls)).toMatch(/GROUP BY/);
+  query.mockRestore();
 });
