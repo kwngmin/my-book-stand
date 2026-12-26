@@ -62,6 +62,9 @@
   overflow-y: auto;
   padding: 16px;
 }
+.page:not([data-turned]) {
+  pointer-events: none;
+}
 /* 휴대폰(globals.css 의 phone 과 같은 조건)에서는 화면을 다 쓴다. 자판이 올라오면 남은 자리에 맞춘다 */
 @media (width < 640px), (max-height: 480px) {
   .popup {

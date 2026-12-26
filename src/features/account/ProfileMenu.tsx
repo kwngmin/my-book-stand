@@ -24,14 +24,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { InquiryDialog } from "@/features/inquiry/InquiryDialog";
 import { useToast } from "@/features/bookshelf/use-toast";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
 import { ANONYMOUS } from "./nickname";
-
-/** 이용자가 의견을 보낼 곳 */
-const CONTACT_EMAIL = "kwngmink@gmail.com";
 
 /** 보는 사람 자신. 닉네임이 없으면 null */
 export interface MenuViewer {
@@ -72,27 +70,29 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   const [renamed, setRenamed] = useState<string | null>(null);
   const nickname = renamed ?? viewer?.nickname;
   const name = nickname ? `${nickname}님` : ANONYMOUS;
-  const [showingInfo, setShowingInfo] = useState(false);
+  /** 메뉴에서 띄운 창 */
+  const [showing, setShowing] = useState<"info" | "inquiry" | null>(null);
   const { toast, notify } = useToast();
   const [, start] = useTransition();
 
   const buttonRef = useRef<HTMLButtonElement>(null);
-  /** 시트가 다 닫히면 내 정보를 연다. 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
-  const [infoNext, setInfoNext] = useState(false);
-  const showInfoNext = () => {
-    setInfoNext(false);
-    setShowingInfo(true);
+  /** 시트가 다 닫히면 띄울 창. 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
+  const [next, setNext] = useState<typeof showing>(null);
+  const showNext = () => {
+    setNext(null);
+    setShowing(next);
   };
 
-  const { phone, open, setOpen, trigger, menu } = useMenuOrSheet(() => setInfoNext(false));
+  const { phone, open, setOpen, trigger, menu } = useMenuOrSheet(() => setNext(null));
   // 시트가 닫히던 중에 메뉴로 바뀌면 다 닫혔다는 소식이 오지 않는다
   const [wasPhone, setWasPhone] = useState(phone);
   if (phone !== wasPhone) {
     setWasPhone(phone);
-    if (infoNext) showInfoNext();
+    if (next) showNext();
   }
 
   const close = () => setOpen(false);
+  const show = phone ? setNext : setShowing;
   const { attach, grab } = useSheet(open && phone, close);
 
   const entries: MenuEntry[] = [
@@ -100,16 +100,12 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
     ...(signedIn
       ? [
-          {
-            Icon: PersonIcon,
-            label: "내 정보",
-            onSelect: () => (phone ? setInfoNext(true) : setShowingInfo(true)),
-          },
+          { Icon: PersonIcon, label: "내 정보", onSelect: () => show("info") },
           { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
         ]
       : []),
     { Icon: ShareIcon, label: "공유하기", onSelect: () => void sharePage(notify, shareParam) },
-    { Icon: ContactIcon, label: "문의하기", href: `mailto:${CONTACT_EMAIL}` },
+    { Icon: ContactIcon, label: "문의하기", onSelect: () => show("inquiry") },
     ...(signedIn ? [{ Icon: LogoutIcon, label: "로그아웃", onSelect: () => start(() => signOut()) }] : []),
   ];
 
@@ -122,24 +118,22 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
           render={
             <Button
               variant="outline"
-              size={signedIn ? "lg" : "icon"}
+              size="lg"
               aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
               // 보이는 높이는 40px, 누르는 자리는 48px
-              className={cn(
-                "touch-target size-[40px] rounded-full",
-                signedIn && "w-auto min-w-0 shrink pr-3.5 pl-2.5",
-              )}
+              className="touch-target h-[40px] min-w-[48px] shrink rounded-full px-3.5"
             />
           }
         >
-          <PersonIcon className={signedIn ? "size-5" : "size-6"} />
-          {signedIn && (
+          {signedIn ? (
             <span className="flex min-w-0">
               {/* 길면 이름만 줄이고 "님"은 남긴다 */}
               <span className="max-w-24 truncate sm:max-w-40">{nickname ?? ANONYMOUS}</span>
               {nickname && <span className="shrink-0">님</span>}
             </span>
+          ) : (
+            "메뉴"
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="min-w-52">
@@ -159,7 +153,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
         <Dialog
           open={open}
           onOpenChange={setOpen}
-          onOpenChangeComplete={(opened) => !opened && infoNext && showInfoNext()}
+          onOpenChangeComplete={(opened) => !opened && next && showNext()}
         >
           <DialogContent
             ref={attach}
@@ -195,15 +189,21 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
       )}
       {signedIn && (
         <AccountDialog
-          open={showingInfo}
-          onOpenChange={setShowingInfo}
+          open={showing === "info"}
+          onOpenChange={(opened) => setShowing(opened ? "info" : null)}
           finalFocus={buttonRef}
-          onRenamed={(next) => {
-            setRenamed(next);
+          onRenamed={(changed) => {
+            setRenamed(changed);
             router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
           }}
         />
       )}
+      <InquiryDialog
+        open={showing === "inquiry"}
+        onClose={() => setShowing(null)}
+        finalFocus={buttonRef}
+        onSent={() => notify("문의를 보냈습니다")}
+      />
       <p
         role="status"
         className={cn(

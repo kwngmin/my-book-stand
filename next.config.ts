@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 저장소에 AGENTS.md 를 만들지 않게 한다
   agentRules: false,
+  // 개발 서버가 메모와 문의의 내용을 터미널에 적지 않게 한다
+  logging: { serverFunctions: false },
   cacheLife: {
     // 예스24 책 정보: 7일이 지나면 옛 정보를 먼저 보여 주고 뒤에서 갱신, 30일 동안 갱신이 없으면 버린다
     bookInfo: { stale: 300, revalidate: 60 * 60 * 24 * 7, expire: 60 * 60 * 24 * 30 },

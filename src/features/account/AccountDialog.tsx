@@ -162,7 +162,8 @@ function DeleteAccount() {
           <AlertDialogHeader>
             <AlertDialogTitle>정말 탈퇴할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              모든 연도의 책장과 평점, 메모, 책장 주소가 바로 지워지고 되돌릴 수 없습니다
+              모든 연도의 책장과 평점, 메모, 책장 주소, 로그인해서 보낸 문의가 바로 지워지고 되돌릴 수
+              없습니다
             </AlertDialogDescription>
           </AlertDialogHeader>
           {message && (

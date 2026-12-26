@@ -21,21 +21,25 @@ interface Timing {
   easing: string;
   delay?: number;
 }
-type Channel = "grow" | "turn" | "page";
+/** 메모의 내용이 나타나는 순서. 제목과 책 정보 → 입력칸 → 그 아래 */
+const STEPS = ["step1", "step2", "step3"] as const;
+type Flip = "grow" | "turn";
+type Channel = Flip | (typeof STEPS)[number];
 
 /** 여닫는 시간(ms)과 곡선. 책장의 책이 서고 넘어가는 빠르기(shelf-motion.ts 의 OPEN · CLOSE)와 어울리게 맞췄다 */
-export const OPENING: Record<Channel, Timing> = {
+export const OPENING: Record<Flip, Timing> = {
   /** 표지가 창의 크기로 커지는 것 */
   grow: { duration: 600, easing: "cubic-bezier(0.55, 0, 0.12, 1)" },
   /** 표지가 뒤집히는 것 */
   turn: { duration: 600, easing: "cubic-bezier(0.4, 0, 0.35, 1)" },
-  /** 메모의 글과 버튼이 나타나는 것 */
-  page: { duration: 160, delay: 440, easing: "ease-out" },
 };
-export const CLOSING: Record<Channel, Timing> = {
+/** 메모의 내용이 차례로 나타나는 것. 표지가 거의 다 뒤집혔을 때(delay) 시작해 gap 만큼씩 늦게 뒤따른다 */
+export const STEP_IN = { delay: 420, gap: 110, duration: 220, easing: "ease-out" };
+/** 닫을 때는 함께 사라진다 */
+export const STEP_OUT: Timing = { duration: 90, easing: "ease-out" };
+export const CLOSING: Record<Flip, Timing> = {
   grow: { duration: 480, easing: "cubic-bezier(0.45, 0, 0.15, 1)" },
   turn: { duration: 520, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
-  page: { duration: 90, easing: "ease-out" },
 };
 /** 동작 줄이기. 책을 넘기지 않고 화면만 바뀐다 */
 const FADE_MS = 140;
@@ -58,18 +62,49 @@ export interface OpeningParts {
   front: HTMLElement;
   /** 표지의 뒷면. 창 바탕과 똑같이 생겼다 */
   back: HTMLElement;
+  /** 메모의 내용. data-step 이 1 · 2 · 3 인 순서로 나타난다 */
   page: HTMLElement;
 }
 
+/** 화면 기준의 자리와 크기(px) */
+type Box = Pick<DOMRect, "left" | "top" | "width" | "height">;
+interface Running {
+  animations: Animation[];
+  from: number;
+  to: number;
+  /** 끝까지 갔으면 true, 도중에 멈췄으면 false */
+  done: Promise<boolean>;
+}
+
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+const mixBox = (a: Box, b: Box, t: number): Box => ({
+  left: mix(a.left, b.left, t),
+  top: mix(a.top, b.top, t),
+  width: mix(a.width, b.width, t),
+  height: mix(a.height, b.height, t),
+});
+const isSameBox = (a: Box, b: Box) =>
+  (["left", "top", "width", "height"] as const).every((side) => Math.abs(a[side] - b[side]) < 0.5);
+const progressOf = ({ animations }: Running) => animations[0]?.effect?.getComputedTiming().progress ?? 1;
 
 export class MemoOpening {
-  private readonly at: Record<Channel | "fade", number> = { grow: 0, turn: 0, page: 0, fade: 1 };
-  private readonly running = new Map<
-    Channel | "fade",
-    { animations: Animation[]; from: number; to: number }
-  >();
+  private readonly at: Record<Channel | "fade", number> = {
+    grow: 0,
+    turn: 0,
+    step1: 0,
+    step2: 0,
+    step3: 0,
+    fade: 1,
+  };
+  private readonly running = new Map<Channel | "fade", Running>();
   private cover: RestingCover | null = null;
+  private goal: Box | null = null;
+  /** 표지가 지나는 길의 양 끝 */
+  private path: [Box, Box] | null = null;
+  /** 도중에 멈춘 표지의 자리 */
+  private stopped: Box | null = null;
+  /** 몇 번째 움직임인지. 되돌리면 앞의 것이 끝났다는 소식을 흘려보낸다 */
+  private turnNumber = 0;
   private target: 0 | 1 = 0;
   private frame = 0;
   /** 책장에서 떼어 낸 표지 */
@@ -92,16 +127,61 @@ export class MemoOpening {
     else this.turnTo(target);
   }
 
-  /** 도는 도중에 창의 크기가 바뀌었다. 책장이 새 자리를 잡은 뒤 지금 정도에서 이어 간다 */
+  /**
+   * 도는 도중에 창의 크기가 바뀌었다(자판이 올라오면 화면이 줄어드는 브라우저도 있다).
+   * 책장이 새 자리를 잡은 뒤, 지금 모습과 남은 시간은 그대로 두고 갈 곳만 바꾼다
+   */
   readonly refit = () => {
-    if (this.running.size === 0) return;
     cancelAnimationFrame(this.frame);
+    if (!this.isFlipping) return;
     this.frame = requestAnimationFrame(() => {
-      this.frame = requestAnimationFrame(() => {
-        if (this.running.size > 0) this.play(this.target);
-      });
+      this.frame = requestAnimationFrame(this.retarget);
     });
   };
+
+  private get isFlipping() {
+    return this.running.has("grow") || this.running.has("turn");
+  }
+
+  private readonly retarget = () => {
+    if (!this.isFlipping || !this.cover || !this.goal || !this.path) return;
+    const { surface, leaf, turner } = this.parts;
+    const cover = this.coverNow() ?? this.cover;
+    const goal = surface.getBoundingClientRect();
+    if (isSameBox(cover, this.cover) && isSameBox(goal, this.goal)) return;
+    this.cover = cover;
+    this.goal = goal;
+    this.dress(cover, goal);
+    this.lift(cover.face);
+
+    const to: Box = this.target ? goal : cover;
+    const [grow, turn] = [this.running.get("grow"), this.running.get("turn")];
+    if (grow) {
+      // 지금 자리를 지나 새로 갈 곳에 닿도록, 떠난 자리를 거꾸로 셈한다
+      const t = Math.min(0.999, progressOf(grow));
+      const now = mixBox(this.path[0], this.path[1], t);
+      this.path = [mixBox(to, now, 1 / (1 - t)), to];
+      const frames = this.path.map((box) => ({ transform: this.place(box) }));
+      (grow.animations[0]?.effect as KeyframeEffect).setKeyframes(frames);
+    }
+    leaf.style.transform = this.place(to);
+    if (turn) {
+      const frames = [turn.from, turn.to].map((t) => ({ transform: this.tilt(t) }));
+      (turn.animations[0]?.effect as KeyframeEffect).setKeyframes(frames);
+    }
+    turner.style.transform = this.tilt(this.target);
+  };
+
+  /** 표지(cover 의 크기로 그려 둔 것)를 box 에 놓는다 */
+  private place({ left, top, width, height }: Box) {
+    const [w, h] = [width / this.cover!.width, height / this.cover!.height];
+    return `translate3d(${left.toFixed(2)}px,${top.toFixed(2)}px,0) scale(${w.toFixed(5)},${h.toFixed(5)})`;
+  }
+
+  /** t 만큼 뒤집는다 */
+  private tilt(t: number) {
+    return `perspective(${this.cover!.width * DISTANCE}px) rotateY(${(-180 * t).toFixed(2)}deg)`;
+  }
 
   dispose() {
     cancelAnimationFrame(this.frame);
@@ -111,9 +191,11 @@ export class MemoOpening {
 
   /** 지금 정도를 읽어 두고 멈춘다 */
   private hold() {
-    for (const [channel, { animations, from, to }] of this.running) {
-      const progress = animations[0]?.effect?.getComputedTiming().progress ?? 1;
-      this.at[channel] = mix(from, to, progress);
+    this.turnNumber++;
+    for (const [channel, running] of this.running) {
+      const progress = progressOf(running);
+      this.at[channel] = mix(running.from, running.to, progress);
+      if (channel === "grow" && this.path) this.stopped = mixBox(this.path[0], this.path[1], progress);
     }
     for (const { animations } of this.running.values())
       for (const animation of animations) animation.cancel();
@@ -121,45 +203,52 @@ export class MemoOpening {
   }
 
   private turnTo(target: 0 | 1) {
-    const { shade, surface, leaf, turner, page } = this.parts;
+    const { shade, surface, leaf, turner } = this.parts;
     const cover = this.cover!;
-    const goal = surface.getBoundingClientRect();
+    const goal = (this.goal = surface.getBoundingClientRect());
     this.dress(cover, goal);
     this.lift(cover.face);
     surface.style.visibility = "hidden";
     leaf.style.visibility = "";
     this.at.fade = 1;
 
-    const place = (t: number) => {
-      const [x, y] = [mix(cover.left, goal.left, t), mix(cover.top, goal.top, t)];
-      const [w, h] = [mix(1, goal.width / cover.width, t), mix(1, goal.height / cover.height, t)];
-      return `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${w.toFixed(5)},${h.toFixed(5)})`;
-    };
+    const { grow } = this.at;
+    const from: Box = grow === 0 ? cover : grow === 1 ? goal : (this.stopped ?? mixBox(cover, goal, grow));
+    const path: [Box, Box] = [from, target ? goal : cover];
+    this.path = path;
     const lasts = target ? OPENING : CLOSING;
     this.run("grow", target, lasts.grow, [
-      [leaf, (t) => ({ transform: place(t) })],
+      [leaf, (t) => ({ transform: this.place(t === target ? path[1] : from) })],
       [shade, (t) => ({ opacity: t })],
     ]);
-    this.run("turn", target, lasts.turn, [
-      [
-        turner,
-        (t) => ({
-          transform: `perspective(${cover.width * DISTANCE}px) rotateY(${(-180 * t).toFixed(2)}deg)`,
-        }),
-      ],
-    ]);
-    this.run("page", target, lasts.page, [[page, (t) => ({ opacity: t })]]);
+    this.run("turn", target, lasts.turn, [[turner, (t) => ({ transform: this.tilt(t) })]]);
+    STEPS.forEach((step, i) => {
+      const { delay, gap, ...timing } = STEP_IN;
+      // 도중에 되돌리면 앞의 움직임이 줄어든 만큼 기다리는 시간도 줄인다
+      const wait = delay * (1 - grow) + gap * i * (1 - this.at[step]);
+      this.run(
+        step,
+        target,
+        target ? { ...timing, delay: wait } : STEP_OUT,
+        this.stepParts(i).map((element) => [element, (t) => ({ opacity: t })]),
+      );
+    });
     this.settle();
   }
 
+  private stepParts(i: number) {
+    return [...this.parts.page.querySelectorAll<HTMLElement>(`[data-step="${i + 1}"]`)];
+  }
+
   private fade(target: 0 | 1) {
-    const { root, shade, page } = this.parts;
+    const { root, shade } = this.parts;
     // 책이 놓여 있던 데서 시작하면 창이 제 크기로 떠오른다. 닫을 때는 보이던 그대로 사라진다
     if (target && this.at.grow === 0) this.at.fade = 0;
-    Object.assign(this.at, { grow: 1, turn: 1, page: 1 });
+    Object.assign(this.at, { grow: 1, turn: 1, step1: 1, step2: 1, step3: 1 });
     this.rest();
     this.lift(null);
-    shade.style.opacity = page.style.opacity = "1";
+    shade.style.opacity = "1";
+    STEPS.forEach((_, i) => this.stepParts(i).forEach((element) => (element.style.opacity = "1")));
     this.run("fade", target, { duration: FADE_MS, easing: "ease" }, [[root, (t) => ({ opacity: t })]]);
     this.settle();
   }
@@ -191,33 +280,45 @@ export class MemoOpening {
       Object.assign(element.style, look(to));
       return element.animate([look(from), look(to)], {
         duration: duration * part,
-        // 앞의 움직임이 줄어든 만큼 기다리는 시간도 줄인다
-        delay: delay * (1 - this.at.grow),
+        delay,
         easing,
         fill: "both",
       });
     });
-    this.running.set(channel, { animations, from, to });
+    const running: Running = {
+      animations,
+      from,
+      to,
+      done: Promise.all(animations.map(({ finished }) => finished)).then(
+        () => {
+          if (this.running.get(channel) !== running) return false;
+          // 마지막 모습은 style 에 적혀 있다
+          this.at[channel] = to;
+          this.running.delete(channel);
+          for (const animation of animations) animation.cancel();
+          return true;
+        },
+        () => false,
+      ),
+    };
+    this.running.set(channel, running);
   }
 
+  /** 열 때는 다 뒤집히면 곧바로 쓸 수 있다. 글이 마저 나타나는 것은 기다리지 않는다 */
   private settle() {
-    const { target } = this;
-    const all = [...this.running.values()].flatMap(({ animations }) => animations);
-    Promise.all(all.map(({ finished }) => finished)).then(
-      () => {
-        // 그사이 되돌렸으면 그쪽이 맡는다
-        if (all[0] !== [...this.running.values()][0]?.animations[0]) return;
-        this.hold();
-        if (target) this.rest();
-        else this.lift(null);
-        this.onDone(target === 1);
-      },
-      () => {},
-    );
+    const { target, turnNumber } = this;
+    const waited = [...this.running].filter(([channel]) => !target || !channel.startsWith("step"));
+    void Promise.all(waited.map(([, { done }]) => done)).then((done) => {
+      // 그사이 되돌렸으면 그쪽이 맡는다
+      if (turnNumber !== this.turnNumber || done.includes(false)) return;
+      if (target) this.rest();
+      else this.lift(null);
+      this.onDone(target === 1);
+    });
   }
 
   /** 책장의 표지를 그대로 옮겨 입힌다. 이미 받은 이미지라 새로 내려받지 않는다 */
-  private dress({ width, height, face, color, ink }: RestingCover, goal: DOMRect) {
+  private dress({ width, height, face, color, ink }: RestingCover, goal: Box) {
     const { leaf, front, back } = this.parts;
     // 뒷면은 창의 크기로 그려 두고 줄인다. 다 커졌을 때 모서리와 테두리가 창과 꼭 같다
     back.style.width = `${goal.width}px`;

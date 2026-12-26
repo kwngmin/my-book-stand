@@ -178,6 +178,21 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       });
     },
 
+    addInquiry({ id, ...inquiry }, { windowMs, total, perProfile }) {
+      return prisma.$transaction(async (tx) => {
+        // 한꺼번에 와도 상한을 넘지 않게 한 줄로 세운다
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('inquiries'))`;
+        if (await tx.inquiry.findUnique({ where: { id }, select: { id: true } })) return true;
+        const createdAt = { gt: new Date(Date.now() - windowMs) };
+        const { profileId } = inquiry;
+        if ((await tx.inquiry.count({ where: { createdAt } })) >= total) return false;
+        if (profileId && (await tx.inquiry.count({ where: { createdAt, profileId } })) >= perProfile)
+          return false;
+        await tx.inquiry.create({ data: { id, ...inquiry }, select: { id: true } });
+        return true;
+      });
+    },
+
     async listRankingYears() {
       const rows = await prisma.shelfEntry.findMany({
         distinct: ["year"],
