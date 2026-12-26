@@ -3,6 +3,6 @@ export const MAX_BOOKS_PER_YEAR = 100;
 
 export const MIN_YEAR = 1950;
 
-/** 한국 시간 기준 올해 */
+/** 한국 시간 기준 올해. 날짜를 주면 그날의 연도 */
 export const currentYear = (now = new Date()) =>
   Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric" }).format(now));

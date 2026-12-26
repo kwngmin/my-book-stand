@@ -31,12 +31,15 @@ const recorder = () => {
 
 const wait = (page, ms) => page.waitForTimeout(ms);
 
-/** 손가락으로 미는 것과 같은 간격(16ms)으로 끈다. path 는 [거리, 걸음 수] 의 목록 */
-async function drag(page, path, touch) {
+/**
+ * 손가락으로 미는 것과 같은 간격(16ms)으로 끈다. path 는 [거리, 걸음 수] 의 목록.
+ * start 를 주면 그 자리에서 세로로 끌고, 놓기 전에 hold(ms) 만큼 머문다
+ */
+async function drag(page, path, touch, { start, hold = 0 } = {}) {
   const { width, height } = page.viewportSize();
   const cdp = page.cdp;
-  let x = width / 2;
-  const y = height * 0.62;
+  let x = start?.x ?? width / 2;
+  let y = start?.y ?? height * 0.62;
   const send = (type) =>
     touch
       ? cdp.send("Input.dispatchTouchEvent", {
@@ -54,10 +57,12 @@ async function drag(page, path, touch) {
   await send("down");
   for (const [distance, steps] of path) {
     for (let i = 0; i < steps; i++) {
-      x += distance / steps;
+      if (start) y += distance / steps;
+      else x += distance / steps;
       await Promise.all([send("move"), wait(page, 14)]);
     }
   }
+  if (hold) await wait(page, hold);
   await send("up");
 }
 
@@ -189,6 +194,28 @@ const SCENARIOS = {
       await wait(page, 900);
     }
   },
+  "100권 목록에서 끌어 옮기기": async (page, touch) => {
+    await page.getByRole("button", { name: "목록으로 보기" }).click();
+    await wait(page, 400);
+    const box = await page.locator("main:visible").boundingBox();
+    // 가운데로 짧게, 아래 끝까지 저절로 스크롤, 다시 위로
+    for (const [to, hold] of [
+      [0.6, 200],
+      [0.98, 1500],
+      [0.08, 1200],
+    ]) {
+      const grips = page.locator("[data-grip]");
+      const visible = await grips.evaluateAll((els) =>
+        els.findIndex((el) => el.getBoundingClientRect().top > 170),
+      );
+      const grip = await grips.nth(visible).boundingBox();
+      const start = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+      await drag(page, [[box.y + box.height * to - start.y, 14]], touch, { start, hold });
+      await wait(page, 500);
+    }
+    await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+    await wait(page, 300);
+  },
   "책 빼기 · 꽂기": async (page) => {
     await page.getByRole("button", { name: "목록으로 보기" }).click();
     await page
@@ -246,6 +273,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
   await page.cdp.send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
   const rows = {};
   for (const [name, run] of Object.entries(SCENARIOS)) {
+    if (process.env.ONLY && !name.includes(process.env.ONLY)) continue;
     await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });

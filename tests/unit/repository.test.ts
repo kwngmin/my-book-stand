@@ -21,9 +21,28 @@ const isbn = (i: number) => `978${String(i).padStart(10, "0")}`;
 const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year, finishedOn: null });
 const join = async () => (await repository.ensureProfile(randomUUID(), "독자")).id;
 
+const migration = (name: string) => readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
+
+const OLD_ID = "00000000-0000-4000-8000-000000000001";
+const OLD_RECORDS = `
+  INSERT INTO "profiles" ("id", "public_id", "display_name") VALUES ('${OLD_ID}', 'o1dshe1f00', '옛 사용자');
+  INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year", "finished_on", "created_at")
+  SELECT gen_random_uuid(), '${OLD_ID}', '978' || lpad(i::text, 10, '0'), i, 2020,
+         CASE WHEN i % 3 = 0 THEN NULL ELSE make_date(2020, 1 + i % 5, 1) END, now() - (i % 7) * interval '1 day'
+  FROM generate_series(1, 40) AS i;
+  INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year")
+  VALUES (gen_random_uuid(), '${OLD_ID}', '9780000000001', 1, 2018);
+`;
+const OLD_ORDER = `WHERE "year" = 2020 ORDER BY "finished_on" DESC NULLS FIRST, "created_at" DESC, "id" ASC`;
+let oldOrder: { id: string }[];
+
 beforeAll(async () => {
   db = await PGlite.create();
-  await db.exec(readFileSync("prisma/migrations/20261223000000_init/migration.sql", "utf8"));
+  await db.exec(migration("20261223000000_init"));
+  // 새 스키마로 바꾸기 전의 앱이 남긴 기록
+  await db.exec(OLD_RECORDS);
+  oldOrder = (await db.query<{ id: string }>(`SELECT "id" FROM "shelf_entries" ${OLD_ORDER}`)).rows;
+  await db.exec(migration("20261226000000_shelf_years_and_order"));
   server = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1", maxConnections: 10 });
   await server.start();
   pool = new Pool({ connectionString: `postgres://postgres@${server.getServerConn()}/postgres`, max: 5 });
@@ -80,7 +99,10 @@ test(`동시에 넣어도 한 연도에 ${MAX_BOOKS_PER_YEAR}권을 넘지 못�
   expect(results.filter((r) => !r.ok && r.reason === "full")).toHaveLength(5);
   expect(await repository.listEntries(me, 2026)).toHaveLength(MAX_BOOKS_PER_YEAR);
   expect(await repository.addEntry(me, book(1, 2025))).toMatchObject({ ok: true });
-  expect(await repository.listYears(me)).toEqual([2026, 2025]);
+  expect(await repository.listYears(me)).toEqual([
+    { year: 2026, hasBooks: true },
+    { year: 2025, hasBooks: true },
+  ]);
 });
 
 test("같은 해에는 한 번, 다른 해에는 다시 꽂을 수 있다", async () => {
@@ -116,6 +138,78 @@ test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂�
   ]);
 });
 
+test("새 스키마로 옮겨도 옛 기록의 순서와 연도가 그대로다", async () => {
+  expect((await repository.listEntries(OLD_ID, 2020)).map(({ id }) => ({ id }))).toEqual(oldOrder);
+  expect((await repository.listYears(OLD_ID)).map(({ year }) => year)).toEqual([2020, 2018]);
+  // 이전 버전의 앱은 새 열을 모른 채 넣는다
+  await db.exec(`INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year")
+    VALUES (gen_random_uuid(), '${OLD_ID}', '9780000000099', 99, 2017)`);
+  expect((await repository.listYears(OLD_ID)).map(({ year }) => year)).toEqual([2020, 2018, 2017]);
+});
+
+const shelfWith = async (count: number, year = 2026) => {
+  const me = await join();
+  for (let i = 0; i < count; i++) await repository.addEntry(me, book(i, year));
+  const ids = async () => (await repository.listEntries(me, year)).map((entry) => entry.id);
+  return { me, ids };
+};
+
+test("바꾼 순서가 남고, 나중에 꽂은 책은 맨 앞에 온다", async () => {
+  const { me, ids } = await shelfWith(4);
+  const [a, b, c, d] = await ids();
+  expect(await repository.reorderEntries(me, 2026, [c!, a!, d!, b!])).toEqual([c, a, d, b]);
+  expect(await ids()).toEqual([c, a, d, b]);
+  const added = await repository.addEntry(me, book(9));
+  if (!added.ok) throw new Error();
+  expect(await ids()).toEqual([added.id, c, a, d, b]);
+});
+
+test("순서를 바꾸는 사이 책이 들어오거나 빠져도 기록이 사라지거나 겹치지 않는다", async () => {
+  const { me, ids } = await shelfWith(5);
+  const seen = await ids();
+  const added = await repository.addEntry(me, book(9));
+  if (!added.ok) throw new Error();
+  await repository.removeEntry(me, seen[1]!);
+  const order = await repository.reorderEntries(me, 2026, seen.toReversed());
+  const expected = [added.id, seen[4], seen[3], seen[2], seen[0]];
+  expect(order).toEqual(expected);
+  expect(await ids()).toEqual(expected);
+  // 한꺼번에 와도 마지막 상태는 온전한 순서 하나다
+  await Promise.all([
+    repository.reorderEntries(me, 2026, expected as string[]),
+    repository.reorderEntries(me, 2026, expected.toReversed() as string[]),
+    repository.addEntry(me, book(10)),
+  ]);
+  const last = await ids();
+  expect(last).toHaveLength(6);
+  expect(new Set(last).size).toBe(6);
+});
+
+test("남의 책이나 다른 연도의 책은 옮기지 못한다", async () => {
+  const mine = await shelfWith(3);
+  const other = await shelfWith(3);
+  const [before, theirs] = [await mine.ids(), await other.ids()];
+  expect(await repository.reorderEntries(mine.me, 2026, theirs.toReversed())).toBeNull();
+  expect(await repository.reorderEntries(mine.me, 2025, before)).toBeNull();
+  const mixed = [theirs[2]!, before[2]!, before[0]!, before[1]!];
+  expect(await repository.reorderEntries(mine.me, 2026, mixed)).toEqual([before[2], before[0], before[1]]);
+  expect(await other.ids()).toEqual(theirs);
+});
+
+test("추가한 연도는 비어 있어도 남고, 마지막 책을 빼도 연도는 남는다", async () => {
+  const me = await join();
+  await Promise.all([repository.addYear(me, 2011), repository.addYear(me, 2011)]);
+  const added = await repository.addEntry(me, book(1, 2013));
+  if (!added.ok) throw new Error();
+  await repository.removeEntry(me, added.id);
+  expect(await repository.listYears(me)).toEqual([
+    { year: 2013, hasBooks: false },
+    { year: 2011, hasBooks: false },
+  ]);
+  await repository.deleteProfile(me);
+  expect(await repository.listYears(me)).toEqual([]);
+});
+
 test("순위: 사람 수, 같으면 평균 평점", async () => {
   const readers = await Promise.all([join(), join(), join()]);
   const add = async (reader: string, i: number, rating: number | null) => {
@@ -145,9 +239,9 @@ test("탈퇴하면 기록이 함께 지워진다", async () => {
 
 test("모든 테이블에 RLS 가 켜져 있고 정책은 없다", async () => {
   const { rows } = await db.query(
-    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries')",
+    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years')",
   );
-  expect(rows).toHaveLength(2);
+  expect(rows).toHaveLength(3);
   expect(rows.every((r) => (r as { relrowsecurity: boolean }).relrowsecurity)).toBe(true);
   expect((await db.query("SELECT 1 FROM pg_policies")).rows).toHaveLength(0);
 });

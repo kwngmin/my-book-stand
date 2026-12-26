@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DockFrame } from "@/components/Dock";
 import { Screen } from "@/components/Screen";
+import { nicknameOf } from "@/features/account/nickname";
 import { currentYear } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
@@ -45,25 +46,22 @@ async function Shelf({ params, searchParams }: Props) {
 
   await io(); // 오늘 날짜는 요청마다 새로 읽는다
   const isOwner = viewer?.id === owner.id;
-  const thisYear = currentYear();
-  const years = await loadShelfYears(owner.id);
+  const { years, first } = await loadShelfYears(owner, isOwner);
   const asked = Number(query.year);
-  // 주소에 연도가 없으면 책이 있는 가장 최근 연도를 연다
-  const year = years.includes(asked) ? asked : (years[0] ?? thisYear);
-  // 첫 책을 꽂기 전에는 비어 있는 올해를 보여 준다
-  const shownYears = years.length > 0 ? years : [year];
+  const year = years.includes(asked) ? asked : first;
   const viewerHref = viewer ? `/s/${viewer.publicId}` : null;
 
   return (
     <StandScreen
       key={`${owner.publicId}-${isOwner}`}
       shelfId={owner.publicId}
-      years={shownYears}
-      currentYear={thisYear}
+      years={years}
+      currentYear={currentYear()}
       initial={await loadShelfYear(owner.id, year, isOwner)}
       initialScreen={query.view === "list" || query.view === "library" ? query.view : "flow"}
       isOwner={isOwner}
       viewerHref={viewerHref}
+      nickname={viewer && nicknameOf(viewer)}
       demo={usesDemoBooks()}
     />
   );

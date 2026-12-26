@@ -21,9 +21,11 @@ const OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요";
 export function AccountDialog({
   open,
   onOpenChange,
+  onRenamed,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onRenamed: (nickname: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -32,14 +34,14 @@ export function AccountDialog({
           <DialogTitle>내 정보</DialogTitle>
           <DialogDescription>닉네임과 가입일은 나에게만 보입니다</DialogDescription>
         </DialogHeader>
-        <MyInfo />
+        <MyInfo onRenamed={onRenamed} />
       </DialogContent>
     </Dialog>
   );
 }
 
-/** 창을 열 때마다 서버에서 새로 읽는다. 이름을 화면마다 미리 내려보내지 않는다 */
-function MyInfo() {
+/** 창을 열 때마다 서버에서 새로 읽는다. */
+function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
   const [info, setInfo] = useState<{ nickname: string; joinedOn: string } | null>(null);
   const [error, setError] = useState("");
 
@@ -61,7 +63,7 @@ function MyInfo() {
     <>
       {info ? (
         <>
-          <NicknameForm initial={info.nickname} />
+          <NicknameForm initial={info.nickname} onRenamed={onRenamed} />
           <dl className="flex justify-between border-t pt-4">
             <dt className="text-muted-foreground">가입일</dt>
             <dd className="tabular-nums">{info.joinedOn}</dd>
@@ -82,7 +84,7 @@ function MyInfo() {
   );
 }
 
-function NicknameForm({ initial }: { initial: string }) {
+function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nickname: string) => void }) {
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -96,6 +98,7 @@ function NicknameForm({ initial }: { initial: string }) {
       if (answer?.ok) {
         setSaved(answer.nickname);
         setValue(answer.nickname);
+        onRenamed(answer.nickname);
         setResult({ ok: true, message: "닉네임을 바꿨습니다" });
       } else setResult({ ok: false, message: answer?.message ?? OFFLINE });
     });

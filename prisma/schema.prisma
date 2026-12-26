@@ -16,6 +16,7 @@ model Profile {
   displayName String       @map("display_name")
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   entries     ShelfEntry[]
+  years       ShelfYear[]
 
   @@map("profiles")
 }
@@ -29,10 +30,23 @@ model ShelfEntry {
   year       Int       @db.SmallInt
   finishedOn DateTime? @map("finished_on") @db.Date
   rating     Int?      @db.SmallInt
+  /// 직접 정한 순서. null 이면 정하지 않은 책이라 맨 앞에 최근 것부터 놓인다
+  position   Int?
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@unique([profileId, year, isbn13])
   @@index([year, isbn13])
   @@map("shelf_entries")
+}
+
+/// 사용자가 책장에 둔 연도. 책이 한 권도 없어도 남는다. 가입 연도는 늘 보이므로 여기에 없어도 된다.
+model ShelfYear {
+  profileId String   @map("profile_id") @db.Uuid
+  year      Int      @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, year])
+  @@map("shelf_years")
 }

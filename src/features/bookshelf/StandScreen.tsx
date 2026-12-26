@@ -1,10 +1,11 @@
 "use client";
 
-import { GalleryHorizontal, LayoutList, LoaderCircle, Plus } from "lucide-react";
+import { GalleryHorizontal, LayoutList, LoaderCircle, Plus, Share2 } from "lucide-react";
 import { Activity, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AppBar } from "@/components/AppBar";
 import { Dock } from "@/components/Dock";
+import { sharePage } from "@/components/share";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,8 +19,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
 import { AddBookDialog } from "@/features/book-search/AddBookDialog";
+import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
-import { rateBook, removeBook } from "./actions";
+import { rateBook, removeBook, reorderBooks } from "./actions";
+import { AddYearDialog } from "./AddYearDialog";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
@@ -44,6 +47,8 @@ interface StandScreenProps {
   isOwner: boolean;
   /** 보는 사람의 책장 주소. 로그인하지 않았으면 null */
   viewerHref: string | null;
+  /** 보는 사람 자신의 닉네임. 책장 주인의 이름은 내보내지 않는다 */
+  nickname: string | null;
   demo: boolean;
 }
 
@@ -56,11 +61,13 @@ const VIEWS = [
 ] as const;
 
 export function StandScreen(props: StandScreenProps) {
-  const { shelfId, currentYear, isOwner, viewerHref, demo } = props;
+  const { shelfId, currentYear, isOwner, viewerHref, nickname, demo } = props;
   const [screen, setScreen] = useState<ShelfScreen>(props.initialScreen);
   /** 라이브러리를 닫으면 돌아갈 보기 방식 */
   const [view, setView] = useState<ShelfViewKind>(screen === "list" ? "list" : "flow");
-  const [adding, setAdding] = useState(false);
+  /** 책을 꽂을 연도. 창을 연 순간에 정하고, 그 뒤로 화면의 연도가 바뀌어도 그대로다 */
+  const [adding, setAdding] = useState({ open: false, year: props.initial.year });
+  const [addingYear, setAddingYear] = useState(false);
   const [removing, setRemoving] = useState<ShelfBook | null>(null);
   const { toast, notify } = useToast();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -69,7 +76,7 @@ export function StandScreen(props: StandScreenProps) {
   const measured = useElementSize(stageRef);
   const size = measured && { width: measured.width, height: measured.height - PLANK };
   const side = size !== null && fitStage(size.width, size.height).side;
-  const { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept } =
+  const { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept, openAdded } =
     useShelfYear({
       shelfId,
       years: props.years,
@@ -131,6 +138,41 @@ export function StandScreen(props: StandScreenProps) {
     }
   };
 
+  /** 연도마다, 저장된 순서와 아직 보내지 않은 마지막 순서. 보내는 동안 또 옮기면 끝난 뒤에 한 번만 더 보낸다 */
+  const ordering = useRef(new Map<number, { saved: string[]; next: string[] | null }>());
+  const reorder = async (order: string[]) => {
+    const { year } = shelf;
+    const apply = (ids: string[]) =>
+      edit(year, (books) => {
+        const sorted = sortByIds(books, ids);
+        return sorted.every((book, i) => book === books[i]) ? books : sorted;
+      });
+    const saved = shelf.books.map((book) => book.id);
+    apply(order);
+    const running = ordering.current.get(year);
+    if (running) {
+      running.next = order;
+      return;
+    }
+    const queue = { saved, next: order as string[] | null };
+    ordering.current.set(year, queue);
+    while (queue.next) {
+      const sent = queue.next;
+      queue.next = null;
+      const result = await reorderBooks({ year, order: sent }).catch(() => null);
+      if (result?.ok) queue.saved = result.order;
+      if (queue.next) continue; // 그사이 또 옮겼다. 마지막 순서를 보낸 뒤에 맞춘다
+      if (!result?.ok) {
+        listRef.current?.capture();
+        notify(result?.message ?? "순서를 저장하지 못했습니다");
+      }
+      apply(queue.saved);
+      // 다른 기기에서 책을 넣거나 뺐으면 책장을 다시 받는다
+      if (!result?.ok || result.order.join() !== sent.join()) void refresh(year);
+    }
+    ordering.current.delete(year);
+  };
+
   /** 책을 빼면 누른 버튼도 사라진다. 닫히는 확인 창이 초점을 책장이나 다음 줄로 옮긴다 */
   const removedIndex = useRef<number | null>(null);
   const focusAfterRemoval = () => {
@@ -139,6 +181,8 @@ export function StandScreen(props: StandScreenProps) {
     if (index === null) return true;
     return (screen === "flow" ? flowRef.current?.focusTarget() : listRef.current?.focusTarget(index)) ?? true;
   };
+
+  const openAdding = () => setAdding({ open: true, year: selected });
 
   const count = shelf.books.length;
   const inLibrary = screen === "library";
@@ -164,32 +208,8 @@ export function StandScreen(props: StandScreenProps) {
         />
       )}
       <AppBar>
-        {!inLibrary && (
-          <div
-            role="group"
-            aria-label="보기 방식"
-            className="mr-1 flex rounded-full border border-input p-0.5"
-          >
-            {VIEWS.map(({ kind, label, Icon }) => (
-              <button
-                key={kind}
-                type="button"
-                aria-label={label}
-                aria-pressed={screen === kind}
-                title={label}
-                onClick={() => show(kind)}
-                className={cn(
-                  "grid h-8 w-9 place-items-center rounded-full text-muted-foreground hover:text-foreground",
-                  screen === kind && "bg-foreground text-background hover:text-background",
-                )}
-              >
-                <Icon className="size-4" aria-hidden />
-              </button>
-            ))}
-          </div>
-        )}
         <ProfileMenu
-          signedIn={viewerHref !== null}
+          nickname={nickname}
           myShelfHref={isOwner ? null : viewerHref}
           rankHref={`/rank?from=${shelfId}`}
         />
@@ -201,6 +221,41 @@ export function StandScreen(props: StandScreenProps) {
         data-side={side ? "" : undefined}
         style={{ ["--plank" as string]: `${PLANK}px` }}
       >
+        <div className={cn(styles.bar, "justify-end")}>
+          {!inLibrary && (
+            <div
+              role="group"
+              aria-label="보기 방식"
+              className="mr-auto flex rounded-full border border-input bg-background p-0.5"
+            >
+              {VIEWS.map(({ kind, label, Icon }) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-label={label}
+                  aria-pressed={screen === kind}
+                  title={label}
+                  onClick={() => show(kind)}
+                  className={cn(
+                    "grid h-8 w-9 place-items-center rounded-full text-muted-foreground hover:text-foreground low:h-7",
+                    screen === kind && "bg-foreground text-background hover:text-background",
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden />
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            aria-label="공유하기"
+            title="공유하기"
+            onClick={() => void sharePage(notify)}
+            className="grid size-9 place-items-center rounded-full border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground low:size-8"
+          >
+            <Share2 className="size-4" aria-hidden />
+          </button>
+        </div>
         <h1 className="sr-only">{isOwner ? "내 책장" : "공개 책장"}</h1>
         <p className="sr-only" aria-live="polite">
           {inLibrary ? "라이브러리" : `${shelf.year}년 ${count}권`}
@@ -229,6 +284,7 @@ export function StandScreen(props: StandScreenProps) {
               getRevealId={() => flowRef.current?.currentId() ?? null}
               handle={listRef}
               onRemove={isOwner ? setRemoving : undefined}
+              onReorder={isOwner ? (order) => void reorder(order) : undefined}
               {...editing}
             />
           </div>
@@ -251,7 +307,7 @@ export function StandScreen(props: StandScreenProps) {
           <div className="absolute inset-0 grid animate-in place-content-center justify-items-center gap-4 px-6 text-center duration-300 fade-in-0">
             <p className="text-lg font-bold">{shelf.year}년 책장이 비어 있습니다</p>
             {isOwner && (
-              <Button className="h-10 px-5" onClick={() => setAdding(true)}>
+              <Button className="h-10 px-5" onClick={openAdding}>
                 <Plus aria-hidden />첫 책 꽂기
               </Button>
             )}
@@ -275,13 +331,13 @@ export function StandScreen(props: StandScreenProps) {
         >
           {toast}
         </p>
-        {isOwner && (
+        {isOwner && !inLibrary && (
           <button
             type="button"
             aria-label="책 꽂기"
             title="책 꽂기"
             className={styles.fab}
-            onClick={() => setAdding(true)}
+            onClick={openAdding}
           >
             <Plus className="size-6" aria-hidden />
           </button>
@@ -295,21 +351,31 @@ export function StandScreen(props: StandScreenProps) {
         onLibrary={() => show("library")}
         onSelect={(year) => void selectYear(year)}
         onIntent={prepare}
+        onAddYear={isOwner ? () => setAddingYear(true) : undefined}
       />
 
       {isOwner && (
         <>
           <AddBookDialog
-            open={adding}
-            onOpenChange={setAdding}
-            defaultYear={selected}
-            currentYear={currentYear}
+            open={adding.open}
+            onOpenChange={(open) => setAdding((prev) => ({ ...prev, open }))}
+            year={adding.year}
             demo={demo}
             onAdded={(entryId, next) => {
-              if (inLibrary) show(view);
               if (next.year === shelf.year) listRef.current?.capture();
               accept(next, entryId);
             }}
+          />
+          <AddYearDialog
+            open={addingYear}
+            onOpenChange={setAddingYear}
+            years={years}
+            currentYear={currentYear}
+            onAdded={(next) =>
+              void openAdded(next).then((done) => {
+                if (done && inLibrary) show(view);
+              })
+            }
           />
           <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
             <AlertDialogContent finalFocus={focusAfterRemoval}>

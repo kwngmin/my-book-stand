@@ -8,6 +8,8 @@
   min-height: 380px;
   /* 책이 서는 가운데. 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
   --center: 50%;
+  /* 왼쪽 위 보기 방식과 오른쪽 위 공유하기가 놓이는 높이. shelf-geometry.ts 의 BAR 와 맞춘다 */
+  --bar: 46px;
   overflow: hidden;
   background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
 }
@@ -16,10 +18,31 @@
 @media (min-width: 540px) and (max-height: 620px) {
   .stage {
     min-height: 150px;
+    --bar: 38px;
   }
 }
 .stage[data-side] {
   --center: 70%;
+}
+
+/* 책장 화면의 왼쪽 위 · 오른쪽 위 버튼 */
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: var(--bar);
+  padding-inline: calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));
+  pointer-events: none;
+}
+.bar > * {
+  pointer-events: auto;
+}
+/* 목록 · 라이브러리는 그 아래에서 스크롤된다 */
+.underBar {
+  position: absolute;
+  inset: var(--bar) 0 0;
 }
 
 .pane {
@@ -312,7 +335,7 @@
     visibility 0s;
 }
 .stage[data-side] .caption {
-  inset-block: 0 var(--plank);
+  inset-block: var(--bar) var(--plank);
   right: 58%;
   /* 왼쪽 화살표를 비켜난다 */
   padding-inline: 52px 20px;
@@ -324,6 +347,13 @@
 }
 .caption :is(a, button) {
   pointer-events: auto;
+}
+
+/* 아주 낮은 화면(작은 휴대폰을 가로로)에서는 제목을 한 줄만 둔다 */
+@media (max-height: 350px) {
+  .stage[data-side] .captionTitle {
+    -webkit-line-clamp: 1;
+  }
 }
 
 /* 구매 · 빼기. 펼친 책이 올라선 자리와 선반 사이에 둔다. 책 이름을 옆에 두는 화면에서는 별점 아래로 간다 */
@@ -385,6 +415,28 @@
 .listItem {
   content-visibility: auto;
   contain-intrinsic-size: auto 128px;
+}
+.grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* 끌고 있거나 제자리로 돌아가는 줄 */
+.listItem[data-lifted] {
+  position: relative;
+  z-index: 1;
+  content-visibility: visible;
+  background: var(--secondary);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+}
+.listItem[data-dragging] {
+  will-change: transform;
+}
+.listItem[data-dragging] .grip {
+  cursor: grabbing;
+  color: var(--foreground);
 }
 .libraryItem {
   content-visibility: auto;

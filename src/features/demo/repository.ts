@@ -4,18 +4,21 @@ import { readFileSync } from "node:fs";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
-import { uniqueBooks } from "@/lib/repository/library";
+import { sortByIds, uniqueBooks } from "@/lib/repository/library";
 import type { Entry, Profile, Repository } from "@/lib/repository/types";
 import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
   profileId: string;
   createdAt: number;
+  position: number | null;
 }
 
 interface DemoStore {
   profiles: Map<string, Profile>;
   entries: StoredEntry[];
+  /** 사용자마다 둔 연도 */
+  years: Map<string, Set<number>>;
   clock: number;
 }
 
@@ -29,7 +32,7 @@ function seedBooks(): readonly { isbn13: string; itemId: number }[] {
 
 function seed(): DemoStore {
   const books = seedBooks();
-  const store: DemoStore = { profiles: new Map(), entries: [], clock: 0 };
+  const store: DemoStore = { profiles: new Map(), entries: [], years: new Map(), clock: 0 };
   const thisYear = currentYear();
 
   const fill = (profileId: string, year: number, picks: number[], rate: (i: number) => number | null) => {
@@ -46,6 +49,7 @@ function seed(): DemoStore {
         finishedOn,
         rating: rate(i),
         createdAt: ++store.clock,
+        position: null,
       });
     });
   };
@@ -66,7 +70,7 @@ function seed(): DemoStore {
     const id = `demo-reader-${r}`;
     const publicId = r === 0 ? "dem2reader" : createPublicId();
     store.profiles.set(id, { id, publicId, displayName: publicId, createdAt: new Date() });
-    for (let back = 0; back < 3; back++) {
+    for (let back = 0; back < 4; back++) {
       const picks = range(36).filter((i) => (i * 7 + r * 5 + back * 11) % 36 > i * 0.9);
       fill(id, thisYear - back, picks, (i) => ((i + r) % 5 === 0 ? null : 3 + ((i + r) % 3)));
     }
@@ -78,6 +82,23 @@ const globalForDemo = globalThis as typeof globalThis & { demoStore?: DemoStore 
 const store = (globalForDemo.demoStore ??= seed());
 
 const years = (entries: StoredEntry[]) => [...new Set(entries.map((e) => e.year))].sort((a, b) => b - a);
+
+const keepYear = (profileId: string, year: number) => {
+  store.years.set(profileId, (store.years.get(profileId) ?? new Set()).add(year));
+};
+
+const shelfOf = (profileId: string, year: number) =>
+  store.entries
+    .filter((e) => e.profileId === profileId && e.year === year)
+    .sort((a, b) => {
+      if (a.position !== b.position) return (a.position ?? -1) - (b.position ?? -1);
+      if (a.finishedOn !== b.finishedOn) {
+        if (a.finishedOn === null) return -1;
+        if (b.finishedOn === null) return 1;
+        return a.finishedOn < b.finishedOn ? 1 : -1;
+      }
+      return b.createdAt - a.createdAt;
+    });
 
 /** 메모리에만 있는 예시 저장소. 서버를 끄면 처음으로 돌아간다. 실제 연동을 확인하는 데 쓰지 않는다. */
 export const demoRepository: Repository = {
@@ -102,30 +123,28 @@ export const demoRepository: Repository = {
 
   async deleteProfile(id) {
     store.profiles.delete(id);
+    store.years.delete(id);
     store.entries = store.entries.filter((e) => e.profileId !== id);
   },
 
-  listYears: async (profileId) => years(store.entries.filter((e) => e.profileId === profileId)),
+  async listYears(profileId) {
+    const withBooks = new Set(years(store.entries.filter((e) => e.profileId === profileId)));
+    return [...new Set([...withBooks, ...(store.years.get(profileId) ?? [])])]
+      .sort((a, b) => b - a)
+      .map((year) => ({ year, hasBooks: withBooks.has(year) }));
+  },
+
+  addYear: async (profileId, year) => keepYear(profileId, year),
 
   listEntries: async (profileId, year) =>
-    store.entries
-      .filter((e) => e.profileId === profileId && e.year === year)
-      .sort((a, b) => {
-        if (a.finishedOn !== b.finishedOn) {
-          if (a.finishedOn === null) return -1;
-          if (b.finishedOn === null) return 1;
-          return a.finishedOn < b.finishedOn ? 1 : -1;
-        }
-        return b.createdAt - a.createdAt;
-      })
-      .map(({ id, isbn13, itemId, year, finishedOn, rating }) => ({
-        id,
-        isbn13,
-        itemId,
-        year,
-        finishedOn,
-        rating,
-      })),
+    shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating }) => ({
+      id,
+      isbn13,
+      itemId,
+      year,
+      finishedOn,
+      rating,
+    })),
 
   listLibrary: async (profileId) =>
     uniqueBooks(
@@ -140,7 +159,8 @@ export const demoRepository: Repository = {
     if (sameYear.some((e) => e.isbn13 === entry.isbn13)) return { ok: false, reason: "duplicate" };
     if (sameYear.length >= MAX_BOOKS_PER_YEAR) return { ok: false, reason: "full" };
     const id = randomUUID();
-    store.entries.push({ ...entry, id, profileId, rating: null, createdAt: ++store.clock });
+    store.entries.push({ ...entry, id, profileId, rating: null, createdAt: ++store.clock, position: null });
+    keepYear(profileId, entry.year);
     return { ok: true, id };
   },
 
@@ -151,9 +171,19 @@ export const demoRepository: Repository = {
   },
 
   async removeEntry(profileId, entryId) {
-    const before = store.entries.length;
-    store.entries = store.entries.filter((e) => !(e.id === entryId && e.profileId === profileId));
-    return store.entries.length < before;
+    const entry = store.entries.find((e) => e.id === entryId && e.profileId === profileId);
+    if (!entry) return false;
+    keepYear(profileId, entry.year);
+    store.entries = store.entries.filter((e) => e !== entry);
+    return true;
+  },
+
+  async reorderEntries(profileId, year, ids) {
+    const shelf = shelfOf(profileId, year);
+    if (!shelf.some((e) => ids.includes(e.id))) return null;
+    const sorted = sortByIds(shelf, ids);
+    sorted.forEach((entry, i) => (entry.position = i + 1));
+    return sorted.map((e) => e.id);
   },
 
   listRankingYears: async () => years(store.entries),

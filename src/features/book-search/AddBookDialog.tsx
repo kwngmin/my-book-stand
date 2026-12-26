@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBook, searchForBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
-import { MIN_YEAR } from "@/features/bookshelf/limits";
 import type { ShelfYear } from "@/features/bookshelf/types";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
@@ -17,9 +16,8 @@ export type PickedBook = Pick<BookSearchItem, "isbn13" | "title" | "author"> & {
 interface AddBookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 처음에 골라 둘 연도 */
-  defaultYear: number;
-  currentYear: number;
+  /** 이 연도의 책장에 꽂는다 */
+  year: number;
   demo: boolean;
   /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
   preset?: PickedBook;
@@ -63,7 +61,7 @@ function followVisibleArea(popup: HTMLDivElement | null) {
   };
 }
 
-/** 검색해서 고르고, 연도를 정해 꽂는다 */
+/** 검색해서 고르고, 정해진 연도에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -77,10 +75,9 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+function AddBookForm({ year, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook | null>(preset ?? null);
-  const [year, setYear] = useState(defaultYear);
   const [message, setMessage] = useState("");
   const [searching, startSearch] = useTransition();
   const [adding, startAdd] = useTransition();
@@ -115,14 +112,12 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
     });
   };
 
-  const years = Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i);
-
   return (
     <>
       <DialogHeader>
         <DialogTitle>책 꽂기</DialogTitle>
         <DialogDescription>
-          {preset ? "연도를 고르면 내 책장에 꽂힙니다" : "제목, 저자, ISBN 으로 찾습니다"}
+          {preset ? `내 책장의 ${year}년에 꽂힙니다` : `${year}년에 꽂을 책을 찾습니다`}
         </DialogDescription>
       </DialogHeader>
 
@@ -171,7 +166,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
                     aria-pressed={selected}
                     onClick={() => {
                       setPicked(item);
-                      // 연도와 꽂기 버튼이 보이게 자판을 내린다
+                      // 꽂기 버튼이 보이게 자판을 내린다
                       queryRef.current?.blur();
                     }}
                     className={cn(
@@ -208,21 +203,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
       )}
 
       {picked && (
-        <div className="flex flex-wrap items-end gap-3 border-t pt-4">
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            읽은 연도
-            <select
-              className={cn(field, "text-foreground")}
-              value={year}
-              onChange={(event) => setYear(Number(event.target.value))}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}년
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="flex border-t pt-4">
           <Button className="ml-auto h-10 px-5" onClick={add} disabled={adding}>
             {adding && <LoaderCircle className="animate-spin" aria-hidden />}
             {year}년에 꽂기

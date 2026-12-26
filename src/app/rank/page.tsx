@@ -7,6 +7,7 @@ import { DockFrame } from "@/components/Dock";
 import { Screen } from "@/components/Screen";
 import { buttonVariants } from "@/components/ui/button";
 import { StoreLinks } from "@/components/StoreLinks";
+import { nicknameOf } from "@/features/account/nickname";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { currentYear } from "@/features/bookshelf/limits";
@@ -56,7 +57,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   const from = typeof query.from === "string" && isPublicId(query.from) ? query.from : null;
   const shelfId = from ?? viewer?.publicId;
   const myShelfHref = viewer && viewer.publicId !== shelfId ? `/s/${viewer.publicId}` : null;
-  const shared = { year, currentYear: thisYear, signedIn: viewer !== null, demo: usesDemoBooks() };
+  const shared = { year, signedIn: viewer !== null, demo: usesDemoBooks() };
 
   return (
     <>
@@ -70,7 +71,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           </Link>
         )}
         <ProfileMenu
-          signedIn={viewer !== null}
+          nickname={viewer && nicknameOf(viewer)}
           myShelfHref={myShelfHref}
           rankHref={from ? `/rank?from=${from}` : "/rank"}
           shareParam="year"
@@ -109,7 +110,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
 interface CardProps {
   item: RankItem;
   year: number;
-  currentYear: number;
   signedIn: boolean;
   demo: boolean;
 }
@@ -123,14 +123,14 @@ function Stats({ item }: { item: RankItem }) {
   );
 }
 
-function Actions({ item, year, currentYear, signedIn, demo, compact }: CardProps & { compact?: boolean }) {
+function Actions({ item, year, signedIn, demo, compact }: CardProps & { compact?: boolean }) {
   const { book, aladinUrl } = item;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <StoreLinks title={book.title} yes24Url={book.link} aladinUrl={aladinUrl} compact={compact} />
       <AddFromRank
         book={{ isbn13: book.isbn13, title: book.title, author: book.author, coverUrl: book.coverUrl }}
-        {...{ year, currentYear, signedIn, demo }}
+        {...{ year, signedIn, demo }}
       />
     </div>
   );

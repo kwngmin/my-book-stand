@@ -2,7 +2,9 @@
 
 import { UserRound } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { sharePage } from "@/components/share";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,7 +18,8 @@ import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
 
 interface ProfileMenuProps {
-  signedIn: boolean;
+  /** 보는 사람 자신의 닉네임. 로그인하지 않았으면 null */
+  nickname: string | null;
   /** 내 책장이 아닌 곳을 보고 있을 때 내 책장으로 돌아가는 주소 */
   myShelfHref?: string | null;
   rankHref: string;
@@ -27,27 +30,15 @@ interface ProfileMenuProps {
 const item = "h-10 px-3";
 
 /** 앱바 오른쪽 위의 프로필 버튼 */
-export function ProfileMenu({ signedIn, myShelfHref, rankHref, shareParam }: ProfileMenuProps) {
+export function ProfileMenu({ nickname, myShelfHref, rankHref, shareParam }: ProfileMenuProps) {
+  const signedIn = nickname !== null;
+  const router = useRouter();
+  /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
+  const [renamed, setRenamed] = useState<string | null>(null);
+  const name = renamed ?? nickname;
   const [showingInfo, setShowingInfo] = useState(false);
   const { toast, notify } = useToast();
   const [, start] = useTransition();
-
-  /** 지금 보는 화면의 공개 주소를 건넨다. 따로 링크를 만들지 않는다 */
-  const share = async () => {
-    const { origin, pathname, searchParams } = new URL(window.location.href);
-    const kept = shareParam && searchParams.get(shareParam);
-    const url = origin + pathname + (kept ? `?${new URLSearchParams({ [shareParam]: kept })}` : "");
-    try {
-      if (navigator.share) await navigator.share({ title: "마이북스탠드", url });
-      else {
-        await navigator.clipboard.writeText(url);
-        notify("주소를 복사했습니다");
-      }
-    } catch (error) {
-      // 공유 창을 그냥 닫은 것은 실패가 아니다
-      if (!(error instanceof DOMException && error.name === "AbortError")) notify("공유하지 못했습니다");
-    }
-  };
 
   return (
     <>
@@ -56,14 +47,15 @@ export function ProfileMenu({ signedIn, myShelfHref, rankHref, shareParam }: Pro
           render={
             <Button
               variant="outline"
-              size="icon-lg"
-              aria-label="프로필 메뉴"
+              size={signedIn ? "lg" : "icon-lg"}
+              aria-label={signedIn ? `${name}, 프로필 메뉴` : "프로필 메뉴"}
               title="프로필 메뉴"
-              className="rounded-full"
+              className={cn("rounded-full", signedIn && "pr-3.5 pl-2.5")}
             />
           }
         >
           <UserRound className="size-4.5" aria-hidden />
+          {signedIn && <span className="max-w-24 truncate sm:max-w-40">{name}</span>}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="min-w-44">
           {!signedIn && (
@@ -76,7 +68,7 @@ export function ProfileMenu({ signedIn, myShelfHref, rankHref, shareParam }: Pro
               내 책장
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem className={item} onClick={() => void share()}>
+          <DropdownMenuItem className={item} onClick={() => void sharePage(notify, shareParam)}>
             공유하기
           </DropdownMenuItem>
           <DropdownMenuItem className={item} render={<Link href={rankHref} />}>
@@ -94,7 +86,16 @@ export function ProfileMenu({ signedIn, myShelfHref, rankHref, shareParam }: Pro
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {signedIn && <AccountDialog open={showingInfo} onOpenChange={setShowingInfo} />}
+      {signedIn && (
+        <AccountDialog
+          open={showingInfo}
+          onOpenChange={setShowingInfo}
+          onRenamed={(next) => {
+            setRenamed(next);
+            router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
+          }}
+        />
+      )}
       <p
         role="status"
         className={cn(

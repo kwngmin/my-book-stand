@@ -24,6 +24,12 @@ export interface LibraryEntry {
   year: number;
 }
 
+/** 책장에 있는 연도 */
+export interface StoredYear {
+  year: number;
+  hasBooks: boolean;
+}
+
 export interface NewEntry {
   isbn13: string;
   itemId: number;
@@ -54,15 +60,25 @@ export interface Repository {
   /** 책장 기록까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
 
-  listYears(profileId: string): Promise<number[]>;
-  /** 최근에 읽은 책부터 */
+  /** 직접 추가했거나 책이 있는 연도. 최근 연도부터 */
+  listYears(profileId: string): Promise<StoredYear[]>;
+  /** 이미 있으면 그대로 둔다 */
+  addYear(profileId: string, year: number): Promise<void>;
+  /** 직접 정한 순서대로. 정하지 않은 책은 그 앞에 최근에 읽은 것부터 */
   listEntries(profileId: string, year: number): Promise<Entry[]>;
   /** 연도 구분 없이 모든 책. 나중에 꽂은 책부터 */
   listLibrary(profileId: string): Promise<LibraryEntry[]>;
+  /** 책장에 없는 연도면 연도도 함께 추가한다 */
   addEntry(profileId: string, entry: NewEntry): Promise<AddEntryResult>;
   /** 본인 기록이 아니면 false */
   setRating(profileId: string, entryId: string, rating: number | null): Promise<boolean>;
+  /** 마지막 책을 빼도 연도는 남는다 */
   removeEntry(profileId: string, entryId: string): Promise<boolean>;
+  /**
+   * 그 연도의 순서를 바꾸고, 저장된 순서를 돌려준다. 본인의 그 연도 책이 하나도 없으면 null.
+   * 그사이 빠진 책과 남의 책은 무시하고, 그사이 들어온 책은 맨 앞에 둔다.
+   */
+  reorderEntries(profileId: string, year: number, ids: readonly string[]): Promise<string[] | null>;
 
   listRankingYears(): Promise<number[]>;
   rankBooks(year: number, limit: number): Promise<RankedBook[]>;

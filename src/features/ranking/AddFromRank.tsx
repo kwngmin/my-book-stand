@@ -9,13 +9,12 @@ import { AddBookDialog, type PickedBook } from "@/features/book-search/AddBookDi
 interface AddFromRankProps {
   book: PickedBook;
   year: number;
-  currentYear: number;
   signedIn: boolean;
   demo: boolean;
 }
 
 /** 순위에서 본 책을 내 책장에 꽂는다. 로그인 전이면 로그인으로 보낸다 */
-export function AddFromRank({ book, year, currentYear, signedIn, demo }: AddFromRankProps) {
+export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState(false);
   const label = `${book.title} 내 책장에 꽂기`;
@@ -48,8 +47,7 @@ export function AddFromRank({ book, year, currentYear, signedIn, demo }: AddFrom
       <AddBookDialog
         open={open}
         onOpenChange={setOpen}
-        defaultYear={year}
-        currentYear={currentYear}
+        year={year}
         demo={demo}
         preset={book}
         onAdded={() => setAdded(true)}

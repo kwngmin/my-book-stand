@@ -1,6 +1,6 @@
 "use client";
 
-import { LibraryBig } from "lucide-react";
+import { CalendarPlus, LibraryBig } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { SourceNote } from "./SourceNote";
@@ -35,10 +35,12 @@ interface DockProps {
   onLibrary: () => void;
   onSelect: (year: number) => void;
   onIntent: (year: number) => void;
+  /** 책장 주인에게만 있다 */
+  onAddYear?: () => void;
 }
 
-/** 라이브러리와 연도. 연도가 많으면 라이브러리는 그대로 두고 연도만 옆으로 민다 */
-export function Dock({ years, selected, demo, onLibrary, onSelect, onIntent }: DockProps) {
+/** 라이브러리와 연도. 연도가 많으면 양 끝 버튼은 그대로 두고 연도만 옆으로 민다 */
+export function Dock({ years, selected, demo, onLibrary, onSelect, onIntent, onAddYear }: DockProps) {
   const inLibrary = selected === null;
   return (
     <DockFrame label="책장 메뉴" demo={demo}>
@@ -57,6 +59,17 @@ export function Dock({ years, selected, demo, onLibrary, onSelect, onIntent }: D
       </button>
       {years.length > 0 && <span aria-hidden className="ml-2 h-5 w-px shrink-0 bg-border" />}
       <YearBar years={years} selected={selected} onSelect={onSelect} onIntent={onIntent} />
+      {onAddYear && (
+        <button
+          type="button"
+          aria-label="연도 추가"
+          title="연도 추가"
+          onClick={onAddYear}
+          className="mr-3 grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-input text-muted-foreground hover:bg-accent hover:text-foreground low:size-8"
+        >
+          <CalendarPlus className="size-5" aria-hidden />
+        </button>
+      )}
     </DockFrame>
   );
 }

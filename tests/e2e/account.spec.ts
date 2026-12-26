@@ -45,6 +45,8 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   await page.keyboard.press("Enter");
   await expect(dialog.getByText("닉네임을 바꿨습니다")).toBeVisible();
   await expect(input).toHaveValue("책 읽는 사람");
+  // 앱바에도 바로 나온다
+  await expect(page.locator("header")).toContainText("책 읽는 사람");
 
   await dialog.getByRole("button", { name: "탈퇴하기" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("되돌릴 수 없습니다");

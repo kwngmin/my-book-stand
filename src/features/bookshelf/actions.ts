@@ -35,12 +35,26 @@ async function asOwner<I, T extends object>(
   }
 }
 
+const yearSchema = z
+  .int("연도를 확인해 주세요")
+  .min(MIN_YEAR, `${MIN_YEAR}년부터 둘 수 있습니다`)
+  .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다");
+
+/** 연도를 책장에 둔다. 다른 기기에서 이미 추가했으면 그 연도의 책장을 그대로 돌려준다 */
+export async function addYear(input: unknown): Promise<ActionResult<{ shelf: ShelfYear }>> {
+  return asOwner<{ year: number }, { shelf: ShelfYear }>(
+    z.object({ year: yearSchema }),
+    input,
+    async (owner, { year }) => {
+      await (await getRepository()).addYear(owner.id, year);
+      return { ok: true, shelf: await loadShelfYear(owner.id, year, true) };
+    },
+  );
+}
+
 const newBookSchema = z.object({
   isbn13: z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"),
-  year: z
-    .int()
-    .min(MIN_YEAR)
-    .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다"),
+  year: yearSchema,
 });
 
 export async function addBook(input: unknown): Promise<ActionResult<{ entryId: string; shelf: ShelfYear }>> {
@@ -87,6 +101,27 @@ export async function removeBook(input: unknown): Promise<ActionResult> {
     await (await getRepository()).removeEntry(owner.id, entryId);
     return { ok: true };
   });
+}
+
+const orderSchema = z.object({
+  year: yearSchema,
+  order: z
+    .array(z.uuid())
+    .min(1)
+    .max(MAX_BOOKS_PER_YEAR)
+    .refine((ids) => new Set(ids).size === ids.length, "같은 책이 두 번 들어 있습니다"),
+});
+
+/** 한 연도의 책 순서를 바꾼다. 실제로 저장된 순서를 돌려준다 */
+export async function reorderBooks(input: unknown): Promise<ActionResult<{ order: string[] }>> {
+  return asOwner<z.infer<typeof orderSchema>, { order: string[] }>(
+    orderSchema,
+    input,
+    async (owner, { year, order }) => {
+      const saved = await (await getRepository()).reorderEntries(owner.id, year, order);
+      return saved ? { ok: true, order: saved } : { ok: false, message: "책장에 없는 책입니다" };
+    },
+  );
 }
 
 // 한 사람이 검색으로 예스24 하루 한도를 다 써 버리지 않게 한다(서버 인스턴스마다 따로 센다)

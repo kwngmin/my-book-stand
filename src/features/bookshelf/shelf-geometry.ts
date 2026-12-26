@@ -80,9 +80,12 @@ export interface StageLayout {
 }
 
 /** 책 이름 · 별점과 표지까지의 간격이 놓이는 윗자리(px). 제목이 두 줄이어도 들어간다 */
-const CAPTION_HEIGHT = 192;
-const COMPACT_CAPTION_HEIGHT = 156;
+const CAPTION_HEIGHT = 180;
+const COMPACT_CAPTION_HEIGHT = 142;
 const COMPACT_BELOW_HEIGHT = 560;
+/** 왼쪽 위 · 오른쪽 위 버튼의 높이. 넓은 화면에서는 제목이 버튼까지 닿지 않으므로 비워 두지 않는다(px) */
+const BAR = 44;
+const BAR_BELOW_WIDTH = 900;
 /** 펼친 책 아래에 구매 · 빼기 버튼이 들어가는 높이(px) */
 const MIN_LIFT = 52;
 const MAX_LIFT = 60;
@@ -99,7 +102,8 @@ export function fitStage(width: number, height: number): StageLayout {
   const compact = height < COMPACT_BELOW_HEIGHT;
   // 옆에 둘 때는 버튼도 책 이름 아래로 가므로 조금만 올라선다
   const lift = Math.round(side ? height * 0.08 : Math.min(MAX_LIFT, Math.max(MIN_LIFT, height * 0.08)));
-  const above = side ? 10 : compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT;
+  const bar = width < BAR_BELOW_WIDTH ? BAR : 12;
+  const above = side ? 10 : bar + (compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT);
   const maxHeight = Math.max(100, height - lift - above);
   const maxWidth = width * (side ? 0.36 : 0.74);
   const scale = Math.min(MAX_SCALE, maxHeight / TYPICAL_HEIGHT, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);

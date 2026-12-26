@@ -9,3 +9,9 @@ export function uniqueBooks(entries: readonly LibraryEntry[]): LibraryEntry[] {
   }
   return [...books.values()];
 }
+
+/** 순서를 바꾸는 사이에 들어온 책은 새로 꽂은 책처럼 맨 앞에 두고, 나머지는 ids 의 순서로 놓는다 */
+export function sortByIds<T extends { id: string }>(items: readonly T[], ids: readonly string[]): T[] {
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  return items.toSorted((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1));
+}

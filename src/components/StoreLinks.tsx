@@ -37,7 +37,7 @@ export function StoreLinks({
           className={cn(
             "inline-flex h-7 items-center gap-1 rounded-full border border-input px-2.5 text-xs font-medium whitespace-nowrap text-foreground hover:bg-accent",
             compact && "px-2",
-            large && "h-9 bg-background px-3 text-[13px] max-[359px]:px-2",
+            large && "h-9 bg-background px-3 text-[13px] max-[359px]:px-1.5",
           )}
         >
           {name}
