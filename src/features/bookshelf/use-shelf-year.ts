@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CoverFlowHandle } from "./CoverFlow";
 import { fetchShelfYear } from "./shelf-client";
-import type { ShelfYear } from "./types";
+import type { ShelfFocus, ShelfYear } from "./types";
 
 const PENDING_RETRY_MS = 3000;
 const PENDING_RETRIES = 12;
@@ -33,7 +33,7 @@ export function useShelfYear({
   const [years, setYears] = useState(initialYears);
   const [shelf, setShelf] = useState(initial);
   const [selected, setSelected] = useState(initial.year);
-  const [focusId, setFocusId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<ShelfFocus | null>(null);
   const [waiting, setWaiting] = useState(false);
   const cache = useRef(new Map([[initial.year, initial]]));
   const loading = useRef(new Map<number, Promise<ShelfYear>>());
@@ -42,10 +42,10 @@ export function useShelfYear({
   /** 내가 고친 횟수. 고치는 사이에 도착한 옛 응답을 버리는 데 쓴다 */
   const edits = useRef(0);
 
-  const commit = (next: ShelfYear, focus: string | null = null) => {
+  const commit = (next: ShelfYear, nextFocus: ShelfFocus | null = null) => {
     cache.current.set(next.year, next);
     shown.current = next;
-    setFocusId(focus);
+    setFocus(nextFocus);
     setShelf(next);
   };
 
@@ -85,9 +85,10 @@ export function useShelfYear({
     window.history.replaceState(null, "", url);
   };
 
-  const select = async (year: number, ready?: ShelfYear, focus: string | null = null) => {
+  /** 그 연도로 바꾼다. 다 바꿨으면 true */
+  const select = async (year: number, ready?: ShelfYear, nextFocus: ShelfFocus | null = null) => {
     if (ready) cache.current.set(year, ready);
-    if (year === selected && !ready) return;
+    if (year === selected && !ready) return year === shown.current.year;
     const mine = ++turn.current;
     const direction = Math.sign(shown.current.year - year);
     setSelected(year);
@@ -96,13 +97,15 @@ export function useShelfYear({
       const known = cache.current.get(year);
       const hiding = isFlowVisible() ? flow.current?.hide(direction) : undefined;
       const [next] = await Promise.all([known ?? load(year), hiding]);
-      if (mine !== turn.current) return;
-      commit(next, focus);
+      if (mine !== turn.current) return false;
+      commit(next, nextFocus);
       remember(year);
+      return true;
     } catch {
-      if (mine !== turn.current) return;
+      if (mine !== turn.current) return false;
       setSelected(shown.current.year);
       onError(`${year}년 책장을 불러오지 못했습니다`);
+      return false;
     } finally {
       clearTimeout(slow);
       if (mine === turn.current) {
@@ -110,6 +113,15 @@ export function useShelfYear({
         flow.current?.show();
       }
     }
+  };
+
+  /** 책장이 가려져 있는 동안 year 의 책 id 로 옮겨 둔다. 드러낼 준비가 되면 true */
+  const open = async (year: number, id: string) => {
+    if (year === shown.current.year && year === selected) {
+      flow.current?.reveal(id);
+      return true;
+    }
+    return select(year, undefined, { id, isNew: false });
   };
 
   /** 지금 연도의 책을 고친다(평점 · 빼기). 화면에 바로 보인다 */
@@ -138,8 +150,9 @@ export function useShelfYear({
   const accept = (next: ShelfYear, entryId: string) => {
     edits.current++;
     setYears((prev) => [...new Set([...prev, next.year])].sort((a, b) => b - a));
-    if (shown.current.year === next.year && selected === next.year) commit(next, entryId);
-    else void select(next.year, next, entryId);
+    if (shown.current.year === next.year && selected === next.year)
+      commit(next, { id: entryId, isNew: true });
+    else void select(next.year, next, { id: entryId, isNew: true });
   };
 
   // 예스24에서 아직 못 받은 책이 있으면 몇 번 더 물어본다
@@ -159,7 +172,7 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh 는 ref 로만 최신 값을 읽는다
   }, [pending, retries, shelf.year]);
 
-  // 다른 탭(rank)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
+  // 순위(북 오브 더 이어)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
   const revisited = useRef(false);
   useEffect(() => {
     if (revisited.current) {
@@ -170,5 +183,5 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 다시 나타날 때만 돈다
   }, []);
 
-  return { shelf, years, selected, focusId, waiting, select, prepare, edit, refresh, accept };
+  return { shelf, years, selected, focus, waiting, select, open, prepare, edit, refresh, accept };
 }

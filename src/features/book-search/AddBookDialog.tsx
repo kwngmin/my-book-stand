@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBook, searchForBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
-import { MIN_YEAR, today } from "@/features/bookshelf/limits";
+import { MIN_YEAR } from "@/features/bookshelf/limits";
 import type { ShelfYear } from "@/features/bookshelf/types";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
@@ -44,7 +44,6 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
   const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook | null>(preset ?? null);
   const [year, setYear] = useState(defaultYear);
-  const [finishedOn, setFinishedOn] = useState("");
   const [message, setMessage] = useState("");
   const [searching, startSearch] = useTransition();
   const [adding, startAdd] = useTransition();
@@ -69,9 +68,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
     if (!picked) return;
     setMessage("");
     startAdd(async () => {
-      const result = await addBook({ isbn13: picked.isbn13, year, finishedOn: finishedOn || null }).catch(
-        () => null,
-      );
+      const result = await addBook({ isbn13: picked.isbn13, year }).catch(() => null);
       if (result?.ok) {
         onOpenChange(false);
         onAdded(result.entryId, result.shelf);
@@ -176,10 +173,7 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
             <select
               className={cn(field, "text-foreground")}
               value={year}
-              onChange={(event) => {
-                setYear(Number(event.target.value));
-                setFinishedOn("");
-              }}
+              onChange={(event) => setYear(Number(event.target.value))}
             >
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -187,17 +181,6 @@ function AddBookForm({ defaultYear, currentYear, demo, preset, onAdded, onOpenCh
                 </option>
               ))}
             </select>
-          </label>
-          <label className="grid gap-1 text-xs text-muted-foreground">
-            다 읽은 날(선택)
-            <input
-              type="date"
-              className={cn(field, "text-foreground")}
-              value={finishedOn}
-              min={`${year}-01-01`}
-              max={[`${year}-12-31`, today()].toSorted()[0]}
-              onChange={(event) => setFinishedOn(event.target.value)}
-            />
           </label>
           <Button className="ml-auto h-10 px-5" onClick={add} disabled={adding}>
             {adding && <LoaderCircle className="animate-spin" aria-hidden />}

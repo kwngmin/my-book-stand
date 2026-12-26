@@ -7,7 +7,7 @@ import { isIsbn13 } from "@/features/books/yes24-schema";
 import { NotSignedInError, requireOwner } from "@/lib/auth/viewer";
 import { getRepository } from "@/lib/repository";
 import type { Profile } from "@/lib/repository/types";
-import { currentYear, MAX_BOOKS_PER_YEAR, MIN_YEAR, today } from "./limits";
+import { currentYear, MAX_BOOKS_PER_YEAR, MIN_YEAR } from "./limits";
 import { loadShelfYear } from "./shelf-data";
 import { createThrottle } from "./throttle";
 import type { ActionResult, ShelfYear } from "./types";
@@ -35,31 +35,29 @@ async function asOwner<I, T extends object>(
   }
 }
 
-const newBookSchema = z
-  .object({
-    isbn13: z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"),
-    year: z
-      .int()
-      .min(MIN_YEAR)
-      .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다"),
-    finishedOn: z.iso.date("날짜를 확인해 주세요").nullable(),
-  })
-  .refine(
-    (v) => v.finishedOn === null || v.finishedOn.startsWith(`${v.year}-`),
-    "다 읽은 날이 고른 연도와 다릅니다",
-  )
-  .refine((v) => v.finishedOn === null || v.finishedOn <= today(), "다 읽은 날이 오늘보다 뒤입니다");
+const newBookSchema = z.object({
+  isbn13: z.string().refine(isIsbn13, "ISBN 을 확인해 주세요"),
+  year: z
+    .int()
+    .min(MIN_YEAR)
+    .refine((year) => year <= currentYear(), "아직 오지 않은 연도입니다"),
+});
 
 export async function addBook(input: unknown): Promise<ActionResult<{ entryId: string; shelf: ShelfYear }>> {
   return asOwner<z.infer<typeof newBookSchema>, { entryId: string; shelf: ShelfYear }>(
     newBookSchema,
     input,
-    async (owner, { isbn13, year, finishedOn }) => {
+    async (owner, { isbn13, year }) => {
       // 상품 번호는 브라우저가 보낸 값을 믿지 않고 예스24에서 다시 확인한 값을 쓴다
       const book = await getBookNow(isbn13);
       if (!book) return { ok: false, message: "꽂을 수 없는 책입니다" };
       const repository = await getRepository();
-      const added = await repository.addEntry(owner.id, { isbn13, itemId: book.itemId, year, finishedOn });
+      const added = await repository.addEntry(owner.id, {
+        isbn13,
+        itemId: book.itemId,
+        year,
+        finishedOn: null,
+      });
       if (!added.ok) {
         return {
           ok: false,

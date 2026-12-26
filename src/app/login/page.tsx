@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { Suspense } from "react";
-import { BottomTabs } from "@/components/BottomTabs";
 import { Screen } from "@/components/Screen";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/features/account/actions";
@@ -46,8 +46,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             가입하면 내 책장은 누구나 볼 수 있게 공개됩니다
           </p>
         </form>
+        <Link href="/rank" className="text-sm text-muted-foreground underline underline-offset-4">
+          북 오브 더 이어 보기
+        </Link>
       </main>
-      <BottomTabs standHref="/" />
     </Screen>
   );
 }

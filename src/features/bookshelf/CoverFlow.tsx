@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -8,14 +9,14 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
-import { StoreLinks } from "@/components/StoreLinks";
+import { SourceNote } from "@/components/SourceNote";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
 import { ShelfController } from "./shelf-controller";
 import { buildGeometry, fitStage } from "./shelf-geometry";
 import { StarRating } from "./StarRating";
-import type { ShelfBook, ShelfYear } from "./types";
+import type { ShelfBook, ShelfFocus, ShelfYear } from "./types";
 import type { ElementSize } from "./use-element-size";
 
 /** 부모가 책장의 움직임을 기다리거나 부탁할 때 쓰는 손잡이 */
@@ -25,6 +26,10 @@ export interface CoverFlowHandle {
   show: () => void;
   /** 책 한 권을 뽑아 올린다 */
   dismiss: (id: string) => Promise<void>;
+  /** 가려져 있는 동안 이 책으로 옮겨 둔다 */
+  reveal: (id: string) => void;
+  /** 곧 펼칠 책의 표지를 미리 받는다 */
+  preload: (id: string, coverUrl: string) => void;
   /** 움직임이 멎을 때까지 기다린다 */
   whenIdle: () => Promise<void>;
   /** 보고 있는 책 */
@@ -38,32 +43,49 @@ interface CoverFlowProps {
   size: ElementSize;
   /** 목록에 가려지지 않고 보이는 중인지 */
   visible: boolean;
-  /** 목록을 바꾸면서 가운데로 데려올 책(새로 꽂은 책) */
-  focusId: string | null;
+  /** 목록을 바꾸면서 가운데로 데려올 책 */
+  focus: ShelfFocus | null;
+  demo: boolean;
   handle: Ref<CoverFlowHandle>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
-  onRemove?: (book: ShelfBook) => void;
 }
 
-export function CoverFlow({ shelf, size, visible, focusId, handle, onRate, onRemove }: CoverFlowProps) {
+const ARROWS = [
+  { step: -1, label: "이전 책", side: styles.arrowLeft, Icon: ChevronLeft },
+  { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
+] as const;
+
+export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }: CoverFlowProps) {
   const { books, year } = shelf;
   const { scale, lift, maxHeight, maxWidth } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
+  const covers = books.map((book) => book.coverUrl);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  // 가려진 채로 열리면 큰 표지를 받지 않도록 가장 먼저 알린다
+  useLayoutEffect(() => controller.setVisible(visible), [controller, visible]);
+
   // 책 목록 · 크기가 바뀌면 화면에 그려지기 전에 움직임에도 알린다(바뀐 것이 없으면 아무 일도 하지 않는다)
-  useLayoutEffect(() => controller.setShelf({ year, geometry, lift, halfView: size.width / 2, focusId }));
+  useLayoutEffect(() =>
+    controller.setShelf({
+      year,
+      geometry,
+      lift,
+      halfView: size.width / 2,
+      covers,
+      focusId: focus?.id ?? null,
+      dropFocus: focus?.isNew ?? false,
+    }),
+  );
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     const track = trackRef.current;
     return scroller && track ? controller.attach(scroller, track) : undefined;
   }, [controller]);
-
-  useLayoutEffect(() => controller.setVisible(visible), [controller, visible]);
 
   // 새로 그려진 책을 제자리에 놓는다
   useLayoutEffect(() => controller.paint());
@@ -74,6 +96,8 @@ export function CoverFlow({ shelf, size, visible, focusId, handle, onRate, onRem
       hide: (direction) => controller.hideRow(direction),
       show: () => controller.showRow(),
       dismiss: (id) => controller.dismiss(id),
+      reveal: (id) => controller.reveal(id),
+      preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
       currentId: () => controller.currentId,
       focusTarget: () => scrollerRef.current,
@@ -136,7 +160,7 @@ export function CoverFlow({ shelf, size, visible, focusId, handle, onRate, onRem
       >
         {caption && (
           <>
-            <h2 className="line-clamp-2 max-w-xl text-lg leading-snug font-bold text-balance">
+            <h2 className="line-clamp-2 max-w-xl text-xl leading-snug font-bold text-balance">
               {caption.title}
             </h2>
             <p className="line-clamp-1 max-w-xl text-[13px] text-muted-foreground">
@@ -144,26 +168,35 @@ export function CoverFlow({ shelf, size, visible, focusId, handle, onRate, onRem
             </p>
             <div className="mt-1">
               <StarRating
+                key={caption.id}
                 title={caption.title}
                 value={caption.rating}
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
-            <div className="mt-1 flex items-center gap-1.5">
-              <StoreLinks title={caption.title} yes24Url={caption.link} aladinUrl={caption.aladinUrl} />
-              {onRemove && (
-                <button
-                  type="button"
-                  onClick={() => onRemove(caption)}
-                  aria-label={`${caption.title} 책장에서 빼기`}
-                  className="h-7 rounded-full px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
-                >
-                  빼기
-                </button>
-              )}
-            </div>
           </>
         )}
+      </div>
+      {books.length > 0 &&
+        ARROWS.map(({ step, label, side, Icon }) => {
+          const atEnd = cursorIndex === (step < 0 ? 0 : books.length - 1);
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
+              aria-disabled={atEnd}
+              onClick={() => !atEnd && controller.stepBy(step)}
+              className={cn(styles.arrow, side)}
+              style={{ ["--arrow-bottom" as string]: `calc(var(--plank) + ${lift + captionTop / 2}px)` }}
+            >
+              <Icon className="size-6" aria-hidden />
+            </button>
+          );
+        })}
+      <div className={styles.plank}>
+        <SourceNote demo={demo} book={caption} />
       </div>
     </>
   );

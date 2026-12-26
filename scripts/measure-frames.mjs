@@ -65,7 +65,7 @@ const year = (page, n) =>
   page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
 
 const SCENARIOS = {
-  "펼치고 멈추기(XL 로 바뀜)": async (page) => {
+  "펼치고 멈추기": async (page) => {
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press("ArrowRight");
       await wait(page, 1800);
@@ -133,13 +133,60 @@ const SCENARIOS = {
     await page.setViewportSize({ width, height });
     await wait(page, 400);
   },
+  "화살표 연타": async (page) => {
+    const next = page.getByRole("button", { name: "다음 책", exact: true });
+    if ((await next.count()) === 0) return;
+    for (let i = 0; i < 20; i++) {
+      await next.click();
+      await wait(page, 70);
+    }
+    for (let i = 0; i < 6; i++) {
+      await page.getByRole("button", { name: "이전 책", exact: true }).click();
+      await wait(page, 260);
+    }
+    await wait(page, 500);
+  },
+  "별점(누르고 바로 넘기기 포함)": async (page) => {
+    for (let i = 0; i < 6; i++) {
+      const stars = page.locator("main").getByRole("group", { name: /평점$/ }).first();
+      await stars
+        .getByRole("button")
+        .nth(i % 5)
+        .click();
+      await wait(page, i % 2 ? 60 : 650);
+      await page.getByRole("listbox").focus();
+      await page.keyboard.press("ArrowRight");
+      await wait(page, 700);
+    }
+  },
+  "라이브러리 열고 닫기": async (page) => {
+    const library = page.getByRole("button", { name: "라이브러리" });
+    if ((await library.count()) === 0) return;
+    for (let i = 0; i < 3; i++) {
+      await library.click();
+      await wait(page, 500);
+      await page
+        .locator("[data-library-book]")
+        .nth(3 + i * 4)
+        .click();
+      await wait(page, 900);
+    }
+    await library.click();
+    await wait(page, 300);
+    await year(page, 0);
+    await wait(page, 500);
+  },
   "책 빼기 · 꽂기": async (page) => {
+    await page.getByRole("button", { name: "목록으로 보기" }).click();
     await page
+      .locator("[data-row]")
       .getByRole("button", { name: /책장에서 빼기$/ })
       .first()
       .click();
     await page.getByRole("button", { name: "책 빼기" }).click();
     await wait(page, 900);
+    await page.getByRole("button", { name: "커버플로우로 보기" }).click();
+    await wait(page, 300);
     await page.getByRole("button", { name: "책 꽂기" }).click();
     await page.getByRole("searchbox").fill(process.env.ADD_QUERY ?? "데미안 4");
     await page.keyboard.press("Enter");
@@ -196,6 +243,8 @@ for (const [device, options] of Object.entries(DEVICES)) {
       return window.__frames;
     });
     const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+    // 그 기능이 없는 옛 빌드
+    if (deltas.length < 5) continue;
     rows[name] = summarize(deltas, trace, sharp);
   }
   console.log(

@@ -77,7 +77,7 @@ export interface StageLayout {
   side: boolean;
 }
 
-/** 책 이름 · 별점 · 링크가 놓이는 윗자리(px) */
+/** 책 이름 · 별점이 놓이는 윗자리(px) */
 export const CAPTION_HEIGHT = 156;
 const SIDE_BELOW_HEIGHT = 380;
 const SIDE_MIN_WIDTH = 540;

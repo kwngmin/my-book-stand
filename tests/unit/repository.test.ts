@@ -43,6 +43,33 @@ test("다시 로그인해도 책장 주소가 바뀌지 않는다", async () => 
   expect(await repository.findProfileByPublicId(a.publicId)).toEqual(a);
 });
 
+test("닉네임을 못 받으면 책장 ID 를 쓰고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
+  const id = randomUUID();
+  const first = await repository.ensureProfile(id, null);
+  expect(first.displayName).toBe(first.publicId);
+  expect(first.createdAt).toBeInstanceOf(Date);
+  expect(await repository.setDisplayName(id, "책벌레")).toBe(true);
+  expect(await repository.ensureProfile(id, "카카오 이름")).toMatchObject({ displayName: "책벌레" });
+  expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
+});
+
+test("라이브러리에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
+  const [me, other] = [await join(), await join()];
+  const add = async (i: number, year: number) => {
+    const added = await repository.addEntry(me, book(i, year));
+    if (!added.ok) throw new Error();
+    return added.id;
+  };
+  const latest = await add(1, 2026);
+  const two = await add(2, 2025);
+  await add(1, 2023);
+  await repository.addEntry(other, book(9));
+  expect(await repository.listLibrary(me)).toEqual([
+    { id: latest, isbn13: isbn(1), itemId: 2, year: 2026 },
+    { id: two, isbn13: isbn(2), itemId: 3, year: 2025 },
+  ]);
+});
+
 test(`동시에 넣어도 한 연도에 ${MAX_BOOKS_PER_YEAR}권을 넘지 못한다`, async () => {
   const me = await join();
   for (let i = 0; i < MAX_BOOKS_PER_YEAR - 3; i++) await repository.addEntry(me, book(i));
@@ -74,13 +101,15 @@ test("남의 기록은 고치거나 지울 수 없다", async () => {
   expect(await repository.removeEntry(me, added.id)).toBe(true);
 });
 
-test("최근에 읽은 책이 앞에 온다", async () => {
+test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂은 것부터 그 앞에 이어진다", async () => {
   const me = await join();
   await repository.addEntry(me, { ...book(1), finishedOn: "2026-03-01" });
   await repository.addEntry(me, { ...book(2), finishedOn: "2026-09-10" });
   await repository.addEntry(me, book(3));
+  await repository.addEntry(me, book(4));
   const entries = await repository.listEntries(me, 2026);
   expect(entries.map((e) => [e.itemId, e.finishedOn])).toEqual([
+    [5, null],
     [4, null],
     [3, "2026-09-10"],
     [2, "2026-03-01"],

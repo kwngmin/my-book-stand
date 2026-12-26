@@ -15,6 +15,23 @@ export interface ShelfYear {
   books: ShelfBook[];
 }
 
+/** 책장을 바꾸면서 가운데로 데려올 책 */
+export interface ShelfFocus {
+  id: string;
+  /** 새로 꽂은 책 — 위에서 떨어진다 */
+  isNew: boolean;
+}
+
+/** 라이브러리의 한 권. 언제 읽었는지는 화면에 적지 않고, 누르면 갈 곳을 찾는 데만 쓴다 */
+export type LibraryBook = Pick<
+  BookInfo,
+  "title" | "author" | "link" | "coverUrl" | "color" | "ink" | "status"
+> & {
+  /** 가장 최근 연도의 책장 기록 */
+  id: string;
+  year: number;
+};
+
 /** 책장 화면이 다시 물어볼 때 받는 응답. 그사이 새로 생긴 연도도 함께 온다 */
 export interface ShelfResponse extends ShelfYear {
   years: number[];

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { hasLegacyName, kakaoNickname } from "@/features/account/nickname";
 import { getRepository } from "@/lib/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -13,8 +14,9 @@ export async function GET(request: Request) {
     console.error("로그인 코드를 바꾸지 못했습니다", error.code);
     redirect("/login?error=1");
   }
-  const name: unknown = data.user.user_metadata.name;
-  const displayName = typeof name === "string" && name.trim() ? name.trim().slice(0, 40) : "독자";
-  const profile = await (await getRepository()).ensureProfile(data.user.id, displayName);
+  const repository = await getRepository();
+  const nickname = kakaoNickname(data.user.user_metadata);
+  const profile = await repository.ensureProfile(data.user.id, nickname);
+  if (hasLegacyName(profile)) await repository.setDisplayName(profile.id, nickname ?? profile.publicId);
   redirect(`/s/${profile.publicId}`);
 }
