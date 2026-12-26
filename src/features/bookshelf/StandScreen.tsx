@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import { AppBar } from "@/components/AppBar";
@@ -54,8 +55,10 @@ interface StandScreenProps {
   isOwner: boolean;
   /** 보는 사람의 책장 주소. 로그인하지 않았으면 null */
   viewerHref: string | null;
-  /** 보는 사람 자신. 책장 주인의 이름은 내보내지 않는다 */
+  /** 보는 사람 자신 */
   viewer: MenuViewer | null;
+  /** 앱바에 나오는 책장 주인의 이름과 내 메모. 내가 프렌즈에 저장한 사람일 때만 있고, 늦게 올 수 있다 */
+  friend?: ReactNode;
   demo: boolean;
 }
 
@@ -64,7 +67,7 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, viewerHref, viewer, demo } = props;
+  const { shelfId, currentYear, isOwner, viewerHref, viewer, friend, demo } = props;
   // 홈과 라이브러리는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
@@ -275,7 +278,7 @@ export function StandScreen(props: StandScreenProps) {
           fetchPriority="high"
         />
       )}
-      <AppBar>
+      <AppBar friend={friend}>
         <ProfileMenu viewer={viewer} myShelfHref={isOwner ? null : viewerHref} />
       </AppBar>
 

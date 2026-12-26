@@ -6,6 +6,7 @@ import { INQUIRY_MAX } from "@/features/inquiry/limits";
 import { NICKNAME_MAX, RESERVED_NAME } from "@/features/account/nickname";
 import { MAX_BOOKS_PER_YEAR, MIN_YEAR } from "@/features/bookshelf/limits";
 import { MEMO_MAX } from "@/features/bookshelf/memo";
+import { FRIEND_MEMO_MAX } from "@/features/friends/limits";
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, type Locale } from "./locales";
 import { ko } from "./messages/ko";
 import { createTranslate, type MessageKey, type Messages, type Translate } from "./translate";
@@ -35,6 +36,7 @@ const LIMITS = {
   maxBooks: MAX_BOOKS_PER_YEAR,
   memoMax: MEMO_MAX,
   inquiryMax: INQUIRY_MAX,
+  friendMemoMax: FRIEND_MEMO_MAX,
   nicknameMax: NICKNAME_MAX,
   reservedName: RESERVED_NAME,
 };

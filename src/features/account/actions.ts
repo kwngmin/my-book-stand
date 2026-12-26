@@ -51,8 +51,16 @@ const refuse = async (key: "error.signedOut" | "error.failed") => ({
   message: (await getT())(key),
 });
 
-/** 내 정보. 본인에게만 돌려준다. 닉네임이 없으면 null */
-export async function getMyInfo(): Promise<ActionResult<{ nickname: string | null; joinedOn: string }>> {
+export interface MyInfo {
+  /** 닉네임이 없으면 null */
+  nickname: string | null;
+  /** 친구에게 알려 주는 내 코드(책장의 publicId) */
+  code: string;
+  joinedOn: string;
+}
+
+/** 내 정보. 본인에게만 돌려준다 */
+export async function getMyInfo(): Promise<ActionResult<MyInfo>> {
   try {
     const viewer = await getViewer();
     if (!viewer) return refuse("error.signedOut");
@@ -60,7 +68,7 @@ export async function getMyInfo(): Promise<ActionResult<{ nickname: string | nul
       timeZone: "Asia/Seoul",
       dateStyle: "long",
     }).format(viewer.createdAt);
-    return { ok: true, nickname: nicknameOf(viewer), joinedOn };
+    return { ok: true, nickname: nicknameOf(viewer), code: viewer.publicId, joinedOn };
   } catch (error) {
     console.error(error);
     return refuse("error.failed");

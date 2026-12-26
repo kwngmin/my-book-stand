@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
+import { FRIENDS_MAX } from "@/features/friends/limits";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { createPublicId } from "@/lib/public-id";
@@ -9,8 +10,13 @@ import type { Profile, RankedBook, Repository } from "./types";
 
 const profileSelect = { id: true, publicId: true, displayName: true, createdAt: true } as const;
 
-const isUniqueViolation = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+const hasCode = (error: unknown, code: string) =>
+  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+const isUniqueViolation = (error: unknown) => hasCode(error, "P2002");
+const isMissingReference = (error: unknown) => hasCode(error, "P2003");
+
+const friendSelect = { memo: true, friend: { select: { publicId: true, displayName: true } } } as const;
+const noticeOrder = [{ createdAt: "desc" }, { id: "asc" }] satisfies Prisma.NoticeOrderByWithRelationInput[];
 
 type Tx = Prisma.TransactionClient;
 
@@ -192,6 +198,71 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         return true;
       });
     },
+
+    async listFriends(profileId) {
+      const rows = await prisma.friend.findMany({
+        where: { profileId },
+        orderBy: [{ createdAt: "desc" }, { friendId: "asc" }],
+        select: friendSelect,
+      });
+      return rows.map(({ memo, friend }) => ({ ...friend, memo }));
+    },
+
+    async findFriend(profileId, friendId) {
+      const row = await prisma.friend.findUnique({
+        where: { profileId_friendId: { profileId, friendId } },
+        select: friendSelect,
+      });
+      return row && { ...row.friend, memo: row.memo };
+    },
+
+    async addFriend(profileId, publicId) {
+      const friend = await prisma.profile.findUnique({ where: { publicId }, select: { id: true } });
+      if (!friend) return "missing";
+      const friendId = friend.id;
+      if (friendId === profileId) return "self";
+      try {
+        return await prisma.$transaction(async (tx) => {
+          // 동시에 넣어도 상한을 넘지 않게 한 줄로 세운다. 두 사람이 서로를 동시에 추가해도 맞물려 멈추지 않게,
+          // 외래 키가 상대 프로필에 거는 잠금(KEY SHARE)과 부딪치지 않는 것을 쓴다
+          await tx.$queryRaw`SELECT 1 FROM "profiles" WHERE "id" = ${profileId}::uuid FOR NO KEY UPDATE`;
+          const mine = { profileId_friendId: { profileId, friendId } };
+          if (await tx.friend.findUnique({ where: mine, select: { friendId: true } })) return "already";
+          if ((await tx.friend.count({ where: { profileId } })) >= FRIENDS_MAX) return "full";
+          await tx.friend.create({ data: { profileId, friendId }, select: { friendId: true } });
+          return "added";
+        });
+      } catch (error) {
+        // 그사이 상대가 탈퇴했다
+        if (isMissingReference(error)) return "missing";
+        throw error;
+      }
+    },
+
+    async setFriendMemo(profileId, publicId, memo) {
+      const { count } = await prisma.friend.updateMany({
+        where: { profileId, friend: { publicId } },
+        data: { memo },
+      });
+      return count > 0;
+    },
+
+    async removeFriend(profileId, publicId) {
+      await prisma.friend.deleteMany({ where: { profileId, friend: { publicId } } });
+    },
+
+    listNotices: () =>
+      prisma.notice.findMany({
+        where: { published: true },
+        orderBy: noticeOrder,
+        select: { id: true, title: true, createdAt: true },
+      }),
+
+    findNotice: (id) =>
+      prisma.notice.findFirst({
+        where: { id, published: true },
+        select: { id: true, title: true, body: true, createdAt: true },
+      }),
 
     // Prisma 의 distinct 는 모든 줄을 가져와 앱에서 거르므로, DB 가 묶게 한다
     async listRankingYears() {

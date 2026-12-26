@@ -7,6 +7,7 @@ import { nicknameOf } from "@/features/account/nickname";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
+import { findFriendOf, FriendTag } from "@/features/friends/FriendTag";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
@@ -46,6 +47,8 @@ async function Shelf({ params, searchParams }: Props) {
 
   await io(); // 오늘 날짜는 요청마다 새로 읽는다
   const isOwner = viewer?.id === owner.id;
+  // 내가 저장한 친구인지 함께 묻되 책장은 기다리지 않는다. 이름과 메모는 이 요청을 보낸 사람의 응답에만 담긴다
+  const friend = viewer && !isOwner ? findFriendOf(viewer.id, owner.id) : null;
   const { years, counts, first } = await loadShelfYears(owner, isOwner);
   const asked = Number(query.year);
   const thisYear = currentYear();
@@ -68,6 +71,13 @@ async function Shelf({ params, searchParams }: Props) {
       isOwner={isOwner}
       viewerHref={viewerHref}
       viewer={viewer && { nickname: nicknameOf(viewer) }}
+      friend={
+        friend && (
+          <Suspense>
+            <FriendTag friend={friend} />
+          </Suspense>
+        )
+      }
       demo={usesDemoBooks()}
     />
   );

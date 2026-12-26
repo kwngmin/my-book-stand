@@ -1,0 +1,75 @@
+/* 소개 화면의 첫 화면. 다음 내용이 조금 보이게 화면보다 조금 낮다. 주소창이 접혀도 책장의 크기가 바뀌지 않게 svh 로 잰다.
+   책장은 툴바와 위쪽 줄이 없는 자리에 서므로 그 크기를 모두 0 으로 둔다 */
+.hero {
+  --bar: 0px;
+  --dock: 0px;
+  --side-nav: 0px;
+  --side-right: 0px;
+  display: grid;
+  grid-template: "words" auto "shelf" minmax(300px, 1fr) "start" auto / minmax(0, 1fr);
+  flex: 1 0 auto;
+  min-height: calc(100svh - var(--app-bar) - 44px);
+  /* 책장 양 끝의 흐림이 배경색으로 끝나므로 빛은 그 안쪽에서 다 사라진다 */
+  background: radial-gradient(36% 48% at 50% 46%, var(--glow) 0%, var(--background) 100%);
+}
+.words {
+  grid-area: words;
+  padding: 20px 24px 12px;
+  text-align: center;
+}
+.words h1 {
+  font-size: clamp(1.875rem, 8.4vw, 2.75rem);
+}
+.shelf {
+  grid-area: shelf;
+  position: relative;
+  overflow: hidden;
+}
+.start {
+  grid-area: start;
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 28px;
+}
+/* 주소창이 있는 휴대폰처럼 낮은 화면. 버튼까지 첫 화면에 들어온다 */
+@media (max-height: 699px) {
+  .words {
+    padding: 10px 20px 6px;
+  }
+  .words h1 {
+    font-size: clamp(1.25rem, 6.7vw, 2rem);
+  }
+  .start {
+    padding: 10px 24px 14px;
+  }
+}
+@media (max-height: 599px) {
+  .words p {
+    display: none;
+  }
+}
+/* 낮은 화면(가로로 든 휴대폰)에서는 버튼을 글 옆으로 올려 책장에 자리를 준다 */
+@media (max-height: 480px) {
+  .hero {
+    grid-template: "words start" auto "shelf shelf" minmax(240px, 1fr) / minmax(0, 1fr) auto;
+  }
+  .hero {
+    background: none;
+  }
+  .words h1 {
+    font-size: 1.5rem;
+  }
+  .words {
+    padding: 8px 16px;
+    text-align: left;
+  }
+  .start {
+    align-items: center;
+    padding: 8px 16px;
+  }
+}
+@media (min-width: 640px) and (min-height: 700px) {
+  .words {
+    padding-top: 40px;
+  }
+}

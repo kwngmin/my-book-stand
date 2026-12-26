@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
   type Ref,
 } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
@@ -55,6 +56,8 @@ interface CoverFlowProps {
   onRate?: (book: ShelfBook, rating: number | null) => void;
   /** 펼친 책을 눌렀다(책장 주인만) */
   onPick?: (id: string) => void;
+  /** 구매 버튼 대신 둘 글. 살 수 없는 예시 책(소개 화면)에 쓴다 */
+  note?: ReactNode;
 }
 
 const ARROWS = [
@@ -62,7 +65,7 @@ const ARROWS = [
   { step: 1, label: "shelf.next", side: styles.arrowRight, Icon: NextIcon },
 ] as const;
 
-export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick, note }: CoverFlowProps) {
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
@@ -221,14 +224,23 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
-            <StoreLinks
-              large
-              title={titleOf(caption)}
-              yes24Url={caption.link}
-              aladinUrl={caption.aladinUrl}
-              className="flex-nowrap gap-2"
-              style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
-            />
+            {note ? (
+              <p
+                className="flex items-center text-sm text-muted-foreground"
+                style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
+              >
+                {note}
+              </p>
+            ) : (
+              <StoreLinks
+                large
+                title={titleOf(caption)}
+                yes24Url={caption.link}
+                aladinUrl={caption.aladinUrl}
+                className="flex-nowrap gap-2"
+                style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
+              />
+            )}
           </>
         )}
       </div>

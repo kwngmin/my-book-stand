@@ -10,15 +10,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ProgressIcon } from "@/components/icons";
+import { CopyIcon, ProgressIcon } from "@/components/icons";
 import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatCode } from "@/features/friends/code";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
-import { changeNickname, deleteAccount, getMyInfo } from "./actions";
+import { changeNickname, deleteAccount, getMyInfo, type MyInfo as Info } from "./actions";
 
-/** 내 정보: 닉네임 변경, 가입일, 탈퇴 */
+/** 내 정보: 닉네임 변경, 내 코드, 가입일, 탈퇴 */
 export function AccountDialog({
   open,
   onOpenChange,
@@ -37,7 +38,7 @@ export function AccountDialog({
       <DialogContent ref={followVisibleArea} finalFocus={finalFocus} className={cn("gap-5 p-5", phoneTop)}>
         <DialogHeader>
           <DialogTitle>{t("profile.info")}</DialogTitle>
-          <DialogDescription>{t("account.private")}</DialogDescription>
+          <DialogDescription className="[&:lang(ko)]:break-keep">{t("account.private")}</DialogDescription>
         </DialogHeader>
         <MyInfo onRenamed={onRenamed} />
       </DialogContent>
@@ -47,7 +48,7 @@ export function AccountDialog({
 
 /** 창을 열 때마다 서버에서 새로 읽는다. */
 function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
-  const [info, setInfo] = useState<{ nickname: string | null; joinedOn: string } | null>(null);
+  const [info, setInfo] = useState<Info | null>(null);
   const t = useT();
   /** 서버가 알려 준 까닭. 연결이 끊겨 답이 없으면 빈 글 */
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +72,7 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
       {info ? (
         <>
           <NicknameForm initial={info.nickname ?? ""} onRenamed={onRenamed} />
+          <MyCode code={info.code} />
           <dl className="flex justify-between border-t pt-4">
             <dt className="text-muted-foreground">{t("account.joined")}</dt>
             <dd className="tabular-nums">{info.joinedOn}</dd>
@@ -81,7 +83,7 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
           {error || t("error.offline")}
         </p>
       ) : (
-        <p role="status" className="grid h-[121px] place-items-center text-muted-foreground">
+        <p role="status" className="grid h-[246px] place-items-center text-muted-foreground">
           <ProgressIcon className="size-5 animate-spin" />
           <span className="sr-only">{t("common.loading")}</span>
         </p>
@@ -146,6 +148,42 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
         {result?.message}
       </p>
     </form>
+  );
+}
+
+/** 친구에게 알려 주는 코드. 책장 주소에 쓰는 것과 같다 */
+function MyCode({ code }: { code: string }) {
+  const t = useT();
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const shown = formatCode(code);
+  const copy = () =>
+    navigator.clipboard.writeText(shown).then(
+      () => setResult({ ok: true, message: t("account.codeCopied") }),
+      () => setResult({ ok: false, message: t("account.codeFailed") }),
+    );
+  return (
+    <div className="grid gap-2 border-t pt-4">
+      <p id="my-code" className="text-muted-foreground">
+        {t("account.code")}
+      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p
+          aria-labelledby="my-code"
+          data-my-code
+          className="text-lg font-semibold tracking-wider tabular-nums select-all"
+        >
+          {shown}
+        </p>
+        <Button variant="tonal" className="h-10 px-3" onClick={() => void copy()}>
+          <CopyIcon />
+          {t("account.copyCode")}
+        </Button>
+      </div>
+      <p className="text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">{t("account.codeHelp")}</p>
+      <p role="status" className={cn("min-h-5", result?.ok === false ? "text-destructive" : "text-gold")}>
+        {result?.message}
+      </p>
+    </div>
   );
 }
 

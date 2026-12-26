@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+
+const start = "로그인하고 시작하기";
+
+for (const [width, height, touch] of [
+  [390, 844, true],
+  [390, 664, true],
+  [320, 568, true],
+  [844, 390, true],
+  [1440, 900, false],
+] as const) {
+  test(`소개 화면 ${width}×${height}: 책장을 밀어 볼 수 있고 시작 버튼이 첫 화면에 있다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: touch,
+      isMobile: touch,
+    });
+    const page = await context.newPage();
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(request.url()));
+    await page.goto("/");
+    const button = page.getByRole("link", { name: start }).first();
+    const chosen = page.locator("[role=option][aria-selected=true]");
+    await expect(chosen).toHaveAttribute("aria-posinset", "8");
+    const box = (await button.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator("main").getByRole("link", { name: /예스24|알라딘/ })).toHaveCount(0);
+    await page.waitForTimeout(700);
+
+    const shelf = (await page.getByRole("listbox").boundingBox())!;
+    const y = shelf.y + shelf.height * 0.6;
+    const x = shelf.x + shelf.width * 0.7;
+    const cdp = await context.newCDPSession(page);
+    const send = (type: string, at: number) =>
+      touch
+        ? cdp.send("Input.dispatchTouchEvent", {
+            type: { down: "touchStart", move: "touchMove", up: "touchEnd" }[type] as "touchStart",
+            touchPoints: type === "up" ? [] : [{ x: at, y }],
+          })
+        : type === "move"
+          ? page.mouse.move(at, y)
+          : type === "down"
+            ? page.mouse.move(at, y).then(() => page.mouse.down())
+            : page.mouse.up();
+    await send("down", x);
+    for (let i = 1; i <= 10; i++) await send("move", x - i * 16);
+    await send("up", x - 160);
+    await expect.poll(async () => Number(await chosen.getAttribute("aria-posinset"))).toBeGreaterThan(8);
+    // 세로로는 페이지가 내려간다
+    if (!touch) {
+      await page.mouse.wheel(0, 500);
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+    }
+    // 책 정보도 이미지도 밖에서 받지 않는다
+    expect(asked.filter((url) => /demo-image|yes24|\/api\//.test(url))).toEqual([]);
+    await expect(page.getByText("책장은 누구나 볼 수 있게 공개됩니다")).toBeAttached();
+    await button.click();
+    await expect(page).toHaveURL(/\/login$/);
+    await context.close();
+  });
+}
+
+test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있고, 제목과 설명이 고른 언어로 온다", async ({
+  page,
+  request,
+}) => {
+  const place = () => page.getByRole("button", { name: "언어 고르기" }).boundingBox();
+  await page.goto("/login");
+  const login = await place();
+  await page.goto("/");
+  expect(await place()).toEqual(login);
+  const titles = new Set<string>();
+  for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"]) {
+    const html = await (await request.get("/", { headers: { Cookie: `lang=${lang}` } })).text();
+    const head = html.slice(0, html.indexOf("</head>"));
+    titles.add(
+      /<title>(.+?)<\/title>/.exec(head)![1]! + /name="description" content="(.+?)"/.exec(head)![1]!,
+    );
+  }
+  expect(titles.size).toBe(5);
+});
+
+test("로그인한 사람은 소개 화면을 보지 않고 내 책장으로 간다", async ({ page, request }) => {
+  const html = await (await request.get("/", { headers: { Cookie: "mbs-demo-user=demo-reader-17" } })).text();
+  expect(html).not.toMatch(/<h1[^>]*>.*한.권씩/);
+  await page
+    .context()
+    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-17", url: "http://127.0.0.1:3113" }]);
+  const raw = await page.request.get("/", { maxRedirects: 0 });
+  expect(await raw.text()).not.toContain(start + "</a>");
+  await page.addInitScript((words) => {
+    new MutationObserver(() => {
+      if (document.body?.innerText.includes(words)) sessionStorage.setItem("glimpsed", "1");
+    }).observe(document, { childList: true, subtree: true });
+  }, start);
+  await page.goto("/");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/s\//);
+  expect(await page.evaluate(() => sessionStorage.getItem("glimpsed"))).toBeNull();
+});

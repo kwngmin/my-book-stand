@@ -363,7 +363,7 @@ const SCENARIOS = {
       await wait(page, 1000);
     }
   },
-  "세 화면 오가기": async (page) => {
+  "화면 오가기": async (page) => {
     for (const name of [
       /어워드/,
       "스탠드",
@@ -376,6 +376,19 @@ const SCENARIOS = {
     ]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
+    }
+    // 프렌즈에서 친구의 책장으로 갔다가 내 책장으로. 저장한 친구가 있어야 앱바의 이름과 메모까지 그린다
+    const nav = page.getByRole("navigation", { name: "화면" });
+    for (let i = 0; i < 2; i++) {
+      await nav.getByRole("link", { name: "프렌즈" }).click();
+      await page.locator("[data-friend-row]").first().waitFor();
+      await wait(page, 650);
+      await page.locator("[data-friend-row]").first().click();
+      await wait(page, 1400);
+      await nav.getByRole("link", { name: "프렌즈" }).click();
+      await wait(page, 650);
+      await nav.getByRole("link", { name: "스탠드" }).click();
+      await wait(page, 900);
     }
     // 연달아 누르기
     for (const name of ["라이브러리", "스탠드", /어워드/, "라이브러리", /어워드/, "스탠드"]) {
@@ -432,8 +445,42 @@ const SCENARIOS = {
   },
 };
 
+/** 로그인하기 전의 소개 화면에서 잰다 */
+const INTRO = {
+  "소개 책장 밀기": async (page, touch) => {
+    for (const distance of [-170, -170, 220, -120, 260]) {
+      await drag(page, [[distance, 8]], touch);
+      await wait(page, 750);
+    }
+    await page.getByRole("listbox").focus();
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press(i < 5 ? "ArrowRight" : "ArrowLeft");
+      await wait(page, i % 3 ? 120 : 700);
+    }
+  },
+  "소개 화면 스크롤": async (page) => {
+    for (const top of [700, 0]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "smooth" }), top);
+      await wait(page, 1000);
+    }
+  },
+};
+
 /** 재기 전에 할 일 */
 const PREPARE = {
+  "화면 오가기": async (page) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: "프렌즈" }).click();
+    await page.locator("#friend-code").waitFor();
+    if ((await page.locator("[data-friend-row]").count()) === 0) {
+      await page.locator("#friend-code").fill("dem2nanum2");
+      await page.keyboard.press("Enter");
+      await page.locator("[data-friend-row]").waitFor();
+    }
+    await nav.getByRole("link", { name: "스탠드" }).click();
+    await page.getByRole("listbox").waitFor();
+    await wait(page, 800);
+  },
   "정렬 여닫고 고르기": async (page) => {
     await page.route("**/api/library/*", async (route) => {
       const response = await route.fetch();
@@ -492,37 +539,47 @@ for (const [device, options] of Object.entries(DEVICES)) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.addInitScript(recorder);
+  page.cdp = await context.newCDPSession(page);
+  const throttle = (rate) => page.cdp.send("Emulation.setCPUThrottlingRate", { rate });
+  const rows = {};
+  const measure = async (scenarios) => {
+    for (const [name, run] of Object.entries(scenarios)) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
+      await PREPARE[name]?.(page);
+      // 라이브러리에서 재는 것도 있다
+      if (await page.getByRole("listbox").isVisible()) await page.getByRole("listbox").focus();
+      await wait(page, 200);
+      await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
+      await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0, sharp: 0 }));
+      await run(page, options.hasTouch === true);
+      const { deltas, sharp } = await page.evaluate(() => {
+        window.__frames.on = false;
+        return window.__frames;
+      });
+      const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+      // 그 기능이 없는 옛 빌드
+      if (deltas.length < 5) continue;
+      rows[name] = summarize(deltas, trace, sharp);
+      if (PREPARE[name]) await page.cdp.send("Network.disable");
+      if (name.startsWith("정렬")) {
+        await page.unroute("**/api/library/*");
+        await page.getByRole("link", { name: "스탠드" }).click();
+        await page.getByRole("listbox").waitFor();
+      }
+    }
+  };
+  await page.goto(BASE);
+  await page.getByRole("option").first().waitFor();
+  await wait(page, 1500);
+  await throttle(THROTTLE);
+  await measure(INTRO);
+  await throttle(1);
   await page.goto(`${BASE}/login`);
   await page.getByRole("button", { name: /시작하기/ }).click();
   await page.getByRole("option").first().waitFor();
   await wait(page, 1500);
-  page.cdp = await context.newCDPSession(page);
-  await page.cdp.send("Emulation.setCPUThrottlingRate", { rate: THROTTLE });
-  const rows = {};
-  for (const [name, run] of Object.entries(SCENARIOS)) {
-    if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
-    await PREPARE[name]?.(page);
-    // 라이브러리에서 재는 것도 있다
-    if (await page.getByRole("listbox").isVisible()) await page.getByRole("listbox").focus();
-    await wait(page, 200);
-    await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
-    await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0, sharp: 0 }));
-    await run(page, options.hasTouch === true);
-    const { deltas, sharp } = await page.evaluate(() => {
-      window.__frames.on = false;
-      return window.__frames;
-    });
-    const trace = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
-    // 그 기능이 없는 옛 빌드
-    if (deltas.length < 5) continue;
-    rows[name] = summarize(deltas, trace, sharp);
-    if (PREPARE[name]) await page.cdp.send("Network.disable");
-    if (name.startsWith("정렬")) {
-      await page.unroute("**/api/library/*");
-      await page.getByRole("link", { name: "스탠드" }).click();
-      await page.getByRole("listbox").waitFor();
-    }
-  }
+  await throttle(THROTTLE);
+  await measure(SCENARIOS);
   console.log(
     `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,
   );
