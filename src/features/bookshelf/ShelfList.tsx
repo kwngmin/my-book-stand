@@ -256,7 +256,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           onKeyDown={(event) => onNudge?.(index, event)}
           className={cn(
             styles.grip,
-            "touch-target -mr-2 -ml-3 max-[372px]:mx-0 grid h-21 w-(--icon-button) shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
+            "touch-target -mr-2 -ml-3 max-[372px]:mx-0 grid h-21 self-center w-(--icon-button) shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
           )}
         >
           <DragIcon />
@@ -271,7 +271,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         className="h-fit rounded-[3px]"
       >
         <span aria-hidden>
-          <BookThumb book={book} className="w-14" sizes="56px" />
+          <BookThumb book={book} className="w-14 max-[300px]:w-12" sizes="56px" />
         </span>
       </a>
       <div className="min-w-0 flex-1">
@@ -289,8 +289,8 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         {book.finishedOn && (
           <p className="text-[13px] text-muted-foreground tabular-nums">{formatDay(book.finishedOn)}</p>
         )}
-        {/* 별점은 휴지통 아래까지 쓴다 */}
-        <div className="mt-1.5 -mr-12 max-[372px]:-mr-[46px] max-[300px]:-mr-11">
+        {/* 휴지통을 누르는 자리(48px)와 8px 넘게 띄운다 */}
+        <div className="mt-1 max-[372px]:mr-[6px] max-[300px]:mr-[8px]">
           <StarRating
             compact
             title={book.title}
@@ -305,7 +305,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           data-remove
           onClick={() => onRemove(book)}
           aria-label={`${book.title} 책장에서 빼기`}
-          className="touch-target -mr-3 grid size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <DeleteIcon />
         </button>

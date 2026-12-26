@@ -10,7 +10,7 @@ import styles from "./toolbar.module.css";
 type Tab = "home" | "library" | "rank";
 
 const TABS = [
-  { tab: "home", label: "홈", Icon: HomeIcon },
+  { tab: "home", label: "스탠드", Icon: HomeIcon },
   { tab: "library", label: "라이브러리", Icon: LibraryIcon },
   { tab: "rank", label: "어워드", Icon: AwardIcon },
 ] as const;
@@ -36,7 +36,7 @@ interface ToolbarProps {
   viewerShelf: string | null;
 }
 
-/** 홈 · 라이브러리 · 어워드를 오간다. 세 화면의 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 스탠드(책장) · 라이브러리 · 어워드를 오간다. 세 화면의 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const router = useRouter();
   const pathname = usePathname();

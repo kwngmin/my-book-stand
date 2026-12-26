@@ -35,6 +35,7 @@ const twoGrounds = ({ dark, light }: { dark: Shape; light: Shape }) =>
     return draw(onLight ? light : dark, props);
   };
 
+export const AccountIcon = symbol(paths.account_circle);
 export const AddIcon = twoGrounds(paths.add);
 export const AwardIcon = twoGrounds(paths.editor_choice);
 export const BookmarkIcon = symbol(paths.bookmark);
@@ -53,9 +54,8 @@ export const NewerIcon = symbol(paths.keyboard_arrow_up);
 export const NextIcon = symbol(paths.chevron_right);
 export const OlderIcon = symbol(paths.keyboard_arrow_down);
 export const OpenIcon = symbol(paths.open_in_new);
-export const PersonIcon = symbol(paths.person);
 export const PreviousIcon = symbol(paths.chevron_left);
 export const ProgressIcon = twoGrounds(paths.progress_activity);
-export const SearchIcon = twoGrounds(paths.search);
+export const SearchIcon = symbol(paths.search);
 export const ShareIcon = symbol(paths.ios_share);
 export const StarIcon = symbol(paths.star);

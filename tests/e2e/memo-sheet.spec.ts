@@ -425,7 +425,11 @@ for (const [width, height] of [
       await route.fulfill({ response, json: { ...body, books, years } });
     });
     await signIn(page, "");
-    await page.getByRole("button", { name: "이전 연도" }).evaluate((el: HTMLElement) => el.click());
+    await page.getByRole("button", { name: /연도 고르기$/ }).click();
+    await page
+      .getByRole("menuitemradio", { name: /^2025년/ })
+      .or(page.getByRole("dialog").getByRole("button", { name: /^2025년/ }))
+      .click();
     await expect(page.locator("main h2").first()).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

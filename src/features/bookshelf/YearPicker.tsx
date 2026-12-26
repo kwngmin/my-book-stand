@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { CheckIcon, NewerIcon, OlderIcon } from "@/components/icons";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
+import { yearPill, YearPillArrow } from "@/components/YearPill";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -50,7 +51,7 @@ function startInMenu(item: HTMLElement | null) {
   return () => cancelAnimationFrame(frame);
 }
 
-/** 책장 위 왼쪽. 연도를 누르면 고르는 목록이 뜨고, 아래(과거) · 위(최근)로 한 해씩 옮긴다 */
+/** 책장 위 왼쪽. 연도를 누르면 고르는 목록이 뜬다. 데스크톱에서는 아래(과거) · 위(최근)로 한 해씩도 옮긴다 */
 export function YearPicker({ years, selected, counts, visible, onSelect, onIntent }: YearPickerProps) {
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   if (open && !visible) setOpen(false);
@@ -79,10 +80,14 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           {...trigger}
           aria-label={`${selected}년, 연도 고르기`}
           title="연도 고르기"
-          // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 글자를 크게 키운 좁은 화면에서도 목록보기와 겹치지 않는다
-          className="touch-bar flex h-(--icon-button) shrink-0 touch-manipulation items-center rounded-full px-[calc(var(--icon-button)/2-12px)] text-[min(1.125rem,25px)] font-semibold whitespace-nowrap tabular-nums select-none hover:bg-accent aria-expanded:bg-accent"
+          // 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 보이는 높이는 40px, 누르는 자리는 touch-bar 가 48px 로 넓힌다
+          className={cn(
+            yearPill,
+            "touch-bar ml-[12px] shrink-0 touch-manipulation select-none [--icon-button:40px] hover:bg-accent aria-expanded:bg-accent",
+          )}
         >
           {selected}
+          <YearPillArrow />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-year-list
@@ -116,7 +121,7 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           onClick={() => year !== undefined && onSelect(year)}
           onPointerEnter={() => year !== undefined && onIntent(year)}
           onFocus={() => year !== undefined && onIntent(year)}
-          className="touch-bar grid size-(--icon-button) shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground select-none [&>svg]:size-[28px] not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
+          className="touch-bar grid size-(--icon-button) shrink-0 phone:hidden touch-manipulation place-items-center rounded-full text-muted-foreground select-none [&>svg]:size-[28px] not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
         >
           <Icon />
         </button>

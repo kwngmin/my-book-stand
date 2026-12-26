@@ -286,7 +286,7 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
               }}
               readOnly={saving}
               placeholder="나만 볼 수 있는 메모입니다"
-              className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed outline-none aria-invalid:border-destructive phone:min-h-[32px]"
+              className="min-h-14 w-full min-w-0 flex-1 resize-none rounded-lg bg-background px-3 py-2 text-base leading-relaxed outline-hidden phone:min-h-[32px]"
             />
             <p
               id="memo-message"

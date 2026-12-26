@@ -18,7 +18,7 @@ interface StarRatingProps {
   value: number | null;
   /** 없으면 보기만 한다 */
   onRate?: (rating: number | null) => void;
-  /** 아니면 둘레에서 정한 --star · --star-hit 크기로 그린다 */
+  /** 목록보기의 별(30px). 아니면 둘레에서 정한 --star · --star-hit 크기로 그린다 */
   compact?: boolean;
 }
 
@@ -30,7 +30,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <StarIcon
       filled={n <= (value ?? 0)}
       className={cn(
-        compact ? "size-[20px]" : "size-(--star)",
+        compact ? "h-auto w-[30px] max-w-full" : "size-(--star)",
         n <= (value ?? 0) ? "text-gold" : "text-[#8f8577]",
       )}
     />
@@ -40,7 +40,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       <div
         role="img"
         aria-label={value ? `5점 만점에 ${value}점` : "평점 없음"}
-        className={cn("flex items-center gap-0.5", compact ? "h-10" : "h-(--star-hit)")}
+        className={cn("flex items-center gap-0.5", compact ? "-ml-[5px] h-10" : "h-(--star-hit)")}
       >
         {STARS.map((n) => (
           <span key={n}>{icon(n)}</span>
@@ -57,7 +57,11 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <div
       role="group"
       aria-label={`${title} 평점`}
-      className={cn("flex", compact && "-ml-3 max-[372px]:-ml-1.5 max-[300px]:-ml-1")}
+      // 첫 별의 왼쪽 끝을 제목 글자에 맞춘다. 좁아져 버튼의 폭이 줄면 별 옆의 여백도 준다
+      className={cn(
+        "flex",
+        compact && "-ml-[10px] max-[372px]:-ml-[9px] max-[340px]:-ml-[5px] max-[300px]:-ml-[4px]",
+      )}
     >
       {STARS.map((n) => (
         <button
@@ -67,10 +71,10 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           aria-label={value === n ? `${n}점, 다시 누르면 지움` : `${n}점`}
           onClick={() => rate(n)}
           className={cn(
-            // 누르는 자리는 48px. 자리가 모자라면 폭만 줄고, 높이는 누를 것이 없는 쪽으로 넘친다
-            "relative isolate grid w-12 min-w-0 shrink place-items-center after:absolute after:inset-x-0 after:h-12",
+            // 누르는 자리는 48px, 목록보기에서는 별을 모으느라 폭이 40px 이다. 자리가 모자라면 폭만 줄고, 높이는 누를 것이 없는 쪽으로 넘친다
+            "relative isolate grid min-w-0 shrink place-items-center after:absolute after:inset-x-0 after:h-12",
             "before:absolute before:inset-y-0 before:left-1/2 before:-z-1 before:aspect-square before:-translate-x-1/2 before:rounded-full hover:before:bg-accent",
-            compact ? "h-[40px] after:top-0" : "h-(--star-hit) after:bottom-0",
+            compact ? "h-[40px] w-[40px] after:top-0" : "h-(--star-hit) w-12 after:bottom-0",
           )}
         >
           <span

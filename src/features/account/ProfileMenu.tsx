@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import {
+  AccountIcon,
   BookmarkIcon,
   ContactIcon,
   ExportIcon,
   LoginIcon,
   LogoutIcon,
-  PersonIcon,
   ShareIcon,
   type IconProps,
 } from "@/components/icons";
@@ -100,7 +100,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
     ...(signedIn && myShelfHref ? [{ Icon: BookmarkIcon, label: "내 책장", href: myShelfHref }] : []),
     ...(signedIn
       ? [
-          { Icon: PersonIcon, label: "내 정보", onSelect: () => show("info") },
+          { Icon: AccountIcon, label: "내 정보", onSelect: () => show("info") },
           { Icon: ExportIcon, label: "내려받기", onSelect: () => notify("내려받기는 준비 중입니다") },
         ]
       : []),

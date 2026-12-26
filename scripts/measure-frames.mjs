@@ -140,6 +140,8 @@ const SCENARIOS = {
     await wait(page, 500);
   },
   "연도 위 · 아래 연타": async (page) => {
+    // 휴대폰에는 이 버튼이 없다
+    if ((await page.getByRole("button", { name: "이전 연도", exact: true }).count()) === 0) return;
     for (const [name, times, gap] of [
       ["이전 연도", 2, 700],
       ["다음 연도", 2, 90],
@@ -253,6 +255,16 @@ const SCENARIOS = {
       await wait(page, 350);
     }
   },
+  "책 꽂기 창 여닫기": async (page) => {
+    const dialog = page.getByRole("dialog", { name: "책 꽂기" });
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "책 꽂기", exact: true }).click();
+      await dialog.waitFor();
+      await wait(page, 450);
+      await dialog.getByRole("button", { name: "닫기" }).click();
+      await wait(page, 400);
+    }
+  },
   "창 크기 바꾸기": async (page) => {
     const { width, height } = page.viewportSize();
     for (let i = 1; i <= 12; i++) {
@@ -301,12 +313,21 @@ const SCENARIOS = {
     }
   },
   "세 화면 오가기": async (page) => {
-    for (const name of [/어워드/, "홈", "라이브러리", "홈", "라이브러리", /어워드/, "라이브러리", "홈"]) {
+    for (const name of [
+      /어워드/,
+      "스탠드",
+      "라이브러리",
+      "스탠드",
+      "라이브러리",
+      /어워드/,
+      "라이브러리",
+      "스탠드",
+    ]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
     }
     // 연달아 누르기
-    for (const name of ["라이브러리", "홈", /어워드/, "라이브러리", /어워드/, "홈"]) {
+    for (const name of ["라이브러리", "스탠드", /어워드/, "라이브러리", /어워드/, "스탠드"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }

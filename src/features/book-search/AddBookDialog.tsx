@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import { CheckIcon, ProgressIcon, SearchIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, ProgressIcon, SearchIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
+import { yearPill, YearPillArrow } from "@/components/YearPill";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, searchForBooks, type AddedBooks } from "@/features/bookshelf/actions";
@@ -28,7 +29,9 @@ interface AddBookDialogProps {
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
-const field = "h-10 rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base";
+/** 검색창 안 양 끝의 버튼 */
+const searchButton =
+  "grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground -outline-offset-4";
 
 /** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {
@@ -67,6 +70,13 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
     });
   };
 
+  /** 글자만 지운다. 찾은 책과 고른 책은 다시 찾을 때까지 남는다 */
+  const clear = () => {
+    if (!queryRef.current) return;
+    queryRef.current.value = "";
+    queryRef.current.focus();
+  };
+
   /** 고른 순서대로 꽂히므로 새로 고른 책은 뒤에 붙인다. 검색어를 바꿔도 남는다 */
   const toggle = (item: BookSearchItem) =>
     setPicked((prev) =>
@@ -95,22 +105,25 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
         <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
           <DialogTitle>책 꽂기</DialogTitle>
           <DialogDescription className="sr-only">꽂을 연도와 책을 고릅니다</DialogDescription>
-          <select
-            aria-label="꽂을 연도"
-            value={year}
-            disabled={adding}
-            onChange={(event) => {
-              setYear(Number(event.target.value));
-              setMessage("");
-            }}
-            className="h-[40px] min-w-0 rounded-full border border-input bg-background px-3 text-base font-semibold tabular-nums"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}년
-              </option>
-            ))}
-          </select>
+          <span className="relative min-w-0">
+            <select
+              aria-label="꽂을 연도"
+              value={year}
+              disabled={adding}
+              onChange={(event) => {
+                setYear(Number(event.target.value));
+                setMessage("");
+              }}
+              className={cn(yearPill, "max-w-full appearance-none")}
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
+            </select>
+            <YearPillArrow />
+          </span>
         </div>
       ) : (
         <DialogHeader>
@@ -120,7 +133,22 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
       )}
 
       {!preset && (
-        <form onSubmit={search} className="flex gap-2" role="search">
+        <form
+          role="search"
+          onSubmit={search}
+          // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
+          className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-accent px-[2px] outline-transparent transition-colors has-[input:focus]:bg-[color-mix(in_oklab,var(--accent),var(--foreground)_7%)] has-[input:focus]:outline-2"
+        >
+          {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
+          <button
+            type="submit"
+            aria-label="찾기"
+            title="찾기"
+            disabled={searching}
+            className={cn(searchButton, "not-disabled:hover:text-foreground")}
+          >
+            {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
+          </button>
           <input
             ref={queryRef}
             type="search"
@@ -131,12 +159,19 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
             maxLength={100}
             autoFocus
             enterKeyHint="search"
-            className={cn(field, "min-w-0 flex-1")}
+            className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
-          <Button type="submit" className="h-10 px-4" disabled={searching}>
-            {searching ? <ProgressIcon onLight className="animate-spin" /> : <SearchIcon onLight />}
-            찾기
-          </Button>
+          <button
+            type="button"
+            aria-label="검색어 지우기"
+            title="검색어 지우기"
+            // 초점을 가져오지 않아 자판이 그대로 있다
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={clear}
+            className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
+          >
+            <CloseIcon />
+          </button>
         </form>
       )}
 
