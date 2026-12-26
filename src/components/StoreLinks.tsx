@@ -42,7 +42,7 @@ export function StoreLinks({
             compact && "px-2",
             large &&
               "relative h-full rounded-md border-transparent px-[14px] text-[min(0.75rem,18px)] font-normal text-[#a09585] hover:text-foreground",
-            large && i > 0 && "before:absolute before:left-0 before:h-3 before:w-px before:bg-input",
+            large && i > 0 && "before:absolute before:-left-1 before:h-3 before:w-px before:bg-input",
           )}
         >
           {name}

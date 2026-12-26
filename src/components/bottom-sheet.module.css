@@ -30,6 +30,15 @@
   .sheet[data-ending-style] {
     transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
   }
+  /* 끌어내려 닫으면 시트가 막보다 늦게 끝난다. 키프레임은 끝나면 처음 색으로 돌아가 화면이 번쩍 어두워지므로 전환을 쓴다 */
+  .overlay {
+    animation: none;
+    transition: opacity 200ms ease;
+  }
+  .overlay[data-starting-style],
+  .overlay[data-ending-style] {
+    opacity: 0;
+  }
   .sheet > [data-slot="dialog-close"] {
     display: none;
   }

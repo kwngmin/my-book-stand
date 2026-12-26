@@ -1,4 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react";
+import type { RestingCover } from "./memo-opening";
 import { preloadOrder, preloadPlan } from "./cover-loader";
 import {
   isSameRise,
@@ -244,6 +245,25 @@ export class ShelfController {
 
   get currentId() {
     return this.motion.landingId ?? this.motion.openId ?? this.motion.nearestId();
+  }
+
+  /** 멈춰 선 펼친 책의 표지가 화면에서 차지하는 자리. 아직 살짝 움직이고 있어도 다 멎은 자리를 준다 */
+  restingCover(id: string): RestingCover | null {
+    const { geometry, rowPose, position } = this.motion;
+    const node = this.nodes.get(id);
+    const i = geometry.indexOf.get(id);
+    if (!node || i === undefined || !this.track || this.motion.openId !== id) return null;
+    const [width, height, center] = [geometry.coverWidths[i]!, geometry.heights[i]!, geometry.centers[i]!];
+    const track = this.track.getBoundingClientRect();
+    return {
+      left: track.left - (rowPose.x - position) + center - width / 2 - Math.round(center),
+      top: track.bottom - geometry.lifts[i]! - height,
+      width,
+      height,
+      face: node.cover,
+      color: node.root.style.getPropertyValue("--c"),
+      ink: node.root.style.getPropertyValue("--ink"),
+    };
   }
 
   setVisible(visible: boolean) {

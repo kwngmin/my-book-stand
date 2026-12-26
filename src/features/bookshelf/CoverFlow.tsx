@@ -15,8 +15,9 @@ import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
+import type { RestingCover } from "./memo-opening";
 import { ShelfController } from "./shelf-controller";
-import { buildGeometry, fitStage, LINKS_HEIGHT, META_GAP, raise } from "./shelf-geometry";
+import { buildGeometry, fitStage, LINKS_GAP, META_GAP, raise } from "./shelf-geometry";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfFocus, ShelfYear } from "./types";
 import type { ElementSize } from "./use-element-size";
@@ -35,6 +36,8 @@ export interface CoverFlowHandle {
   whenIdle: () => Promise<void>;
   /** 보고 있는 책 */
   currentId: () => string | null;
+  /** 펼친 책의 표지와 그 자리. 펼쳐져 있지 않으면 null */
+  coverOf: (id: string) => RestingCover | null;
   /** 키보드 초점을 받을 책장 */
   focusTarget: () => HTMLElement | null;
 }
@@ -106,6 +109,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
       preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
       currentId: () => controller.currentId,
+      coverOf: (id) => controller.restingCover(id),
       focusTarget: () => scrollerRef.current,
     }),
     [controller],
@@ -214,8 +218,8 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick 
               title={caption.title}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}
-              className="flex-nowrap"
-              style={{ height: LINKS_HEIGHT, marginTop: stage.caption.linksGap }}
+              className="flex-nowrap gap-2"
+              style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
             />
           </>
         )}
