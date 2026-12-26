@@ -73,7 +73,7 @@ const openList = (page) => page.getByRole("button", { name: "목록보기" }).cl
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
 const pullSheet = async (page, distance, steps, hold) => {
-  const { x, y, width } = await page.locator("[data-sheet-handle]").boundingBox();
+  const { x, y, width } = await page.locator("[data-sheet-handle]").filter({ visible: true }).boundingBox();
   await drag(page, [[distance, steps]], true, { start: { x: x + width / 2, y: y + 24 }, hold });
 };
 
@@ -151,6 +151,17 @@ const SCENARIOS = {
       await pullSheet(page, 120, 10, 120); // 조금 끌면 돌아온다
       await wait(page, 350);
       await pullSheet(page, 300, 12, 0);
+      await wait(page, 400);
+    }
+  },
+  "프로필 시트 끌어 닫기": async (page, touch) => {
+    if (!touch) return;
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "프로필 메뉴" }).click();
+      await wait(page, 450);
+      await pullSheet(page, 50, 6, 120); // 조금 끌면 돌아온다
+      await wait(page, 350);
+      await pullSheet(page, 160, 10, 0);
       await wait(page, 400);
     }
   },

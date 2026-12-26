@@ -153,9 +153,9 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   await page.touchscreen.tap(at.x, at.y);
   await page.waitForTimeout(300);
   await expect(memo(page)).toBeVisible();
-  const box = (await memo(page).boundingBox())!;
-  expect(box.y).toBe(16);
-  expect(Math.abs(box.x + box.width / 2 - 195)).toBeLessThan(1);
+  // 휴대폰에서는 화면을 다 쓴다
+  await expect.poll(() => memo(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  expect((await field(page).boundingBox())!.height).toBeGreaterThan(600);
   expect(
     await field(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
   ).toBeGreaterThanOrEqual(16);
@@ -168,7 +168,8 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
     view.dispatchEvent(new Event("resize"));
   });
   await expect.poll(async () => (await memo(page).boundingBox())!.height).toBeLessThanOrEqual(230);
-  for (const part of [field(page), save(page)]) {
+  const closing = memo(page).getByRole("button", { name: "닫기" });
+  for (const part of [field(page), save(page), closing, memo(page).getByText(/자 남음/)]) {
     const { y, height } = (await part.boundingBox())!;
     expect(y).toBeGreaterThanOrEqual(0);
     expect(y + height).toBeLessThanOrEqual(230);
@@ -177,6 +178,7 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   await page.waitForTimeout(300);
   await expect(field(page)).toHaveValue("쓰던 글\n".repeat(60));
   await expect(save(page)).toBeInViewport({ ratio: 1 });
+  expect((await memo(page).boundingBox())!.width).toBe(512); // 넓은 화면에서는 가운데 창
   await context.close();
 });
 
@@ -245,6 +247,104 @@ test("바텀시트는 손잡이를 끌어내리거나 눌러서 닫고, 조금 �
   await expect(page.locator("[data-row][data-dragging]")).toHaveCount(0);
   await touch("touchEnd", []);
   await expect(sheet(page).getByRole("button", { name: "닫기", exact: true })).toBeVisible();
+  await context.close();
+});
+
+test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 바뀌면 닫힌다", async ({ browser }) => {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    navigator.share = async () => {
+      document.title = `공유 ${navigator.userActivation.isActive}`;
+    };
+  });
+  await signIn(page);
+  const touch = await touchOn(context, page);
+  const profile = page.getByRole("button", { name: "프로필 메뉴" });
+  const menu = page.getByRole("dialog", { name: "프로필 메뉴" });
+  const open = async () => {
+    await profile.tap();
+    await expect(menu).toBeVisible();
+    await page.waitForTimeout(400);
+  };
+  await expect(profile).toHaveAttribute("aria-haspopup", "dialog");
+  await open();
+  await expect(menu.getByRole("listitem")).toHaveText([
+    "공유하기",
+    "북 오브 더 이어베타",
+    "내 정보",
+    "로그아웃",
+  ]);
+  for (const entry of await menu.getByRole("listitem").all())
+    expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  const box = (await menu.boundingBox())!;
+  expect(box.y + box.height).toBe(844);
+  expect(box.height).toBeLessThan(400); // 내용만큼만 올라온다
+
+  // 끌어내리거나 바깥을 누르면 닫히고 초점은 버튼으로 돌아간다
+  await touch("touchStart", [{ x: 195, y: box.y + 20 }]);
+  for (let i = 1; i <= 8; i++) {
+    await touch("touchMove", [{ x: 195, y: box.y + 20 + i * 20 }]);
+    await page.waitForTimeout(16);
+  }
+  await touch("touchEnd", []);
+  await expect(menu).toHaveCount(0);
+  await expect(profile).toBeFocused();
+  await open();
+  await page.touchscreen.tap(195, 200);
+  await expect(menu).toHaveCount(0);
+
+  // 공유는 누른 순간에 부른다
+  await open();
+  await menu.getByRole("button", { name: "공유하기" }).tap();
+  await expect(page).toHaveTitle("공유 true");
+  await expect(menu).toHaveCount(0);
+
+  // 잇달아 눌러도 내려가며 지나가는 다른 항목이 눌리지 않고, 시트가 닫힌 뒤 내 정보가 뜬다
+  await open();
+  const info = (await menu.getByRole("button", { name: "내 정보" }).boundingBox())!;
+  for (let i = 0; i < 4; i++) {
+    await page.touchscreen.tap(info.x + 50, info.y + 20);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(500);
+  expect(page.url()).toContain("/s/");
+  await page.reload();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await open();
+  await menu.getByRole("button", { name: "내 정보" }).tap();
+  const account = page.getByRole("dialog", { name: "내 정보" });
+  await expect(account).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(account).toHaveCount(0);
+  await expect(profile).toBeFocused();
+
+  // 돌려도 휴대폰이면 그대로, 펴서 넓어지면 닫히고 메뉴로 뜬다
+  await open();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(200);
+  await expect(menu).toBeVisible();
+  await page.setViewportSize({ width: 890, height: 626 });
+  await expect(menu).toHaveCount(0);
+  await expect(profile).toBeFocused();
+  await profile.tap();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(menu).toHaveCount(0);
+
+  // 순위로 가서 시트를 연 채 뒤로 가도 남지 않는다
+  await open();
+  await menu.getByRole("link", { name: /북 오브 더 이어/ }).tap();
+  await page.waitForURL(/\/rank/);
+  await page.waitForTimeout(400);
+  await open();
+  await page.goBack();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: "북 오브 더 이어" })).toBeVisible();
+  await expect(menu).toHaveCount(0);
   await context.close();
 });
 

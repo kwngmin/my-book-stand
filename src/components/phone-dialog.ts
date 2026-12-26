@@ -1,3 +1,21 @@
+import { useSyncExternalStore } from "react";
+
+/** globals.css 의 phone 과 같은 조건 */
+const PHONE = "(width < 640px), (max-height: 480px)";
+const watchPhone = (onChange: () => void) => {
+  const media = window.matchMedia(PHONE);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+
+/** 휴대폰인지. 서버에서는 알 수 없어 아니라고 본다. 생김새만 바꿀 때는 CSS 의 phone 을 쓴다 */
+export const usePhone = () =>
+  useSyncExternalStore(
+    watchPhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+
 /**
  * 휴대폰에서 화면을 다 쓰는 창(DialogContent 의 className). 카메라와 홈 막대를 비켜난다.
  * 자판이 올라오는 창은 가리지 않는 자리를 --view-* 로 알려 준다.

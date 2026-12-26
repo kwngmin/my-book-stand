@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent, type RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -22,15 +22,18 @@ const OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요";
 export function AccountDialog({
   open,
   onOpenChange,
+  finalFocus,
   onRenamed,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** 닫으면 초점을 받을 곳 */
+  finalFocus: RefObject<HTMLElement | null>;
   onRenamed: (nickname: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 p-5">
+      <DialogContent finalFocus={finalFocus} className="gap-5 p-5">
         <DialogHeader>
           <DialogTitle>내 정보</DialogTitle>
           <DialogDescription>닉네임과 가입일은 나에게만 보입니다</DialogDescription>

@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { followVisibleArea } from "@/components/phone-dialog";
+import { followVisibleArea, phoneFullScreen } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import {
   AlertDialog,
@@ -39,7 +39,7 @@ interface MemoDialogProps {
 /** 책을 두 번 누른 둘째 손가락이 창 바깥을 누른 것으로 여겨지지 않게 기다리는 시간(ms) */
 const DOUBLE_TAP_MS = 500;
 
-/** 펼친 책의 메모. 휴대폰에서는 자판에 가리지 않게 위쪽 가운데에 뜬다. 책장 주인만 쓰고 본다 */
+/** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 자판이 올라오면 남은 자리에 맞춘다. 책장 주인만 쓰고 본다 */
 export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) {
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
@@ -97,12 +97,14 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
         initialFocus={fieldRef}
         className={cn(
           "flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-y-auto sm:max-w-lg",
-          "phone:top-[calc(var(--view-top,0px)+max(var(--memo-edge),env(safe-area-inset-top)))] phone:translate-y-0",
-          "phone:max-h-[calc(var(--view-height,100dvh)-var(--memo-edge)-max(var(--memo-edge),env(safe-area-inset-top)))]",
-          "[--memo-edge:1rem] [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:py-2 [@media(max-height:480px)]:[--memo-edge:0.25rem]",
+          phoneFullScreen,
+          // 가로로 든 휴대폰. 자판까지 올라오면 자리가 얼마 없다
+          "[@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:pt-[max(0.5rem,env(safe-area-inset-top))]",
+          "[@media(max-height:480px)]:pb-[max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom)))]",
+          "[@media(max-height:480px)]:*:data-[slot=dialog-close]:top-[env(safe-area-inset-top,0px)] [@media(max-height:480px)]:*:data-[slot=dialog-close]:size-[36px]",
         )}
       >
-        <div className="grid shrink-0 gap-1 pr-8">
+        <div className="grid shrink-0 gap-1 pr-8 [@media(max-height:480px)]:flex [@media(max-height:480px)]:items-baseline [@media(max-height:480px)]:gap-2 [@media(max-height:480px)]:*:first:shrink-0">
           <DialogTitle>메모</DialogTitle>
           <DialogDescription className="line-clamp-1 text-[13px] wrap-anywhere">
             <a
@@ -129,7 +131,7 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
           }}
           readOnly={saving}
           placeholder="나만 볼 수 있는 메모입니다"
-          className="h-56 min-h-14 w-full min-w-0 shrink resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed -outline-offset-1 aria-invalid:border-destructive phone:h-44"
+          className="h-56 min-h-14 w-full min-w-0 shrink resize-none rounded-lg border border-input bg-background px-3 py-2 text-base leading-relaxed -outline-offset-1 aria-invalid:border-destructive phone:h-auto phone:min-h-[32px] phone:flex-1"
         />
         <p id="memo-message" role="alert" className="shrink-0 text-destructive empty:hidden">
           {message}
@@ -142,7 +144,11 @@ export function MemoDialog({ target, demo, onClose, onSaved }: MemoDialogProps) 
           >
             {left < 0 ? `${-left}자 넘었습니다` : `${left}자 남음`}
           </p>
-          <Button className="h-10 px-5" onClick={save} disabled={saving || left < 0 || !changed}>
+          <Button
+            className="h-10 px-5 phone:h-auto phone:min-h-[40px]"
+            onClick={save}
+            disabled={saving || left < 0 || !changed}
+          >
             {saving && <LoaderCircle className="animate-spin" aria-hidden />}
             저장
           </Button>
