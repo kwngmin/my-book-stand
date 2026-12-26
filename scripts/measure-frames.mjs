@@ -70,7 +70,12 @@ const year = (page, n) =>
   page.getByRole("group", { name: "연도" }).getByRole("button").nth(n).click({ force: true });
 
 const openList = (page) => page.getByRole("button", { name: "목록보기" }).click();
+/** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+const pullSheet = async (page, distance, steps, hold) => {
+  const { x, y, width } = await page.locator("[data-sheet-handle]").filter({ visible: true }).boundingBox();
+  await drag(page, [[distance, steps]], true, { start: { x: x + width / 2, y: y + 24 }, hold });
+};
 
 const SCENARIOS = {
   "펼치고 멈추기": async (page) => {
@@ -91,6 +96,12 @@ const SCENARIOS = {
       await wait(page, 110);
     }
     await wait(page, 500);
+  },
+  "캐시가 빈 채로 20권 넘기기": async (page) => {
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("ArrowRight");
+      await wait(page, i % 5 === 4 ? 900 : 300);
+    }
   },
   "빠르게 끌기 · 방향 바꾸기": async (page, touch) => {
     for (let i = 0; i < 4; i++) {
@@ -130,6 +141,37 @@ const SCENARIOS = {
       await wait(page, 500);
       await closeList(page);
       await wait(page, 350);
+    }
+  },
+  "바텀시트 끌어 닫기": async (page, touch) => {
+    if (!touch) return;
+    for (let i = 0; i < 3; i++) {
+      await openList(page);
+      await wait(page, 450);
+      await pullSheet(page, 120, 10, 120); // 조금 끌면 돌아온다
+      await wait(page, 350);
+      await pullSheet(page, 300, 12, 0);
+      await wait(page, 400);
+    }
+  },
+  "프로필 시트 끌어 닫기": async (page, touch) => {
+    if (!touch) return;
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "프로필 메뉴" }).click();
+      await wait(page, 450);
+      await pullSheet(page, 50, 6, 120); // 조금 끌면 돌아온다
+      await wait(page, 350);
+      await pullSheet(page, 160, 10, 0);
+      await wait(page, 400);
+    }
+  },
+  "메모 창 열고 닫기": async (page) => {
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("listbox").focus();
+      await page.keyboard.press("Enter");
+      await wait(page, 400);
+      await page.keyboard.press("Escape");
+      await wait(page, 300);
     }
   },
   "창 크기 바꾸기": async (page) => {
@@ -232,6 +274,24 @@ const SCENARIOS = {
   },
 };
 
+/** 재기 전에 할 일 */
+const PREPARE = {
+  // 표지와 제목 글꼴이 넘기는 동안 도착하게 한다(4G 정도의 통신)
+  "캐시가 빈 채로 20권 넘기기": async (page) => {
+    await page.cdp.send("Network.enable");
+    await page.cdp.send("Network.clearBrowserCache");
+    await page.cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 60,
+      downloadThroughput: (9 * 1024 * 1024) / 8,
+      uploadThroughput: (3 * 1024 * 1024) / 8,
+    });
+    await page.reload();
+    await page.getByRole("option").first().waitFor();
+    await wait(page, 300);
+  },
+};
+
 const summarize = (deltas, trace, sharp) => {
   const sorted = deltas.toSorted((a, b) => a - b);
   const late = deltas.filter((d) => d > 34).length;
@@ -269,6 +329,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
   const rows = {};
   for (const [name, run] of Object.entries(SCENARIOS)) {
     if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
+    await PREPARE[name]?.(page);
     await page.getByRole("listbox").focus();
     await wait(page, 200);
     await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
@@ -282,6 +343,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     // 그 기능이 없는 옛 빌드
     if (deltas.length < 5) continue;
     rows[name] = summarize(deltas, trace, sharp);
+    if (PREPARE[name]) await page.cdp.send("Network.disable");
   }
   console.log(
     `\n■ ${device} ${options.viewport.width}×${options.viewport.height} @${options.deviceScaleFactor}x`,

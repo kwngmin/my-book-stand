@@ -35,6 +35,7 @@ interface ShelfInput {
   halfView: number;
   /** 책마다의 표지 주소(L). geometry 의 ids 와 순서가 같다 */
   covers: readonly (string | null)[];
+  titles: readonly string[];
   /** 가운데로 데려올 책 */
   focusId: string | null;
   /** 데려올 책을 위에서 떨어뜨릴지(새로 꽂은 책) */
@@ -78,6 +79,10 @@ export class ShelfController {
   private trackTransform = "";
   private trackOpacity = -1;
   private dragged = false;
+  /** 손가락이 닿은 순간에 멈춰 서 있던 책. 누르지 않았으면 undefined */
+  private pressed: string | null | undefined;
+  /** 멈춰 선 펼친 책을 누르거나 Enter 를 쳤을 때 */
+  private onPick: ((id: string) => void) | undefined;
   private waiters: { done: () => boolean; resolve: () => void }[] = [];
   private readonly listeners = new Set<() => void>();
   private readonly sharpener = new ShelfSharpener({
@@ -85,6 +90,7 @@ export class ShelfController {
     openness: (id) => this.motion.openness(id),
   });
   private covers: readonly (string | null)[] = [];
+  private titles: readonly string[] = [];
   /** 마지막으로 표지를 받으려던 책의 번호와 가던 방향 */
   private aimed = 0;
   private direction = 1;
@@ -139,6 +145,8 @@ export class ShelfController {
       this.settle();
     };
     track.addEventListener("load", onLoad, { capture: true, signal: controller.signal });
+    // 이웃 책 제목의 글꼴은 첫 화면이 다 뜬 뒤에 받는다
+    window.addEventListener("load", onLoad, { signal: controller.signal });
 
     this.refresh();
     this.aim();
@@ -154,10 +162,11 @@ export class ShelfController {
   }
 
   /** 보여 줄 책 · 크기를 알린다. 연도가 그대로면 지금 자리에서 이어지고, 다르면 통째로 바꾼다 */
-  setShelf({ year, geometry, lift, halfView, covers, focusId, dropFocus }: ShelfInput) {
+  setShelf({ year, geometry, lift, halfView, covers, titles, focusId, dropFocus }: ShelfInput) {
     const { motion, shownYear } = this;
     const newCovers = covers !== this.covers;
     this.covers = covers;
+    this.titles = titles;
     const sameStage = motion.halfView === halfView && motion.liftPx === lift;
     if (shownYear === year && sameStage && isSameGeometry(motion.geometry, geometry)) {
       if (newCovers) this.aim();
@@ -178,6 +187,10 @@ export class ShelfController {
     }
     this.refresh();
     this.aim();
+  }
+
+  setOnPick(onPick: ((id: string) => void) | undefined) {
+    this.onPick = onPick;
   }
 
   /** 자리를 다시 쓰고 움직일 것이 있으면 이어 간다. 목록이나 크기를 바꾼 뒤 부른다 */
@@ -240,6 +253,12 @@ export class ShelfController {
 
   onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (this.onPick && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      const { restingId } = this.motion;
+      if (restingId && !event.repeat) this.onPick(restingId);
+      return;
+    }
     const steps = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
     if (steps === undefined || this.motion.isEmpty) return;
     event.preventDefault();
@@ -255,10 +274,14 @@ export class ShelfController {
   }
 
   onClick = (event: MouseEvent) => {
+    // 낭독기처럼 손가락 없이 누르면 지금 멈춰 선 책을 본다
+    const resting = this.pressed === undefined ? this.motion.restingId : this.pressed;
+    this.pressed = undefined;
     if (this.dragged || !this.track || !(event.target instanceof Element)) return;
     const id = event.target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId;
     const index = this.motion.geometry.indexOf.get(id ?? "");
     if (index === undefined) return;
+    if (this.onPick && id && id === resting) return this.onPick(id);
     // 펼친 책이 없을 때만 얇은 이웃을 살핀다. 펼치면 자리가 벌어져 있어 눌린 책이 곧 고른 책이다
     const x = event.clientX - this.track.getBoundingClientRect().left;
     const picked = this.motion.openId ? index : preferThinNeighbor(this.motion.geometry, index, x);
@@ -323,11 +346,13 @@ export class ShelfController {
       downlink: connection?.downlink,
       deviceMemory,
     });
-    const targets = preloadOrder(center, this.direction, plan, ids.length).flatMap((i): CoverTarget[] => {
+    const near = preloadOrder(center, this.direction, plan, ids.length);
+    const targets = near.flatMap((i): CoverTarget[] => {
       const url = this.covers[i];
       return url && needsSharp(heights[i]!, window.devicePixelRatio) ? [{ id: ids[i]!, url }] : [];
     });
-    this.sharpener.aim(targets, this.browsing ? Math.max(BROWSE_REST_MS, plan.delay) : plan.delay);
+    const titles = near.flatMap((i) => this.titles[i] ?? []);
+    this.sharpener.aim(targets, this.browsing ? Math.max(BROWSE_REST_MS, plan.delay) : plan.delay, titles);
   }
 
   /** 화면 안의 책등을 가운데에서 가까운 순서로 */
@@ -436,6 +461,7 @@ export class ShelfController {
         if (pointer !== null || (e.pointerType === "mouse" && e.button !== 0) || this.motion.isEmpty) return;
         pointer = e.pointerId;
         this.dragged = false;
+        this.pressed = this.motion.restingId;
         this.motion.grab();
         lastX = e.clientX;
         samples = [{ t: e.timeStamp, x: e.clientX }];

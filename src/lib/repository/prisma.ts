@@ -85,7 +85,15 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         where: { profileId, year },
         orderBy: shelfOrder,
         take: MAX_BOOKS_PER_YEAR,
-        select: { id: true, isbn13: true, itemId: true, year: true, finishedOn: true, rating: true },
+        select: {
+          id: true,
+          isbn13: true,
+          itemId: true,
+          year: true,
+          finishedOn: true,
+          rating: true,
+          memo: true,
+        },
       });
       return rows.map((row) => ({ ...row, finishedOn: row.finishedOn?.toISOString().slice(0, 10) ?? null }));
     },
@@ -131,6 +139,14 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       const { count } = await prisma.shelfEntry.updateMany({
         where: { id: entryId, profileId },
         data: { rating },
+      });
+      return count > 0;
+    },
+
+    async setMemo(profileId, entryId, memo) {
+      const { count } = await prisma.shelfEntry.updateMany({
+        where: { id: entryId, profileId },
+        data: { memo },
       });
       return count > 0;
     },

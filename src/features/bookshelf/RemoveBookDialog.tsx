@@ -11,6 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { titleFont } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
 import type { ShelfBook } from "./types";
 
 interface RemoveBookDialogProps {
@@ -26,13 +28,15 @@ export function RemoveBookDialog({ book, onClose, onConfirm, finalFocus }: Remov
   // 창이 닫히는 동안에도 책 이름을 그대로 둔다
   const [asked, setAsked] = useState(book);
   if (book && book !== asked) setAsked(book);
+  const lost = ["평점", asked?.finishedOn && "읽은 날", asked?.memo && "메모"].filter(Boolean).join(" · ");
   return (
     <AlertDialog open={book !== null} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>이 책을 책장에서 뺄까요?</AlertDialogTitle>
-          <AlertDialogDescription>
-            「{asked?.title}」의 {asked?.finishedOn ? "평점과 읽은 날도" : "평점도"} 함께 지워집니다
+          <AlertDialogDescription className="wrap-anywhere">
+            「<span className={cn("font-bold", titleFont(asked?.title ?? ""))}>{asked?.title}</span>」의{" "}
+            {lost}도 함께 지워집니다
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 import { SourceNote } from "./SourceNote";
 import { YearBar } from "./YearBar";
 
+/** 이용자가 의견을 보낼 곳. 누구에게나 보인다 */
+const CONTACT_EMAIL = "kwngmink@gmail.com";
+
 interface DockFrameProps {
   label: string;
   /** 아직 모르면(불러오는 중) 출처 자리만 비워 둔다 */
@@ -20,8 +23,18 @@ export function DockFrame({ label, demo, children }: DockFrameProps) {
       <nav aria-label={label} className="flex h-14 items-center low:h-11">
         {children}
       </nav>
-      <footer className="flex h-6 items-start px-4">
-        {demo !== undefined && <SourceNote demo={demo} />}
+      <footer className="flex h-6 items-start justify-between gap-4 px-4 whitespace-nowrap">
+        {demo !== undefined && (
+          <>
+            <SourceNote demo={demo} />
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="-mx-2 -mt-1 px-2 py-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              문의하기
+            </a>
+          </>
+        )}
       </footer>
     </div>
   );

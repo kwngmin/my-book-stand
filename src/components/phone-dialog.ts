@@ -1,3 +1,21 @@
+import { useSyncExternalStore } from "react";
+
+/** globals.css 의 phone 과 같은 조건 */
+const PHONE = "(width < 640px), (max-height: 480px)";
+const watchPhone = (onChange: () => void) => {
+  const media = window.matchMedia(PHONE);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+
+/** 휴대폰인지. 서버에서는 알 수 없어 아니라고 본다. 생김새만 바꿀 때는 CSS 의 phone 을 쓴다 */
+export const usePhone = () =>
+  useSyncExternalStore(
+    watchPhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+
 /**
  * 휴대폰에서 화면을 다 쓰는 창(DialogContent 의 className). 카메라와 홈 막대를 비켜난다.
  * 자판이 올라오는 창은 가리지 않는 자리를 --view-* 로 알려 준다.
@@ -13,3 +31,24 @@ export const phoneFullScreen = [
   "phone:data-open:slide-in-from-bottom-6 phone:data-open:zoom-in-100",
   "phone:data-closed:slide-out-to-bottom-6 phone:data-closed:zoom-out-100",
 ];
+
+/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
+export function followVisibleArea(popup: HTMLDivElement | null) {
+  const view = window.visualViewport;
+  if (!popup || !view) return;
+  const fit = () => {
+    if (view.scale > 1.01) return; // 손가락으로 확대한 것은 자판이 아니다
+    popup.style.setProperty("--view-top", `${view.offsetTop}px`);
+    popup.style.setProperty("--view-height", `${view.height}px`);
+    // 자판이 홈 막대를 덮고 있으면 비울 필요가 없다
+    if (window.innerHeight - view.height > 100) popup.style.setProperty("--view-bottom", "0px");
+    else popup.style.removeProperty("--view-bottom");
+  };
+  fit();
+  view.addEventListener("resize", fit);
+  view.addEventListener("scroll", fit);
+  return () => {
+    view.removeEventListener("resize", fit);
+    view.removeEventListener("scroll", fit);
+  };
+}

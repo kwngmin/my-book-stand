@@ -61,7 +61,7 @@ async function Shelf({ params, searchParams }: Props) {
       initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
       isOwner={isOwner}
       viewerHref={viewerHref}
-      nickname={viewer && nicknameOf(viewer)}
+      viewer={viewer && { nickname: nicknameOf(viewer) }}
       demo={usesDemoBooks()}
     />
   );

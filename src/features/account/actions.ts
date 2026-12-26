@@ -48,8 +48,8 @@ export async function signOut() {
 const SIGNED_OUT = { ok: false, message: "로그인이 풀렸습니다. 다시 로그인해 주세요" } as const;
 const FAILED = { ok: false, message: "잠시 문제가 생겼습니다. 다시 시도해 주세요" } as const;
 
-/** 내 정보. 본인에게만 돌려준다 */
-export async function getMyInfo(): Promise<ActionResult<{ nickname: string; joinedOn: string }>> {
+/** 내 정보. 본인에게만 돌려준다. 닉네임이 없으면 null */
+export async function getMyInfo(): Promise<ActionResult<{ nickname: string | null; joinedOn: string }>> {
   try {
     const viewer = await getViewer();
     if (!viewer) return SIGNED_OUT;

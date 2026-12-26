@@ -10,6 +10,7 @@ import {
   type Ref,
 } from "react";
 import { StoreLinks } from "@/components/StoreLinks";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
@@ -45,6 +46,8 @@ interface CoverFlowProps {
   focus: ShelfFocus | null;
   handle: Ref<CoverFlowHandle>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
+  /** 펼친 책을 눌렀다(책장 주인만) */
+  onPick?: (id: string) => void;
 }
 
 const ARROWS = [
@@ -52,11 +55,12 @@ const ARROWS = [
   { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
 ] as const;
 
-export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick }: CoverFlowProps) {
   const { books, year } = shelf;
   const { scale, lift, maxHeight, maxWidth, side, compact, tight } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
+  const titles = books.map((book) => book.title);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -64,6 +68,8 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
   const trackRef = useRef<HTMLDivElement>(null);
   // 가려진 채로 열리면 큰 표지를 받지 않도록 가장 먼저 알린다
   useLayoutEffect(() => controller.setVisible(visible), [controller, visible]);
+
+  useLayoutEffect(() => controller.setOnPick(onPick), [controller, onPick]);
 
   // 책 목록 · 크기가 바뀌면 화면에 그려지기 전에 움직임에도 알린다(바뀐 것이 없으면 아무 일도 하지 않는다)
   useLayoutEffect(() =>
@@ -73,6 +79,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
       lift,
       halfView: size.width / 2,
       covers,
+      titles,
       focusId: focus?.id ?? null,
       dropFocus: focus?.isNew ?? false,
     }),
@@ -117,24 +124,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
   // 화살표는 책마다 흔들리지 않게 가장 큰 책의 가운데에 둔다
   const tallest = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
 
-  // 버튼의 크기는 책마다 같아서 책이 바뀌어도 자리가 흔들리지 않는다
-  const actions = caption && (
-    <div
-      className={styles.actions}
-      data-below={side ? undefined : ""}
-      data-on={settled}
-      style={{ ["--lift" as string]: `${lift}px` }}
-    >
-      <StoreLinks
-        large
-        title={caption.title}
-        yes24Url={caption.link}
-        aladinUrl={caption.aladinUrl}
-        className="flex-nowrap"
-      />
-    </div>
-  );
-
   return (
     <>
       <div
@@ -142,7 +131,8 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
         className={styles.scroller}
         role="listbox"
         tabIndex={0}
-        aria-label={`${year}년에 읽은 책 ${books.length}권. 좌우 방향키로 넘깁니다`}
+        aria-label={`${year}년에 읽은 책 ${books.length}권. 좌우 방향키로 넘${onPick ? "기고, Enter 를 누르면 메모를 씁니다" : "깁니다"}`}
+        data-memo={onPick && ""}
         aria-orientation="horizontal"
         aria-activedescendant={cursorShown ? bookElementId(books[cursorIndex]!.id) : undefined}
         onKeyDown={controller.onKeyDown}
@@ -183,13 +173,19 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
       >
         {caption && (
           <>
-            <h2 className={cn(styles.captionTitle, "line-clamp-2 max-w-2xl font-bold text-balance")}>
+            <h2
+              className={cn(
+                styles.captionTitle,
+                titleFont(caption.title),
+                "line-clamp-2 max-w-2xl font-bold text-balance",
+              )}
+            >
               {caption.title}
             </h2>
             <p className={cn(styles.captionMeta, "line-clamp-1 max-w-2xl text-muted-foreground")}>
               {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
             </p>
-            <div className="mt-1">
+            <div>
               <StarRating
                 key={caption.id}
                 title={caption.title}
@@ -197,11 +193,17 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
-            {side && actions}
+            {/* 별점을 누르려다 눌리지 않게 띄운다 */}
+            <StoreLinks
+              large
+              title={caption.title}
+              yes24Url={caption.link}
+              aladinUrl={caption.aladinUrl}
+              className="mt-1 flex-nowrap"
+            />
           </>
         )}
       </div>
-      {!side && actions}
       {books.length > 0 &&
         ARROWS.map(({ step, label, side, Icon }) => {
           const atEnd = cursorIndex === (step < 0 ? 0 : books.length - 1);
@@ -214,9 +216,9 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate }: Cover
               aria-disabled={atEnd}
               onClick={() => !atEnd && controller.stepBy(step)}
               className={cn(styles.arrow, side)}
-              style={{ ["--arrow-bottom" as string]: `calc(var(--plank) + ${lift + tallest / 2}px)` }}
+              style={{ ["--arrow-bottom" as string]: `calc(var(--ground) + ${lift + tallest / 2}px)` }}
             >
-              <Icon className="size-6" aria-hidden />
+              <Icon className="size-[24px]" aria-hidden />
             </button>
           );
         })}

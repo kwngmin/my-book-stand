@@ -19,6 +19,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
+import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "북 오브 더 이어" };
@@ -61,7 +62,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
 
   return (
     <>
-      <AppBar>
+      <AppBar crowded>
         {shelfId && (
           <Link
             href={`/s/${shelfId}`}
@@ -71,7 +72,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           </Link>
         )}
         <ProfileMenu
-          nickname={viewer && nicknameOf(viewer)}
+          viewer={viewer && { nickname: nicknameOf(viewer) }}
           myShelfHref={myShelfHref}
           rankHref={from ? `/rank?from=${from}` : "/rank"}
           shareParam="year"
@@ -158,7 +159,15 @@ function TopCard(props: CardProps) {
           {item.rank}
           <span className="ml-0.5 text-base font-bold">위</span>
         </p>
-        <h2 className={cn("line-clamp-2 leading-snug font-bold", first && "text-lg")}>{item.book.title}</h2>
+        <h2
+          className={cn(
+            "line-clamp-2 leading-snug font-bold",
+            first && "text-lg",
+            titleFont(item.book.title),
+          )}
+        >
+          {item.book.title}
+        </h2>
         <p className="line-clamp-1 text-[13px] text-muted-foreground">{item.book.author}</p>
         <Stats item={item} />
         <div className="mt-1">
@@ -180,7 +189,9 @@ function SmallCard(props: CardProps) {
           <p className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums">
             {item.rank}위
           </p>
-          <h2 className="line-clamp-2 text-sm leading-snug font-semibold">{item.book.title}</h2>
+          <h2 className={cn("line-clamp-2 text-sm leading-snug font-semibold", titleFont(item.book.title))}>
+            {item.book.title}
+          </h2>
           <p className="line-clamp-1 text-xs text-muted-foreground">{item.book.author}</p>
           <Stats item={item} />
         </div>

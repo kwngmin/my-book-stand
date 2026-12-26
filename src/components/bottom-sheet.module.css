@@ -1,0 +1,65 @@
+/* 휴대폰의 바텀시트. Material 3 을 따른다(위 모서리 28px · 손잡이 32×4px · 가장 넓어도 640px).
+   조건은 globals.css 의 phone 과 같다. 여닫기와 끌기가 도중에 뒤집혀도 이어지게 키프레임 대신 전환을 쓴다 */
+.handle {
+  display: none;
+}
+@media (width < 640px), (max-height: 480px) {
+  .sheet {
+    top: var(--sheet-top, 72px);
+    bottom: 0;
+    left: 50%;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    padding-top: 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    transform: translate3d(0, 0, 0);
+    transition: transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1);
+    animation: none;
+    will-change: transform;
+  }
+  .fit {
+    top: auto;
+    max-height: calc(100dvh - var(--sheet-top, 72px));
+  }
+  .sheet[data-starting-style],
+  .sheet[data-ending-style] {
+    transform: translate3d(0, 100%, 0);
+  }
+  .sheet[data-ending-style] {
+    transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  .sheet > [data-slot="dialog-close"] {
+    display: none;
+  }
+  .head {
+    flex: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+  .handle {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 48px;
+    margin-bottom: -10px;
+    border-radius: 28px;
+    outline-offset: -6px;
+    cursor: inherit;
+  }
+  .handle::before {
+    content: "";
+    width: 32px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--muted-foreground);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition-duration: 1ms !important;
+  }
+}

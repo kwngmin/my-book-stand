@@ -41,15 +41,17 @@ function DialogContent({
   children,
   showCloseButton = true,
   keepMounted = false,
+  overlayClassName,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   /** 닫혀 있어도 그려 둔다 */
   keepMounted?: boolean;
+  overlayClassName?: string;
 }) {
   return (
     <DialogPortal keepMounted={keepMounted}>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

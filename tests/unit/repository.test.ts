@@ -49,6 +49,7 @@ beforeAll(async () => {
   await db.exec(OLD_RECORDS);
   oldOrder = (await db.query<{ id: string }>(`SELECT "id" FROM "shelf_entries" ${OLD_ORDER}`)).rows;
   await db.exec(migration("20261226000000_shelf_years_and_order"));
+  await db.exec(migration("20261227000000_shelf_entry_memo"));
   server = new PGLiteSocketServer({ db, port: 0, host: "127.0.0.1", maxConnections: 10 });
   await server.start();
   pool = new Pool({ connectionString: `postgres://postgres@${server.getServerConn()}/postgres`, max: 5 });
@@ -159,6 +160,25 @@ test("남의 기록은 고치거나 지울 수 없다", async () => {
   expect(await repository.removeEntry(me, added.id)).toBe(true);
 });
 
+test("메모는 본인만 쓰고 지우며, 책을 빼면 함께 사라진다. 1000자까지고 이모지도 한 글자로 센다", async () => {
+  const [me, other] = [await join(), await join()];
+  const added = await addOne(me, book(1));
+  if (!added.ok) throw new Error();
+  const memo = "📚".repeat(999) + "\n";
+  expect(await repository.setMemo(other, added.id, "남의 메모")).toBe(false);
+  expect(await repository.setMemo(me, added.id, memo)).toBe(true);
+  expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo }]);
+  await expect(repository.setMemo(me, added.id, "가".repeat(1001))).rejects.toThrow();
+  expect(await repository.setMemo(me, added.id, null)).toBe(true);
+  expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
+  await repository.setMemo(me, added.id, "다시");
+  // 라이브러리에는 담지 않는다
+  expect(Object.keys((await repository.listLibrary(me))[0]!)).not.toContain("memo");
+  await repository.removeEntry(me, added.id);
+  await addOne(me, book(1));
+  expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
+});
+
 test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂은 것부터 그 앞에 이어진다", async () => {
   const me = await join();
   await addOne(me, { ...book(1), finishedOn: "2026-03-01" });
@@ -177,6 +197,7 @@ test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂�
 test("새 스키마로 옮겨도 옛 기록의 순서와 연도가 그대로다", async () => {
   expect((await repository.listEntries(OLD_ID, 2020)).map(({ id }) => ({ id }))).toEqual(oldOrder);
   expect((await repository.listYears(OLD_ID)).map(({ year }) => year)).toEqual([2020, 2018]);
+  expect((await repository.listEntries(OLD_ID, 2020)).every(({ memo }) => memo === null)).toBe(true);
   // 이전 버전의 앱은 새 열을 모른 채 넣는다
   await db.exec(`INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year")
     VALUES (gen_random_uuid(), '${OLD_ID}', '9780000000099', 99, 2017)`);

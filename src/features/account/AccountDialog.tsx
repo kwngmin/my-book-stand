@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent, type RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { changeNickname, deleteAccount, getMyInfo } from "./actions";
+import { ANONYMOUS } from "./nickname";
 
 const OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요";
 
@@ -21,15 +22,18 @@ const OFFLINE = "연결이 끊겼습니다. 다시 시도해 주세요";
 export function AccountDialog({
   open,
   onOpenChange,
+  finalFocus,
   onRenamed,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** 닫으면 초점을 받을 곳 */
+  finalFocus: RefObject<HTMLElement | null>;
   onRenamed: (nickname: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 p-5">
+      <DialogContent finalFocus={finalFocus} className="gap-5 p-5">
         <DialogHeader>
           <DialogTitle>내 정보</DialogTitle>
           <DialogDescription>닉네임과 가입일은 나에게만 보입니다</DialogDescription>
@@ -42,7 +46,7 @@ export function AccountDialog({
 
 /** 창을 열 때마다 서버에서 새로 읽는다. */
 function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
-  const [info, setInfo] = useState<{ nickname: string; joinedOn: string } | null>(null);
+  const [info, setInfo] = useState<{ nickname: string | null; joinedOn: string } | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -63,7 +67,7 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
     <>
       {info ? (
         <>
-          <NicknameForm initial={info.nickname} onRenamed={onRenamed} />
+          <NicknameForm initial={info.nickname ?? ""} onRenamed={onRenamed} />
           <dl className="flex justify-between border-t pt-4">
             <dt className="text-muted-foreground">가입일</dt>
             <dd className="tabular-nums">{info.joinedOn}</dd>
@@ -109,7 +113,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
       <label htmlFor="nickname" className="text-muted-foreground">
         닉네임
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           id="nickname"
           name="nickname"
@@ -118,10 +122,11 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
             setValue(event.target.value);
             setResult(null);
           }}
+          placeholder={ANONYMOUS}
           autoComplete="nickname"
           aria-invalid={result?.ok === false}
           aria-describedby="nickname-result"
-          className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
+          className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
         />
         <Button type="submit" className="h-10 px-3" disabled={saving || value === saved}>
           {saving && <LoaderCircle className="animate-spin" aria-hidden />}
@@ -157,7 +162,7 @@ function DeleteAccount() {
           <AlertDialogHeader>
             <AlertDialogTitle>정말 탈퇴할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              모든 연도의 책장과 평점, 책장 주소가 바로 지워지고 되돌릴 수 없습니다
+              모든 연도의 책장과 평점, 메모, 책장 주소가 바로 지워지고 되돌릴 수 없습니다
             </AlertDialogDescription>
           </AlertDialogHeader>
           {message && (

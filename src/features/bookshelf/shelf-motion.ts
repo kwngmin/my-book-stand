@@ -137,6 +137,12 @@ export class ShelfMotion {
   openness(id: string) {
     return this.opens.get(id)?.x ?? 0;
   }
+  /** 다 펼쳐져 멈춰 선 책. 넘기는 중이거나 손에 잡혀 있으면 null */
+  get restingId() {
+    const id = this.openId;
+    const still = !this.held && this.landingId === id && Math.abs(this.target - this.pos.x) < 2;
+    return id !== null && still && Math.abs(this.pos.v) < 0.05 && this.openness(id) > 0.95 ? id : null;
+  }
   hasLeft(id: string) {
     return (this.leaving.get(id)?.x ?? 0) > 0.94;
   }

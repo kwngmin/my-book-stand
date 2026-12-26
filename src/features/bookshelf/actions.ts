@@ -11,6 +11,7 @@ import type { Profile } from "@/lib/repository/types";
 import { currentYear, MAX_BOOKS_PER_YEAR, MIN_YEAR } from "./limits";
 import { loadShelfYear } from "./shelf-data";
 import { createThrottle } from "./throttle";
+import { tidyMemo, memoLength, MEMO_MAX } from "./memo";
 import type { ActionResult, ShelfYear } from "./types";
 
 /**
@@ -117,6 +118,29 @@ export async function rateBook(input: unknown): Promise<ActionResult> {
     const done = await (await getRepository()).setRating(owner.id, entryId, rating);
     return done ? { ok: true } : { ok: false, message: "책장에 없는 책입니다" };
   });
+}
+
+const memoSchema = z.object({
+  entryId: z.uuid(),
+  memo: z
+    .string()
+    .max(MEMO_MAX * 4, "메모가 너무 깁니다")
+    .transform(tidyMemo)
+    .refine((memo) => memoLength(memo) <= MEMO_MAX, `메모는 ${MEMO_MAX}자까지 쓸 수 있습니다`)
+    .refine((memo) => !memo.includes("\0"), "쓸 수 없는 글자가 있습니다"),
+});
+
+/** 메모를 저장한다. 빈 글이면 지운다. 실제로 저장된 글을 돌려준다 */
+export async function saveMemo(input: unknown): Promise<ActionResult<{ memo: string | null }>> {
+  return asOwner<z.infer<typeof memoSchema>, { memo: string | null }>(
+    memoSchema,
+    input,
+    async (owner, { entryId, memo }) => {
+      const saved = memo || null;
+      const done = await (await getRepository()).setMemo(owner.id, entryId, saved);
+      return done ? { ok: true, memo: saved } : { ok: false, message: "책장에 없는 책입니다" };
+    },
+  );
 }
 
 export async function removeBook(input: unknown): Promise<ActionResult> {

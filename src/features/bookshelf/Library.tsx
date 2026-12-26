@@ -3,6 +3,8 @@
 import { LoaderCircle } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { titleFont } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
 import { fetchLibrary } from "./shelf-client";
@@ -105,7 +107,9 @@ export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
                       <BookThumb book={book} className="w-8" sizes="32px" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-medium">{book.title}</span>
+                      <span className={cn("block truncate text-[15px] font-medium", titleFont(book.title))}>
+                        {book.title}
+                      </span>
                       <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
                     </span>
                   </button>

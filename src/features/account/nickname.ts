@@ -27,8 +27,9 @@ export function kakaoNickname(metadata: Record<string, unknown>): string | null 
   return isVisible(short) && short !== LEGACY_NAME ? short : null;
 }
 
-/** 화면에 보일 닉네임. 예전 이름이 남아 있으면 책장 ID 로 대신한다 */
-export const nicknameOf = ({ displayName, publicId }: { displayName: string; publicId: string }) =>
-  displayName === LEGACY_NAME ? publicId : displayName;
+/** 닉네임이 없는 사람을 부르는 말 */
+export const ANONYMOUS = "익명의 사용자";
 
-export const hasLegacyName = ({ displayName }: { displayName: string }) => displayName === LEGACY_NAME;
+/** 받아 왔거나 직접 정한 닉네임. 없으면(무작위 책장 ID 나 예전 이름이 대신 들어 있으면) null */
+export const nicknameOf = ({ displayName, publicId }: { displayName: string; publicId: string }) =>
+  displayName === LEGACY_NAME || displayName === publicId ? null : displayName;

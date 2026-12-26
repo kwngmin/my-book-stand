@@ -186,11 +186,12 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   for (const store of [/예스24에서 보기/, /알라딘에서 보기/])
     await expect(page.locator("main").getByRole("link", { name: store })).toBeVisible();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "북 오브 더 이어"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "북 오브 더 이어베타"]);
+  await expect(page.getByRole("button", { name: "내보내기" })).toHaveCount(0);
   const library = await (await request.get("/api/library/dem2reader")).text();
-  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|rating/);
+  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|rating|memo/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
-  expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자/);
+  expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자|memo/);
   const books = (JSON.parse(body) as { books: { finishedOn: string | null }[] }).books;
   expect(books.every((book) => book.finishedOn === null)).toBe(true);
   expect((await request.get("/api/shelf/nonexist22/2026")).status()).toBe(404);
@@ -228,15 +229,34 @@ for (const size of [
     expect(source.y).toBeGreaterThanOrEqual(dock.y + dock.height);
     expect(source.y + source.height).toBeLessThanOrEqual(size.height);
     expect(yes24.x).toBeLessThan(aladin.x);
-    // 별과 표지 사이는 좁게 붙는다(가로로 든 휴대폰은 옆에 둔다)
+    // 구매 버튼은 별점 아래, 표지 바로 위에 있다(가로로 든 휴대폰은 책 옆에 둔다)
+    expect(yes24.y).toBeGreaterThanOrEqual(stars.y + stars.height);
     if (size.height !== 390) {
-      const star = await boxOf(
-        page.locator("main").getByRole("group", { name: /평점$/ }).locator("svg").first(),
-      );
-      expect(book.y - star.y - star.height).toBeGreaterThanOrEqual(12);
-      expect(book.y - star.y - star.height).toBeLessThanOrEqual(20);
+      expect(book.y - yes24.y - yes24.height).toBeGreaterThanOrEqual(11.5);
+      expect(book.y - yes24.y - yes24.height).toBeLessThanOrEqual(20);
     }
-    const boxes = { dock, stars, title, book, add, prev, next, yes24, aladin, source, list, share };
+    const exporting = await boxOf(page.getByRole("button", { name: "내보내기" }));
+    const contact = await boxOf(page.getByRole("contentinfo").getByRole("link", { name: "문의하기" }));
+    expect(exporting.x + exporting.width).toBeLessThanOrEqual(share.x);
+    expect(contact.x + contact.width).toBeLessThanOrEqual(size.width);
+    const libraryButton = await boxOf(page.getByRole("button", { name: "라이브러리" }));
+    for (const button of [dockYear(page, "2026"), page.getByRole("button", { name: "연도 추가" })])
+      expect((await boxOf(button)).height).toBe(libraryButton.height);
+    const boxes = {
+      exporting,
+      dock,
+      stars,
+      title,
+      book,
+      add,
+      prev,
+      next,
+      yes24,
+      aladin,
+      source,
+      list,
+      share,
+    };
     const names = Object.keys(boxes) as (keyof typeof boxes)[];
     for (const [i, a] of names.entries())
       for (const b of names.slice(i + 1)) {
@@ -295,7 +315,7 @@ test("연도가 많으면 라이브러리는 그대로 있고 연도만 독 안�
   await expect(dockYear(page, "2026")).toBeInViewport({ ratio: 1 });
 });
 
-test("펼친 책 아래에는 구매 버튼만 있고, 넘기는 동안에는 사라진다", async ({ page }) => {
+test("책장에는 빼기 버튼이 없고, 구매 버튼은 넘기는 동안에는 사라진다", async ({ page }) => {
   await signIn(page, "?year=2025");
   await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
   const buy = page.locator("main").getByRole("link", { name: /알라딘에서 보기/ });
@@ -386,7 +406,10 @@ test("빈 연도의 목록은 비어 있다고 알리고, 연도 추가 창은 �
   await openList(page);
   const list = page.getByRole("dialog", { name: "2014년" });
   await expect(list).toContainText("2014년에 꽂은 책이 없습니다");
-  await expect.poll(() => list.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  // 앱바는 가리지 않는다
+  const bar = (await page.locator("header").boundingBox())!;
+  const y = bar.y + bar.height + 16;
+  await expect.poll(() => list.boundingBox()).toEqual({ x: 0, y, width: 390, height: 844 - y });
 });
 
 test("휴대폰에서 책 꽂기는 화면을 다 쓰고, 자판이 올라와도 결과만 스크롤된다", async ({ page }) => {
