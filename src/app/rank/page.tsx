@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AppBar } from "@/components/AppBar";
 import { DockFrame } from "@/components/Dock";
 import { Screen } from "@/components/Screen";
-import { SourceNote } from "@/components/SourceNote";
 import { buttonVariants } from "@/components/ui/button";
 import { StoreLinks } from "@/components/StoreLinks";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
@@ -96,12 +95,11 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
                 ))}
               </ol>
               {items.some(({ book }) => book.status === "pending") && <RefreshPending />}
-              <SourceNote demo={shared.demo} className="pt-8 text-center" />
             </>
           )}
         </div>
       </main>
-      <DockFrame label="순위 연도">
+      <DockFrame label="순위 연도" demo={shared.demo}>
         <RankYears years={years} year={year} from={from} />
       </DockFrame>
     </>

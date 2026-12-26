@@ -75,10 +75,17 @@ export interface StageLayout {
   maxWidth: number;
   /** 화면이 낮아 책 이름을 책 옆에 두는지(가로로 든 휴대폰 · 크게 확대한 화면) */
   side: boolean;
+  /** 책 이름 · 별점의 글자를 한 단계 줄이는지. 낮은 화면에서 표지가 너무 작아지지 않게 한다 */
+  compact: boolean;
 }
 
-/** 책 이름 · 별점이 놓이는 윗자리(px) */
-export const CAPTION_HEIGHT = 156;
+/** 책 이름 · 별점과 표지까지의 간격이 놓이는 윗자리(px). 제목이 두 줄이어도 들어간다 */
+const CAPTION_HEIGHT = 192;
+const COMPACT_CAPTION_HEIGHT = 156;
+const COMPACT_BELOW_HEIGHT = 560;
+/** 펼친 책 아래에 구매 · 빼기 버튼이 들어가는 높이(px) */
+const MIN_LIFT = 52;
+const MAX_LIFT = 60;
 const SIDE_BELOW_HEIGHT = 380;
 const SIDE_MIN_WIDTH = 540;
 const MAX_SCALE = 2.3;
@@ -89,11 +96,14 @@ const TYPICAL_WIDTH = 152;
 
 export function fitStage(width: number, height: number): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
-  const lift = Math.round(Math.min(56, height * 0.08));
-  const maxHeight = Math.max(100, height - lift - (side ? 10 : CAPTION_HEIGHT));
+  const compact = height < COMPACT_BELOW_HEIGHT;
+  // 옆에 둘 때는 버튼도 책 이름 아래로 가므로 조금만 올라선다
+  const lift = Math.round(side ? height * 0.08 : Math.min(MAX_LIFT, Math.max(MIN_LIFT, height * 0.08)));
+  const above = side ? 10 : compact ? COMPACT_CAPTION_HEIGHT : CAPTION_HEIGHT;
+  const maxHeight = Math.max(100, height - lift - above);
   const maxWidth = width * (side ? 0.36 : 0.74);
   const scale = Math.min(MAX_SCALE, maxHeight / TYPICAL_HEIGHT, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
-  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side };
+  return { scale: Math.max(MIN_SCALE, scale), lift, maxHeight, maxWidth, side, compact };
 }
 
 /** pos 에서 가운데가 가장 가까운 책. 책이 없으면 -1 */

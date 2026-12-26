@@ -15,12 +15,33 @@ interface YearBarProps {
 /** 연도 고르기. 많으면 가로로 밀어 본다 */
 export function YearBar({ years, selected, onSelect, onIntent }: YearBarProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const shown = useRef(false);
+  const order = years.join();
+
+  // 고른 연도가 가려져 있을 때만 가운데로 데려온다
   useEffect(() => {
     const list = listRef.current;
-    const button = list?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (!list || !button) return;
-    list.scrollTo({ left: button.offsetLeft - (list.clientWidth - button.offsetWidth) / 2 });
-  }, [selected]);
+    if (!list) return;
+    const reveal = (behavior: ScrollBehavior) => {
+      const button = list.querySelector<HTMLElement>("[aria-pressed=true]");
+      if (!button) return;
+      const { offsetLeft: left, offsetWidth: width } = button;
+      if (left >= list.scrollLeft && left + width <= list.scrollLeft + list.clientWidth) return;
+      list.scrollTo({ left: left - (list.clientWidth - width) / 2, behavior });
+    };
+    const still = !shown.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reveal(still ? "instant" : "smooth");
+    shown.current = true;
+
+    let { clientWidth } = list;
+    const observer = new ResizeObserver(() => {
+      if (list.clientWidth === clientWidth) return;
+      clientWidth = list.clientWidth;
+      reveal("instant");
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [selected, order]);
 
   return (
     <div

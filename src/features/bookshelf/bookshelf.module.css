@@ -255,9 +255,6 @@
   position: absolute;
   inset: auto 0 0;
   height: var(--plank);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-top: 2px solid #4a4038;
   background: linear-gradient(#322b25, var(--floor));
 }
@@ -265,8 +262,14 @@
 .caption {
   position: absolute;
   inset-inline: 0;
-  bottom: var(--caption-bottom);
+  bottom: calc(var(--book-top) + var(--gap));
   z-index: 1;
+  /* 글자 크기를 바꾸면 shelf-geometry.ts 의 CAPTION_HEIGHT 도 맞춘다 */
+  --title: 26px;
+  --meta: 16px;
+  --star: 30px;
+  --star-hit: 42px;
+  --gap: 26px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -279,9 +282,31 @@
     opacity 120ms ease,
     visibility 0s 120ms;
 }
+.caption[data-compact] {
+  --title: 22px;
+  --meta: 15px;
+  --star: 26px;
+  --star-hit: 36px;
+  --gap: 18px;
+}
+@media (min-width: 640px) {
+  .caption:not([data-compact]) {
+    --title: 30px;
+  }
+}
+.captionTitle {
+  font-size: var(--title);
+  line-height: 1.3;
+}
+.captionMeta {
+  margin-top: 2px;
+  font-size: var(--meta);
+  line-height: 1.5;
+}
 .caption[data-on] {
   opacity: 1;
-  visibility: visible;
+  /* visible 로 적으면 커버플로우를 가려도 별점 · 버튼에 초점이 간다 */
+  visibility: inherit;
   transition:
     opacity 260ms ease,
     visibility 0s;
@@ -299,6 +324,49 @@
 }
 .caption :is(a, button) {
   pointer-events: auto;
+}
+
+/* 구매 · 빼기. 펼친 책이 올라선 자리와 선반 사이에 둔다. 책 이름을 옆에 두는 화면에서는 별점 아래로 간다 */
+.actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.actions[data-below] {
+  position: absolute;
+  left: var(--center);
+  bottom: calc(var(--plank) + (var(--lift) - 36px) / 2);
+  z-index: 1;
+  width: max-content;
+  margin: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 90ms ease,
+    visibility 0s 90ms;
+}
+/* 아주 좁은 화면에서는 표지도 좁다. 옆 책을 가리지 않게 붙인다 */
+@media (max-width: 359px) {
+  .actions {
+    gap: 4px;
+  }
+  .actions > div {
+    gap: 4px;
+  }
+}
+/* 책이 다 올라설 즈음에 드러난다 */
+.actions[data-below][data-on] {
+  opacity: 1;
+  visibility: inherit;
+  transition:
+    opacity 200ms ease 140ms,
+    visibility 0s 140ms;
+}
+.actions[data-on] :is(a, button) {
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 /* 동작 줄이기: 회전 · 이동은 엔진이 한 번에 끝내고, 펼친 표지만 짧게 떠오른다 */

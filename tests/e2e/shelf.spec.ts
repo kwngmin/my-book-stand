@@ -50,9 +50,6 @@ test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ pa
   await signIn(page, "?year=2024");
   await expect(count(page, "2024년 4권")).toHaveCount(1);
   const title = await activeTitle(page).textContent();
-  // 커버플로우에는 빼기 · 구매 버튼이 없다
-  await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /알라딘/ })).toHaveCount(0);
 
   // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
   await page.getByRole("button", { name: "목록으로 보기" }).click();
@@ -93,7 +90,7 @@ test("화살표로 넘기고, 양 끝에서는 그쪽을 누를 수 없다", asy
   await page.keyboard.press("Enter");
   await expect(selected(page)).toHaveAttribute("aria-posinset", "3");
   await expect(prev).toBeEnabled();
-  // 출처의 링크는 지금 펼친 책의 상품 페이지로 간다
+  // 예스24 버튼은 지금 펼친 책의 상품 페이지로 간다
   await expect(activeTitle(page)).toHaveText("1984");
   await expect(page.getByRole("link", { name: "1984 — 예스24에서 보기(새 창)" })).toHaveAttribute(
     "href",
@@ -129,7 +126,7 @@ test("라이브러리는 같은 책을 한 번만 보여 주고, 누르면 가�
   await page.getByRole("button", { name: "목록으로 보기" }).click();
   const library = page.getByRole("button", { name: "라이브러리" });
   await library.click();
-  await expect(library).toHaveAttribute("aria-pressed", "true");
+  await expect(library).toHaveAttribute("aria-current", "page");
   await expect(page).toHaveURL(/view=library/);
   const rows = page.locator("[data-library-book]");
   await expect(rows.first()).toBeVisible();
@@ -183,6 +180,8 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   await page.goto(VISITOR);
   await expect(page.getByRole("option").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /책 꽂기|빼기|점$/ })).toHaveCount(0);
+  for (const store of [/예스24에서 보기/, /알라딘에서 보기/])
+    await expect(page.locator("main").getByRole("link", { name: store })).toBeVisible();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "북 오브 더 이어"]);
   const library = await (await request.get("/api/library/dem2reader")).text();
@@ -197,6 +196,7 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
 for (const size of [
   { width: 1366, height: 650 },
   { width: 390, height: 664 },
+  { width: 320, height: 568 },
   { width: 844, height: 390 }, // 가로로 든 휴대폰 — 책 이름은 책 옆에 놓인다
 ]) {
   test(`${size.width}×${size.height} 에서 독 · 화살표 · 책 꽂기가 화면 안에 있고 서로 겹치지 않는다`, async ({
@@ -213,14 +213,15 @@ for (const size of [
     const add = await boxOf(page.getByRole("button", { name: "책 꽂기" }));
     const prev = await boxOf(page.getByRole("button", { name: "이전 책" }));
     const next = await boxOf(page.getByRole("button", { name: "다음 책" }));
-    const source = await boxOf(
-      page
-        .locator("main")
-        .getByRole("link", { name: /예스24에서 보기/ })
-        .first(),
-    );
-    expect(dock.y + dock.height).toBeLessThanOrEqual(size.height);
-    const boxes = { dock, stars, title, book, add, prev, next, source };
+    const yes24 = await boxOf(page.locator("main").getByRole("link", { name: /예스24에서 보기/ }));
+    const aladin = await boxOf(page.locator("main").getByRole("link", { name: /알라딘에서 보기/ }));
+    const trash = await boxOf(page.locator("main").getByRole("button", { name: /책장에서 빼기$/ }));
+    const source = await boxOf(page.getByRole("contentinfo"));
+    expect(source.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+    expect(source.y + source.height).toBeLessThanOrEqual(size.height);
+    expect(yes24.x).toBeLessThan(aladin.x);
+    expect(aladin.x).toBeLessThan(trash.x);
+    const boxes = { dock, stars, title, book, add, prev, next, yes24, aladin, trash, source };
     const names = Object.keys(boxes) as (keyof typeof boxes)[];
     for (const [i, a] of names.entries())
       for (const b of names.slice(i + 1)) {
@@ -265,10 +266,82 @@ test("연도가 많으면 라이브러리는 그대로 있고 연도만 독 안�
   await signIn(page);
   await dockYear(page, "2025").click();
   const oldest = dockYear(page, "2007");
+  await expect(oldest).toBeAttached(); // 늘어난 연도가 도착한 뒤에 민다
   await expect(oldest).not.toBeInViewport();
   await page.getByRole("group", { name: "연도" }).evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
   await expect(oldest).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "라이브러리" })).toBeInViewport({ ratio: 1 });
+  const library = page.getByRole("button", { name: "라이브러리" });
+  await expect(library).toBeInViewport({ ratio: 1 });
+  // 가려져 있던 연도가 골라지면 보이는 곳으로 온다
+  await library.click();
+  await page.locator("[data-library] li", { hasText: "월든" }).first().getByRole("button").click();
+  await expect(dockYear(page, "2026")).toHaveAttribute("aria-pressed", "true");
+  await expect(dockYear(page, "2026")).toBeInViewport({ ratio: 1 });
+});
+
+test("펼친 책 아래에서 빼면 한 번 더 묻고, 넘기는 동안에는 버튼이 사라진다", async ({ page }) => {
+  await signIn(page, "?year=2025");
+  await expect(count(page, "2025년 36권")).toHaveCount(1);
+  const title = await activeTitle(page).textContent();
+  const trash = page.locator("main").getByRole("button", { name: `${title} 책장에서 빼기` });
+  await trash.click();
+  await expect(page.getByRole("alertdialog")).toContainText(title!);
+  await page.getByRole("button", { name: "그대로 두기" }).click();
+  await expect(trash).toBeFocused();
+
+  // 저장은 막아 두어 다른 시험이 쓰는 책을 실제로 빼지 않는다
+  await page.route("**/s/**", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.abort();
+  });
+  await trash.click();
+  await page.getByRole("button", { name: "책 빼기" }).click();
+  await expect(count(page, "2025년 35권")).toHaveCount(1);
+  await expect(page.getByRole("listbox")).toBeFocused();
+  await expect(page.getByText("책을 빼지 못했습니다")).toBeVisible();
+  await expect(count(page, "2025년 36권")).toHaveCount(1);
+
+  const buy = page.locator("main").getByRole("link", { name: /알라딘에서 보기/ });
+  await expect(buy).toBeVisible();
+  const box = (await page.getByRole("listbox").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 4 });
+  await expect(buy).toBeHidden();
+  await page.mouse.up();
+  await expect(buy).toBeVisible();
+});
+
+test("휴대폰에서 책 꽂기는 화면을 다 쓰고, 자판이 올라와도 결과만 스크롤된다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await page.getByRole("button", { name: "책 꽂기" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await page.getByRole("searchbox").fill("이");
+  await page.keyboard.press("Enter");
+  const results = page.getByRole("list", { name: "검색 결과" });
+  await expect(results).toBeVisible();
+  // 자판이 덮어 보이는 자리만 줄어든 것을 흉내 낸다
+  await page.evaluate(() => {
+    const view = window.visualViewport!;
+    Object.defineProperty(view, "height", { value: 508 });
+    view.dispatchEvent(new Event("resize"));
+  });
+  await expect.poll(async () => (await dialog.boundingBox())!.height).toBe(508);
+  await results.getByRole("button").last().scrollIntoViewIfNeeded();
+  for (const part of [
+    page.getByRole("searchbox"),
+    dialog.getByRole("button", { name: "닫기" }),
+    results.getByRole("button").last(),
+  ]) {
+    const box = (await part.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(508);
+  }
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browser }) => {
@@ -349,7 +422,10 @@ test("저장에 실패하면 되돌린다", async ({ page }) => {
   await page.route("**/s/**", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
-  await page.getByRole("button", { name: `${title} 책장에서 빼기` }).click();
+  // 가려진 커버플로우의 빼기 버튼은 잡히지 않는다
+  const remove = page.getByRole("button", { name: `${title} 책장에서 빼기` });
+  await expect(remove).toHaveCount(1);
+  await remove.click();
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(page.getByText("책을 빼지 못했습니다")).toBeVisible();
   await expect(count(page, "2025년 36권")).toHaveCount(1);

@@ -18,6 +18,7 @@ interface StarRatingProps {
   value: number | null;
   /** 없으면 보기만 한다 */
   onRate?: (rating: number | null) => void;
+  /** 아니면 둘레에서 정한 --star · --star-hit 크기로 그린다 */
   compact?: boolean;
 }
 
@@ -29,7 +30,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <Star
       aria-hidden
       className={cn(
-        compact ? "size-4" : "size-6",
+        compact ? "size-4" : "size-(--star)",
         n <= (value ?? 0) ? "fill-gold text-gold" : "text-[#8f8577]",
       )}
       strokeWidth={1.5}
@@ -40,7 +41,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       <div
         role="img"
         aria-label={value ? `5점 만점에 ${value}점` : "평점 없음"}
-        className="flex h-8 items-center gap-0.5"
+        className={cn("flex items-center gap-0.5", compact ? "h-8" : "h-(--star-hit)")}
       >
         {STARS.map((n) => (
           <span key={n}>{icon(n)}</span>
@@ -64,7 +65,7 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
           onClick={() => rate(n)}
           className={cn(
             "relative grid place-items-center rounded-full hover:bg-accent",
-            compact ? "size-7" : "size-9",
+            compact ? "size-7" : "size-(--star-hit)",
           )}
         >
           <span

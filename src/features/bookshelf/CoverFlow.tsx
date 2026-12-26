@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
-import { SourceNote } from "@/components/SourceNote";
+import { StoreLinks } from "@/components/StoreLinks";
 import { cn } from "@/lib/utils";
 import { Book, bookElementId } from "./Book";
 import styles from "./bookshelf.module.css";
@@ -45,9 +45,9 @@ interface CoverFlowProps {
   visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책 */
   focus: ShelfFocus | null;
-  demo: boolean;
   handle: Ref<CoverFlowHandle>;
   onRate?: (book: ShelfBook, rating: number | null) => void;
+  onRemove?: (book: ShelfBook) => void;
 }
 
 const ARROWS = [
@@ -55,9 +55,9 @@ const ARROWS = [
   { step: 1, label: "다음 책", side: styles.arrowRight, Icon: ChevronRight },
 ] as const;
 
-export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onRemove }: CoverFlowProps) {
   const { books, year } = shelf;
-  const { scale, lift, maxHeight, maxWidth } = fitStage(size.width, size.height);
+  const { scale, lift, maxHeight, maxWidth, side, compact } = fitStage(size.width, size.height);
   const geometry = buildGeometry(books, scale, maxHeight, maxWidth);
   const covers = books.map((book) => book.coverUrl);
 
@@ -119,6 +119,36 @@ export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }:
   // 책 이름은 보통 책이 올라선 윗변 위에 둔다. 책을 넣고 빼도 자리가 바뀌지 않는다
   const captionTop = Math.min(maxHeight, Math.max(...geometry.heights, 0, 225 * scale));
 
+  // 버튼의 크기는 책마다 같아서 책이 바뀌어도 자리가 흔들리지 않는다
+  const actions = caption && (
+    <div
+      className={styles.actions}
+      data-below={side ? undefined : ""}
+      // 다른 책으로 떠나는 순간 책이 버튼 자리로 내려오므로 먼저 사라진다
+      data-on={active && view.activeId === view.cursorId ? "" : undefined}
+      style={{ ["--lift" as string]: `${lift}px` }}
+    >
+      <StoreLinks
+        large
+        title={caption.title}
+        yes24Url={caption.link}
+        aladinUrl={caption.aladinUrl}
+        className="flex-nowrap"
+      />
+      {onRemove && (
+        <button
+          type="button"
+          onClick={() => onRemove(caption)}
+          aria-label={`${caption.title} 책장에서 빼기`}
+          title="책장에서 빼기"
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-input bg-background text-foreground hover:bg-accent"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <>
       <div
@@ -156,14 +186,15 @@ export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }:
       <div
         className={styles.caption}
         data-on={active ? "" : undefined}
-        style={{ ["--caption-bottom" as string]: `calc(var(--plank) + ${captionTop + lift + 6}px)` }}
+        data-compact={compact ? "" : undefined}
+        style={{ ["--book-top" as string]: `calc(var(--plank) + ${captionTop + lift}px)` }}
       >
         {caption && (
           <>
-            <h2 className="line-clamp-2 max-w-xl text-xl leading-snug font-bold text-balance">
+            <h2 className={cn(styles.captionTitle, "line-clamp-2 max-w-2xl font-bold text-balance")}>
               {caption.title}
             </h2>
-            <p className="line-clamp-1 max-w-xl text-[13px] text-muted-foreground">
+            <p className={cn(styles.captionMeta, "line-clamp-1 max-w-2xl text-muted-foreground")}>
               {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
             </p>
             <div className="mt-1">
@@ -174,9 +205,11 @@ export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }:
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
+            {side && actions}
           </>
         )}
       </div>
+      {!side && actions}
       {books.length > 0 &&
         ARROWS.map(({ step, label, side, Icon }) => {
           const atEnd = cursorIndex === (step < 0 ? 0 : books.length - 1);
@@ -195,9 +228,7 @@ export function CoverFlow({ shelf, size, visible, focus, demo, handle, onRate }:
             </button>
           );
         })}
-      <div className={styles.plank}>
-        <SourceNote demo={demo} book={caption} />
-      </div>
+      <div className={styles.plank} />
     </>
   );
 }

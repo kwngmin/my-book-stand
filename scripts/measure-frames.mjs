@@ -176,6 +176,19 @@ const SCENARIOS = {
     await year(page, 0);
     await wait(page, 500);
   },
+  "펼친 책에서 빼려다 그만두기": async (page) => {
+    for (let i = 0; i < 3; i++) {
+      await page
+        .locator("main")
+        .getByRole("button", { name: /책장에서 빼기$/ })
+        .click();
+      await wait(page, 300);
+      await page.getByRole("button", { name: "그대로 두기" }).click();
+      await wait(page, 300);
+      await page.getByRole("button", { name: "다음 책", exact: true }).click();
+      await wait(page, 900);
+    }
+  },
   "책 빼기 · 꽂기": async (page) => {
     await page.getByRole("button", { name: "목록으로 보기" }).click();
     await page

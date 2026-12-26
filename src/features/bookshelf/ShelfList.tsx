@@ -2,7 +2,6 @@
 
 import { Trash2 } from "lucide-react";
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
-import { SourceNote } from "@/components/SourceNote";
 import { StoreLinks } from "@/components/StoreLinks";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
@@ -19,7 +18,6 @@ export interface ShelfListHandle {
 
 interface ShelfListProps {
   shelf: ShelfYear;
-  demo: boolean;
   /** 새 연도를 기다리는 중 — 옛 목록을 흐리게 둔다 */
   waiting: boolean;
   /** 목록으로 바꿀 때 보이게 할 책(커버플로우에서 보던 책) */
@@ -38,7 +36,7 @@ const formatDay = (date: string) => {
 
 /** 목록 보기 */
 export function ShelfList(props: ShelfListProps) {
-  const { shelf, demo, waiting, getRevealId, handle, onRate, onRemove } = props;
+  const { shelf, waiting, getRevealId, handle, onRate, onRemove } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const captured = useRef<Map<string, number> | null>(null);
   const ids = shelf.books.map((book) => book.id).join();
@@ -144,7 +142,6 @@ export function ShelfList(props: ShelfListProps) {
             </li>
           ))}
         </ul>
-        <SourceNote demo={demo} className="pt-4 text-center" />
       </div>
     </div>
   );

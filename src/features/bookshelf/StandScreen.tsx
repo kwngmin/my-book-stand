@@ -48,7 +48,7 @@ interface StandScreenProps {
 }
 
 /** 선반의 두께(px) */
-const PLANK = 28;
+const PLANK = 14;
 
 const VIEWS = [
   { kind: "flow", label: "커버플로우로 보기", Icon: GalleryHorizontal },
@@ -212,8 +212,8 @@ export function StandScreen(props: StandScreenProps) {
               size={size}
               visible={screen === "flow"}
               focus={focus}
-              demo={demo}
               handle={flowRef}
+              onRemove={isOwner ? setRemoving : undefined}
               {...editing}
             />
           ) : (
@@ -225,7 +225,6 @@ export function StandScreen(props: StandScreenProps) {
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">
             <ShelfList
               shelf={shelf}
-              demo={demo}
               waiting={waiting}
               getRevealId={() => flowRef.current?.currentId() ?? null}
               handle={listRef}
@@ -239,7 +238,6 @@ export function StandScreen(props: StandScreenProps) {
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">
             <Library
               shelfId={shelfId}
-              demo={demo}
               onIntent={(book) => {
                 prepare(book.year);
                 if (book.coverUrl) flowRef.current?.preload(book.id, book.coverUrl);
@@ -293,6 +291,7 @@ export function StandScreen(props: StandScreenProps) {
       <Dock
         years={years}
         selected={inLibrary ? null : selected}
+        demo={demo}
         onLibrary={() => show("library")}
         onSelect={(year) => void selectYear(year)}
         onIntent={prepare}

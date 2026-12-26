@@ -2,7 +2,6 @@
 
 import { LoaderCircle } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
-import { SourceNote } from "@/components/SourceNote";
 import { Button } from "@/components/ui/button";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
@@ -16,14 +15,13 @@ const PAGE = 40;
 
 interface LibraryProps {
   shelfId: string;
-  demo: boolean;
   /** 누르기 직전 — 그 책의 표지와 연도를 미리 받게 한다 */
   onIntent: (book: LibraryBook) => void;
   onOpen: (book: LibraryBook) => void;
 }
 
 /** 연도 구분 없이 모든 책. 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다 */
-export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
+export function Library({ shelfId, onIntent, onOpen }: LibraryProps) {
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -90,42 +88,39 @@ export function Library({ shelfId, demo, onIntent, onOpen }: LibraryProps) {
           <p className="py-24 text-center text-muted-foreground">아직 꽂은 책이 없습니다</p>
         )}
         {books && books.length > 0 && (
-          <>
-            <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
-              {books.slice(0, limit).map((book) => (
-                <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
-                  <button
-                    type="button"
-                    data-library-book
-                    onClick={() => onOpen(book)}
-                    onPointerDown={() => onIntent(book)}
-                    onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
-                  >
-                    {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
-                    <span aria-hidden className="shrink-0">
-                      <BookThumb book={book} className="w-8" sizes="32px" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-medium">{book.title}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
-                    </span>
-                  </button>
-                  <a
-                    href={book.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${book.title} — 예스24에서 보기(새 창)`}
-                    className="shrink-0 rounded-md px-2 py-3 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    예스24
-                  </a>
-                </li>
-              ))}
-              {more && <li ref={moreRef} aria-hidden className="h-px" />}
-            </ul>
-            <SourceNote demo={demo} className="pt-4 text-center" />
-          </>
+          <ul aria-label="모든 책" className="md:grid md:grid-cols-2 md:gap-x-8">
+            {books.slice(0, limit).map((book) => (
+              <li key={book.id} className={`${styles.libraryItem} flex items-center border-b`}>
+                <button
+                  type="button"
+                  data-library-book
+                  onClick={() => onOpen(book)}
+                  onPointerDown={() => onIntent(book)}
+                  onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
+                >
+                  {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
+                  <span aria-hidden className="shrink-0">
+                    <BookThumb book={book} className="w-8" sizes="32px" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-medium">{book.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{book.author}</span>
+                  </span>
+                </button>
+                <a
+                  href={book.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${book.title} — 예스24에서 보기(새 창)`}
+                  className="shrink-0 rounded-md px-2 py-3 text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  예스24
+                </a>
+              </li>
+            ))}
+            {more && <li ref={moreRef} aria-hidden className="h-px" />}
+          </ul>
         )}
       </div>
     </div>

@@ -10,6 +10,13 @@
   }
 }
 
+/* 휴대폰. 가로로 들면 넓어지지만 자판이 올라올 자리가 없으므로 함께 본다 */
+@custom-variant phone {
+  @media (width < 640px), (max-height: 480px) {
+    @slot;
+  }
+}
+
 @theme inline {
   /* 웹 글꼴을 쓰지 않는다 — 늦게 온 글꼴이 책장을 다시 그리게 하지 않는다 */
   --font-sans:
