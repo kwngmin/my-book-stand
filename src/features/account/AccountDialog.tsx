@@ -11,8 +11,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ProgressIcon } from "@/components/icons";
+import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { changeNickname, deleteAccount, getMyInfo } from "./actions";
 import { ANONYMOUS } from "./nickname";
 
@@ -33,7 +35,7 @@ export function AccountDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent finalFocus={finalFocus} className="gap-5 p-5">
+      <DialogContent ref={followVisibleArea} finalFocus={finalFocus} className={cn("gap-5 p-5", phoneTop)}>
         <DialogHeader>
           <DialogTitle>내 정보</DialogTitle>
           <DialogDescription>닉네임과 가입일은 나에게만 보입니다</DialogDescription>
@@ -114,6 +116,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
         닉네임
       </label>
       <div className="flex flex-wrap gap-2">
+        {/* 휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
         <input
           id="nickname"
           name="nickname"
@@ -126,7 +129,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
           autoComplete="nickname"
           aria-invalid={result?.ok === false}
           aria-describedby="nickname-result"
-          className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm"
+          className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base"
         />
         <Button type="submit" className="h-10 px-3" disabled={saving || value === saved}>
           {saving && <ProgressIcon onLight className="animate-spin" />}

@@ -68,3 +68,53 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   await open();
   await expect(input).toHaveValue("책 읽는 사람");
 });
+
+for (const [width, height, keyboard] of [
+  [390, 844, 400],
+  [844, 390, 190], // 가로로 든 휴대폰
+] as const) {
+  test(`${width}×${height} 휴대폰에서 내 정보는 위쪽에 뜨고, 자판이 올라와도 그 자리에서 저장할 수 있다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByRole("button", { name: /시작하기/ }).click();
+    await page.waitForURL(/\/s\//);
+    await page.getByRole("button", { name: "프로필 메뉴" }).tap();
+    await page.getByRole("dialog").getByRole("button", { name: "내 정보" }).tap();
+    const dialog = page.getByRole("dialog", { name: "내 정보" });
+    const input = dialog.getByLabel("닉네임");
+    await input.tap();
+    const top = async () => (await dialog.boundingBox())!.y;
+    await expect.poll(top).toBe(16);
+    await page.evaluate((value) => {
+      const view = window.visualViewport!;
+      Object.defineProperty(view, "height", { value, configurable: true });
+      view.dispatchEvent(new Event("resize"));
+    }, keyboard);
+    // 창은 100ms 동안 줄어든다
+    await expect
+      .poll(async () => {
+        const box = (await dialog.boundingBox())!;
+        return box.y + box.height;
+      })
+      .toBeLessThanOrEqual(keyboard);
+    expect(await top()).toBe(16);
+    for (const part of [input, dialog.getByRole("button", { name: "닉네임 변경하기" })]) {
+      const { y, height: tall } = (await part.boundingBox())!;
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y + tall).toBeLessThanOrEqual(keyboard);
+    }
+    // 버튼만 있는 확인 창은 가운데 그대로다
+    await dialog.getByRole("button", { name: "탈퇴하기" }).tap();
+    const asking = page.getByRole("alertdialog");
+    await expect
+      .poll(async () => {
+        const { y, height: tall } = (await asking.boundingBox())!;
+        return Math.abs(y + tall / 2 - height / 2);
+      })
+      .toBeLessThan(1);
+    await context.close();
+  });
+}

@@ -39,6 +39,19 @@ export const phoneFullScreen = [
  */
 export const phoneSurface = "phone:bg-popover";
 
+/**
+ * 휴대폰에서 화면 위쪽에 뜨는 창(DialogContent 의 className). 글을 쓰는 창이 자판에 밀려 움직이지 않는다.
+ * 자판까지 올라와 자리가 모자라면 창 안에서 스크롤된다. 버튼만 있는 확인 창(AlertDialog)은 가운데에 둔다
+ */
+export const phoneTop = [
+  "phone:[--gap-top:calc(max(0.5rem,env(safe-area-inset-top))+0.5rem)]",
+  "phone:top-[calc(var(--view-top,0px)+var(--gap-top))] phone:translate-y-0",
+  "phone:max-h-[calc(var(--view-height,100dvh)-var(--gap-top)-max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom))))]",
+  "phone:overflow-y-auto phone:overscroll-contain",
+  "phone:data-open:slide-in-from-top-6 phone:data-open:zoom-in-100",
+  "phone:data-closed:slide-out-to-top-6 phone:data-closed:zoom-out-100",
+];
+
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
 export function followVisibleArea(popup: HTMLDivElement | null) {
   const view = window.visualViewport;
