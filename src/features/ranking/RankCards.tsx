@@ -8,6 +8,7 @@ import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { useOpenRankBook } from "./RankBooks";
+import { Medal } from "./Medal";
 import { FilledCover, StandingCover } from "./RankCover";
 import {
   byline,
@@ -101,7 +102,8 @@ export function TopCard({ item }: { item: RankItem }) {
   const { titleOf, langOf } = useBookTitle();
   return (
     <li className={topCard(first)}>
-      <StandingCover book={item.book} rank={item.rank} />
+      <StandingCover book={item.book} />
+      <Medal rank={item.rank} />
       <div className={topText}>
         <Place id={`${id}-place`} rank={item.rank} className="bg-foreground/10" />
         <h2

@@ -1,19 +1,29 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { DEMO_COOKIE } from "@/features/demo/session";
+import { providerOf } from "@/features/account/provider";
+import { DEMO_COOKIE, DEMO_PROVIDER } from "@/features/demo/session";
 import { isDemoMode } from "@/lib/demo";
 import { getRepository } from "@/lib/repository";
 import type { Profile } from "@/lib/repository/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-/** 검증된 로그인 사용자의 인증 id. 쿠키를 그대로 믿지 않고 서명을 확인한다(getClaims). */
-export const getAuthUserId = cache(async (): Promise<string | null> => {
-  if (isDemoMode()) return (await cookies()).get(DEMO_COOKIE)?.value ?? null;
+/** 검증된 로그인 계정. 쿠키를 그대로 믿지 않고 서명을 확인한다(getClaims). provider 는 가입한 소셜 로그인이다 */
+const getAccount = cache(async (): Promise<{ id: string; provider: unknown } | null> => {
+  if (isDemoMode()) {
+    const id = (await cookies()).get(DEMO_COOKIE)?.value;
+    return id ? { id, provider: DEMO_PROVIDER } : null;
+  }
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
-  return data?.claims.sub ?? null;
+  return data ? { id: data.claims.sub, provider: data.claims.app_metadata?.provider } : null;
 });
+
+/** 검증된 로그인 사용자의 인증 id */
+export const getAuthUserId = async () => (await getAccount())?.id ?? null;
+
+/** 가입한 소셜 로그인. 우리가 모르는 값이면 null */
+export const getLoginProvider = async () => providerOf((await getAccount())?.provider);
 
 /** 지금 보고 있는 사람. 로그인하지 않았거나 탈퇴했으면 null */
 export const getViewer = cache(async (): Promise<Profile | null> => {

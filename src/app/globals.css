@@ -70,10 +70,10 @@
   /*
    * 툴바의 세 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
    * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 12px 은 툴바 안쪽의 여백과 버튼 사이다.
-   * 가장 긴 이름(한국어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
+   * 가장 긴 이름도 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다. 자리가 있으면 버튼마다 10px 씩 더 넓힌다
    */
   --tool-label: min(0.6875rem, 13px, (100vw - 92px) / 15.15);
-  --tool-width: min(var(--tool-label) * 19.5 + 12px, 100vw - 80px);
+  --tool-width: min(var(--tool-label) * 19.5 + 42px, 100vw - 80px);
   --tool-radius: 32px;
   --tool-height: 64px;
   --tool-bottom: calc(var(--note-height) + 2px + env(safe-area-inset-bottom));
@@ -154,7 +154,7 @@
     --icon-button: 40px;
   }
 }
-/* 툴바가 제 폭을 다 펴지 못한다. 버튼이 좁아 둥근 끝이 긴 이름에 닿는다 */
+/* 아주 좁은 화면에서는 버튼도 좁아 둥근 끝이 긴 이름에 닿는다 */
 @media (width < 307px) {
   :root {
     --tool-radius: 16px;
@@ -165,7 +165,7 @@
   :root {
     --tool-margin: 24px;
     --tool-label: min(0.6875rem, 13px);
-    --tool-width: 72px;
+    --tool-width: 80px;
     --tool-height: 204px;
     --tool-radius: 32px;
     --side-nav: calc(var(--tool-margin) + var(--tool-width) + 12px + env(safe-area-inset-left));
@@ -180,9 +180,9 @@
     --icon-button: 40px;
     --fab: 48px;
     --tool-margin: 12px;
-    /* 버튼의 폭 56px 에 다섯 글자가 들어간다 */
+    /* 버튼의 폭 64px 에 가장 긴 이름이 여유 있게 들어간다 */
     --tool-label: min(0.6875rem, 11.4px);
-    --tool-width: 64px;
+    --tool-width: 72px;
     /* 버튼이 낮아 완전히 둥글면 긴 이름의 양 끝이 바탕 밖으로 나간다 */
     --tool-radius: 20px;
     --tool-height: 150px;

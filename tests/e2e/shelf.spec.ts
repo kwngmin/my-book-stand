@@ -1312,8 +1312,8 @@ test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 세 권이다", a
   }
 });
 
-for (const width of [320, 390, 768, 1440])
-  test(`${width} 1 · 2 · 3위의 책은 크기가 같고 책등과 앞표지가 붙어 있으며, 메달은 앞표지의 오른쪽 위 귀퉁이에 있다`, async ({
+for (const width of [320, 390, 768, 1100, 1440])
+  test(`${width} 1 · 2 · 3위의 책은 크기가 같고 책등과 앞표지가 붙어 있으며, 메달은 카드의 오른쪽 위에서 글과 책을 가리지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -1332,28 +1332,31 @@ for (const width of [320, 390, 768, 1440])
           rect(el.querySelector("[data-medal]")!),
           rect(el),
         ];
-        // 기울어진 앞표지의 오른쪽 위 귀퉁이가 화면에서 어디인지
-        const dot = document.createElement("i");
-        dot.style.cssText = "position:absolute;top:0;right:0;width:0;height:0";
-        front.append(dot);
-        const corner = rect(dot);
-        dot.remove();
+        const title = el.querySelector("h2")!;
+        title.textContent = "두 줄이 되고도 남는 아주 긴 제목 ".repeat(8);
         const texts = [...el.querySelectorAll("p, h2")].map(rect);
+        const long = rect(el);
         return {
           size: [face.right - spine.x, Math.max(face.height, spine.height)],
           gap: face.x - spine.right,
-          dx: medal.right - corner.x,
-          dy: corner.y - medal.y,
-          textRight: texts.every((t) => t.width <= 1 || t.x >= medal.right),
+          inset: [outer.right - medal.right, medal.y - outer.y],
+          clear: texts.every((t) => t.width <= 1 || t.right <= medal.x || t.y >= medal.bottom),
+          besideBook: medal.x >= face.right && texts.every((t) => t.width <= 1 || t.x >= face.right),
+          sameHeight: long.height === outer.height,
           cropped: face.bottom > outer.bottom,
-          inCard: spine.x >= outer.x && medal.y >= outer.y,
+          inCard: spine.x >= outer.x,
         };
       });
       sizes.push(seen.size.map(Math.round));
       expect(seen.gap).toBeLessThanOrEqual(0);
-      expect(Math.abs(seen.dx - 8)).toBeLessThan(1);
-      expect(Math.abs(seen.dy - 8)).toBeLessThan(1);
-      expect([seen.textRight, seen.cropped, seen.inCard]).toEqual([true, true, true]);
+      expect(seen.inset.map(Math.round)).toEqual([12, 12]);
+      expect(seen).toMatchObject({
+        clear: true,
+        besideBook: true,
+        sameHeight: true,
+        cropped: true,
+        inCard: true,
+      });
     }
     expect(sizes[1]).toEqual(sizes[0]);
     expect(sizes[2]).toEqual(sizes[0]);

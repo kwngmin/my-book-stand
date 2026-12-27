@@ -215,7 +215,13 @@ export const ja: Messages = {
 
   "account.private": "ニックネームと登録日は自分だけに表示されます",
   "account.joined": "登録日",
+  "account.provider": "ソーシャルログイン",
+  "account.provider.kakao": "Kakao",
+  "account.provider.naver": "NAVER",
+  "account.provider.google": "Google",
+  "account.provider.apple": "Apple",
   "account.nickname": "ニックネーム",
+  "account.change": "変更",
   "account.rename": "ニックネームを変更",
   "account.renamed": "ニックネームを変更しました",
   "account.nicknameLong": "ニックネームが長すぎます",

@@ -213,7 +213,13 @@ export const zhHans: Messages = {
 
   "account.private": "昵称和注册日期仅自己可见",
   "account.joined": "注册日期",
+  "account.provider": "快捷登录",
+  "account.provider.kakao": "Kakao",
+  "account.provider.naver": "NAVER",
+  "account.provider.google": "Google",
+  "account.provider.apple": "Apple",
   "account.nickname": "昵称",
+  "account.change": "修改",
   "account.rename": "修改昵称",
   "account.renamed": "昵称已修改",
   "account.nicknameLong": "昵称太长了",
