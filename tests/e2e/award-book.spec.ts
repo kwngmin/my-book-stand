@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /** 이 파일만 쓰는 예시 사용자. 시험끼리는 다른 연도에 추가한다 */
-const actAs = (page: Page) =>
-  page
-    .context()
-    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-8", url: "http://127.0.0.1:3113" }]);
+const actAs = (page: Page, user = "demo-reader-8") =>
+  page.context().addCookies([{ name: "mbs-demo-user", value: user, url: "http://127.0.0.1:3113" }]);
 const card = (page: Page, n: number) => page.locator("[data-rank-book]:visible").nth(n);
 const dialog = (page: Page) => page.getByRole("dialog");
-const addButton = (page: Page) => dialog(page).getByRole("button", { name: /추가$|추가했습니다$/ });
+const addButton = (page: Page) => dialog(page).getByRole("group").getByRole("button").last();
+/** 추가할 연도를 고르는 버튼 */
+const yearHalf = (page: Page) => dialog(page).getByRole("group").getByRole("button").first();
 const added = (page: Page) => dialog(page).getByRole("status");
 const close = async (page: Page) => {
   await page.keyboard.press("Escape");
@@ -71,12 +71,13 @@ for (const [name, width, height] of [
     }
   });
 
-test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 그대로다. 저장하는 중에 다른 책을 열어도 섞이지 않는다", async ({
+test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대로다. 저장하는 중에 다른 책을 열어도 섞이지 않는다", async ({
   page,
 }) => {
   test.setTimeout(40_000);
   await actAs(page);
   const have = await myTitles(page, 2024);
+  const have2025 = await myTitles(page, 2025);
   await page.goto("/rank?year=2024");
   await page.waitForLoadState("networkidle");
   const titles = await page.locator("[data-ranking] h2").allTextContents();
@@ -92,9 +93,10 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   await expect(addButton(page)).toBeFocused();
   await close(page);
 
-  // 저장하는 중에 연 다른 책은 아직 추가하지 않은 책이다
+  // 저장하는 중에 연 다른 책은 저장하는 중이 아니다
   await card(page, other).click();
-  await expect(addButton(page)).toBeEnabled();
+  await expect(addButton(page)).toHaveText(have.includes(titles[other]!) ? "추가됨" : "기록부에 추가");
+  await expect(addButton(page)).not.toHaveAttribute("aria-busy", "true");
   await close(page);
   // 저장하는 중에 연도도 바꾼다
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
@@ -104,8 +106,8 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   const others = page.locator("[data-rank-book]:visible");
   for (let i = 0; i < Math.min(4, await others.count()); i++) {
     await others.nth(i).click();
-    await expect(addButton(page)).toBeEnabled();
-    await expect(added(page)).toHaveText("");
+    const mine = have2025.includes((await dialog(page).getByRole("heading").textContent())!);
+    await expect(added(page)).toHaveText(mine ? "추가됨" : "");
     await close(page);
   }
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
@@ -113,7 +115,7 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   await expect(page).toHaveURL(/year=2024/);
   await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
   await card(page, mark).click();
-  await expect(added(page)).toHaveText("추가했습니다");
+  await expect(added(page)).toHaveText("추가됨");
   await expect(addButton(page)).toBeDisabled();
   expect(await addButton(page).evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(before);
   await close(page);
@@ -140,7 +142,7 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   await expect(addButton(page)).toBeEnabled();
 });
 
-test("독서기록부에 있는 책은 두 번 담기지 않고, 창에 이유가 나온다", async ({ page }) => {
+test("독서기록부에 있는 책은 추가됨으로 보이고 누를 수 없다", async ({ page }) => {
   await actAs(page);
   const have = await myTitles(page, 2023);
   await page.goto("/rank?year=2023");
@@ -148,13 +150,22 @@ test("독서기록부에 있는 책은 두 번 담기지 않고, 창에 이유�
   const titles = await page.locator("[data-ranking] h2").allTextContents();
   const mark = titles.findIndex((title) => have.includes(title));
   await card(page, mark).click();
-  await addButton(page).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText("이미 2023년에 추가한 책입니다");
-  await expect(addButton(page)).toBeEnabled();
-  await close(page);
-  await card(page, mark).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText("");
+  await expect(addButton(page)).toHaveText("추가됨");
+  await expect(addButton(page)).toBeDisabled();
+  await expect(yearHalf(page)).toHaveText("2023년");
 });
+
+/** 이 연도의 순위에서 아직 추가하지 않은 첫 책을 연다 */
+async function openAddable(page: Page) {
+  await page.waitForLoadState("networkidle");
+  for (let i = 0; i < 10; i++) {
+    await card(page, i).click();
+    await page.waitForTimeout(300);
+    if (await addButton(page).isEnabled()) return;
+    await close(page);
+  }
+  throw new Error("추가할 수 있는 책이 없다");
+}
 
 test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ page }) => {
   await actAs(page);
@@ -163,7 +174,7 @@ test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ p
   await page.route("**/*", (route) =>
     "next-action" in route.request().headers() ? route.abort() : route.continue(),
   );
-  await card(page, 0).click();
+  await openAddable(page);
   await addButton(page).click();
   await expect(dialog(page).getByRole("alert")).not.toHaveText("");
   await expect(addButton(page)).toBeEnabled();
@@ -172,7 +183,7 @@ test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ p
 test("로그인하지 않은 사람이 추가를 누르면 로그인 화면으로 간다", async ({ page }) => {
   await page.goto("/rank?year=2025");
   await card(page, 0).click();
-  await dialog(page).getByRole("link", { name: "2025년 기록부에 추가", exact: true }).click();
+  await dialog(page).getByRole("link", { name: "기록부에 추가", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(dialog(page)).toHaveCount(0);
 });
@@ -219,7 +230,8 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
   page,
 }) => {
   await page.context().addCookies([{ name: "lang", value: "ko", url: "http://127.0.0.1:3113" }]);
-  await actAs(page);
+  // 세 해 모두 순위에 아직 추가하지 않은 책이 있는 사람. 다른 시험이 그 책을 먼저 추가하지 않게 따로 쓴다
+  await actAs(page, "demo-reader-11");
   const sent: { isbn13s: string[]; year: number }[] = [];
   // 담지는 않고 무엇을 담으려 했는지만 본다
   await page.route("**/*", (route) => {
@@ -228,12 +240,12 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
     return route.abort();
   });
   const nav = page.getByRole("navigation", { name: "화면" });
-  const button = dialog(page).getByRole("button", { name: /^\d{4}년 기록부에 추가$/ });
-  /** 열려 있지 않으면 첫 책을 열고, 버튼에 적힌 연도와 보낸 연도를 견준다 */
+  const button = addButton(page);
+  /** 열려 있지 않으면 추가할 수 있는 책을 열고, 연도 버튼에 적힌 연도와 보낸 연도를 견준다 */
   const check = async (year?: number) => {
     await page.waitForTimeout(500);
-    if ((await dialog(page).count()) === 0) await card(page, 0).click();
-    const label = parseInt((await button.textContent())!);
+    if ((await dialog(page).count()) === 0) await openAddable(page);
+    const label = parseInt((await yearHalf(page).textContent())!);
     if (year) expect(label).toBe(year);
     const before = sent.length;
     await button.click();

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import type { ComponentProps, RefObject } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
-import { AddBookIcon, CheckIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
+import { YearSelect } from "@/components/YearSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
@@ -13,7 +14,7 @@ import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
-import type { Adding } from "./adding";
+import type { AddStatus } from "./adding";
 import type { RankItem } from "./ranking-data";
 
 interface RankBookDialogProps {
@@ -23,14 +24,28 @@ interface RankBookDialogProps {
   opener: RefObject<HTMLElement | null>;
   /** 아직 아무것도 누르지 않았으면 null */
   item: RankItem | null;
+  /** 고를 수 있는 연도. 최근 연도부터 */
+  years: readonly number[];
   /** 담길 연도 */
   year: number;
-  adding: Adding;
+  /** 연도마다 이 책을 추가할 수 있는지 */
+  statuses: Readonly<Record<number, AddStatus>>;
+  onYear: (year: number) => void;
   onAdd: () => void;
   signedIn: boolean;
 }
 
-const wide = "h-auto min-h-[48px] w-full gap-2 py-2 text-base whitespace-normal";
+/**
+ * Material 3 의 split button 처럼 둘 사이를 2px 띄우고, 바깥 모서리는 둥글게, 맞닿는 모서리는 4px 로 둔다.
+ * 마우스를 올리거나 누르면 12px, 목록이 열려 있으면 연도 쪽이 다 둥글어진다.
+ * 바깥 모서리를 9999px 로 쓰면 CSS 가 네 모서리를 함께 줄여 안쪽의 4px 이 사라지므로 높이의 절반을 쓴다
+ */
+const half =
+  "relative h-auto min-h-[48px] py-2 text-base whitespace-normal focus-visible:z-10 active:not-aria-[haspopup]:translate-y-0";
+const yearHalf =
+  "rounded-l-[24px] rounded-r-[4px] pr-[36px] pl-[20px] tabular-nums whitespace-nowrap active:rounded-r-[12px] aria-expanded:rounded-r-[24px] pointer-fine:hover:not-aria-expanded:rounded-r-[12px]";
+const addHalf =
+  "min-w-0 flex-1 gap-2 rounded-l-[4px] rounded-r-[24px] px-[16px] active:rounded-l-[12px] pointer-fine:hover:rounded-l-[12px]";
 
 /**
  * 어워드에서 누른 책. 데스크톱에서는 가운데의 창, 휴대폰에서는 바텀시트다.
@@ -59,12 +74,29 @@ interface RankBookProps extends RankBookDialogProps {
   onGrab: ComponentProps<typeof SheetHead>["onGrab"];
 }
 
-function RankBook({ item, year, adding, onAdd, onOpenChange, signedIn, onGrab }: RankBookProps) {
+function RankBook({
+  open,
+  item,
+  years,
+  year,
+  statuses,
+  onYear,
+  onAdd,
+  onOpenChange,
+  signedIn,
+  onGrab,
+}: RankBookProps) {
   const { book, aladinUrl } = item;
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
-  const added = adding.state === "added";
-  const failed = adding.state === "failed" ? adding.message : "";
+  const status = statuses[year] ?? { state: "idle" };
+  const saving = status.state === "saving";
+  const failed = status.state === "failed" ? status.message : "";
+  const settled = { added: t("awards.added"), full: t("awards.full") };
+  const settledIn = (each: AddStatus | undefined) =>
+    each?.state === "added" || each?.state === "full" ? settled[each.state] : "";
+  const done = settledIn(status);
+  const variant = done ? "tonal" : "default";
 
   return (
     <>
@@ -95,33 +127,45 @@ function RankBook({ item, year, adding, onAdd, onOpenChange, signedIn, onGrab }:
         </div>
       </SheetHead>
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-1">
-        {signedIn ? (
-          <Button
-            variant={added ? "tonal" : "default"}
-            className={cn(
-              wide,
-              "aria-disabled:pointer-events-none",
-              adding.state === "saving" && "opacity-50",
-            )}
-            // 꺼진 동안에도 초점을 잃지 않는다
-            focusableWhenDisabled
-            disabled={added}
-            busy={adding.state === "saving"}
-            onClick={onAdd}
-          >
-            <span className="flex items-center justify-center gap-2">
-              {added ? <CheckIcon className="text-gold" /> : <AddBookIcon onLight />}
-              {added ? t("awards.added") : t("awards.add", { year })}
-            </span>
-          </Button>
-        ) : (
-          <Link href="/login" className={cn(buttonVariants(), wide)}>
-            <AddBookIcon onLight />
-            {t("awards.add", { year })}
-          </Link>
-        )}
+        <div role="group" aria-label={t("awards.add", { year })} className="flex gap-[2px]">
+          <YearSelect
+            years={years}
+            selected={year}
+            notes={Object.fromEntries(years.map((each) => [each, settledIn(statuses[each])]))}
+            visible={open}
+            // 저장하는 동안에는 바꾸지 않는다. 실패하면 그 연도에서 알린다
+            disabled={saving}
+            stacked
+            look={{
+              button: cn(buttonVariants({ variant }), half, yearHalf),
+              arrow: "right-[10px] size-[24px]",
+              align: 0,
+            }}
+            onSelect={onYear}
+          />
+          {signedIn ? (
+            <Button
+              variant={variant}
+              className={cn(half, addHalf, "aria-disabled:pointer-events-none", saving && "opacity-50")}
+              // 꺼진 동안에도 초점을 잃지 않는다
+              focusableWhenDisabled
+              disabled={done !== ""}
+              busy={saving}
+              onClick={onAdd}
+            >
+              <span className="flex items-center justify-center gap-2">
+                {status.state === "added" && <CheckIcon className="text-gold" />}
+                {done || t("awards.addHere")}
+              </span>
+            </Button>
+          ) : (
+            <Link href="/login" className={cn(buttonVariants(), half, addHalf)}>
+              {t("awards.addHere")}
+            </Link>
+          )}
+        </div>
         <p role="status" className="sr-only">
-          {added ? t("awards.added") : ""}
+          {done}
         </p>
         {/* 글이 나올 때 아래가 한 번에 밀리지 않게 높이를 천천히 연다 */}
         <div

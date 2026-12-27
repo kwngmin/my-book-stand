@@ -191,7 +191,9 @@ export const ko = {
   "awards.place": "{rank}위",
   "awards.rating": "{count}명, 평균 별점 {rating}점",
   "awards.add": "{year}년 기록부에 추가",
-  "awards.added": "추가했습니다",
+  "awards.addHere": "기록부에 추가",
+  "awards.added": "추가됨",
+  "awards.full": "가득 참",
 
   "support.notices": "공지사항",
   "support.empty": "아직 공지사항이 없습니다",

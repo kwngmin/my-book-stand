@@ -86,7 +86,11 @@ const openList = (page) => page.getByRole("button", { name: "목록 열기" }).c
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
 const pullSheet = async (page, distance, steps, hold) => {
-  const { x, y, width } = await page.locator("[data-sheet-handle]").filter({ visible: true }).boundingBox();
+  const { x, y, width } = await page
+    .locator("[data-sheet-handle]")
+    .filter({ visible: true })
+    .last() // 시트 위에 시트가 있으면 맨 위 것
+    .boundingBox();
   await drag(page, [[distance, steps]], true, { start: { x: x + width / 2, y: y + 24 }, hold });
 };
 
@@ -420,6 +424,40 @@ const SCENARIOS = {
       else await page.keyboard.press("Escape");
       await wait(page, 450);
     }
+    await nav.getByRole("link", { name: "기록부" }).click();
+    await wait(page, 900);
+  },
+  // 책 창은 열어 둔 채 연도의 시트(메뉴)만 여닫는다. 고르기와 뒤로 가기, 끌어내리기까지
+  "어워드 책의 연도 여닫기": async (page, touch) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: /어워드/ }).click();
+    await wait(page, 900);
+    await page.locator("[data-rank-book]").first().click();
+    await wait(page, 600);
+    const open = () => page.getByRole("dialog").getByRole("group").getByRole("button").first().click();
+    const closings = [() => page.keyboard.press("Escape"), () => page.keyboard.press("Escape")];
+    if (touch)
+      closings.push(
+        () => page.goBack(),
+        () => pullSheet(page, 220, 10, 0),
+      );
+    for (const close of closings) {
+      await open();
+      await wait(page, 550);
+      await close();
+      await wait(page, 450);
+    }
+    for (const name of [/^2025년/, /^2026년/]) {
+      await open();
+      await wait(page, 550);
+      await page
+        .getByRole("menuitemradio", { name })
+        .or(page.getByRole("dialog").last().getByRole("button", { name }))
+        .click();
+      await wait(page, 500);
+    }
+    await page.keyboard.press("Escape");
+    await wait(page, 450);
     await nav.getByRole("link", { name: "기록부" }).click();
     await wait(page, 900);
   },

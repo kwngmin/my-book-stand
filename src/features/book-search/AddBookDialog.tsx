@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
-import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
@@ -114,35 +114,43 @@ function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: 
   return (
     <>
       {/* 닫기 버튼을 비켜난다 */}
-      <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
+      <div className="flex min-h-6 shrink-0 items-center pr-10">
         <DialogTitle>{t("add.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
-        <span className="relative min-w-0">
-          <select
-            aria-label={t("add.year")}
-            value={year}
-            disabled={adding}
-            onChange={(event) => {
-              setYear(Number(event.target.value));
-              setMessage("");
-            }}
-            className={cn(
-              yearPill,
-              "h-[40px] max-w-full appearance-none pr-[34px] pl-[14px] text-base font-semibold",
-            )}
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {t("year.value", { year: y })}
-              </option>
-            ))}
-          </select>
-          <YearPillArrow />
-        </span>
       </div>
 
-      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 한 줄에 둔다 */}
-      <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
+      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
+      <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
+        {/* 연도의 글자는 제목과 같은 16px 에서 시작한다 */}
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative -ml-[11px] shrink-0">
+            <select
+              aria-label={t("add.year")}
+              value={year}
+              disabled={adding}
+              onChange={(event) => {
+                setYear(Number(event.target.value));
+                setMessage("");
+              }}
+              className={cn(
+                yearPill,
+                "h-[40px] max-w-full appearance-none pr-[34px] pl-[14px] text-base font-semibold",
+              )}
+            >
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {t("year.value", { year: y })}
+                </option>
+              ))}
+            </select>
+            <YearPillArrow />
+          </span>
+          <OriginPicker
+            ref={originsRef}
+            origin={origin}
+            onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
+          />
+        </div>
         <form
           role="search"
           onSubmit={submit}
@@ -180,14 +188,9 @@ function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: 
             onClick={clear}
             className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
           >
-            <CloseIcon />
+            <ClearIcon filled />
           </button>
         </form>
-        <OriginPicker
-          ref={originsRef}
-          origin={origin}
-          onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
-        />
       </div>
 
       <div

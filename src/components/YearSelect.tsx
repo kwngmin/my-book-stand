@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { CheckIcon } from "@/components/icons";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
@@ -13,6 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useBackToClose } from "@/features/bookshelf/use-back-to-close";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +23,15 @@ interface YearSelectProps {
   selected: number;
   /** 연도마다 꽂은 권수. 없으면 적지 않는다 */
   counts?: Readonly<Record<number, number>>;
+  /** 연도 옆에 적는 짧은 말. 없으면 적지 않는다 */
+  notes?: Readonly<Record<number, string>>;
   /** 화면에 보이는 중인지. 가려지면 열어 둔 것을 닫는다 */
   visible?: boolean;
+  disabled?: boolean;
+  /** 다른 창 안에서 연다. 시트가 그 창 위에 뜨고, 뒤로 가기는 시트만 닫는다 */
+  stacked?: boolean;
+  /** 버튼의 생김새. 없으면 화면 맨 위의 제목 모양이다 */
+  look?: { button: string; arrow: string; align: number };
   onSelect: (year: number) => void;
 }
 
@@ -50,13 +58,49 @@ function startInMenu(item: HTMLElement | null) {
   return () => cancelAnimationFrame(frame);
 }
 
-/** 화면 맨 위 왼쪽의 연도 버튼. 누르면 고르는 목록이 메뉴로, 휴대폰에서는 바텀시트로 뜬다. 책장과 어워드가 함께 쓴다 */
-export function YearSelect({ years, selected, counts, visible = true, onSelect }: YearSelectProps) {
+/**
+ * 화면 맨 위 왼쪽의 생김새. 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 배경은 그보다 15px 왼쪽, 화면 끝의 1px 안에서
+ * 시작하므로 초점 테두리는 안쪽에 그린다. 높이는 같은 줄의 아이콘 버튼과 같고, 누르는 자리는 touch-bar 가 48px 이상으로 넓힌다
+ */
+const TITLE_LOOK = {
+  button: cn(
+    yearPill,
+    "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[28px] pl-[14px] bar-title -outline-offset-2",
+  ),
+  arrow: "right-[5px] size-[24px]",
+  align: 15,
+};
+
+/**
+ * 연도 버튼. 누르면 고르는 목록이 메뉴로, 휴대폰에서는 바텀시트로 뜬다.
+ * 책장과 어워드의 맨 위 왼쪽, 어워드의 책 창이 함께 쓴다
+ */
+export function YearSelect({
+  years,
+  selected,
+  counts,
+  notes,
+  visible = true,
+  disabled = false,
+  stacked = false,
+  look = TITLE_LOOK,
+  onSelect,
+}: YearSelectProps) {
   const t = useT();
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   if (open && !visible) setOpen(false);
   const close = () => setOpen(false);
   const { visit, attach, grab } = useSheet(open && phone, close);
+  /** 시트를 열기 시작해서 다 닫힐 때까지. 닫히던 중에 메뉴로 바뀌거나 화면을 떠나면 다 닫혔다는 소식이 오지 않는다 */
+  const [mounted, setMounted] = useState(false);
+  const sheetOpen = open && phone;
+  if (sheetOpen && !mounted) setMounted(true);
+  if (!phone && mounted) setMounted(false);
+  useLayoutEffect(() => () => setMounted(false), []);
+  useBackToClose(stacked && sheetOpen, mounted, () => {
+    close();
+    return true;
+  });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
 
@@ -65,10 +109,10 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
     centerSelected(item);
   };
 
-  const count = (year: number) =>
-    counts?.[year] ? (
-      <span className="text-[13px] text-muted-foreground">{t("year.books", { count: counts[year] })}</span>
-    ) : null;
+  const noteOf = (year: number) => {
+    const note = notes?.[year] ?? (counts?.[year] ? t("year.books", { count: counts[year] }) : "");
+    return note && <span className="text-[13px] font-normal text-muted-foreground">{note}</span>;
+  };
 
   return (
     <>
@@ -78,20 +122,16 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
           {...trigger}
           aria-label={t("year.chooseFrom", { year: selected })}
           title={t("year.choose")}
-          // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 배경은 그보다 15px 왼쪽, 화면 끝의 1px 안에서 시작하므로
-          // 초점 테두리는 안쪽에 그린다. 높이는 같은 줄의 아이콘 버튼과 같고, 누르는 자리는 touch-bar 가 48px 이상으로 넓힌다
-          className={cn(
-            yearPill,
-            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[28px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
-          )}
+          disabled={disabled}
+          className={cn("touch-manipulation select-none", look.button)}
         >
           {t("year.value", { year: selected })}
-          <YearPillArrow className="right-[5px] size-[24px]" />
+          <YearPillArrow className={look.arrow} />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-year-list
           align="start"
-          alignOffset={15} // 글자의 왼쪽 끝에 맞춘다
+          alignOffset={look.align} // 글자의 왼쪽 끝에 맞춘다
           sideOffset={4}
           className="max-h-[min(var(--available-height),22rem)] w-44 overscroll-contain"
         >
@@ -105,16 +145,22 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
                 className="h-11 justify-between gap-3 px-3 pr-9 text-base tabular-nums data-checked:font-semibold"
               >
                 {t("year.value", { year })}
-                {count(year)}
+                {noteOf(year)}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
       {phone && (
-        <Dialog key={visit} open={open} onOpenChange={setOpen}>
+        <Dialog
+          key={visit}
+          open={open}
+          onOpenChange={setOpen}
+          onOpenChangeComplete={(opened) => !opened && setMounted(false)}
+        >
           <DialogContent
             ref={attach}
+            stacked={stacked}
             initialFocus={selectedRef}
             finalFocus={buttonRef}
             overlayClassName={sheetClass.overlay}
@@ -146,7 +192,7 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
                       )}
                     >
                       {t("year.value", { year })}
-                      {count(year)}
+                      {noteOf(year)}
                       {current && <CheckIcon className="ml-auto shrink-0 text-gold" />}
                     </button>
                   </li>
