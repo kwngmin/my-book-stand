@@ -219,8 +219,6 @@ export const en: Messages = {
     one: "{count} reader, average rating {rating} out of 5",
     other: "{count} readers, average rating {rating} out of 5",
   },
-  "awards.add": "Add to my book log",
-  "awards.addBook": "Add {title} to my book log",
   "awards.added": "Added",
 
   "friends.shelves": "Neighbors' book logs",

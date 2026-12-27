@@ -29,7 +29,6 @@ const keepYear = (tx: Tx, profileId: string, year: number) =>
 
 const shelfOrder = [
   { position: { sort: "asc", nulls: "first" } },
-  { finishedOn: { sort: "desc", nulls: "first" } },
   { createdAt: "desc" },
   { id: "asc" },
 ] satisfies Prisma.ShelfEntryOrderByWithRelationInput[];
@@ -120,13 +119,12 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         // 나중에 꽂은 책이 앞에 오므로, 앞에 둘 책일수록 1ms 씩 늦은 때를 적는다. 모두 이미 있던 책보다는 늦다
         const newest = Math.max(0, ...shelf.map(({ createdAt }) => createdAt.getTime()));
         const latest = Math.max(Date.now(), newest + fresh.length);
-        const data = fresh.map(({ isbn13, itemId, finishedOn }, i) => ({
+        const data = fresh.map(({ isbn13, itemId }, i) => ({
           id: randomUUID(),
           profileId,
           year,
           isbn13,
           itemId,
-          finishedOn: finishedOn ? new Date(finishedOn) : null,
           createdAt: new Date(latest - i),
         }));
         await tx.shelfEntry.createMany({ data });

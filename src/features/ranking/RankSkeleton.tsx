@@ -5,7 +5,10 @@ import {
   byline,
   smallCard,
   smallCover,
+  smallCoverSize,
   smallList,
+  smallStats,
+  smallText,
   topCard,
   topCover,
   topList,
@@ -27,7 +30,6 @@ export const RankSkeleton = () => (
               </div>
               <BoneLine width="45%" height={10} className={byline} />
               <BoneLine width="55%" height={12} className={byline} />
-              <Bone className="mt-1 size-10 rounded-full!" />
             </div>
           </Pulse>
         </div>
@@ -37,18 +39,13 @@ export const RankSkeleton = () => (
       {[3, 4, 5, 6, 7, 8].map((i) => (
         <div key={i} className="border-t">
           <Pulse index={i} className={cn(smallCard, "border-0")}>
-            <div className="flex gap-3">
-              <Bone className={`aspect-[2/3] shrink-0 rounded-[3px]! ${smallCover}`} />
-              <div className="min-w-0 flex-1">
-                <BoneLine width="30px" height={12} className="text-xs leading-5" />
-                <BoneLine width="80%" height={14} className="text-sm leading-6" />
-                <BoneLine width="55%" height={10} className="text-xs" />
-              </div>
+            <Bone className={`aspect-[2/3] rounded-[3px]! ${smallCover} ${smallCoverSize}`} />
+            <div className={smallText}>
+              <BoneLine width="30px" height={12} className="text-xs leading-5" />
+              <BoneLine width="80%" height={14} className="text-sm leading-snug" />
+              <BoneLine width="55%" height={10} className="text-xs" />
             </div>
-            <div className="flex items-center justify-between">
-              <BoneLine width="64px" height={12} className={byline} />
-              <Bone className="size-10 rounded-full!" />
-            </div>
+            <BoneLine width="64px" height={12} className={`${byline} ${smallStats}`} />
           </Pulse>
         </div>
       ))}

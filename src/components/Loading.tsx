@@ -115,7 +115,7 @@ export const BoneLine = ({
   className,
 }: {
   width: string;
-  height: 10 | 12 | 14;
+  height: 10 | 12 | 14 | 18;
   className?: string;
 }) => (
   <span className={cn(styles.line, className)}>

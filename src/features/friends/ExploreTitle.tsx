@@ -6,14 +6,14 @@ import { useT } from "@/i18n/client";
 export function ExploreTitle() {
   const t = useT();
   return (
-    <>
-      {t("nav.friends")}{" "}
+    <span className="flex items-center gap-2">
+      <span className="truncate">{t("nav.friends")}</span>{" "}
       <span
         data-beta
-        className="ml-0.5 inline-block rounded-md bg-brown px-1.5 align-[0.1em] text-xs leading-[1.6] font-bold text-black"
+        className="shrink-0 rounded-md bg-brown px-1.5 text-xs leading-[1.6] font-bold text-black"
       >
         {t("nav.beta")}
       </span>
-    </>
+    </span>
   );
 }

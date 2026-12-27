@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { BackIcon } from "@/components/icons";
@@ -14,7 +13,6 @@ import { Lamp } from "@/features/intro/Lamp";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { isDemoMode } from "@/lib/demo";
-import symbol from "../icon.svg";
 import styles from "./login.module.css";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("login.title") });
@@ -66,8 +64,6 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <div className={styles.plank} />
         </div>
         <main className={styles.panel}>
-          {/* 이름이 바로 아래에 있어 그림은 읽지 않는다 */}
-          <Image src={symbol} alt="" width={64} height={64} unoptimized priority className={styles.symbol} />
           <h1 className={styles.name}>
             <T k="app.name" />
           </h1>

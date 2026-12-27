@@ -202,8 +202,6 @@ export const zhHant: Messages = {
   "awards.empty": "{year}年還沒有排行榜",
   "awards.place": "第{rank}名",
   "awards.rating": "{count} 人，平均評分 {rating} 分",
-  "awards.add": "加入我的讀書紀錄",
-  "awards.addBook": "將 {title} 加入我的讀書紀錄",
   "awards.added": "已加入",
 
   "friends.shelves": "鄰居的讀書紀錄",

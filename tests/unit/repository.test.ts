@@ -20,27 +20,26 @@ let pool: Pool;
 let repository: Repository;
 
 const isbn = (i: number) => `978${String(i).padStart(10, "0")}`;
-const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year, finishedOn: null });
+const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year });
 const join = async () => (await repository.ensureProfile(randomUUID())).id;
 
-const addOne = async (profileId: string, { year, ...entry }: ReturnType<typeof book> | DatedBook) => {
+const addOne = async (profileId: string, { year, ...entry }: ReturnType<typeof book>) => {
   const added = await repository.addEntries(profileId, year, [entry]);
   return added.ok ? { ok: true as const, id: added.ids[0]! } : added;
 };
-type DatedBook = Omit<ReturnType<typeof book>, "finishedOn"> & { finishedOn: string };
 
 const migration = (name: string) => readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
 
 const OLD_ID = "00000000-0000-4000-8000-000000000001";
 const OLD_RECORDS = `
   INSERT INTO "profiles" ("id", "public_id", "display_name") VALUES ('${OLD_ID}', 'o1dshe1f00', '옛 사용자');
-  INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year", "finished_on", "created_at")
-  SELECT gen_random_uuid(), '${OLD_ID}', '978' || lpad(i::text, 10, '0'), i, 2020,
-         CASE WHEN i % 3 = 0 THEN NULL ELSE make_date(2020, 1 + i % 5, 1) END, now() - (i % 7) * interval '1 day'
+  INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year", "created_at")
+  SELECT gen_random_uuid(), '${OLD_ID}', '978' || lpad(i::text, 10, '0'), i, 2020, now() - (i % 7) * interval '1 day'
   FROM generate_series(1, 40) AS i;
   INSERT INTO "shelf_entries" ("id", "profile_id", "isbn13", "item_id", "year")
   VALUES (gen_random_uuid(), '${OLD_ID}', '9780000000001', 1, 2018);
 `;
+// 읽은 날로도 줄을 세우던 이전 앱의 순서
 const OLD_ORDER = `WHERE "year" = 2020 ORDER BY "finished_on" DESC NULLS FIRST, "created_at" DESC, "id" ASC`;
 let oldOrder: { id: string }[];
 
@@ -69,17 +68,41 @@ beforeAll(async () => {
   );
   await repository.deleteProfile(me);
   await db.exec(migration("20261229000000_friends_and_notices"));
+  // 읽은 날 열을 아직 없애지 않은 DB 에서 새 앱이 먼저 뜬 때
+  withFinishedOn = await useEverything();
+  oldOrderWithFinishedOn = (await repository.listEntries(OLD_ID, 2020)).map(({ id }) => ({ id }));
+  const first = `WHERE "id" = '${oldOrder[0]!.id}'`;
+  await db.exec(`UPDATE "shelf_entries" SET "finished_on" = '2020-03-01' ${first}`);
+  dropRefused = await db.exec(migration("20261230000000_drop_finished_on")).then(
+    () => "",
+    (error: Error) => error.message,
+  );
+  const days = `SELECT "finished_on"::text AS "day" FROM "shelf_entries" WHERE "finished_on" IS NOT NULL`;
+  afterRefusal = { days: (await db.query(days)).rows, checks: await finishedOnChecks() };
+  await db.exec(`UPDATE "shelf_entries" SET "finished_on" = NULL ${first}`);
+  await db.exec(migration("20261230000000_drop_finished_on"));
 });
+
+const finishedOnChecks = async () =>
+  (await db.query("SELECT 1 FROM pg_constraint WHERE conname = 'shelf_entries_finished_on_check'")).rows
+    .length;
 
 const snapshot = async () => {
   const tables = ["profiles", "shelf_entries", "shelf_years"];
-  const read = (table: string) => db.query(`SELECT * FROM "${table}" ORDER BY 1, 2`);
-  return Promise.all(tables.map(async (table) => (await read(table)).rows));
+  const read = (table: string) => db.query<Record<string, unknown>>(`SELECT * FROM "${table}" ORDER BY 1, 2`);
+  const rows = await Promise.all(tables.map(async (table) => (await read(table)).rows));
+  // 없앤 열(모두 비어 있다)은 견주지 않는다
+  for (const row of rows.flat()) delete row.finished_on;
+  return rows;
 };
 let before: unknown[][];
 let withoutInquiries: Awaited<ReturnType<typeof useEverything>>;
 let withoutFriends: Awaited<ReturnType<typeof useEverything>>;
 let friendsRefused: boolean;
+let withFinishedOn: Awaited<ReturnType<typeof useEverything>>;
+let oldOrderWithFinishedOn: { id: string }[];
+let dropRefused: string;
+let afterRefusal: { days: unknown[]; checks: number };
 
 /** 문의 말고 화면이 부르는 것을 모두 한 번씩 부른 뒤 흔적을 지운다 */
 async function useEverything() {
@@ -242,26 +265,25 @@ test("메모는 본인만 쓰고 지우며, 책을 빼면 함께 사라진다. 1
   expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
 });
 
-test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂은 것부터 그 앞에 이어진다", async () => {
-  const me = await join();
-  await addOne(me, { ...book(1), finishedOn: "2026-03-01" });
-  await addOne(me, { ...book(2), finishedOn: "2026-09-10" });
-  await addOne(me, book(3));
-  await addOne(me, book(4));
-  const entries = await repository.listEntries(me, 2026);
-  expect(entries.map((e) => e.itemId)).toEqual([5, 4, 3, 2]);
-  // 읽은 날은 화면에 보내지 않지만, 별점과 메모를 고쳐도 기록은 남아 있다
-  expect(entries.some((e) => "finishedOn" in e)).toBe(false);
-  const dated = entries[2]!.id;
-  await repository.setRating(me, dated, 4);
-  await repository.setMemo(me, dated, "메모");
-  const { rows } = await pool.query(
-    `SELECT "finished_on"::text AS "day" FROM "shelf_entries" WHERE "id" = '${dated}'`,
-  );
-  expect(rows).toEqual([{ day: "2026-09-10" }]);
+test("읽은 날 열이 있는 DB 에서도 없앤 DB 에서도 똑같이 되고, 순서를 정하지 않은 책은 나중에 꽂은 것부터다", async () => {
+  expect(withFinishedOn.done).not.toContain(false);
+  expect(withFinishedOn).toMatchObject({ refused: false, gone: true });
+  expect(await useEverything()).toEqual(withFinishedOn);
+  expect(oldOrderWithFinishedOn).toEqual(oldOrder);
 });
 
-test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더해도 옛 기록은 한 글자도 바뀌지 않는다", async () => {
+test("날짜가 적힌 줄이 하나라도 있으면 읽은 날 열을 없애지 않고, 비어 있으면 열과 제약만 없앤다", async () => {
+  expect(dropRefused).toContain("shelf_entries.finished_on");
+  // 막혔을 때는 날짜도 제약도 그대로다
+  expect(afterRefusal).toEqual({ days: [{ day: "2020-03-01" }], checks: 1 });
+  const { rows } = await db.query(
+    "SELECT 1 FROM information_schema.columns WHERE table_name = 'shelf_entries' AND column_name = 'finished_on'",
+  );
+  expect(rows).toHaveLength(0);
+  expect(await finishedOnChecks()).toBe(0);
+});
+
+test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더하고 읽은 날 열을 없애도 옛 기록은 한 글자도 바뀌지 않는다", async () => {
   expect(withoutInquiries.done).not.toContain(false);
   expect(withoutInquiries).toMatchObject({ refused: true, gone: true });
   const after = await snapshot();

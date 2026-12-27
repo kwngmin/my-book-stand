@@ -201,8 +201,6 @@ export const zhHans: Messages = {
   "awards.empty": "{year}年还没有榜单",
   "awards.place": "第{rank}名",
   "awards.rating": "{count} 人，平均评分 {rating} 分",
-  "awards.add": "添加到我的读书记录",
-  "awards.addBook": "将 {title} 添加到我的读书记录",
   "awards.added": "已添加",
 
   "friends.shelves": "邻居的读书记录",

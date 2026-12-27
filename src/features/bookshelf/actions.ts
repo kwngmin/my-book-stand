@@ -60,9 +60,7 @@ export async function addBooks(input: unknown): Promise<ActionResult<AddedBooks>
       // 상품 번호는 브라우저가 보낸 값을 믿지 않고 예스24에서 다시 확인한 값을 쓴다.
       // 여기서 받은 정보는 캐시에 남아, 아래에서 책장을 읽을 때 다시 묻지 않는다
       const books = await Promise.all(fresh.map(({ isbn13 }) => getBookNow(isbn13)));
-      const entries = books.flatMap((book) =>
-        book ? [{ isbn13: book.isbn13, itemId: book.itemId, finishedOn: null }] : [],
-      );
+      const entries = books.flatMap((book) => (book ? [{ isbn13: book.isbn13, itemId: book.itemId }] : []));
       if (entries.length === 0) return { ok: false, message: t("add.unavailable") };
       const added = await repository.addEntries(owner.id, year, entries);
       if (!added.ok) return noRoom(t, year, added.room);

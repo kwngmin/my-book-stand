@@ -60,7 +60,7 @@ for (const [name, mark] of [
     await tab(page, name).click();
     // 화면 이름은 기다리지 않는다
     await expect(loading(page).getByRole("heading", { level: 1 })).toContainText(name);
-    await expect(loading(page).locator(mark)).toHaveCSS("opacity", "1");
+    await expect(loading(page).locator(mark).last()).toHaveCSS("opacity", "1");
     await expect(loading(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name }).filter({ visible: true })).toBeVisible();
     await page.waitForTimeout(400);

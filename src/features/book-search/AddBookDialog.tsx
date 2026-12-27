@@ -7,7 +7,7 @@ import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/co
 import { SourceNote } from "@/components/SourceNote";
 import { yearPill, YearPillArrow } from "@/components/YearPill";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
@@ -17,20 +17,16 @@ import type { BookSearchItem } from "../books/types";
 import { OriginPicker } from "./OriginPicker";
 import { useBookSearch } from "./use-book-search";
 
-export type PickedBook = Pick<BookSearchItem, "isbn13" | "title" | "author"> & { coverUrl: string | null };
-
 interface AddBookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 이 연도의 책장에 꽂는다 */
   year: number;
-  /** 고를 수 있는 연도. 없으면 연도를 바꿀 수 없다 */
-  years?: number[];
+  /** 고를 수 있는 연도 */
+  years: number[];
   /** 이웃의 책장 위에 뜬 창인지. 내 책장에 꽂힌다고 적는다 */
   visiting?: boolean;
   demo: boolean;
-  /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
-  preset?: PickedBook;
   onAdded: (added: AddedBooks) => void;
 }
 
@@ -65,13 +61,12 @@ function AddBookForm({
   years,
   visiting = false,
   demo,
-  preset,
   onAdded,
   onOpenChange,
 }: AddBookDialogProps) {
   const t = useT();
   const [year, setYear] = useState(initialYear);
-  const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
+  const [picked, setPicked] = useState<BookSearchItem[]>([]);
   const [message, setMessage] = useState("");
   const [adding, startAdd] = useTransition();
   const queryRef = useRef<HTMLInputElement>(null);
@@ -127,92 +122,86 @@ function AddBookForm({
 
   return (
     <>
-      {years ? (
-        // 닫기 버튼을 비켜난다
-        <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
-          <DialogTitle>{t("add.title")}</DialogTitle>
-          {!visiting && <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>}
-          <span className="relative min-w-0">
-            <select
-              aria-label={t("add.year")}
-              value={year}
-              disabled={adding}
-              onChange={(event) => {
-                setYear(Number(event.target.value));
-                setMessage("");
-              }}
-              className={cn(yearPill, "max-w-full appearance-none")}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {t("year.value", { year: y })}
-                </option>
-              ))}
-            </select>
-            <YearPillArrow />
-          </span>
-        </div>
-      ) : (
-        <DialogHeader>
-          <DialogTitle>{t("add.title")}</DialogTitle>
-          <DialogDescription>{t("add.toYear", { year })}</DialogDescription>
-        </DialogHeader>
-      )}
+      {/* 닫기 버튼을 비켜난다 */}
+      <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
+        <DialogTitle>{t("add.title")}</DialogTitle>
+        {!visiting && <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>}
+        <span className="relative min-w-0">
+          <select
+            aria-label={t("add.year")}
+            value={year}
+            disabled={adding}
+            onChange={(event) => {
+              setYear(Number(event.target.value));
+              setMessage("");
+            }}
+            className={cn(
+              yearPill,
+              "h-[40px] max-w-full appearance-none pr-[34px] pl-[14px] text-base font-semibold",
+            )}
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {t("year.value", { year: y })}
+              </option>
+            ))}
+          </select>
+          <YearPillArrow />
+        </span>
+      </div>
 
       {visiting && (
         <DialogDescription className="-mt-1 shrink-0">{t("add.toYear", { year })}</DialogDescription>
       )}
 
-      {!preset && (
-        // 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 한 줄에 둔다
-        <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
-          <form
-            role="search"
-            onSubmit={submit}
-            // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-            className="flex h-[56px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 한 줄에 둔다 */}
+      <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
+        <form
+          role="search"
+          onSubmit={submit}
+          // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
+          className="flex h-[56px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+        >
+          {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
+          <button
+            type="submit"
+            aria-label={t("add.search")}
+            title={t("add.search")}
+            disabled={searching}
+            className={cn(searchButton, "not-disabled:hover:text-foreground")}
           >
-            {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
-            <button
-              type="submit"
-              aria-label={t("add.search")}
-              title={t("add.search")}
-              disabled={searching}
-              className={cn(searchButton, "not-disabled:hover:text-foreground")}
-            >
-              <SearchIcon />
-            </button>
-            <input
-              ref={queryRef}
-              type="search"
-              name="query"
-              aria-label={t("add.query")}
-              placeholder={t("add.query")}
-              required
-              maxLength={100}
-              autoFocus
-              enterKeyHint="search"
-              className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-            />
-            <button
-              type="button"
-              aria-label={t("add.clear")}
-              title={t("add.clear")}
-              // 초점을 가져오지 않아 자판이 그대로 있다
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={clear}
-              className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
-            >
-              <CloseIcon />
-            </button>
-          </form>
-          <OriginPicker
-            ref={originsRef}
-            origin={origin}
-            onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
+            <SearchIcon />
+          </button>
+          <input
+            ref={queryRef}
+            type="search"
+            name="query"
+            aria-label={t("add.query")}
+            placeholder={t("add.query")}
+            required
+            maxLength={100}
+            autoFocus
+            enterKeyHint="search"
+            className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
-        </div>
-      )}
+          <button
+            type="button"
+            aria-label={t("add.clear")}
+            title={t("add.clear")}
+            // 초점을 가져오지 않아 자판이 그대로 있다
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={clear}
+            className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
+          >
+            <CloseIcon />
+          </button>
+        </form>
+        <OriginPicker
+          ref={originsRef}
+          origin={origin}
+          onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
+        />
+      </div>
 
       <div
         className={cn(
@@ -232,20 +221,7 @@ function AddBookForm({
           )}
         >
           {searching && !items && <ResultsSkeleton />}
-          {preset && (
-            <div className="flex items-center gap-3 px-2">
-              <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
-              <div className="min-w-0">
-                <p lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>
-                  {preset.title}
-                </p>
-                <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
-                  {preset.author}
-                </p>
-              </div>
-            </div>
-          )}
-          {!preset && items?.length === 0 && (
+          {items?.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-8">
               <p className="text-center text-muted-foreground">{t("add.nothing")}</p>
               {!shown?.anyOrigin && (
@@ -260,7 +236,7 @@ function AddBookForm({
               )}
             </div>
           )}
-          {!preset && items && items.length > 0 && (
+          {items && items.length > 0 && (
             <ul aria-label={t("add.results")} className="animate-in duration-200 fade-in-0">
               {items.map((item) => {
                 const selected = picked.some(({ isbn13 }) => isbn13 === item.isbn13);
@@ -323,7 +299,7 @@ function AddBookForm({
             onClick={add}
             busy={adding}
           >
-            {preset ? t("add.one", { year }) : t("add.many", { year, count: picked.length })}
+            {t("add.many", { year, count: picked.length })}
           </Button>
         </div>
       )}

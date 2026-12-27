@@ -15,17 +15,17 @@ import { flushSync } from "react-dom";
 import { BackFromShelf } from "@/components/BackFromShelf";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
-import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
 import type { SavedFriend } from "@/features/friends/find-friend";
 import { FriendName } from "@/features/friends/FriendName";
+import { addingKey, setAdding } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
 import { rateBook, removeBook, reorderBooks, type AddedBooks } from "./actions";
-import { barButton } from "./bar-button";
+import { barButton, barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
@@ -186,6 +186,9 @@ export function StandScreen(props: StandScreenProps) {
       edit(year, (books) => (books.some((b) => b.id === book.id) ? books : books.toSpliced(index, 0, book)));
       notify(result?.message ?? t("remove.failed"));
       void refresh(year);
+    } else {
+      // 어워드에서 추가한 책이었으면 거기서 다시 추가할 수 있다
+      setAdding(addingKey(shelfId, year, book.isbn13), { state: "idle" });
     }
   };
 
@@ -261,9 +264,8 @@ export function StandScreen(props: StandScreenProps) {
   const count = shelf.books.length;
   const editing = isOwner ? { onRate: rate } : {};
 
-  const hiddenInLibrary = inLibrary ? "" : undefined;
   const picker = (
-    <div className={styles.years} data-hidden={hiddenInLibrary}>
+    <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
       <YearPicker
         years={openYears}
         selected={selected}
@@ -274,36 +276,17 @@ export function StandScreen(props: StandScreenProps) {
       />
     </div>
   );
-  /** 내 책장의 위쪽 줄. 두 화면의 이름은 같은 자리에서 바뀐다 */
-  const myHead = (
-    <TitledYears
-      title={
-        <>
-          <span className={styles.name} data-hidden={hiddenInLibrary}>
-            {t("nav.stand")}
-          </span>
-          <span className={cn(styles.name, "absolute left-[12px]")} data-hidden={inLibrary ? undefined : ""}>
-            {t("nav.library")}
-          </span>
-        </>
-      }
-    >
-      {picker}
-    </TitledYears>
-  );
-  /** 이웃의 책장. 뒤로 가기 옆에 연도만 둔다. 내 것이 아니므로 "내 서재"가 아니라 "서재"다 */
-  const neighborHead = (
+  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다.
+  // 이웃의 것은 내 것이 아니므로 "내 서재"가 아니라 "서재"다
+  const LibraryTitle = isOwner && inLibrary ? "h1" : "h2";
+  const head = (
     <div className={styles.head}>
+      {!(isOwner && inLibrary) && <h1 className="sr-only">{t(isOwner ? "nav.stand" : "shelf.public")}</h1>}
       {picker}
       {/* 목록(Library.tsx)과 함께 떠오른다 */}
-      <h2
-        className={cn(
-          "truncate pl-[12px] text-lg font-bold",
-          inLibrary ? "animate-in duration-200 fade-in-0" : "invisible",
-        )}
-      >
-        {t("nav.libraryPublic")}
-      </h2>
+      <LibraryTitle className={cn(barTitle, inLibrary ? "animate-in duration-200 fade-in-0" : "invisible")}>
+        {t(isOwner ? "nav.library" : "nav.libraryPublic")}
+      </LibraryTitle>
     </div>
   );
 
@@ -330,7 +313,7 @@ export function StandScreen(props: StandScreenProps) {
       <main className={styles.screen}>
         <div className={styles.bar}>
           {isOwner ? (
-            myHead
+            head
           ) : (
             <div className={styles.lead}>
               <BackFromShelf signedIn={signedIn}>
@@ -340,7 +323,7 @@ export function StandScreen(props: StandScreenProps) {
                   </span>
                 )}
               </BackFromShelf>
-              {neighborHead}
+              {head}
             </div>
           )}
           {inLibrary ? (
@@ -360,7 +343,6 @@ export function StandScreen(props: StandScreenProps) {
             </button>
           )}
         </div>
-        {!isOwner && <h1 className="sr-only">{t("shelf.public")}</h1>}
         <p className="sr-only" aria-live="polite">
           {inLibrary
             ? t(isOwner ? "nav.library" : "nav.libraryPublic")

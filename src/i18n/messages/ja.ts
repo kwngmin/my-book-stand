@@ -203,8 +203,6 @@ export const ja: Messages = {
   "awards.empty": "{year}年のランキングはまだありません",
   "awards.place": "{rank}位",
   "awards.rating": "{count}人、平均評価 {rating}点",
-  "awards.add": "自分の読書記録に追加",
-  "awards.addBook": "{title} を自分の読書記録に追加",
   "awards.added": "追加しました",
 
   "friends.shelves": "ご近所さんの読書記録",
