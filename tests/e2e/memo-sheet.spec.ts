@@ -431,7 +431,7 @@ for (const [width, height] of [
       .getByRole("menuitemradio", { name: /^2025년/ })
       .or(page.getByRole("dialog").getByRole("button", { name: /^2025년/ }))
       .click();
-    await expect(page.locator("main h2").first()).toContainText("띄어쓰기없는");
+    await expect(page.locator("[role=listbox] ~ div h2")).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const overlaps = await page.evaluate(() => {

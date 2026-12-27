@@ -150,6 +150,16 @@
   margin-inline: auto;
   padding: 20px 24px calc(8px + env(safe-area-inset-bottom));
   text-align: center;
+  text-wrap: balance;
+}
+/* 낱말 가운데에서 줄이 바뀌지 않게 한다(소개 화면과 같다). 글자를 키워 낱말이 칸보다 길 때만 가운데에서 바꾼다 */
+.panel:lang(ja) {
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+.panel:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .name {
   /* 글자를 크게 해도 이름이 한 줄에 들어간다 */

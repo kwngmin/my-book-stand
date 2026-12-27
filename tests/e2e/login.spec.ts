@@ -68,9 +68,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await signIn(page);
-    await page
-      .locator("[aria-haspopup=dialog][title='책 꽂기'], [aria-haspopup=dialog][title='책 추가']")
-      .click();
+    await page.getByRole("button", { name: "책 추가", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("searchbox").fill("변신");
     await page.keyboard.press("Enter");
@@ -85,7 +83,7 @@ for (const [width, height] of [
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
 
-    await page.getByRole("button", { name: "목록보기" }).click();
+    await page.getByRole("button", { name: "목록 열기" }).click();
     await page
       .getByRole("button", { name: /책장에서 빼기$/ })
       .first()

@@ -157,6 +157,8 @@ test("서버가 느려도 뒤로 가기는 처음부터 제자리에서 눌리�
   expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toHaveLength(1);
 
   // 내 책장을 불러오는 동안에는 없다
+  await back(page).click();
+  await expect(rows.first()).toBeVisible();
   await tab(page, "연도별").click();
   await expect(loading).toBeVisible();
   await expect(back(page)).toHaveCount(0);

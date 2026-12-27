@@ -1412,17 +1412,25 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ] as const) {
-  test(`${width}×${height} 어워드의 연도 버튼은 책장과 같은 자리에 있고, 고르면 맨 위부터 그 연도의 순위가 나온다`, async ({
+  test(`${width}×${height} 어워드의 연도 버튼은 내 책장과 같은 자리에 있고, 고르면 맨 위부터 그 연도의 순위가 나온다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await page.goto(`${VISITOR}?year=2026`);
-    const onShelf = await yearButton(page).boundingBox();
+    await signInAs(page, "demo-reader-10");
+    const onShelf = (await yearButton(page).boundingBox())!;
     const look = (el: Element) => {
       const { font, color, borderRadius, padding } = getComputedStyle(el);
       return { font, color, borderRadius, padding };
     };
     const style = await yearButton(page).evaluate(look);
+    // 이웃의 책장에서는 왼쪽에 선 뒤로 가기의 바로 옆이다. 그만큼 밀릴 뿐 높이와 크기, 생김새는 같다
+    await page.goto(`${VISITOR}?year=2026`);
+    const arrow = (await page.locator("main [data-back]").boundingBox())!;
+    const beside = (await yearButton(page).boundingBox())!;
+    expect(beside).toEqual({ ...onShelf, x: beside.x });
+    expect(beside.x - arrow.x - arrow.width).toBeGreaterThanOrEqual(0);
+    expect(beside.x - arrow.x - arrow.width).toBeLessThanOrEqual(4);
+    expect(await yearButton(page).evaluate(look)).toEqual(style);
     await tab(page, "모아보기").click();
     const libraryTop = (await page.locator("[data-library] ul").boundingBox())!.y;
     await tab(page, "어워드").click();
