@@ -7,7 +7,7 @@ import { titleFont } from "@/lib/fonts";
 export function TitleText({
   k,
 }: {
-  k: "intro.title" | "intro.years" | "intro.notes" | "nav.awards" | "nav.friends";
+  k: "intro.title" | "intro.years" | "intro.notes" | "nav.awards" | "nav.friends" | "intro.end";
 }) {
   const text = useT()(k);
   return <span className={titleFont(text.replaceAll("\u00a0", " "))}>{text}</span>;

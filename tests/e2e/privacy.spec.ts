@@ -26,8 +26,8 @@ const spilled = (page: Page) =>
     return out;
   });
 
-test("로그인하지 않아도 고객센터와 로그인 화면에서 방침으로 간다", async ({ page }) => {
-  for (const from of ["/support", "/login"]) {
+test("로그인하지 않아도 고객센터와 로그인, 소개 화면에서 방침으로 간다", async ({ page }) => {
+  for (const from of ["/support", "/login", "/"]) {
     await page.goto(from);
     await page.getByRole("link", { name: TITLES.ko }).click();
     await expect(page).toHaveURL(/\/privacy$/);
@@ -42,7 +42,7 @@ test("로그인하지 않아도 고객센터와 로그인 화면에서 방침으
 test("다른 언어에서는 제목과 링크를 옮기고, 본문이 한국어뿐임을 알린다", async ({ page, baseURL }) => {
   for (const [lang, title] of Object.entries(TITLES)) {
     await speak(page, lang, baseURL!);
-    for (const from of ["/login", "/support"]) {
+    for (const from of ["/login", "/support", "/"]) {
       await page.goto(from);
       await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
     }

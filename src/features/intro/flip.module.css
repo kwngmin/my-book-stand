@@ -1,0 +1,143 @@
+/* 표지가 뒤집혀 메모가 되는 자리. 짜임은 memo.module.css 와 같고, 화면이 아니라 이 상자를 기준으로 놓아 함께 스크롤된다.
+   움직임은 memo-opening.ts 가 transform 과 opacity 로만 쓴다 */
+.place {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding-inline: var(--edge);
+}
+.frame {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(100%, 440px);
+  height: 420px;
+}
+/* 벽에 번진 빛. 메모가 열리면 밝아진다 */
+.glow {
+  position: absolute;
+  inset: -24% -48%;
+  z-index: -1;
+  background: radial-gradient(50% 50%, rgb(222 164 92 / 0.3), transparent);
+  pointer-events: none;
+}
+.cover {
+  position: relative;
+  width: min(60%, 270px);
+  aspect-ratio: 126 / 184;
+  touch-action: manipulation;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--c);
+  box-shadow: 0 26px 44px -10px rgb(0 0 0 / 0.75);
+}
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.14) 0, rgb(0 0 0 / 0.2) 3%, rgb(0 0 0 / 0) 7%);
+}
+.surface,
+.back {
+  border-radius: 14px;
+  background: var(--popover);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.surface {
+  position: absolute;
+  inset: 0;
+}
+.leaf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.turner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.front,
+.back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  backface-visibility: hidden;
+}
+.front {
+  width: 100%;
+  height: 100%;
+}
+.back {
+  transform-origin: 0 0;
+}
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+.page[inert] {
+  pointer-events: none;
+}
+.step {
+  opacity: 0;
+}
+.memo {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  white-space: pre-line;
+  border-radius: 10px;
+  background: var(--field);
+  padding: 16px 18px;
+  font-size: 1.1875rem;
+  line-height: 1.75;
+}
+.memo:lang(ko) {
+  word-break: keep-all;
+}
+.close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+@media (hover: hover) {
+  .close:hover {
+    background: var(--accent);
+  }
+}
+.hint {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+@media (min-width: 1000px) {
+  .frame {
+    width: min(100%, 580px);
+    height: clamp(480px, 41vw, 640px);
+  }
+  .cover {
+    width: min(66%, 27.5vw, 400px);
+  }
+  .page {
+    padding: 28px;
+  }
+  .memo {
+    padding: 24px 28px;
+    font-size: 1.625rem;
+    line-height: 1.8;
+  }
+}

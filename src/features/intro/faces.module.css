@@ -1,0 +1,80 @@
+/* 예시 책의 책등과 앞표지. 둥근 책등의 빛과 표지의 홈은 책장(bookshelf.module.css)과 같다 */
+.band {
+  position: absolute;
+  inset-inline: 0;
+}
+.spineTitle {
+  position: absolute;
+  top: 9.5%;
+  bottom: 14%;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  /* 두께에 맞추고, 작게 그린 책등에서는 높이에도 맞춘다 */
+  --size: min(max(10px, calc(var(--t) * 0.5)), max(10px, calc(var(--k) * 12.5)), calc(var(--k) * var(--fit)));
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+/* 크기가 책마다 다르면 브라우저가 글꼴을 수십 벌 만들어 첫 화면이 늦어진다. 3px 단위로 묶는다 */
+@supports (width: round(down, 1.5px, 1px)) {
+  .spineTitle {
+    font-size: max(8px, round(down, var(--size), 3px));
+  }
+}
+.mark {
+  position: absolute;
+  bottom: 3.5%;
+  width: min(62%, 22px);
+}
+.spines {
+  display: flex;
+  align-items: flex-end;
+}
+/* 두께와 높이를 책장(shelf-geometry.ts)처럼 정수 px 로 맞춘다 */
+.standing {
+  --t: max(18px, var(--mm) * var(--k));
+  position: relative;
+  flex: none;
+  width: var(--t);
+  height: calc(var(--tall) * var(--k));
+}
+@supports (width: round(1.5px, 1px)) {
+  .standing {
+    --t: max(18px, round(var(--mm) * var(--k), 1px));
+    height: round(var(--tall) * var(--k), 1px);
+  }
+}
+/* 책등마다 잘라내기를 두면 화면의 층이 수십 개로 나뉘어 매 프레임이 무거워진다. 넘치는 것은 없다 */
+.standing > * {
+  overflow: visible;
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.art text {
+  font-family: var(--font-title);
+}
+/* 명조로 쓴 제목. 기기에 있는 명조를 쓰고, 없으면 제목 글꼴로 보인다 */
+.art text[data-serif] {
+  font-family:
+    "AppleMyungjo", "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", "Batang", "MBS Title", serif;
+}
+
+.book {
+  position: relative;
+  display: block;
+  width: var(--w);
+  overflow: hidden;
+}
+.book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.14) 0, rgb(0 0 0 / 0.2) 3%, rgb(0 0 0 / 0) 7%),
+    linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 30%, rgb(0 0 0 / 0.16));
+}

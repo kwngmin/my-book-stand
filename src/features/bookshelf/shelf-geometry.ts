@@ -237,6 +237,12 @@ export function raise(
   };
 }
 
+/** 올라서는 높이를 부르는 쪽이 정한다(소개 화면) */
+export const stand = (geometry: ShelfGeometry, liftOf: (height: number) => number): ShelfGeometry => ({
+  ...geometry,
+  lifts: geometry.heights.map(liftOf),
+});
+
 /** pos 에서 가운데가 가장 가까운 책. 책이 없으면 -1 */
 export function nearestIndex(centers: readonly number[], pos: number): number {
   let lo = 0;

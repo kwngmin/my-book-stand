@@ -1,0 +1,550 @@
+/* 소개 화면의 첫 장면 — 등불 하나가 켜진 밤의 책장. 책을 밀면 등불 아래로 온다.
+   세 줄(words · shelf · counter)로 나눠, 글이 길어지거나 글자를 키우면 책장이 그만큼 작아진다.
+   빛과 그늘은 움직이지 않는 그림이다. 책만 그 사이를 지나간다 */
+.page {
+  /* 화면 양옆에 비우는 폭 */
+  --edge: 22px;
+  /* 첫 장면의 벽을 끝까지 잇는 판자 */
+  background: repeating-linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.3) 0 1px,
+    rgb(255 226 178 / 0.045) 1px 2px,
+    transparent 2px 116px
+  );
+}
+/* 예시 데이터를 알리는 띠(DemoBadge)가 위에 있으면 첫 장면이 그만큼 낮아진다 */
+.page > :not(header):first-child ~ main {
+  --above: 24px;
+}
+/* 앱바 뒤까지 벽이 이어진다 */
+.page > header {
+  background: none;
+}
+.hero {
+  /* 책이 서는 가운데와 등의 폭 */
+  --center: 50%;
+  --lamp: 136px;
+  /* 책장의 줄에서 가장 큰 책 위에 비우는 높이(등과 떠오르는 높이) */
+  --head: 72px;
+  /* 책장의 줄보다 위로 넘쳐도 되는 높이. 넓은 화면에서는 펼친 책이 제목의 옆까지 올라온다 */
+  --over: 0px;
+  /* 선반의 두께와 그 아래 이름표의 자리 */
+  --plank: 26px;
+  --label: 118px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: auto minmax(200px, 1fr) auto / minmax(0, 1fr);
+  min-height: calc(100svh - var(--above, 0px));
+  margin-top: calc(-1 * var(--app-bar));
+  padding-top: var(--app-bar);
+  overflow: clip;
+}
+.words {
+  z-index: 3;
+  padding: 14px var(--edge) 0;
+  font-size: min(11.6vw, 7.2svh, 4.5rem);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+/* 낱말 중간에서 줄이 바뀌지 않게 한다. 한 줄에 다 못 들어갈 때만 끊는다 */
+.words:lang(ko),
+.words:lang(ja),
+.words:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.words:lang(ja),
+.words:lang(zh) {
+  font-size: min(10.8vw, 7.2svh, 4.5rem);
+}
+.shelf {
+  position: relative;
+  z-index: 2;
+  container-type: size;
+}
+.counter {
+  position: relative;
+  z-index: 1;
+  padding: calc(var(--plank) + var(--label)) var(--edge) 26px;
+}
+
+/* ── 책장 ── */
+.stage {
+  /* 1mm 를 몇 px 로 그리는지. 가장 큰 책(220mm)이 책장의 줄에 들어가고, 펼친 표지가 화면의 2/3 를 넘지 않는다 */
+  --k: min((100cqh - var(--head)) / 220, 100cqw * 0.66 / 150, 2.9px);
+  position: absolute;
+  inset: calc(-1 * var(--over)) 0 0;
+  isolation: isolate;
+  /* 책과 이름표가 바뀔 때 페이지 전체를 다시 배치하지 않는다 */
+  contain: size layout style;
+  --ground: 0px;
+  --side-nav: 0px;
+}
+.ruler {
+  position: absolute;
+  width: calc(var(--k) * 1000);
+  height: 1px;
+  visibility: hidden;
+}
+.stage:has(> [role="listbox"]:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: auto 5px 3px;
+  height: min(calc(var(--k) * 220 + 20px), 100cqh + var(--over) - 6px);
+  z-index: 3;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  pointer-events: none;
+}
+/* 책 줄은 서버가 그린 것을 이어받으므로 떠오르지 않고 처음부터 서 있다 */
+.stage [role="listbox"] > div {
+  opacity: 1 !important;
+}
+.row {
+  /* 가운데 책의 두께 절반 */
+  --half: calc(max(18px, var(--mm) * var(--k)) / 2);
+  position: absolute;
+  bottom: 0;
+  left: var(--center);
+}
+.before,
+.after {
+  position: absolute;
+  bottom: 0;
+}
+.before {
+  right: var(--half);
+}
+/* 좁은 화면에서는 가까운 책만 보인다. 안 보이는 책까지 배치하면 첫 화면이 늦어진다 */
+@media (max-width: 539px) {
+  .before > :nth-last-child(n + 7),
+  .after > :nth-child(n + 8) {
+    display: none;
+  }
+}
+.after {
+  left: calc(-1 * var(--half));
+}
+
+/* 펼친 책이 벽에 드리우는 그늘. 책이 멈춰 서면 나타난다 */
+.shadow {
+  position: absolute;
+  left: var(--center);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  bottom: 6px;
+  z-index: -1;
+  width: calc(var(--k) * 128);
+  height: calc(var(--k) * 170);
+  margin-left: calc(var(--k) * -64);
+  box-shadow: 0 26px 46px 22px rgb(0 0 0 / 0.62);
+  background: rgb(0 0 0 / 0.6);
+}
+.shadow[data-on] {
+  opacity: 1;
+  transition: opacity 420ms ease 60ms;
+}
+
+/* ── 이름표 ── */
+.label {
+  position: absolute;
+  top: calc(100% + var(--plank));
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  grid-template: 1fr auto / 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  justify-items: center;
+  height: var(--label);
+  padding: 8px 14px 10px;
+  text-align: center;
+}
+.plate {
+  --star: 22px;
+  --star-hit: 28px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.plate[data-on] {
+  opacity: 1;
+  transition: opacity 260ms ease;
+}
+.name {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.hint {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--foreground);
+  touch-action: manipulation;
+  transition:
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+.arrow:active {
+  background: rgb(241 236 228 / 0.16);
+}
+@media (hover: hover) {
+  .arrow:not([aria-disabled="true"]):hover {
+    background: rgb(241 236 228 / 0.12);
+  }
+}
+.arrow[aria-disabled="true"] {
+  opacity: 0.28;
+  cursor: default;
+}
+
+/* ── 빛 ── */
+.wall,
+.beam,
+.shade,
+.lamp {
+  position: absolute;
+  pointer-events: none;
+}
+/* 책장의 줄에서 화면 위 끝까지 넓힌다. 넘친 곳은 hero 가 자른다 */
+.wall,
+.shade {
+  inset: -100svh 0 0;
+}
+/* 판자를 댄 벽. 등 바로 아래가 가장 밝고 멀어지며 어두워진다 */
+.wall {
+  --light: var(--center) calc(100% - var(--k) * 215);
+  z-index: -3;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3) 0 1px,
+      rgb(255 226 178 / 0.05) 1px 2px,
+      transparent 2px 116px
+    ),
+    radial-gradient(
+      calc(var(--k) * 120) calc(var(--k) * 70) at var(--light),
+      rgb(255 206 128 / 0.42),
+      transparent
+    ),
+    radial-gradient(
+      calc(var(--k) * 330) calc(var(--k) * 300) at var(--light),
+      #8c6236 0,
+      #5a3f27 28%,
+      #33251a 56%,
+      #1a1410 82%,
+      #100d0b 100%
+    );
+}
+.beam {
+  bottom: 0;
+  left: var(--center);
+  z-index: -2;
+  width: calc(var(--k) * 420);
+  height: calc(var(--k) * 220 + 26px);
+  margin-left: calc(var(--k) * -210);
+  background: conic-gradient(
+    from 146deg at 50% calc(var(--lamp) * -0.92),
+    transparent 0deg,
+    rgb(255 222 160 / 0.1) 9deg,
+    rgb(255 226 170 / 0.2) 34deg,
+    rgb(255 222 160 / 0.1) 59deg,
+    transparent 68deg
+  );
+  mask: linear-gradient(transparent, #000 18%, transparent 92%);
+}
+/* 등에서 먼 책은 어둠에 잠긴다. 책을 밀면 이 아래를 지나 밝은 데로 나온다 */
+.shade {
+  z-index: 2;
+  background: radial-gradient(
+    max(calc(var(--k) * 330), 72cqw) calc(var(--k) * 340) at var(--center) calc(100% - var(--k) * 105),
+    transparent 36%,
+    rgb(12 9 7 / 0.5) 62%,
+    rgb(12 9 7 / 0.93) 100%
+  );
+}
+.lamp {
+  left: var(--center);
+  bottom: calc(var(--k) * 220 + 24px);
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+/* ── 선반 ── */
+.counter::before,
+.counter::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  pointer-events: none;
+}
+/* 아래는 선반의 그늘에서 다음 장면의 어둠으로 이어진다 */
+.counter::before {
+  inset-block: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      min(560px, 90vw) min(130px, 60%) at var(--center) var(--plank),
+      rgb(150 104 58 / 0.42),
+      transparent
+    ),
+    linear-gradient(#0b0807 var(--plank), rgb(11 8 7 / 0.55) 60%, transparent);
+}
+.counter::after {
+  height: var(--plank);
+  background:
+    radial-gradient(min(640px, 100vw) 70px at var(--center) 0, rgb(255 208 140 / 0.6), transparent),
+    linear-gradient(
+      rgb(255 226 180 / 0.2),
+      transparent 2px 9px,
+      rgb(0 0 0 / 0.42) 10px,
+      transparent 12px,
+      rgb(0 0 0 / 0.36)
+    ),
+    repeating-linear-gradient(
+      179.6deg,
+      rgb(0 0 0 / 0.13) 0 1px,
+      transparent 1px 4px,
+      rgb(255 220 170 / 0.05) 4px 5px,
+      transparent 5px 7px
+    ),
+    #5e4029;
+  box-shadow: 0 14px 26px rgb(0 0 0 / 0.6);
+}
+.start {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+/* 첫 화면 아래의 장면들. 첫 화면이 이것들을 기다리지 않게, 첫 화면을 그린 바로 뒤에 한 장면씩 배치한다.
+   스크립트가 없어도 저절로 풀리고, 이 효과를 모르는 브라우저는 처음부터 모두 그린다 */
+.row span[lang] {
+  /* 책등의 작은 글자도 제목과 책이 뜬 바로 다음 프레임에 놓는다 */
+  animation: wake 1ms;
+}
+.below > * {
+  contain-intrinsic-size: auto 900px;
+  animation: wake 100ms;
+}
+.below > :nth-child(2) {
+  animation-duration: 150ms;
+}
+.below > :nth-child(3) {
+  animation-duration: 200ms;
+}
+.below > :nth-child(4) {
+  animation-duration: 250ms;
+}
+.below > :nth-child(5) {
+  animation-duration: 300ms;
+}
+@keyframes wake {
+  from,
+  to {
+    content-visibility: hidden;
+  }
+}
+
+/* ── 마지막 장면: 같은 방, 같은 등 아래에 첫 책의 자리만 비어 있다 ── */
+.hero.ending {
+  --label: 14px;
+  --fade: 150px;
+}
+/* 앞 장면의 벽에서 천천히 밝아진다 */
+.ending .wall {
+  mask: linear-gradient(
+    to top,
+    #000 calc(100cqh + var(--fade) * 0.2),
+    transparent calc(100cqh + var(--fade))
+  );
+}
+.slot {
+  position: absolute;
+  bottom: 0;
+  left: var(--center);
+  width: calc(var(--k) * 128);
+  height: calc(var(--k) * 196);
+  margin-left: calc(var(--k) * -64);
+  border: 2px dashed rgb(255 226 170 / 0.62);
+  border-bottom: 0;
+  background: linear-gradient(rgb(255 226 170 / 0.18), rgb(255 226 170 / 0.05));
+}
+
+/* 주소창이 있는 휴대폰처럼 낮은 화면. 버튼까지 첫 화면에 들어온다 */
+@media (max-height: 699px) {
+  .hero {
+    --lamp: 108px;
+    --head: 58px;
+    --plank: 20px;
+    --label: 98px;
+  }
+  .words {
+    padding-top: 4px;
+  }
+  .counter {
+    padding-bottom: 16px;
+  }
+  .label {
+    padding-block: 4px 6px;
+  }
+  .start p {
+    display: none;
+  }
+}
+
+/* 넓은 화면과 가로로 든 휴대폰 — 제목은 왼쪽 벽에, 펼친 책과 등은 오른쪽에 둔다. 펼친 책은 제목의 옆까지 올라온다 */
+@media (min-width: 1000px) {
+  .page {
+    --edge: clamp(56px, 5vw, 120px);
+  }
+}
+@media (min-width: 1000px), (min-width: 540px) and (max-height: 480px) {
+  .hero {
+    --center: 68%;
+    --lamp: 210px;
+    --head: 20px;
+    --over: 60svh;
+    --label: 76px;
+  }
+  .hero.ending {
+    --label: 72px;
+    --fade: 24svh;
+  }
+  .words {
+    width: 62%;
+    padding: max(2.4svh, 12px) 0 0 var(--edge);
+    font-size: min(5.9vw, 9.6svh);
+  }
+  .words:lang(ja),
+  .words:lang(zh) {
+    font-size: min(5.4vw, 9svh);
+  }
+  .counter {
+    padding: var(--plank) var(--edge) 0;
+  }
+  .label {
+    left: var(--center);
+    right: auto;
+    width: 400px;
+    margin-left: -200px;
+    padding: 6px 0 0;
+    height: auto;
+  }
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    width: calc(var(--center) - 260px);
+    height: calc(var(--label) + 18px);
+    text-align: left;
+  }
+  .start p {
+    display: block;
+  }
+}
+@media (min-width: 1000px) and (max-height: 699px) {
+  .hero {
+    --lamp: 160px;
+  }
+}
+/* 가로로 든 휴대폰. 이름표를 버튼과 한 줄에 둔다 */
+@media (max-height: 480px) {
+  .hero {
+    --center: 70%;
+    --lamp: 104px;
+    --head: 8px;
+    --plank: 14px;
+    --label: 46px;
+    grid-template-rows: auto minmax(140px, 1fr) auto;
+  }
+  .page {
+    --edge: max(20px, env(safe-area-inset-left));
+  }
+  .words {
+    width: 52%;
+    padding: 4px 0 0 var(--edge);
+    font-size: min(4.4vw, 11svh);
+  }
+  .words:lang(ja),
+  .words:lang(zh) {
+    font-size: min(4.2vw, 10.6svh);
+  }
+  .counter {
+    padding: var(--plank) var(--edge) 0;
+  }
+  .label {
+    width: 300px;
+    margin-left: -150px;
+    padding: 2px 0 0;
+  }
+  .plate {
+    --star: 18px;
+    --star-hit: 20px;
+    gap: 0;
+  }
+  .name {
+    font-size: 1rem;
+  }
+  .hint,
+  .start p {
+    display: none;
+  }
+}
+
+/* ── 맨 아래 ── */
+.foot {
+  display: grid;
+  gap: 8px;
+  padding: 26px var(--edge) calc(26px + env(safe-area-inset-bottom));
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.foot:lang(ko) {
+  word-break: keep-all;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.foot a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: underline;
+  text-decoration-color: rgb(241 236 228 / 0.35);
+  text-underline-offset: 5px;
+}
+/* 방침은 다른 링크보다 또렷하게 보인다(로그인 화면과 같다) */
+.foot .policy {
+  font-weight: 700;
+  color: var(--foreground);
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) {
+  .foot a:hover {
+    text-decoration-color: currentColor;
+  }
+}

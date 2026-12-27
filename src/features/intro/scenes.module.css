@@ -1,0 +1,391 @@
+/* 기능을 보여 주는 장면들. 첫 장면과 같은 벽, 같은 선반, 같은 불빛이고 구도는 장면마다 다르다.
+   어떤 것도 숨겨 두었다가 나타내지 않는다. 스크립트나 효과가 없어도 다 보인다 */
+.scene {
+  /* 선반의 두께 */
+  --plank: 14px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  /* 한 장면이 바뀌어도 다른 장면은 다시 배치하지 않는다 */
+  contain: layout style;
+  padding-block: clamp(64px, 9vw, 150px);
+}
+/* 벽에 번진 불빛. 장면마다 비추는 데가 다르다 */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    var(--pool, 90vw 60% at 50% 60%),
+    rgb(182 124 66 / 0.46),
+    rgb(126 84 46 / 0.22) 48%,
+    transparent
+  );
+  /* 장면의 경계에서 빛이 끊겨 보이지 않게 위아래를 풀어 준다 */
+  mask: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  pointer-events: none;
+}
+.words {
+  position: relative;
+  z-index: 2;
+  padding-inline: var(--edge);
+}
+.scene:lang(ko) {
+  word-break: keep-all;
+}
+.scene:lang(ja) {
+  word-break: auto-phrase;
+}
+.title {
+  font-size: clamp(2.375rem, 5.2vw, 5.25rem);
+  font-weight: 850;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.body {
+  max-width: 25em;
+  margin-top: 14px;
+  font-size: clamp(1.0625rem, 1.3vw, 1.3125rem);
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+/* 벽에 단 선반. 첫 장면의 선반과 같은 나무다 */
+.tier::after,
+.podium::after,
+.standing::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--plank);
+  background:
+    linear-gradient(
+      rgb(255 226 180 / 0.34) 0 1px,
+      transparent 2px 36%,
+      rgb(0 0 0 / 0.4) 40%,
+      transparent 48%,
+      rgb(0 0 0 / 0.34)
+    ),
+    #5e4029;
+  box-shadow: 0 22px 30px -6px rgb(0 0 0 / 0.62);
+}
+
+/* ── 연도별 책장: 지난해들이 멀리 있고 올해가 가장 가깝다 ── */
+.tiers {
+  display: grid;
+  justify-items: start;
+  gap: 44px;
+  margin-top: 40px;
+  padding-bottom: 14px;
+}
+.tier {
+  --k: min(0.14vw, 1.1px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--k) * 12);
+  /* 오른쪽은 책이 밀려 오기 전에 서 있을 자리다 */
+  padding: 0 calc(var(--k) * 58) 0 var(--edge);
+}
+.tier:nth-child(1) {
+  --plank: 8px;
+}
+.tier:nth-child(2) {
+  --k: min(0.2vw, 1.5px);
+  --plank: 11px;
+}
+.tier:nth-child(3) {
+  --k: min(0.28vw, 2.1px);
+}
+.year {
+  flex: none;
+  font-size: calc(var(--k) * 78);
+  font-weight: 900;
+  line-height: 0.79;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.tier:nth-child(1) .year {
+  color: #7d6a48;
+}
+.tier:nth-child(2) .year {
+  color: #ab8e58;
+}
+/* 좁은 화면에서는 화면 밖으로 넘친 책을 그리지 않는다 */
+@media (max-width: 539px) {
+  .tier:nth-child(2) .yearly > :nth-child(n + 14),
+  .tier:nth-child(3) .yearly > :nth-child(n + 9) {
+    display: none;
+  }
+}
+/* 스크롤하는 만큼 책들이 연도 옆으로 밀려 와 꽂힌다 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .yearly {
+      animation: shelve linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+    @keyframes shelve {
+      from {
+        transform: translateX(calc(var(--k) * 46));
+      }
+    }
+  }
+}
+
+/* ── 별점과 메모: 책 한 권에만 불을 켠다 ── */
+.notes {
+  display: grid;
+  gap: 34px;
+}
+.rate {
+  --star: 40px;
+  --star-hit: 48px;
+  width: fit-content;
+  margin: 16px 0 0 -4px;
+}
+
+/* ── 어워드: 띠지를 두른 큰 책 세 권 ── */
+.podium {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2vw;
+  margin-top: 44px;
+  padding-left: var(--edge);
+}
+.winner {
+  --w: 26vw;
+  position: relative;
+  flex: none;
+  box-shadow: 0 20px 34px -4px rgb(0 0 0 / 0.6);
+}
+.winner:first-child {
+  --w: 40vw;
+}
+.winner:last-child {
+  --w: 22vw;
+}
+.belt {
+  position: absolute;
+  inset: auto -1px 11%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24%;
+  padding-inline: 7%;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), #efe6d4;
+  color: #1c1612;
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.5) inset,
+    0 3px 8px rgb(0 0 0 / 0.35);
+}
+.winner:first-child .belt {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), var(--gold);
+}
+.rank {
+  font-size: calc(var(--w) * 0.3);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.rank > span {
+  margin-inline: 0.12em;
+  font-size: 0.36em;
+  letter-spacing: 0;
+}
+.belongs {
+  max-width: 48%;
+  font-size: max(0.75rem, var(--w) * 0.044);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: right;
+}
+
+@media (max-width: 359px) {
+  .belongs {
+    display: none;
+  }
+}
+
+/* ── 프렌즈: 벽의 양쪽 끝에 어긋나게 단 친구들의 선반 ── */
+.wall {
+  display: grid;
+  gap: 40px;
+  margin-top: 40px;
+}
+.ledge {
+  --k: min(0.27vw, 1.7px);
+  width: fit-content;
+}
+.ledge:nth-child(even) {
+  justify-self: end;
+}
+.standing {
+  position: relative;
+  padding-inline: var(--edge) 44px;
+}
+.ledge:nth-child(even) .standing {
+  padding-inline: 44px var(--edge);
+}
+.owner {
+  margin-top: calc(var(--plank) + 12px);
+  padding-inline: var(--edge);
+  font-size: 1.125rem;
+}
+.ledge:nth-child(even) .owner {
+  padding-left: 44px;
+}
+
+@media (min-width: 1000px) {
+  .scene {
+    --plank: 20px;
+  }
+  /* 계단처럼 길어지는 선반. 비는 오른쪽 위에 글을 둔다 */
+  .years {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .years > * {
+    grid-area: 1 / 1;
+  }
+  .years {
+    --pool: 62vw 66% at 26% 78%;
+  }
+  .years .words {
+    justify-self: end;
+    width: 42vw;
+  }
+  .tiers {
+    gap: 4.4vw;
+    margin-top: 4.6vw;
+    padding-bottom: 20px;
+  }
+  .tier {
+    --k: 0.062vw;
+  }
+  .tier:nth-child(1) {
+    --plank: 10px;
+  }
+  .tier:nth-child(2) {
+    --k: 0.088vw;
+    --plank: 14px;
+  }
+  .tier:nth-child(3) {
+    --k: 0.132vw;
+  }
+  .year {
+    font-size: calc(var(--k) * 150);
+  }
+
+  .notes {
+    grid-template-columns: 56fr 44fr;
+    align-items: center;
+    gap: 0;
+  }
+  .notes {
+    --pool: 44vw 74% at 28% 48%;
+  }
+  .notes .words {
+    order: 1;
+    padding-left: 0;
+  }
+  .rate {
+    --star: 56px;
+    --star-hit: 64px;
+    margin-top: 28px;
+  }
+
+  .awards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+  }
+  .awards {
+    --pool: 62vw 76% at 58% 62%;
+  }
+  .awards > * {
+    grid-area: 1 / 1;
+  }
+  .awards .words {
+    width: 31vw;
+    padding: 0 0 34px var(--edge);
+  }
+  .podium {
+    gap: 1.2vw;
+    margin: 0 0 20px;
+    padding-left: 33vw;
+  }
+  .winner {
+    --w: 19vw;
+  }
+  .winner:first-child {
+    --w: 27vw;
+  }
+  .winner:last-child {
+    --w: 15.5vw;
+  }
+
+  .friends {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friends {
+    --pool: 70vw 70% at 62% 50%;
+  }
+  .friends > * {
+    grid-area: 1 / 1;
+  }
+  .friends .words {
+    align-self: start;
+    width: 46vw;
+  }
+  .wall {
+    grid-template-columns: 54fr 46fr;
+    gap: 5vw 0;
+    margin-top: 0;
+  }
+  .ledge {
+    --k: 0.138vw;
+  }
+  /* 글이 비워 준 오른쪽 위에 한 단, 그 아래에 어긋나게 두 단 */
+  .ledge:nth-child(1) {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .ledge:nth-child(1) .standing {
+    padding-inline: 4vw var(--edge);
+  }
+  .ledge:nth-child(1) .owner {
+    padding-left: 4vw;
+  }
+  .ledge:nth-child(2) {
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-top: -9vw;
+  }
+  .ledge:nth-child(2) .standing {
+    padding-inline: var(--edge) 6vw;
+  }
+  .ledge:nth-child(2) .owner {
+    padding-left: var(--edge);
+  }
+  .ledge:nth-child(3) {
+    grid-area: 2 / 2;
+  }
+  .ledge:nth-child(3) .standing {
+    padding-inline: 4vw;
+  }
+  .ledge:nth-child(3) .owner {
+    padding-left: 4vw;
+  }
+  .owner {
+    font-size: 1.25rem;
+  }
+}

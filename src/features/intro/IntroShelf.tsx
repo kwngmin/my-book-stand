@@ -1,45 +1,135 @@
 "use client";
 
-import { useRef, type CSSProperties } from "react";
-import styles from "@/features/bookshelf/bookshelf.module.css";
-import { CoverFlow } from "@/features/bookshelf/CoverFlow";
-import { fitStage } from "@/features/bookshelf/shelf-geometry";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { NextIcon, PreviousIcon } from "@/components/icons";
+import {
+  CoverFlow,
+  type CoverFlowHandle,
+  type FlowLabel,
+  type FlowScene,
+} from "@/features/bookshelf/CoverFlow";
+import { StarRating } from "@/features/bookshelf/StarRating";
 import { useElementSize } from "@/features/bookshelf/use-element-size";
 import { useT } from "@/i18n/client";
-import { SAMPLE_BOOKS } from "./sample-books";
+import { titleFont } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
+import styles from "./hero.module.css";
+import { Lamp } from "./Lamp";
+import { OPENED_BOOK, OPENED_ID, SAMPLE_BOOKS, SAMPLES, START, START_ID, TALLEST } from "./sample-books";
+import { SampleCover, SampleSpine } from "./SampleFaces";
+import { SpineRow } from "./SpineRow";
 
-/** 선반의 두께(px) */
-const PLANK = 6;
-/** 처음부터 양옆에 책이 있도록 가운데 책을 펼쳐 둔다 */
-const FIRST = { id: SAMPLE_BOOKS[Math.floor(SAMPLE_BOOKS.length / 2)]!.id, isNew: false };
+const FACES = new Map(
+  SAMPLE_BOOKS.map(({ id }, i) => [
+    id,
+    { spine: <SampleSpine sample={SAMPLES[i]!} />, cover: <SampleCover sample={SAMPLES[i]!} at={id} /> },
+  ]),
+);
+const FOCUS = { id: START_ID, isNew: false };
 
-/** 소개 화면의 책장. 실제 책장과 같은 커버플로우에 예시 책을 꽂았다. 서버에 아무것도 묻지 않는다 */
+/** 가장 큰 책이 떠오르는 높이(px). 작은 책은 등에 조금 더 가까이 떠오른다 */
+const LIFT = 14;
+const CLOSER = 0.45;
+
+/** 자의 눈금(mm). 자의 폭을 재면 CSS 가 정한 배율을 안다 */
+const RULER = 1000;
+
+/**
+ * 소개 화면의 책장. 실제 책장과 같은 커버플로우에 예시 책을 꽂았다. 서버에 아무것도 묻지 않는다.
+ * 크기는 CSS(hero.module.css 의 --k)가 정하고 여기서는 재기만 한다. 그래서 스크립트가 오기 전에 서버가 그린 책등과
+ * 커버플로우의 책등이 같은 자리에 선다
+ */
 export function IntroShelf({ year }: { year: number }) {
-  const t = useT();
   const stageRef = useRef<HTMLDivElement>(null);
-  const measured = useElementSize(stageRef);
-  const size = measured && { width: measured.width, height: measured.height - PLANK };
-  const stage = size && fitStage(size.width, size.height);
+  const flowRef = useRef<CoverFlowHandle>(null);
+  const rulerRef = useRef<HTMLDivElement>(null);
+  const size = useElementSize(stageRef);
+  const ruler = useElementSize(rulerRef);
+  const scale = ruler && ruler.width / RULER;
+  const scene = useMemo<FlowScene | null>(
+    () =>
+      scale === null
+        ? null
+        : {
+            scale,
+            liftOf: (height) => Math.round(LIFT + (TALLEST * scale - height) * CLOSER),
+            facesOf: ({ id }) => FACES.get(id),
+            label: (label) => <Label {...label} />,
+          },
+    [scale],
+  );
+  const ready = size !== null && scene !== null;
+  useEffect(() => {
+    if (ready) flowRef.current?.goTo(OPENED_ID);
+  }, [ready]);
   return (
-    <div
-      ref={stageRef}
-      className={styles.stage}
-      data-side={stage?.side ? "" : undefined}
-      data-short={stage?.short ? "" : undefined}
-      style={{ "--plank": `${PLANK}px`, "--below": `${stage?.below ?? 0}px` } as CSSProperties}
-    >
-      {size ? (
+    <div ref={stageRef} className={styles.stage}>
+      <div ref={rulerRef} className={styles.ruler} aria-hidden />
+      <div className={styles.wall} />
+      <div className={styles.beam} />
+      {size && scene ? (
         <CoverFlow
           shelf={{ year, books: SAMPLE_BOOKS }}
           size={size}
           visible
-          focus={FIRST}
-          handle={null}
-          note={t("intro.sample")}
+          focus={FOCUS}
+          handle={flowRef}
+          scene={scene}
         />
       ) : (
-        <div className={styles.plank} />
+        <>
+          <StillRow />
+          <Label book={OPENED_BOOK} settled={false} atStart={false} atEnd={false} step={() => {}} />
+        </>
       )}
+      <div className={styles.shade} />
+      <Lamp className={styles.lamp} />
     </div>
+  );
+}
+
+/** 스크립트가 오기 전의 책장. 커버플로우가 처음 그리는 모습과 같다 */
+const StillRow = () => (
+  <div className={styles.row} style={{ "--mm": SAMPLES[START]!.size[2] } as CSSProperties} aria-hidden>
+    <SpineRow samples={SAMPLES.slice(0, START)} className={styles.before} />
+    <SpineRow samples={SAMPLES.slice(START)} className={styles.after} />
+  </div>
+);
+
+/** 선반 앞의 이름표. 펼친 책의 제목과 별점, 옆의 책으로 넘기는 화살표 */
+function Label({ book, settled, atStart, atEnd, step }: FlowLabel) {
+  const t = useT();
+  const on = settled ? "" : undefined;
+  const arrow = (by: 1 | -1, atEdge: boolean) => (
+    <button
+      type="button"
+      aria-label={t(by < 0 ? "shelf.previous" : "shelf.next")}
+      // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
+      aria-disabled={atEdge}
+      onClick={() => !atEdge && step(by)}
+      className={styles.arrow}
+    >
+      {by < 0 ? <PreviousIcon /> : <NextIcon />}
+    </button>
+  );
+  return (
+    <>
+      <div className={styles.shadow} data-on={on} />
+      <div className={styles.label}>
+        {arrow(-1, atStart)}
+        <div className={styles.plate} data-on={on}>
+          {book && (
+            <>
+              <p lang="ko" className={cn(styles.name, titleFont(book.title))}>
+                {book.title}
+              </p>
+              <StarRating title={book.title} value={book.rating} />
+            </>
+          )}
+        </div>
+        {arrow(1, atEnd)}
+        <p className={styles.hint}>{t("intro.sample")}</p>
+      </div>
+    </>
   );
 }

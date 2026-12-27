@@ -16,11 +16,11 @@ import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
-import { Book, bookElementId } from "./Book";
+import { Book, bookElementId, type BookFaces } from "./Book";
 import styles from "./bookshelf.module.css";
 import type { RestingCover } from "./memo-opening";
 import { ShelfController } from "./shelf-controller";
-import { buildGeometry, fitStage, LINKS_GAP, META_GAP, raise } from "./shelf-geometry";
+import { buildGeometry, fitStage, LINKS_GAP, META_GAP, raise, stand } from "./shelf-geometry";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfFocus, ShelfYear } from "./types";
 import type { ElementSize } from "./use-element-size";
@@ -33,6 +33,8 @@ export interface CoverFlowHandle {
   show: () => void;
   /** 가려져 있는 동안 이 책으로 옮겨 둔다 */
   reveal: (id: string) => void;
+  /** 이 책까지 책장을 민다 */
+  goTo: (id: string) => void;
   /** 곧 펼칠 책의 표지를 미리 받는다 */
   preload: (id: string, coverUrl: string) => void;
   /** 움직임이 멎을 때까지 기다린다 */
@@ -43,6 +45,27 @@ export interface CoverFlowHandle {
   coverOf: (id: string) => RestingCover | null;
   /** 키보드 초점을 받을 책장 */
   focusTarget: () => HTMLElement | null;
+}
+
+/** 책장을 다른 무대에 세운다(소개 화면). 움직임은 그대로이고 크기와 생김새만 부르는 쪽이 정한다 */
+export interface FlowScene {
+  /** 1mm 를 몇 px 로 그릴지 */
+  scale: number;
+  /** 펼친 책이 올라서는 높이(px). height 는 책의 높이 */
+  liftOf: (height: number) => number;
+  facesOf: (book: ShelfBook) => BookFaces | undefined;
+  /** 책장 위의 책 이름과 화살표 대신 둘 것 */
+  label: (label: FlowLabel) => ReactNode;
+}
+export interface FlowLabel {
+  /** 펼친 책. 떠나는 동안에는 마지막에 펼쳤던 책 */
+  book: ShelfBook | undefined;
+  /** 멈춰 서서 펼쳐져 있는지 */
+  settled: boolean;
+  atStart: boolean;
+  atEnd: boolean;
+  /** 옆의 책으로 넘긴다 */
+  step: (by: 1 | -1) => void;
 }
 
 interface CoverFlowProps {
@@ -56,8 +79,8 @@ interface CoverFlowProps {
   onRate?: (book: ShelfBook, rating: number | null) => void;
   /** 펼친 책을 눌렀다(책장 주인만) */
   onPick?: (id: string) => void;
-  /** 구매 버튼 대신 둘 글. 살 수 없는 예시 책(소개 화면)에 쓴다 */
-  note?: ReactNode;
+  /** 바뀌면 책의 면도 다시 그린다. 같은 것을 넘긴다 */
+  scene?: FlowScene;
 }
 
 const ARROWS = [
@@ -65,7 +88,7 @@ const ARROWS = [
   { step: 1, label: "shelf.next", side: styles.arrowRight, Icon: NextIcon },
 ] as const;
 
-export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick, note }: CoverFlowProps) {
+export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick, scene }: CoverFlowProps) {
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
@@ -74,7 +97,9 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map(titleOf);
   const lines = useTitleLines(titles, stage.caption.title, stage.titleWidth);
-  const geometry = raise(buildGeometry(books, scale, maxHeight, maxWidth), stage, lines);
+  const geometry = scene
+    ? stand(buildGeometry(books, scene.scale), scene.liftOf)
+    : raise(buildGeometry(books, scale, maxHeight, maxWidth), stage, lines);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -113,6 +138,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
       hide: (direction) => controller.hideRow(direction),
       show: () => controller.showRow(),
       reveal: (id) => controller.reveal(id),
+      goTo: (id) => controller.goTo(id),
       preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
       currentId: () => controller.currentId,
@@ -137,39 +163,58 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const settled = active && view.activeId === view.cursorId ? "" : undefined;
   const titleLines = caption ? lines[books.indexOf(caption)]! : 1;
 
+  const flow = (
+    <div
+      ref={scrollerRef}
+      className={styles.scroller}
+      role="listbox"
+      tabIndex={0}
+      aria-label={t(onPick ? "shelf.flowWithMemo" : "shelf.flow", { year, count: books.length })}
+      data-memo={onPick && ""}
+      aria-orientation="horizontal"
+      aria-activedescendant={cursorShown ? bookElementId(books[cursorIndex]!.id) : undefined}
+      onKeyDown={controller.onKeyDown}
+      onClick={controller.onClick}
+    >
+      <div ref={trackRef} className={styles.track} role="presentation">
+        {books.slice(first, end).map((book, k) => {
+          const i = first + k;
+          return (
+            <Book
+              key={book.id}
+              book={book}
+              index={i}
+              total={books.length}
+              selected={i === cursorIndex}
+              thickness={geometry.thicknesses[i]!}
+              coverWidth={geometry.coverWidths[i]!}
+              height={geometry.heights[i]!}
+              controller={controller}
+              faces={scene?.facesOf(book)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+  if (scene) {
+    const [atStart, atEnd] = [cursorIndex === 0, cursorIndex === books.length - 1];
+    return (
+      <>
+        {flow}
+        {scene.label({
+          book: caption,
+          settled: settled === "",
+          atStart,
+          atEnd,
+          step: (by) => controller.stepBy(by),
+        })}
+      </>
+    );
+  }
   return (
     <>
-      <div
-        ref={scrollerRef}
-        className={styles.scroller}
-        role="listbox"
-        tabIndex={0}
-        aria-label={t(onPick ? "shelf.flowWithMemo" : "shelf.flow", { year, count: books.length })}
-        data-memo={onPick && ""}
-        aria-orientation="horizontal"
-        aria-activedescendant={cursorShown ? bookElementId(books[cursorIndex]!.id) : undefined}
-        onKeyDown={controller.onKeyDown}
-        onClick={controller.onClick}
-      >
-        <div ref={trackRef} className={styles.track} role="presentation">
-          {books.slice(first, end).map((book, k) => {
-            const i = first + k;
-            return (
-              <Book
-                key={book.id}
-                book={book}
-                index={i}
-                total={books.length}
-                selected={i === cursorIndex}
-                thickness={geometry.thicknesses[i]!}
-                coverWidth={geometry.coverWidths[i]!}
-                height={geometry.heights[i]!}
-                controller={controller}
-              />
-            );
-          })}
-        </div>
-      </div>
+      {flow}
       <div className={cn(styles.fade, styles.fadeLeft)} />
       <div className={cn(styles.fade, styles.fadeRight)} />
       <div
@@ -224,23 +269,14 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
                 onRate={onRate && ((rating) => onRate(caption, rating))}
               />
             </div>
-            {note ? (
-              <p
-                className="flex items-center text-sm text-muted-foreground"
-                style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
-              >
-                {note}
-              </p>
-            ) : (
-              <StoreLinks
-                large
-                title={titleOf(caption)}
-                yes24Url={caption.link}
-                aladinUrl={caption.aladinUrl}
-                className="flex-nowrap gap-2"
-                style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
-              />
-            )}
+            <StoreLinks
+              large
+              title={titleOf(caption)}
+              yes24Url={caption.link}
+              aladinUrl={caption.aladinUrl}
+              className="flex-nowrap gap-2"
+              style={{ height: stage.caption.links, marginTop: LINKS_GAP }}
+            />
           </>
         )}
       </div>

@@ -23,7 +23,8 @@ for (const [width, height, touch] of [
     await page.goto("/");
     const button = page.getByRole("link", { name: start }).first();
     const chosen = page.locator("[role=option][aria-selected=true]");
-    await expect(chosen).toHaveAttribute("aria-posinset", "8");
+    // 네 권 앞에서 밀려 와 이 책이 펼쳐진다
+    await expect(chosen).toHaveAttribute("aria-posinset", "16");
     const box = (await button.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -48,12 +49,15 @@ for (const [width, height, touch] of [
     await send("down", x);
     for (let i = 1; i <= 10; i++) await send("move", x - i * 16);
     await send("up", x - 160);
-    await expect.poll(async () => Number(await chosen.getAttribute("aria-posinset"))).toBeGreaterThan(8);
-    // 세로로는 페이지가 내려간다
-    if (!touch) {
-      await page.mouse.wheel(0, 500);
-      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
-    }
+    await expect.poll(async () => Number(await chosen.getAttribute("aria-posinset"))).toBeGreaterThan(16);
+    await page.waitForTimeout(700);
+    // 책장 위에서 세로로 밀면 책은 그대로이고 페이지가 내려간다
+    const before = await chosen.getAttribute("aria-posinset");
+    if (touch)
+      await cdp.send("Input.synthesizeScrollGesture", { x, y, yDistance: -200, gestureSourceType: "touch" });
+    else await page.mouse.wheel(0, 500);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(120);
+    expect(await chosen.getAttribute("aria-posinset")).toBe(before);
     // 책 정보도 이미지도 밖에서 받지 않는다
     expect(asked.filter((url) => /demo-image|yes24|\/api\//.test(url))).toEqual([]);
     await expect(page.getByText("책장은 누구나 볼 수 있게 공개됩니다")).toBeAttached();
@@ -62,6 +66,47 @@ for (const [width, height, touch] of [
     await context.close();
   });
 }
+
+test("소개 화면의 표지는 다 보이면 한 번 펼쳐지고, 자판으로 여닫으면 초점이 따라간다", async ({ page }) => {
+  await page.goto("/");
+  const cover = page.getByRole("button", { name: /메모 열기$/ });
+  const close = page.getByRole("button", { name: "표지 덮기" });
+  const memo = page.getByText("새벽 네 시 장을 읽다가");
+  await cover.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(memo).toHaveCSS("opacity", "1");
+  await close.focus();
+  await page.keyboard.press("Enter");
+  await expect(cover).toBeFocused();
+  await expect(memo).toHaveCSS("opacity", "0");
+  await page.keyboard.press("Enter");
+  await expect(close).toBeFocused();
+  await expect(memo).toHaveCSS("opacity", "1");
+});
+
+test("소개 화면은 동작을 줄이면 저절로 펼치지 않고, 스크립트가 늦어도 책장과 글이 보인다", async ({
+  browser,
+}) => {
+  const still = await browser.newPage({ reducedMotion: "reduce" });
+  await still.goto("/");
+  await expect(still.locator("[role=option][aria-selected=true]")).toHaveAttribute("aria-posinset", "16");
+  const cover = still.getByRole("button", { name: /메모 열기$/ });
+  await cover.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await still.waitForTimeout(1200);
+  await expect(cover).not.toHaveAttribute("inert");
+  await cover.click();
+  await expect(still.getByText("새벽 네 시 장을 읽다가")).toHaveCSS("opacity", "1");
+  await still.close();
+
+  // 서버가 보낸 화면만 있고 스크립트는 아직 오지 않았다
+  const bare = await browser.newPage();
+  await bare.route(/\/_next\/.+\.js/, () => {});
+  await bare.goto("/", { waitUntil: "commit" });
+  await expect(bare.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(bare.getByRole("heading", { level: 2 })).toHaveCount(5);
+  await expect(bare.locator("main").getByText("말줄임표 백과").first()).toBeInViewport();
+  await expect(bare.getByRole("link", { name: start }).first()).toBeInViewport();
+  await bare.close();
+});
 
 test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있고, 제목과 설명이 고른 언어로 온다", async ({
   page,

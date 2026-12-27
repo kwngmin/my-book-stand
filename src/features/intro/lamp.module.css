@@ -1,0 +1,6 @@
+.lamp {
+  display: block;
+  width: var(--lamp, 200px);
+  height: auto;
+  overflow: visible;
+}

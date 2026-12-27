@@ -445,8 +445,29 @@ const SCENARIOS = {
   },
 };
 
+/** 화면을 끝까지 내린다. 휴대폰은 손가락, 데스크톱은 휠과 같은 속도로 */
+const scrollThrough = async (page, touch) => {
+  const { width, height } = page.viewportSize();
+  const rest = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+  for (let left = await rest(), tries = 0; left > 2 && tries < 60; left = await rest(), tries++)
+    await page.cdp.send("Input.synthesizeScrollGesture", {
+      x: width / 2,
+      y: height * 0.8,
+      yDistance: -Math.min(left, height * 0.6),
+      speed: 1600,
+      gestureSourceType: touch ? "touch" : "mouse",
+    });
+};
+
 /** 로그인하기 전의 소개 화면에서 잰다 */
 const INTRO = {
+  // 책장이 밀려 와 첫 책이 펼쳐질 때까지
+  "소개 첫 등장": async (page) => {
+    await page.reload({ waitUntil: "commit" });
+    await page.getByRole("option").first().waitFor();
+    await page.evaluate(() => Object.assign(window.__frames, { on: true, deltas: [], last: 0, sharp: 0 }));
+    await wait(page, 2500);
+  },
   "소개 책장 밀기": async (page, touch) => {
     for (const distance of [-170, -170, 220, -120, 260]) {
       await drag(page, [[distance, 8]], touch);
@@ -458,9 +479,21 @@ const INTRO = {
       await wait(page, i % 3 ? 120 : 700);
     }
   },
-  "소개 화면 스크롤": async (page) => {
-    for (const top of [700, 0]) {
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "smooth" }), top);
+  "소개 화면 끝까지 스크롤": async (page, touch) => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await wait(page, 300);
+    await scrollThrough(page, touch);
+    await wait(page, 500);
+  },
+  "소개 메모 여닫기": async (page) => {
+    const [open, close] = [/메모 열기$/, "표지 덮기"].map((name) => page.getByRole("button", { name }));
+    if ((await open.count()) === 0) return;
+    await open.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await wait(page, 1800);
+    for (let i = 0; i < 3; i++) {
+      await close.click();
+      await wait(page, 900);
+      await open.click();
       await wait(page, 1000);
     }
   },
