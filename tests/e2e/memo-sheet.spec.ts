@@ -305,7 +305,7 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
     "내 정보",
-    "내려받기 준비 중",
+    "내려받기",
     "고객센터",
     "문의하기",
     "로그아웃",
@@ -440,16 +440,16 @@ for (const [width, height] of [
   });
 }
 
-test("내려받기는 준비 중이라고 알린다", async ({ page }) => {
+test("내려받기는 프로필 메뉴에만 있다", async ({ page }) => {
   await signIn(page);
   await expect(page.locator("main").getByRole("button", { name: /내보내기|내려받기|공유하기/ })).toHaveCount(
     0,
   );
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내려받기 준비 중" }).click();
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect(page.getByText("내려받기는 준비 중입니다")).toBeVisible();
   await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.getByRole("menuitem", { name: "내려받기" }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "내려받기" })).toBeVisible();
 });
 
 test("목록 시트의 위 끝은 앱바의 아래 끝에 꼭 맞닿는다", async ({ page }) => {
