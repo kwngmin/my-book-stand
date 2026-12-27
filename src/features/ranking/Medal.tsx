@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { star } from "@/components/icon-paths";
 import { COOKIE_9 } from "@/components/material-shapes";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,15 @@ const METALS = [
 ] as const;
 
 /** 1 · 2 · 3위 표지의 오른쪽 위 귀퉁이에 거는 메달. 어두운 테두리가 있어 밝은 표지에서도 또렷하다. 몇 위인지는 옆에 글로 있다 */
-export function Medal({ rank, className }: { rank: number; className?: string }) {
+export function Medal({
+  rank,
+  className,
+  style,
+}: {
+  rank: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
   const metal = METALS[rank - 1];
   if (!metal) return null;
   const [face, line] = metal;
@@ -18,6 +27,7 @@ export function Medal({ rank, className }: { rank: number; className?: string })
     <span
       aria-hidden
       data-medal={rank}
+      style={style}
       className={cn(
         "pointer-events-none size-[36px] md:size-[44px]",
         rank === 1 && "size-[40px] md:size-[48px]",

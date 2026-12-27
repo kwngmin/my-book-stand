@@ -1413,43 +1413,83 @@ test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", a
   }
 });
 
-for (const width of [390, 1440])
-  test(`${width} 1 · 2 · 3위의 메달은 표지 그림의 오른쪽 위 귀퉁이에 있고 글과 다른 카드를 가리지 않는다`, async ({
+for (const width of [320, 390, 768, 1440])
+  test(`${width} 1 · 2 · 3위의 책은 크기가 같고 책등과 앞표지가 붙어 있으며, 메달은 앞표지의 오른쪽 위 귀퉁이에 있다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/rank?year=2025");
     const cards = page.locator("[data-ranking] ol").first().locator("li");
-    await expect(page.locator("[data-medal]")).toHaveCount(3);
+    await expect(cards).toHaveCount(3);
+    const sizes: number[][] = [];
     for (const [i, card] of (await cards.all()).entries()) {
       await expect(card.locator(`[data-medal="${i + 1}"]`)).toBeVisible();
-      await expect(card.locator("[data-frame]")).toHaveCSS("opacity", "1");
       const seen = await card.evaluate((el) => {
         const rect = (x: Element) => x.getBoundingClientRect();
-        const image = el.querySelector("img")!;
-        const [box, medal, outer] = [rect(image), rect(el.querySelector("[data-medal]")!), rect(el)];
-        // object-contain 으로 실제로 그려진 그림의 오른쪽 위
-        const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-        const [w, h] = [image.naturalWidth * scale, image.naturalHeight * scale];
-        const [px, py] = getComputedStyle(image)
-          .objectPosition.split(" ")
-          .map((each) => parseFloat(each) / 100);
-        const corner = { x: box.x + (box.width - w) * px! + w, y: box.y + (box.height - h) * py! };
-        const covered = [...el.querySelectorAll("p, h2")].some((text) => {
-          const t = rect(text);
-          return t.x < medal.right && t.right > medal.x && t.y < medal.bottom && t.bottom > medal.y;
-        });
+        const front = el.querySelector("[data-front]")!;
+        const [spine, face, medal, outer] = [
+          rect(el.querySelector("[data-spine]")!),
+          rect(front),
+          rect(el.querySelector("[data-medal]")!),
+          rect(el),
+        ];
+        // 기울어진 앞표지의 오른쪽 위 귀퉁이가 화면에서 어디인지
+        const dot = document.createElement("i");
+        dot.style.cssText = "position:absolute;top:0;right:0;width:0;height:0";
+        front.append(dot);
+        const corner = rect(dot);
+        dot.remove();
+        const texts = [...el.querySelectorAll("p, h2")].map(rect);
         return {
+          size: [face.right - spine.x, Math.max(face.height, spine.height)],
+          gap: face.x - spine.right,
           dx: medal.right - corner.x,
           dy: corner.y - medal.y,
-          covered,
-          inCard: medal.right <= outer.right && medal.y >= outer.y,
+          textRight: texts.every((t) => t.width <= 1 || t.x >= medal.right),
+          cropped: face.bottom > outer.bottom,
+          inCard: spine.x >= outer.x && medal.y >= outer.y,
         };
       });
+      sizes.push(seen.size.map(Math.round));
+      expect(seen.gap).toBeLessThanOrEqual(0);
       expect(Math.abs(seen.dx - 8)).toBeLessThan(1);
       expect(Math.abs(seen.dy - 8)).toBeLessThan(1);
-      expect([seen.covered, seen.inCard]).toEqual([false, true]);
+      expect([seen.textRight, seen.cropped, seen.inCard]).toEqual([true, true, true]);
     }
+    expect(sizes[1]).toEqual(sizes[0]);
+    expect(sizes[2]).toEqual(sizes[0]);
+  });
+
+for (const [width, columns] of [
+  [320, 2],
+  [360, 3],
+  [390, 3],
+  [768, 5],
+] as const)
+  test(`${width} 어워드의 4위부터는 한 줄에 ${columns}권이고, 순위는 표지 안에 있다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/rank?year=2025");
+    const items = page.locator("[data-ranking] ol").nth(1).locator("li");
+    await expect(items).toHaveCount(7);
+    const seen = await items.evaluateAll((els) =>
+      els.map((el) => {
+        const [cover, place] = [el.firstElementChild!, el.querySelector("p")!].map((x) =>
+          x.getBoundingClientRect(),
+        );
+        return {
+          top: Math.round(cover!.y),
+          fills: Math.abs(cover!.width - el.getBoundingClientRect().width) < 0.5,
+          inside:
+            place!.x >= cover!.x &&
+            place!.y >= cover!.y &&
+            place!.right < cover!.right &&
+            place!.y < cover!.y + 12,
+        };
+      }),
+    );
+    expect(seen.filter(({ top }) => top === seen[0]!.top)).toHaveLength(columns);
+    expect(seen.every(({ fills, inside }) => fills && inside)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
 for (const [width, height] of [
