@@ -133,7 +133,6 @@ export const en: Messages = {
   "list.open": "Open list",
   "list.close": "Close list",
   "list.empty": "No books added to {year}",
-  "list.finished": "Finished {date}",
   "list.reorder": "Reorder {title}, now number {place}",
   "list.reorderHelp": "Drag, or use the up and down arrow keys, to change the order",
   "list.moved": "Moved {title} to number {place} of {total}",
@@ -143,7 +142,6 @@ export const en: Messages = {
   "remove.button": "Remove {title} from book log",
   "remove.title": "Remove this book from your book log?",
   "remove.body": "This also deletes the following for “{title}”: {lost}",
-  "remove.finishedOn": "finish date",
   "remove.confirm": "Remove book",
   "remove.failed": "Couldn't remove the book",
 

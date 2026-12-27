@@ -19,7 +19,6 @@ export async function loadShelfYear(profileId: string, year: number, isOwner: bo
         ...book,
         id: entry.id,
         rating: entry.rating,
-        finishedOn: isOwner ? entry.finishedOn : null,
         aladinUrl: demo ? aladinSearchLink(book.title.replace(/ \d$/, "")) : aladinLink(entry.isbn13),
         ...(isOwner && { memo: entry.memo }),
       };

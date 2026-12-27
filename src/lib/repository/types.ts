@@ -10,8 +10,6 @@ export interface Entry {
   isbn13: string;
   itemId: number;
   year: number;
-  /** YYYY-MM-DD */
-  finishedOn: string | null;
   rating: number | null;
   /** 본인에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
   memo: string | null;
@@ -36,6 +34,7 @@ export interface StoredYear {
 export interface NewEntry {
   isbn13: string;
   itemId: number;
+  /** 읽은 날(YYYY-MM-DD). 화면에서는 더 적지도 보여 주지도 않는다. 예전에 적은 값은 DB 에 남아 책의 순서를 정한다 */
   finishedOn: string | null;
 }
 

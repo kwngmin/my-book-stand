@@ -249,12 +249,16 @@ test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂�
   await addOne(me, book(3));
   await addOne(me, book(4));
   const entries = await repository.listEntries(me, 2026);
-  expect(entries.map((e) => [e.itemId, e.finishedOn])).toEqual([
-    [5, null],
-    [4, null],
-    [3, "2026-09-10"],
-    [2, "2026-03-01"],
-  ]);
+  expect(entries.map((e) => e.itemId)).toEqual([5, 4, 3, 2]);
+  // 읽은 날은 화면에 보내지 않지만, 별점과 메모를 고쳐도 기록은 남아 있다
+  expect(entries.some((e) => "finishedOn" in e)).toBe(false);
+  const dated = entries[2]!.id;
+  await repository.setRating(me, dated, 4);
+  await repository.setMemo(me, dated, "메모");
+  const { rows } = await pool.query(
+    `SELECT "finished_on"::text AS "day" FROM "shelf_entries" WHERE "id" = '${dated}'`,
+  );
+  expect(rows).toEqual([{ day: "2026-09-10" }]);
 });
 
 test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더해도 옛 기록은 한 글자도 바뀌지 않는다", async () => {

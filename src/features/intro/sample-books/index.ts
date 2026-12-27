@@ -25,7 +25,6 @@ export const SAMPLE_BOOKS: ShelfBook[] = SAMPLES.map(
     ink,
     status: "ready",
     rating,
-    finishedOn: null,
   }),
 );
 

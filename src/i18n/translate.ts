@@ -1,5 +1,4 @@
 import { Fragment, createElement, type ReactNode } from "react";
-import type { Locale } from "./locales";
 import type { ko } from "./messages/ko";
 
 export type Korean = typeof ko;
@@ -41,7 +40,3 @@ export function createTranslate(messages: Messages): Translate {
     parts(key, vars).map((part, i) => createElement(Fragment, { key: i }, part));
   return Object.assign(t, { rich }) as Translate;
 }
-
-/** YYYY-MM-DD 의 달과 날. 그 언어의 적는 법을 따른다 */
-export const monthAndDay = (locale: Locale, date: string) =>
-  new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(date));

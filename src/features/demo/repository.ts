@@ -12,6 +12,7 @@ import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
   profileId: string;
+  finishedOn: string | null;
   createdAt: number;
   position: number | null;
 }
@@ -185,12 +186,11 @@ export const demoRepository: Repository = {
   },
 
   listEntries: async (profileId, year) =>
-    shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating, memo }) => ({
+    shelfOf(profileId, year).map(({ id, isbn13, itemId, rating, memo }) => ({
       id,
       isbn13,
       itemId,
       year,
-      finishedOn,
       rating,
       memo,
     })),

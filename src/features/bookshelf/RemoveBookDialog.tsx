@@ -32,11 +32,7 @@ export function RemoveBookDialog({ book, onClose, onConfirm, finalFocus }: Remov
   // 창이 닫히는 동안에도 책 이름을 그대로 둔다
   const [asked, setAsked] = useState(book);
   if (book && book !== asked) setAsked(book);
-  const lost = [
-    t("rating.name"),
-    asked?.finishedOn && t("remove.finishedOn"),
-    asked?.memo && t("memo.title").toLocaleLowerCase(),
-  ]
+  const lost = [t("rating.name"), asked?.memo && t("memo.title").toLocaleLowerCase()]
     .filter(Boolean)
     .join(t("common.listJoin"));
   const title = asked ? titleOf(asked) : "";

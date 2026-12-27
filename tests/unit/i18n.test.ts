@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { expect, test } from "vitest";
-import { isLocale, LOCALES, type Locale } from "@/i18n/locales";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { en } from "@/i18n/messages/en";
 import { ja } from "@/i18n/messages/ja";
 import { ko } from "@/i18n/messages/ko";
 import { zhHans } from "@/i18n/messages/zh-Hans";
 import { zhHant } from "@/i18n/messages/zh-Hant";
-import { createTranslate, monthAndDay, type MessageKey, type Messages } from "@/i18n/translate";
+import { createTranslate, type MessageKey, type Messages } from "@/i18n/translate";
 
 const TRANSLATIONS: Record<Exclude<Locale, "ko">, Messages> = {
   en,
@@ -102,19 +102,12 @@ test("옛 화면 이름과 책을 실제로 꽂는 듯한 말이 화면의 글�
   expect(elsewhere.filter((text) => OLD_WORDS.ko.test(text))).toEqual([]);
 });
 
-test("수와 날짜를 그 언어의 법대로 적는다", () => {
+test("수와 연도를 그 언어의 법대로 적는다", () => {
   const [korean, english] = [createTranslate(ko), createTranslate(en)];
   expect(korean("add.many", { year: 2026, count: 1 })).toBe("2026년에 1권 추가");
   expect(english("add.many", { year: 2026, count: 1 })).toBe("Add 1 book to 2026");
   expect(english("add.many", { year: 2026, count: 3 })).toBe("Add 3 books to 2026");
   expect(english("year.books", { count: 0 })).toBe("0 books");
-  expect(LOCALES.map(({ value }) => monthAndDay(value, "2026-12-20"))).toEqual([
-    "12월 20일",
-    "December 20",
-    "12月20日",
-    "12月20日",
-    "12月20日",
-  ]);
   const years = [ko, en, zhHans, zhHant, ja].map((each) =>
     createTranslate(each)("year.value", { year: 2026 }),
   );

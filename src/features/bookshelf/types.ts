@@ -4,8 +4,6 @@ export interface ShelfBook extends BookInfo {
   /** 책장 기록의 id */
   id: string;
   rating: number | null;
-  /** 다 읽은 날(YYYY-MM-DD). 본인에게만 내려간다 */
-  finishedOn: string | null;
   aladinUrl: string;
   /** 메모(없으면 null). 책장 주인에게만 내려간다. 남의 책장이면 이 이름조차 응답에 없다 */
   memo?: string | null;

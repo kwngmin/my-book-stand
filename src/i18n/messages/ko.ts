@@ -128,7 +128,6 @@ export const ko = {
   "list.open": "목록 열기",
   "list.close": "목록 닫기",
   "list.empty": "{year}년에 추가한 책이 없습니다",
-  "list.finished": "{date}에 다 읽음",
   "list.reorder": "{title} 순서 바꾸기, 지금 {place}번째",
   "list.reorderHelp": "끌거나 위아래 방향키로 순서를 바꿉니다",
   "list.moved": "{title}, {total}권 중 {place}번째로 옮겼습니다",
@@ -138,7 +137,6 @@ export const ko = {
   "remove.button": "{title} 독서기록부에서 빼기",
   "remove.title": "이 책을 독서기록부에서 뺄까요?",
   "remove.body": "「{title}」의 {lost}도 함께 지워집니다",
-  "remove.finishedOn": "읽은 날",
   "remove.confirm": "책 빼기",
   "remove.failed": "책을 빼지 못했습니다",
 

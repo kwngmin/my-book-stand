@@ -125,7 +125,6 @@ export const zhHant: Messages = {
   "list.open": "打開清單",
   "list.close": "關閉清單",
   "list.empty": "{year}年還沒有加入書籍",
-  "list.finished": "{date}讀完",
   "list.reorder": "調整 {title} 的順序，目前第 {place} 本",
   "list.reorderHelp": "拖曳或用上下方向鍵調整順序",
   "list.moved": "已將 {title} 移到 {total} 本中的第 {place} 本",
@@ -135,7 +134,6 @@ export const zhHant: Messages = {
   "remove.button": "從讀書紀錄移除 {title}",
   "remove.title": "要從讀書紀錄移除這本書嗎？",
   "remove.body": "《{title}》的{lost}也會一併刪除",
-  "remove.finishedOn": "讀完日期",
   "remove.confirm": "移除",
   "remove.failed": "無法移除書籍",
 

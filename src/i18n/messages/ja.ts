@@ -126,7 +126,6 @@ export const ja: Messages = {
   "list.open": "リストを開く",
   "list.close": "リストを閉じる",
   "list.empty": "{year}年に追加した本はありません",
-  "list.finished": "{date}に読了",
   "list.reorder": "{title} の並べ替え、現在{place}番目",
   "list.reorderHelp": "ドラッグするか、上下の矢印キーで並べ替えます",
   "list.moved": "{title} を{total}冊中{place}番目に移動しました",
@@ -136,7 +135,6 @@ export const ja: Messages = {
   "remove.button": "{title} を読書記録から外す",
   "remove.title": "この本を読書記録から外しますか？",
   "remove.body": "「{title}」の{lost}も一緒に削除されます",
-  "remove.finishedOn": "読了日",
   "remove.confirm": "本を外す",
   "remove.failed": "本を外せませんでした",
 

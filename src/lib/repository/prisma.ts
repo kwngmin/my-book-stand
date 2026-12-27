@@ -83,7 +83,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     },
 
     async listEntries(profileId, year) {
-      const rows = await prisma.shelfEntry.findMany({
+      return prisma.shelfEntry.findMany({
         where: { profileId, year },
         orderBy: shelfOrder,
         take: MAX_BOOKS_PER_YEAR,
@@ -92,12 +92,10 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
           isbn13: true,
           itemId: true,
           year: true,
-          finishedOn: true,
           rating: true,
           memo: true,
         },
       });
-      return rows.map((row) => ({ ...row, finishedOn: row.finishedOn?.toISOString().slice(0, 10) ?? null }));
     },
 
     async listLibrary(profileId) {

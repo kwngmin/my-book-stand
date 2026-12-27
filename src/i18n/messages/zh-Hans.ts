@@ -124,7 +124,6 @@ export const zhHans: Messages = {
   "list.open": "打开列表",
   "list.close": "关闭列表",
   "list.empty": "{year}年还没有添加图书",
-  "list.finished": "{date}读完",
   "list.reorder": "调整 {title} 的顺序，目前第 {place} 本",
   "list.reorderHelp": "拖动或用上下方向键调整顺序",
   "list.moved": "已将 {title} 移到 {total} 本中的第 {place} 本",
@@ -134,7 +133,6 @@ export const zhHans: Messages = {
   "remove.button": "从读书记录移除 {title}",
   "remove.title": "要从读书记录移除这本书吗？",
   "remove.body": "《{title}》的{lost}也会一并删除",
-  "remove.finishedOn": "读完日期",
   "remove.confirm": "移除",
   "remove.failed": "图书移除失败",
 
