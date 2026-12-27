@@ -46,6 +46,7 @@ export const zhHant: Messages = {
   "login.kakao": "Login with Kakao",
   "login.demo": "使用範例帳號開始",
   "login.public": "註冊後，你的書架將會公開，任何人都可以瀏覽",
+  "login.age": "年滿14歲才能註冊",
   "login.awards": "查看排行榜",
   "login.failed": "無法登入，請再試一次",
   "login.bye": "帳號已刪除，所有紀錄皆已清除",
@@ -212,6 +213,9 @@ export const zhHant: Messages = {
   "support.empty": "目前沒有公告",
   "support.missing": "找不到這則公告",
 
+  "privacy.title": "隱私權政策",
+  "privacy.koreanOnly": "隱私權政策僅提供韓文版本",
+
   "profile.menu": "個人選單",
   "profile.menuOf": "{name}，個人選單",
   "profile.close": "關閉選單",
@@ -257,7 +261,8 @@ export const zhHant: Messages = {
   "inquiry.placeholder": "請輸入內容",
   "inquiry.email": "電子郵件",
   "inquiry.optional": "（選填）",
-  "inquiry.emailWhy": "如需回覆請填寫，僅用於回覆。",
+  "inquiry.emailWhy": "如需回覆請填寫。",
+  "inquiry.privacy": "電子郵件和詢問內容僅用於查看與回覆詢問，一年後（刪除帳號時立即）刪除。{policy}",
   "inquiry.send": "傳送",
   "inquiry.sent": "已傳送",
   "inquiry.leaveTitle": "不傳送就關閉嗎？",

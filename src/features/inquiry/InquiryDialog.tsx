@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useCallback,
   useLayoutEffect,
@@ -186,6 +187,21 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
               {t("inquiry.emailWhy")}
             </p>
           </div>
+          <p className="shrink-0 text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
+            {t.rich("inquiry.privacy", {
+              // 쓰던 글이 사라지지 않게 새 창으로 연다
+              policy: (
+                <Link
+                  href="/privacy"
+                  prefetch={false}
+                  target="_blank"
+                  className="font-medium whitespace-nowrap text-foreground underline underline-offset-4"
+                >
+                  {t("privacy.title")}
+                </Link>
+              ),
+            })}
+          </p>
           {/* 사람에게는 보이지도 읽히지도 않는 칸. 자동으로 채워 보내는 것을 거른다 */}
           <div aria-hidden className="absolute size-0 overflow-hidden">
             <input ref={trapRef} type="text" name="inquiry-extra" tabIndex={-1} autoComplete="off" />

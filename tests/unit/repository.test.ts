@@ -7,6 +7,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { FRIENDS_MAX } from "@/features/friends/limits";
+import { inquiryCutoff } from "@/features/inquiry/limits";
 import { PrismaClient } from "@/generated/prisma/client";
 import { createPrismaRepository } from "@/lib/repository/prisma";
 import type { Repository } from "@/lib/repository/types";
@@ -283,6 +284,31 @@ test("문의는 로그인하지 않아도 남고, 같은 것을 다시 보내도
   await expect(repository.addInquiry(inquiry(null, ""), LIMITS)).rejects.toThrow();
   await repository.deleteProfile(me);
   expect((await stored()).map(({ content }) => content)).toEqual(["나", "다"]);
+  await db.exec(`DELETE FROM "inquiries"`);
+});
+
+test("오래된 문의를 지울 때 로그인 여부와 상관없이 1년이 지난 것만 지워진다", async () => {
+  const me = await join();
+  const now = Date.now();
+  const cutoff = inquiryCutoff(new Date(now));
+  const at = async (profileId: string | null, content: string, createdAt: Date) => {
+    const sent = inquiry(profileId, content);
+    await repository.addInquiry(sent, LIMITS);
+    await db.query(`UPDATE "inquiries" SET "created_at" = $1 WHERE "id" = $2`, [createdAt, sent.id]);
+  };
+  await at(null, "1년 넘음", new Date(cutoff.getTime() - 1));
+  await at(null, "꼭 1년", cutoff);
+  await at(null, "방금", new Date(now));
+  await at(me, "로그인, 1년 넘음", new Date(cutoff.getTime() - 1));
+  await at(me, "로그인, 꼭 1년", cutoff);
+  const left = async () =>
+    (await db.query<{ content: string }>(`SELECT "content" FROM "inquiries"`)).rows
+      .map(({ content }) => content)
+      .sort();
+  for (let i = 0; i < 2; i++) {
+    await repository.deleteOldInquiries(cutoff);
+    expect(await left()).toEqual(["꼭 1년", "로그인, 꼭 1년", "방금"]);
+  }
   await db.exec(`DELETE FROM "inquiries"`);
 });
 

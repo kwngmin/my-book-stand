@@ -37,9 +37,18 @@ async function Support() {
     <>
       <SupportBar />
       <TitledScreen title={<T k="profile.support" />}>
-        <h2 className="pt-2 pb-3 text-sm text-muted-foreground">
-          <T k="support.notices" />
-        </h2>
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <h2 className="text-muted-foreground">
+            <T k="support.notices" />
+          </h2>
+          {/* 공지가 많아져도 늘 보이게 목록 위에 둔다 */}
+          <Link
+            href="/privacy"
+            className="flex min-h-12 items-center rounded-md font-bold underline underline-offset-4 -outline-offset-2"
+          >
+            <T k="privacy.title" />
+          </Link>
+        </div>
         {notices.length === 0 ? (
           <p className="py-20 text-center text-muted-foreground">
             <T k="support.empty" />

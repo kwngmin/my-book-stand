@@ -45,6 +45,7 @@ export const zhHans: Messages = {
   "login.kakao": "Login with Kakao",
   "login.demo": "使用示例账号开始",
   "login.public": "注册后，你的书架将公开，任何人都可以查看",
+  "login.age": "年满14周岁方可注册",
   "login.awards": "查看榜单",
   "login.failed": "登录失败，请重试",
   "login.bye": "账号已注销，所有记录均已删除",
@@ -211,6 +212,9 @@ export const zhHans: Messages = {
   "support.empty": "暂无公告",
   "support.missing": "找不到这条公告",
 
+  "privacy.title": "隐私政策",
+  "privacy.koreanOnly": "隐私政策仅提供韩语版本",
+
   "profile.menu": "个人菜单",
   "profile.menuOf": "{name}，个人菜单",
   "profile.close": "关闭菜单",
@@ -256,7 +260,8 @@ export const zhHans: Messages = {
   "inquiry.placeholder": "请输入内容",
   "inquiry.email": "邮箱",
   "inquiry.optional": "（选填）",
-  "inquiry.emailWhy": "如需回复请填写，仅用于回复。",
+  "inquiry.emailWhy": "如需回复请填写。",
+  "inquiry.privacy": "邮箱和咨询内容仅用于查看和回复咨询，一年后（注销账号时立即）删除。{policy}",
   "inquiry.send": "发送",
   "inquiry.sent": "已发送",
   "inquiry.leaveTitle": "不发送就关闭吗？",

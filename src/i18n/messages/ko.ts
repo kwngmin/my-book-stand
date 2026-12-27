@@ -47,6 +47,7 @@ export const ko = {
   "login.kakao": "카카오로 시작하기",
   "login.demo": "예시 계정으로 시작하기",
   "login.public": "가입하면 내 책장은 누구나 볼 수 있게 공개됩니다",
+  "login.age": "만 14세 이상만 가입할 수 있습니다",
   "login.awards": "어워드 보기",
   "login.failed": "로그인하지 못했습니다. 다시 시도해 주세요",
   "login.bye": "탈퇴했습니다. 기록을 모두 지웠습니다",
@@ -215,6 +216,9 @@ export const ko = {
   "support.empty": "아직 공지사항이 없습니다",
   "support.missing": "찾을 수 없는 공지입니다",
 
+  "privacy.title": "개인정보처리방침",
+  "privacy.koreanOnly": "개인정보처리방침은 한국어로만 제공합니다",
+
   "profile.menu": "프로필 메뉴",
   "profile.menuOf": "{name}, 프로필 메뉴",
   "profile.close": "메뉴 닫기",
@@ -261,7 +265,9 @@ export const ko = {
   "inquiry.placeholder": "내용을 적어 주세요",
   "inquiry.email": "이메일",
   "inquiry.optional": "(선택)",
-  "inquiry.emailWhy": "답장을 받으려면 적어 주세요. 답장에만 씁니다.",
+  "inquiry.emailWhy": "답장을 받으려면 적어 주세요.",
+  "inquiry.privacy":
+    "이메일과 문의 내용은 문의 확인과 답변에만 쓰고 1년 뒤(탈퇴하면 바로) 지웁니다. {policy}",
   "inquiry.send": "보내기",
   "inquiry.sent": "문의를 보냈습니다",
   "inquiry.leaveTitle": "보내지 않고 닫을까요?",
