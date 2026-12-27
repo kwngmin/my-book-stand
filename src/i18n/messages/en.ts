@@ -59,15 +59,18 @@ export const en: Messages = {
   "login.failed": "Couldn't log in. Please try again",
   "login.bye": "Your account has been deleted, along with all your records",
 
-  "intro.title": "Your book\u00a0log, year\u00a0by\u00a0year",
-  "intro.lead": "Add the books you read, with ratings and notes",
+  "intro.pageTitle": "Your book log, year by year",
+  "intro.title": "How many books have changed your\u00a0life?",
+  "intro.lead": "Your book log for everything you read, year by year",
   "intro.description": `${SERVICE_NAME_LATIN} is an online book log for the books you read, year by year. Rate each one, keep notes only you can see, and save your neighbors' book logs`,
   "intro.sample": "Sample books · swipe left or right",
   "intro.start": "Log in to start",
   "intro.years": "Book\u00a0logs by\u00a0year",
-  "intro.yearsBody": "Browse the books you've read, year by year.\nSlide along the spines to see the covers.",
+  "intro.yearsBody":
+    "How good were the books you read this year? Keep a record.\nYou can look back on earlier years, too.",
   "intro.notes": "Ratings and notes",
-  "intro.notesBody": "Give each book a rating and a note.\nRatings are public; notes are private.",
+  "intro.notesBody":
+    "Was this book decent, excellent, or a masterpiece?\nRate it, and write a note on why you liked it.\nRatings are public; notes are private.",
   "intro.memoHint": "Press the cover to open the note",
   "intro.memoOpen": "Open the note for {title}",
   "intro.memoClose": "Close the note",

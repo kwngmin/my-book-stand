@@ -59,15 +59,18 @@ export const ja: Messages = {
   "login.failed": "ログインできませんでした。もう一度お試しください",
   "login.bye": "退会しました。記録はすべて削除されました",
 
-  "intro.title": "読んだ本を残す、\u200b私の読書記録",
-  "intro.lead": "年ごとに本を追加し、評価とメモを残せます",
+  "intro.pageTitle": "読んだ本を残す、私の読書記録",
+  "intro.title": "人生を変えた本は、\u200b何冊ありますか？",
+  "intro.lead": "読んだ本を年ごとに残す、私の読書記録",
   "intro.description": `${SERVICE_NAME_LATIN} は、読んだ本を年ごとに残すオンラインの読書記録です。本ごとに評価と自分だけのメモを残し、ご近所さんの読書記録も保存できます`,
   "intro.sample": "サンプルの本 · 左右にスワイプ",
   "intro.start": "ログインして始める",
   "intro.years": "年ごとの読書記録",
-  "intro.yearsBody": "読んだ本を年ごとに分けて表示します。\n背表紙をスライドすると表紙が見えます。",
+  "intro.yearsBody":
+    "今年読んだ本がどれくらいよかったか、残してみませんか。\nこれまでに読んだ本も、年ごとに見られます。",
   "intro.notes": "評価とメモ",
-  "intro.notesBody": "本ごとに評価とメモを残せます。\n評価は公開され、メモは自分だけが見られます。",
+  "intro.notesBody":
+    "この本はあなたにとって、まずまず？ 秀作？ それとも名作？\n評価をつけて、よかった理由をメモに残しましょう。\n評価は公開され、メモは自分だけが見られます。",
   "intro.memoHint": "表紙を押すとメモが開きます",
   "intro.memoOpen": "{title} のメモを開く",
   "intro.memoClose": "メモを閉じる",

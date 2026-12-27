@@ -62,15 +62,18 @@ export const ko = {
   "login.failed": "로그인하지 못했습니다. 다시 시도해 주세요",
   "login.bye": "탈퇴했습니다. 기록을 모두 지웠습니다",
 
-  "intro.title": "읽은 책을 남기는 나의\u00a0독서기록부",
-  "intro.lead": "연도별로 책을 추가하고 별점과 메모를 남깁니다",
+  "intro.pageTitle": "읽은 책을 남기는 나의 독서기록부",
+  "intro.title": "당신의 인생\u00a0책은 몇\u00a0권인가요?",
+  "intro.lead": "읽은 책을 연도별로 기록하는 나의 독서기록부",
   "intro.description": `${SERVICE_NAME}는 읽은 책을 연도별로 기록하는 온라인 독서기록부입니다. 책마다 별점과 나만 보는 메모를 남기고, 이웃의 독서기록부도 저장해 둘 수 있습니다`,
   "intro.sample": "예시 책 · 좌우로 밀어 보세요",
   "intro.start": "로그인하고 시작하기",
   "intro.years": "연도별 독서기록부",
-  "intro.yearsBody": "읽은 책을 연도별로 나누어 보여 줍니다.\n책등을 밀어 넘기면 표지가 보입니다.",
+  "intro.yearsBody":
+    "올해 읽은 책들이 얼마나 좋았는지 남겨 보세요.\n이전에 읽은 책도 연도별로 볼 수 있습니다.",
   "intro.notes": "별점과 메모",
-  "intro.notesBody": "책마다 별점과 메모를 남깁니다.\n별점은 공개되고, 메모는\u00a0나만 볼 수 있습니다.",
+  "intro.notesBody":
+    "이 책은 당신에게 평작인가요, 수작인가요, 명작인가요?\n별점을 주고, 왜 좋았는지 메모로 기록하세요.\n별점은 공개되고, 메모는\u00a0나만 볼 수 있습니다.",
   "intro.memoHint": "표지를 누르면 메모가 열립니다",
   "intro.memoOpen": "{title} 메모 열기",
   "intro.memoClose": "메모 닫기",
