@@ -36,7 +36,6 @@ const ICONS = {
   logout: {},
   menu: {},
   newsstand: { light: true, fill: true },
-  progress_activity: { light: true },
   search: {},
   shelves: { light: true, fill: true },
   star: { fill: true },

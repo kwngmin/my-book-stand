@@ -77,7 +77,7 @@ export function RemoveFriendDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={removing}>{t("common.keep")}</AlertDialogCancel>
-          <AlertDialogAction disabled={removing} onClick={confirm}>
+          <AlertDialogAction busy={removing} onClick={confirm}>
             {t("friends.removeConfirm")}
           </AlertDialogAction>
         </AlertDialogFooter>

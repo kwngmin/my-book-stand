@@ -42,6 +42,8 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 - `src/app/page.tsx` · `src/features/intro` — 로그인하지 않은 사람이 보는 소개 화면. 실제 커버플로우에 지어낸 책(`sample-books/`, 표지는 코드로 그린 SVG)을 꽂았고 서버에 묻지 않는다
 - `src/app/(screens)/layout.tsx` — 독서기록부(코드에서는 stand · home) · 내 서재(library) · 둘러보기(friends) · 어워드(rank) · 고객센터의 공통 틀. 앱바(`ScreenBar.tsx`)와 툴바(`Toolbar.tsx`, 휴대폰은 아래, 넓은 화면과 가로로 든 휴대폰은 왼쪽)와 책 추가 버튼 · 출처 문구는 화면을 오가도 그대로 남는다. 앱바는 어느 화면에서나 같다. 화면마다 따로 그리면 옮길 때 버튼이 깜빡인다. 독서기록부와 내 서재는 한 주소의 두 모습(`?view=library`)이다. 책 추가 창(`book-search/AddBooks.tsx`)은 여기 하나만 있고, 내 책장과는 `add-books.ts` 로 이어진다. 이웃의 책장을 보면서 열어도 내 책장에 추가된다. 이웃의 책장에서 되돌아가는 버튼(`BackFromShelf.tsx`)은 연도 버튼 왼쪽에, 되돌아가는 길은 `leave-shelf.ts` 에 있다. 툴바 · 위쪽 줄 · 책 추가 버튼의 크기와 자리는 `globals.css` 의 `--tool-*` · `--bar` · `--dock` · `--side-nav` 에서 정한다
 - `src/components/icons.tsx` — 아이콘. Material Symbols Rounded(Apache License 2.0) 중 쓰는 것만 SVG 로 옮겼다
+- `src/components/Loading.tsx` — 기다리는 동안의 표시(스켈레톤, loading indicator, 버튼 안의 도는 표시). 200ms 안에 끝나면 보이지 않는다
+- `src/components/material-shapes.ts` — loading indicator 와 메달의 모양. Material 3 의 MaterialShapes(Apache License 2.0)에서 옮겼다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
 - `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 추가 · 로그인과 내 정보
 - `src/features/inquiry` — 문의하기. 로그인하지 않아도 보낼 수 있고 `inquiries` 표에 쌓인다. 읽는 화면이나 API 는 없어 DB 에서 직접 본다. 도배를 막는 상한은 `limits.ts` 에 있다

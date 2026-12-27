@@ -9,7 +9,6 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
-import { ProgressIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -172,8 +171,7 @@ export function AddFriendDialog({ open, onClose, onAdded, finalFocus }: AddFrien
             </div>
           </div>
           <div className="flex shrink-0 justify-end">
-            <Button type="submit" className="h-12 px-5" disabled={adding || !code.trim() || left < 0}>
-              {adding && <ProgressIcon onLight className="animate-spin" />}
+            <Button type="submit" className="h-12 px-5" busy={adding} disabled={!code.trim() || left < 0}>
               {t("friends.add")}
             </Button>
           </div>

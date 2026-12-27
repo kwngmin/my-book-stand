@@ -1,14 +1,16 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ProgressIcon } from "@/components/icons";
+import { GaveUp } from "@/components/Loading";
 import { Button } from "@/components/ui/button";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
+import { LibrarySkeleton } from "./LibrarySkeleton";
 import { librarySort, sortLibrary, type LibrarySort } from "./library-sort";
 import { fetchLibrary } from "./shelf-client";
 import { SortPicker } from "./SortPicker";
@@ -23,6 +25,8 @@ interface LibraryProps {
   shelfId: string;
   /** 책을 꽂을 때마다 바뀐다. 보고 있던 목록을 다시 받는다 */
   version: number;
+  /** 모든 해의 권수. 기다리는 동안 이만큼의 줄을 그린다 */
+  total: number;
   /** 누르기 직전 — 그 책의 표지와 연도를 미리 받게 한다 */
   onIntent: (book: LibraryBook) => void;
   onOpen: (book: LibraryBook) => void;
@@ -32,11 +36,12 @@ interface LibraryProps {
  * 연도 구분 없이 모든 책. 예스24 상품 링크는 행을 누르면 펼쳐지는 책장의 책에 있다(출처 문구는 화면의 공통 틀에).
  * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다
  */
-export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
+export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryProps) {
   const t = useT();
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [gaveUp, setGaveUp] = useState(false);
   /** 목록에 적용한 정렬. 고른 정렬은 시트나 메뉴가 다 닫힌 뒤에 여기로 온다 */
   const [order, setOrder] = useState(librarySort.get);
   const settle = useCallback((sort: LibrarySort) => startTransition(() => setOrder(sort)), []);
@@ -60,9 +65,9 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
       setFailed(next === null);
       if (next === null) return;
       startTransition(() => setBooks(next));
-      if (next.some((book) => book.status === "pending") && left-- > 0) {
-        timer = setTimeout(load, PENDING_RETRY_MS);
-      }
+      const pending = next.some((book) => book.status === "pending");
+      if (pending && left-- > 0) timer = setTimeout(load, PENDING_RETRY_MS);
+      else setGaveUp(pending);
     };
     void load();
     return () => {
@@ -86,10 +91,12 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
       >
         <div className="mx-auto max-w-4xl px-4 pb-8">
           {books === null && !failed && (
-            <p role="status" className="grid place-items-center py-24">
-              <ProgressIcon className="size-5 animate-spin" />
-              <span className="sr-only">{t("library.loading")}</span>
-            </p>
+            <>
+              <p role="status" className="sr-only">
+                {t("library.loading")}
+              </p>
+              <LibrarySkeleton rows={total} />
+            </>
           )}
           {books === null && failed && (
             <div role="alert" className="grid justify-items-center gap-3 py-24">
@@ -104,7 +111,16 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
           )}
           {books && books.length > 0 && (
             // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
-            <LibraryList key={order} books={sortLibrary(books, order)} onIntent={onIntent} onOpen={onOpen} />
+            <div className="animate-in duration-200 fade-in-0">
+              <GaveUp value={gaveUp}>
+                <LibraryList
+                  key={order}
+                  books={sortLibrary(books, order)}
+                  onIntent={onIntent}
+                  onOpen={onOpen}
+                />
+              </GaveUp>
+            </div>
           )}
         </div>
       </div>
@@ -156,10 +172,10 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
                 lang={langOf(book)}
                 className={cn("block truncate text-[15px] font-medium", titleFont(titleOf(book)))}
               >
-                {titleOf(book)}
+                <BookTitle book={book} />
               </span>
               <span lang="ko" className="block truncate text-xs text-muted-foreground">
-                {book.author}
+                <BookByline book={book}>{book.author}</BookByline>
               </span>
             </span>
           </button>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PendingCover } from "@/components/Loading";
 import type { BookInfo } from "@/features/books/types";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { titleFont } from "@/lib/fonts";
@@ -63,10 +64,37 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
     };
   }, [framed, coverUrl]);
 
+  // 표지가 오는 동안에는 멈춘 스켈레톤이고, 오면 그 위로 떠오른다. 화면에 넣을 때 이미 받아 둔 표지는 곧바로 보인다
+  useLayoutEffect(() => {
+    const image = ref.current;
+    const cover = image?.parentElement;
+    if (!image || !cover || image.complete) return;
+    cover.toggleAttribute("data-arriving", true);
+    const arrive = () => cover.removeAttribute("data-arriving");
+    image.addEventListener("load", arrive);
+    return () => {
+      arrive();
+      image.removeEventListener("load", arrive);
+    };
+  }, [coverUrl, small]);
+
+  const pending = book.status === "pending";
+  /** 글자로 그린 표지 */
+  const written = (
+    <span
+      lang={langOf(book)}
+      className={cn(
+        "line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep",
+        titleFont(titleOf(book)),
+      )}
+    >
+      {titleOf(book)}
+    </span>
+  );
   const face = (
     <span
       className={cn(
-        "relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px]",
+        "relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px] data-arriving:bg-(--bone) [&[data-arriving]>img]:opacity-0",
         framed ? "w-full" : className,
       )}
       style={coverUrl ? undefined : { background: book.color, color: book.ink }}
@@ -81,19 +109,13 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 size-full object-contain object-top"
+          className="absolute inset-0 size-full object-contain object-top transition-opacity duration-200"
           onError={() => setFailures((n) => n + 1)}
         />
+      ) : pending ? (
+        <PendingCover>{written}</PendingCover>
       ) : (
-        <span
-          lang={langOf(book)}
-          className={cn(
-            "line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep",
-            titleFont(titleOf(book)),
-          )}
-        >
-          {titleOf(book)}
-        </span>
+        written
       )}
     </span>
   );

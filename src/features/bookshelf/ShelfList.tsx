@@ -15,6 +15,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { DeleteIcon, DragIcon } from "@/components/icons";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useLocale, useT } from "@/i18n/client";
 import { monthAndDay } from "@/i18n/translate";
@@ -285,10 +286,10 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           lang={langOf(book)}
           className={cn("line-clamp-2 text-base leading-snug font-semibold wrap-anywhere", titleFont(title))}
         >
-          {title}
+          <BookTitle book={book} />
         </h3>
         <p lang="ko" className="line-clamp-1 text-[13px] text-muted-foreground">
-          {[book.author, book.publisher].filter(Boolean).join(" · ")}
+          <BookByline book={book}>{[book.author, book.publisher].filter(Boolean).join(" · ")}</BookByline>
         </p>
         {book.finishedOn && (
           <p className="text-[13px] text-muted-foreground tabular-nums">

@@ -62,7 +62,6 @@ export const NewerIcon = symbol(paths.keyboard_arrow_up);
 export const NextIcon = symbol(paths.chevron_right);
 export const OlderIcon = symbol(paths.keyboard_arrow_down);
 export const PreviousIcon = symbol(paths.chevron_left);
-export const ProgressIcon = twoGrounds(paths.progress_activity);
 export const SearchIcon = symbol(paths.search);
 export const ShareIcon = symbol(paths.ios_share);
 export const SortIcon = symbol(paths.list_arrow);

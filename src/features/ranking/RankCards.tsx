@@ -1,6 +1,7 @@
 "use client";
 
 import { GroupsIcon, StarIcon } from "@/components/icons";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
@@ -8,6 +9,7 @@ import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { AddFromRank } from "./AddFromRank";
 import { Medal } from "./Medal";
+import { byline, smallCard, smallCover, topCard, topCover, topText, topTitle } from "./rank-layout";
 import type { RankItem } from "./ranking-data";
 
 interface CardProps {
@@ -85,21 +87,16 @@ export function TopCard(props: CardProps) {
   const { titleOf, langOf } = useBookTitle();
   const link = useProductLink(item.book);
   return (
-    <li
-      className={cn(
-        "flex items-center gap-4 rounded-xl bg-floor p-4 md:flex-col md:items-start md:justify-end md:p-5",
-        first && "bg-[#352c1d]",
-      )}
-    >
+    <li className={topCard(first)}>
       <a {...link.cover} className={cn(cover, "shrink-0")}>
         <BookThumb
           book={item.book}
           className={cn(
-            "w-[min(6rem,30vw)] md:w-32 md:[&_img]:object-bottom-left",
+            topCover(first),
+            "md:[&_img]:object-bottom-left",
             // 메달을 거는 상자도 표지의 그림과 같은 쪽에 붙인다
             "[&>[data-frame]]:inset-x-0 [&>[data-frame]]:top-0 [&>[data-frame]]:mx-auto",
             "md:[&>[data-frame]]:top-auto md:[&>[data-frame]]:bottom-0 md:[&>[data-frame]]:ml-0",
-            first && "w-[min(7rem,35vw)] md:w-40",
           )}
           sizes={first ? "(min-width: 768px) 160px, 112px" : "(min-width: 768px) 128px, 96px"}
           large
@@ -107,20 +104,18 @@ export function TopCard(props: CardProps) {
           <Medal rank={item.rank} className="absolute -top-2 -right-2" />
         </BookThumb>
       </a>
-      <div className="grid min-w-0 flex-1 gap-1 md:w-full md:flex-none">
+      <div className={topText}>
         <p className="sr-only">{t("awards.place", { rank: item.rank })}</p>
         <h2
           lang={langOf(item.book)}
-          className={cn(
-            "line-clamp-2 text-base wrap-anywhere leading-[calc(22/16)] font-bold md:min-h-[2lh]",
-            first && "text-lg leading-[calc(24/18)]",
-            titleFont(titleOf(item.book)),
-          )}
+          className={cn("line-clamp-2 wrap-anywhere", topTitle(first), titleFont(titleOf(item.book)))}
         >
-          <a {...link.title}>{titleOf(item.book)}</a>
+          <a {...link.title}>
+            <BookTitle book={item.book} />
+          </a>
         </h2>
-        <p lang="ko" className="line-clamp-1 text-[13px] leading-[18px] text-muted-foreground">
-          {item.book.author}
+        <p lang="ko" className={cn(byline, "line-clamp-1 text-muted-foreground")}>
+          <BookByline book={item.book}>{item.book.author}</BookByline>
         </p>
         <Stats item={item} />
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -138,10 +133,10 @@ export function SmallCard(props: CardProps) {
   const { titleOf, langOf } = useBookTitle();
   const link = useProductLink(item.book);
   return (
-    <li className="grid content-start gap-2 border-t py-4">
+    <li className={smallCard}>
       <div className="flex gap-3">
         <a {...link.cover} className={cn(cover, "shrink-0 self-start")}>
-          <BookThumb book={item.book} className="w-[min(3.5rem,17.5vw)]" sizes="56px" />
+          <BookThumb book={item.book} className={smallCover} sizes="56px" />
         </a>
         <div className="grid min-w-0 content-start gap-0.5">
           <p className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums">
@@ -151,10 +146,12 @@ export function SmallCard(props: CardProps) {
             lang={langOf(item.book)}
             className={cn("line-clamp-2 text-sm leading-snug font-semibold", titleFont(titleOf(item.book)))}
           >
-            <a {...link.title}>{titleOf(item.book)}</a>
+            <a {...link.title}>
+              <BookTitle book={item.book} />
+            </a>
           </h2>
           <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
-            {item.book.author}
+            <BookByline book={item.book}>{item.book.author}</BookByline>
           </p>
         </div>
       </div>

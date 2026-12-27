@@ -15,6 +15,7 @@ import {
   SupportIcon,
   type IconProps,
 } from "@/components/icons";
+import { LeavingIndicator } from "@/components/Loading";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
 import { sharePage } from "@/components/share";
 import { Button } from "@/components/ui/button";
@@ -87,7 +88,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   /** 메뉴에서 띄운 창 */
   const [showing, setShowing] = useState<"info" | "inquiry" | null>(null);
   const { toast, notify } = useToast();
-  const [, start] = useTransition();
+  const [leaving, start] = useTransition();
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   /** 시트가 다 닫히면 띄울 창(문의하기는 기다리지 않는다). 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
@@ -236,6 +237,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
           }}
         />
       )}
+      {leaving && <LeavingIndicator />}
       <InquiryDialog
         open={showing === "inquiry"}
         onClose={() => setShowing(null)}

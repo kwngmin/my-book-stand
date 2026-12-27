@@ -10,6 +10,8 @@ const PENDING_RETRY_MS = 3000;
 const PENDING_RETRIES = 12;
 /** 이보다 빨리(ms) 잇달아 바꾸면 이만큼 멈춘 뒤의 연도만 받아서 보인다. 지나가는 연도는 번쩍이지 않는다 */
 const HURRY_MS = 220;
+/** 새 연도가 이만큼(ms) 지나도 오지 않으면 기다린다고 알린다 */
+const WAIT_MS = 200;
 
 interface Options {
   shelfId: string;
@@ -110,7 +112,7 @@ export function useShelfYear({
     const mine = ++turn.current;
     const direction = Math.sign(shown.current.year - year);
     setSelected(year);
-    const slow = setTimeout(() => mine === turn.current && setWaiting(true), 350);
+    const slow = setTimeout(() => mine === turn.current && setWaiting(true), WAIT_MS);
     const hurried = performance.now() - turnedAt.current < HURRY_MS;
     turnedAt.current = performance.now();
     const prepared = async () => {
@@ -230,6 +232,8 @@ export function useShelfYear({
     selected,
     focus,
     waiting,
+    /** 아직 못 받은 책을 다시 묻기를 그만뒀는지 */
+    gaveUp: retries >= PENDING_RETRIES,
     select,
     open,
     prepare,

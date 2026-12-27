@@ -12,6 +12,7 @@ import {
 } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
@@ -253,13 +254,15 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
                     }
               }
             >
-              {titleOf(caption)}
+              <BookTitle book={caption} />
             </h2>
             <p
               lang="ko"
               className={cn(styles.captionMeta, "line-clamp-1 max-w-[672px] text-muted-foreground")}
             >
-              {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
+              <BookByline book={caption}>
+                {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
+              </BookByline>
             </p>
             <div className="max-w-full">
               <StarRating

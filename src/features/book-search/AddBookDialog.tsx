@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
-import { CheckIcon, CloseIcon, ProgressIcon, SearchIcon } from "@/components/icons";
+import { CheckIcon, CloseIcon, SearchIcon } from "@/components/icons";
+import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { yearPill, YearPillArrow } from "@/components/YearPill";
@@ -179,7 +180,7 @@ function AddBookForm({
               disabled={searching}
               className={cn(searchButton, "not-disabled:hover:text-foreground")}
             >
-              {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
+              <SearchIcon />
             </button>
             <input
               ref={queryRef}
@@ -214,86 +215,98 @@ function AddBookForm({
       )}
 
       <div
-        ref={resultsRef}
-        aria-busy={searching}
         className={cn(
-          // 고른 줄의 배경은 끝에서 8px, 표지는 제목과 같은 16px 에서 시작한다
-          "-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 transition-opacity",
-          // 한 번 찾은 뒤에는 권수가 달라져도 창의 높이가 그대로다(창의 max-h 까지 채운다)
-          shown && "basis-[640px]",
-          // 다른 쪽의 결과를 기다리는 동안 흐리게 둔다. 금방 오면 깜빡이지 않는다
-          searching && shown && shown.origin !== origin && "opacity-50 delay-150",
+          "relative -mx-4 flex min-h-0 flex-1 flex-col",
+          // 찾기 시작하면 권수가 달라져도 창의 높이가 그대로다(창의 max-h 까지 채운다)
+          (shown || searching) && "basis-[640px]",
         )}
       >
-        {preset && (
-          <div className="flex items-center gap-3 px-2">
-            <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
-            <div className="min-w-0">
-              <p lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>
-                {preset.title}
-              </p>
-              <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
-                {preset.author}
-              </p>
+        <div
+          ref={resultsRef}
+          aria-busy={searching}
+          className={cn(
+            // 고른 줄의 배경은 끝에서 8px, 표지는 제목과 같은 16px 에서 시작한다
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 transition-opacity",
+            // 새 결과를 기다리는 동안 옛 결과를 흐리게 둔다. 금방 오면 깜빡이지 않는다
+            searching && items && "opacity-50 delay-200",
+          )}
+        >
+          {searching && !items && <ResultsSkeleton />}
+          {preset && (
+            <div className="flex items-center gap-3 px-2">
+              <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
+              <div className="min-w-0">
+                <p lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>
+                  {preset.title}
+                </p>
+                <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
+                  {preset.author}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
-        {!preset && items?.length === 0 && (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <p className="text-center text-muted-foreground">{t("add.nothing")}</p>
-            {!shown?.anyOrigin && (
-              <Button
-                variant="tonal"
-                className="h-[40px] touch-target rounded-full px-5"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={tryOther}
-              >
-                {t(other === "BOOK" ? "add.tryKorean" : "add.tryForeign")}
-              </Button>
-            )}
-          </div>
-        )}
-        {!preset && items && items.length > 0 && (
-          <ul aria-label={t("add.results")}>
-            {items.map((item) => {
-              const selected = picked.some(({ isbn13 }) => isbn13 === item.isbn13);
-              return (
-                <li key={item.isbn13}>
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    disabled={adding}
-                    onClick={() => {
-                      toggle(item);
-                      // 꽂기 버튼이 보이게 자판을 내린다
-                      queryRef.current?.blur();
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-lg p-2 text-left -outline-offset-2 hover:bg-accent",
-                      selected && "bg-accent",
-                    )}
-                  >
-                    <BookThumb
-                      book={{ ...item, ...PLATE, coverUrl: item.coverUrl || null }}
-                      className="w-10"
-                      sizes="40px"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(item.title))}>
-                        {item.title}
+          )}
+          {!preset && items?.length === 0 && (
+            <div className="flex flex-col items-center gap-4 py-8">
+              <p className="text-center text-muted-foreground">{t("add.nothing")}</p>
+              {!shown?.anyOrigin && (
+                <Button
+                  variant="tonal"
+                  className="h-[40px] touch-target rounded-full px-5"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={tryOther}
+                >
+                  {t(other === "BOOK" ? "add.tryKorean" : "add.tryForeign")}
+                </Button>
+              )}
+            </div>
+          )}
+          {!preset && items && items.length > 0 && (
+            <ul aria-label={t("add.results")} className="animate-in duration-200 fade-in-0">
+              {items.map((item) => {
+                const selected = picked.some(({ isbn13 }) => isbn13 === item.isbn13);
+                return (
+                  <li key={item.isbn13}>
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={adding}
+                      onClick={() => {
+                        toggle(item);
+                        // 꽂기 버튼이 보이게 자판을 내린다
+                        queryRef.current?.blur();
+                      }}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-lg p-2 text-left -outline-offset-2 hover:bg-accent",
+                        selected && "bg-accent",
+                      )}
+                    >
+                      <BookThumb
+                        book={{ ...item, ...PLATE, coverUrl: item.coverUrl || null }}
+                        className="w-10"
+                        sizes="40px"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(item.title))}>
+                          {item.title}
+                        </span>
+                        <span lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
+                          {[item.author, item.publisher, item.publishedOn.slice(0, 4)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
                       </span>
-                      <span lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
-                        {[item.author, item.publisher, item.publishedOn.slice(0, 4)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    {selected && <CheckIcon className="shrink-0 text-gold" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      {selected && <CheckIcon className="shrink-0 text-gold" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {searching && items && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center">
+            <LoadingIndicator contained label={t("common.loading")} />
+          </div>
         )}
       </div>
 
@@ -308,9 +321,8 @@ function AddBookForm({
           <Button
             className="h-auto min-h-[48px] w-full py-2 text-base whitespace-normal"
             onClick={add}
-            disabled={adding}
+            busy={adding}
           >
-            {adding && <ProgressIcon onLight className="animate-spin" />}
             {preset ? t("add.one", { year }) : t("add.many", { year, count: picked.length })}
           </Button>
         </div>
@@ -319,3 +331,18 @@ function AddBookForm({
     </>
   );
 }
+
+/** 처음 찾는 동안. 결과 한 줄과 높이가 같다 */
+const ResultsSkeleton = () => (
+  <SkeletonGroup>
+    {Array.from({ length: 6 }, (_, i) => (
+      <Pulse key={i} index={i} className="flex items-center gap-3 p-2">
+        <Bone className="h-15 w-10 shrink-0 rounded-[3px]!" />
+        <div className="min-w-0 flex-1">
+          <BoneLine width="60%" height={14} />
+          <BoneLine width="40%" height={10} className="text-xs" />
+        </div>
+      </Pulse>
+    ))}
+  </SkeletonGroup>
+);

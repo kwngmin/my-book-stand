@@ -17,6 +17,8 @@ export interface FriendRow {
   memo: string | null;
 }
 
+export const friendsHeading = "pt-2 pb-1 text-sm font-semibold text-muted-foreground";
+
 /** 내가 저장한 이웃의 책장. 목록은 늘 서버가 준 것을 그린다 */
 export function Friends({ friends, onAdd }: { friends: FriendRow[]; onAdd: () => void }) {
   const t = useT();
@@ -27,7 +29,7 @@ export function Friends({ friends, onAdd }: { friends: FriendRow[]; onAdd: () =>
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="pt-2 pb-1 text-sm font-semibold text-muted-foreground">
+      <h2 id={headingId} className={friendsHeading}>
         {t("friends.shelves")}
       </h2>
       <div ref={listRef} tabIndex={-1} className="outline-none">
@@ -41,7 +43,7 @@ export function Friends({ friends, onAdd }: { friends: FriendRow[]; onAdd: () =>
             </Button>
           </div>
         ) : (
-          <ul aria-labelledby={headingId}>
+          <ul aria-labelledby={headingId} className="animate-in duration-200 fade-in-0">
             {friends.map((friend) => {
               const name = friend.memo ?? friend.nickname ?? t("profile.anonymous");
               return (

@@ -98,6 +98,8 @@
   --deep: #0e0c0a;
   --glow: #2b2622;
   --line: rgb(241 236 228 / 0.14);
+  /* 기다리는 동안의 스켈레톤 */
+  --bone: rgb(241 236 228 / 0.12);
 
   --card: var(--floor);
   --card-foreground: var(--foreground);

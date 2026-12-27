@@ -13,7 +13,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { BackFromShelf } from "@/components/BackFromShelf";
-import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
+import { AddBookIcon, ListIcon } from "@/components/icons";
+import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
 import { MIN_YEAR } from "./limits";
 import { imageAt } from "./sharp-image";
+import { shelfIndicator } from "./ShelfLoading";
 import { fitStage } from "./shelf-geometry";
 import { MemoDialog, type MemoTarget } from "./MemoDialog";
 import { RemoveBookDialog } from "./RemoveBookDialog";
@@ -90,6 +92,7 @@ export function StandScreen(props: StandScreenProps) {
     selected,
     focus,
     waiting,
+    gaveUp,
     select,
     open,
     prepare,
@@ -309,7 +312,7 @@ export function StandScreen(props: StandScreenProps) {
   const firstSharp = firstCover && imageAt(firstCover, "XL");
 
   return (
-    <>
+    <GaveUp value={gaveUp}>
       {firstCover && (
         <link rel="preload" as="image" href={firstCover} referrerPolicy="no-referrer" fetchPriority="high" />
       )}
@@ -414,6 +417,7 @@ export function StandScreen(props: StandScreenProps) {
             <Library
               shelfId={shelfId}
               version={version}
+              total={Object.values(counts).reduce((sum, n) => sum + n, 0)}
               onIntent={(book) => {
                 prepare(book.year);
                 if (book.coverUrl) flowRef.current?.preload(book.id, book.coverUrl);
@@ -424,13 +428,10 @@ export function StandScreen(props: StandScreenProps) {
         </Activity>
 
         {waiting && (
-          <p
-            role="status"
-            className="absolute inset-x-0 top-1/2 mx-auto flex w-fit items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm"
-          >
-            <ProgressIcon className="size-5 animate-spin" />
-            {t("shelf.loadingYear", { year: selected })}
-          </p>
+          // 서재의 목록 위에서는 둥근 바탕을 깐다. 책장에서는 책이 이미 비켜났다
+          <div className={cn(styles.stage, shelfIndicator)}>
+            <LoadingIndicator now contained={inLibrary} label={t("shelf.loadingYear", { year: selected })} />
+          </div>
         )}
         {/* 목록 창이 열려 있으면 그 안에 띄운다 */}
         <Toast text={listing ? "" : toast} className="bottom-[calc(var(--dock)+16px)]" />
@@ -476,6 +477,6 @@ export function StandScreen(props: StandScreenProps) {
           }
         />
       )}
-    </>
+    </GaveUp>
   );
 }
