@@ -25,7 +25,7 @@ const ICONS = {
   edit: {},
   editor_choice: { light: true, fill: true },
   explore: { light: true, fill: true },
-  groups: {},
+  groups: { fill: true },
   ios_share: {},
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},

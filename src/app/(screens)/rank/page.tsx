@@ -75,7 +75,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
               </p>
             ) : (
               <>
-                <ol className="grid gap-3 md:grid-cols-3">
+                <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {items.slice(0, 3).map((item) => (
                     <TopCard key={item.book.isbn13} item={item} {...shared} />
                   ))}

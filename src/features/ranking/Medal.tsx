@@ -1,38 +1,42 @@
-/** 어두운 테, 밝은 테, 판, 안쪽 선과 숫자의 차례로 겹친다. 어두운 테는 밝은 표지에서, 밝은 테는 어두운 표지에서 또렷하다 */
-const METALS = [
-  { rim: "#fff0b8", face: "#e6b32e", line: "#5c3d00" }, // 금
-  { rim: "#ffffff", face: "#b9c0c9", line: "#343b45" }, // 은
-  { rim: "#ffdcbf", face: "#c67a42", line: "#451f07" }, // 동
-];
-const NUMBERS = [
-  "M17 22.5 20.5 20v12",
-  "M16.6 22.8a3.5 3.5 0 1 1 6.2 2.6L16.6 32h7",
-  "M16.8 20.4h6.2l-3.5 4.3a3.7 3.7 0 1 1-3.3 5.6",
-];
+import { COOKIE_9 } from "@/components/material-shapes";
+import { cn } from "@/lib/utils";
 
-/** 1 · 2 · 3위 표지의 오른쪽 위 귀퉁이에 거는 메달. 순위는 옆에 글로도 있다 */
+/** 판과 안쪽 선. 금 · 은 · 동 */
+const METALS = [
+  ["#e9c46a", "#8a6a1c"],
+  ["#cfd4da", "#6b737c"],
+  ["#d8925f", "#7a431d"],
+] as const;
+
+/** 1 · 2 · 3위 표지의 오른쪽 위 귀퉁이에 거는 메달. 어두운 테두리가 있어 밝은 표지에서도 또렷하다. 순위는 옆에 글로도 있다 */
 export function Medal({ rank, className }: { rank: number; className?: string }) {
   const metal = METALS[rank - 1];
   if (!metal) return null;
+  const [face, line] = metal;
   return (
-    <svg viewBox="0 0 40 44" aria-hidden data-medal={rank} className={className}>
-      {/* 리본 */}
-      <g stroke="#171411" strokeWidth="1.5" strokeLinejoin="round">
-        <path d="M9 1h9l5 13-8 3z" fill="#c8553d" />
-        <path d="M31 1h-9l-5 13 8 3z" fill="#e2725a" />
-      </g>
-      <circle cx="20" cy="26" r="16.5" fill="#171411" />
-      <circle cx="20" cy="26" r="15" fill={metal.rim} />
-      <circle cx="20" cy="26" r="13" fill={metal.face} />
-      <circle cx="20" cy="26" r="10.7" fill="none" stroke={metal.line} strokeOpacity="0.45" />
-      <path
-        d={NUMBERS[rank - 1]}
-        fill="none"
-        stroke={metal.line}
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span
+      aria-hidden
+      data-medal={rank}
+      className={cn(
+        "pointer-events-none grid size-[36px] place-items-center text-[16px] leading-none font-extrabold text-background tabular-nums md:size-[44px] md:text-[20px]",
+        rank === 1 && "size-[40px] text-[18px] md:size-[48px] md:text-[22px]",
+        className,
+      )}
+    >
+      <svg viewBox="0 0 48 48" className="absolute inset-0 size-full overflow-visible">
+        {/* 모양은 48 안에서 여백을 두고 그려져 있어 1.42배로 채운다 */}
+        <path
+          d={COOKIE_9}
+          transform="translate(24 24) scale(1.42) translate(-24 -24)"
+          fill={face}
+          stroke="var(--background)"
+          strokeWidth="4"
+          vectorEffect="non-scaling-stroke"
+          paintOrder="stroke"
+        />
+        <circle cx="24" cy="24" r="16" fill="none" stroke={line} strokeWidth="1.25" />
+      </svg>
+      <span className="relative">{rank}</span>
+    </span>
   );
 }
