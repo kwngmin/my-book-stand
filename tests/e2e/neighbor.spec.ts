@@ -206,7 +206,7 @@ for (const [width, height] of [
       expect(box.x).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width);
     expect(boxes.at(-1)!.x + boxes.at(-1)!.width).toBeLessThanOrEqual(width);
     // 앱바는 다른 화면과 같다. 저장하지 않은 이웃이라 버튼에는 화살표만 있다
-    await expect(page.locator("header > a")).toContainText("MyBookStand");
+    await expect(page.locator("header > a")).toHaveText("MyBookStandard");
     await expect(back(page)).toHaveText("뒤로 가기");
     // 내 서재에서도 같은 자리다
     const place = await back(page).boundingBox();

@@ -6,19 +6,11 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { LanguagePicker } from "./LanguagePicker";
 
-/** 글자 로고. 본문 글꼴로 쓰고, 책 세 권과 선반만 그림으로 둔다 */
+/** 글자만 있는 로고. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘과 로그인 화면에만 둔다 */
 function Logo() {
   return (
-    <span className="flex items-center gap-[8px]">
-      <svg viewBox="0 0 20 20" className="size-[20px]" aria-hidden>
-        <rect x="2.5" y="5" width="3.5" height="11" fill="var(--gold)" />
-        <rect x="7" y="2" width="6" height="14" fill="currentColor" />
-        <rect x="14" y="6" width="3.5" height="10" fill="var(--brown)" />
-        <rect x="1" y="16.5" width="18" height="1.5" fill="var(--muted-foreground)" />
-      </svg>
-      <span className="text-[17px] leading-none font-extrabold tracking-[-0.03em]">
-        My<span className="text-gold">Book</span>Stand
-      </span>
+    <span className="flex h-[20px] items-center text-[17px] leading-none font-extrabold tracking-[-0.03em]">
+      My<span className="text-gold">Book</span>Standard
     </span>
   );
 }

@@ -562,9 +562,9 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
         const where = `${lang} ${path} ${width} ${size}`;
         const h1 = page.getByRole("heading", { level: 1 }).filter({ visible: true });
         await expect(h1, where).toHaveCount(1);
-        const parts = await page.locator("main:visible").evaluate((main) => {
+        const parts = await page.evaluate(() => {
           const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true });
-          const title = [...main.querySelectorAll("h1")].find(shown)!;
+          const title = [...document.querySelectorAll("main h1")].find(shown)!;
           const text = [...title.querySelectorAll("span"), title].find((el) => shown(el) && el.textContent)!;
           const range = document.createRange();
           range.selectNodeContents(text);

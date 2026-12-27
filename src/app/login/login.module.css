@@ -161,6 +161,10 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* 파비콘과 같은 그림 */
+.symbol {
+  margin: 0 auto 8px;
+}
 .name {
   /* 글자를 크게 해도 이름이 한 줄에 들어간다 */
   font-size: min(1.75rem, 11.5vw);
