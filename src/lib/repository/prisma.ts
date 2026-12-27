@@ -199,6 +199,10 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       });
     },
 
+    async deleteOldInquiries(before) {
+      await prisma.inquiry.deleteMany({ where: { profileId: null, createdAt: { lt: before } } });
+    },
+
     async listFriends(profileId) {
       const rows = await prisma.friend.findMany({
         where: { profileId },

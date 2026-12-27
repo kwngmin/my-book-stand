@@ -55,13 +55,23 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
               <SignInLabel />
             </Suspense>
           </Button>
-          <p className="text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
-            <T k="login.public" />
-          </p>
+          <div className="grid gap-1 text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
+            <p>
+              <T k="login.public" />
+            </p>
+            <p>
+              <T k="login.age" />
+            </p>
+          </div>
         </form>
-        <Link href="/rank" className="text-sm text-muted-foreground underline underline-offset-4">
-          <T k="login.awards" />
-        </Link>
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm underline underline-offset-4">
+          <Link href="/rank" className="text-muted-foreground">
+            <T k="login.awards" />
+          </Link>
+          <Link href="/privacy" className="font-bold">
+            <T k="privacy.title" />
+          </Link>
+        </div>
       </main>
     </Screen>
   );

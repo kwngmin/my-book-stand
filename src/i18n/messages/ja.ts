@@ -45,6 +45,7 @@ export const ja: Messages = {
   "login.kakao": "Login with Kakao",
   "login.demo": "サンプルアカウントで始める",
   "login.public": "登録すると、あなたの本棚は誰でも見られるように公開されます",
+  "login.age": "登録できるのは満14歳以上の方のみです",
   "login.awards": "アワードを見る",
   "login.failed": "ログインできませんでした。もう一度お試しください",
   "login.bye": "退会しました。記録はすべて削除されました",
@@ -213,6 +214,9 @@ export const ja: Messages = {
   "support.empty": "まだお知らせはありません",
   "support.missing": "お知らせが見つかりません",
 
+  "privacy.title": "プライバシーポリシー",
+  "privacy.koreanOnly": "プライバシーポリシーは韓国語でのみ提供しています",
+
   "profile.menu": "プロフィールメニュー",
   "profile.menuOf": "{name}、プロフィールメニュー",
   "profile.close": "メニューを閉じる",
@@ -258,7 +262,11 @@ export const ja: Messages = {
   "inquiry.placeholder": "内容を入力してください",
   "inquiry.email": "メールアドレス",
   "inquiry.optional": "（任意）",
-  "inquiry.emailWhy": "返信をご希望の場合は入力してください。返信にのみ使用します。",
+  "inquiry.emailWhy": "返信をご希望の場合は入力してください。",
+  "inquiry.privacy":
+    "メールアドレスとお問い合わせ内容は、確認と返信にのみ使用し、1年後に削除します。{policy}",
+  "inquiry.privacySignedIn":
+    "メールアドレスとお問い合わせ内容は、確認と返信にのみ使用し、退会時に削除します。{policy}",
   "inquiry.send": "送信",
   "inquiry.sent": "お問い合わせを送信しました",
   "inquiry.leaveTitle": "送信せずに閉じますか？",

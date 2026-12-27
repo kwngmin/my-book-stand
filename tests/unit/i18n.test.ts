@@ -26,9 +26,9 @@ const ALLOWED: Record<string, string[]> = {
   "src/features/account/nickname.ts": ["독자"], // 쓰지 못하게 하는 닉네임
   "src/features/account/actions.ts": ["예시"], // 예시 계정의 닉네임
 };
-/** 문구 파일, 예시 데이터, 만들어진 코드 */
+/** 문구 파일, 예시 데이터, 한국어로만 두는 방침, 만들어진 코드 */
 const SKIPPED =
-  /^src\/(i18n\/messages|features\/demo|features\/intro\/sample-books|app\/demo-image|generated)[/.]/;
+  /^src\/(i18n\/messages|features\/demo|features\/intro\/sample-books|features\/privacy\/PrivacyPolicy|app\/demo-image|generated)[/.]/;
 
 /** 코드에 직접 적은 한국어. 주석, 던지는 오류와 서버 기록(console)에 적는 글은 뺀다 */
 function koreanIn(file: string, code: string): string[] {

@@ -45,6 +45,7 @@ export const en: Messages = {
   "login.kakao": "Login with Kakao",
   "login.demo": "Start with a sample account",
   "login.public": "When you sign up, your shelf becomes public and anyone can see it",
+  "login.age": "You must be at least 14 years old to sign up",
   "login.awards": "See the awards",
   "login.failed": "Couldn't log in. Please try again",
   "login.bye": "Your account has been deleted, along with all your records",
@@ -222,6 +223,9 @@ export const en: Messages = {
   "support.empty": "No notices yet",
   "support.missing": "Notice not found",
 
+  "privacy.title": "Privacy Policy",
+  "privacy.koreanOnly": "This privacy policy is available in Korean only",
+
   "profile.menu": "Profile menu",
   "profile.menuOf": "{name}, profile menu",
   "profile.close": "Close menu",
@@ -268,7 +272,11 @@ export const en: Messages = {
   "inquiry.placeholder": "Write your message",
   "inquiry.email": "Email",
   "inquiry.optional": "(optional)",
-  "inquiry.emailWhy": "Add it if you'd like a reply. We only use it to reply to you.",
+  "inquiry.emailWhy": "Add it if you'd like a reply.",
+  "inquiry.privacy":
+    "We use your email and message only to review and answer your inquiry, and delete them after one year. {policy}",
+  "inquiry.privacySignedIn":
+    "We use your email and message only to review and answer your inquiry, and delete them when you delete your account. {policy}",
   "inquiry.send": "Send",
   "inquiry.sent": "Message sent",
   "inquiry.leaveTitle": "Close without sending?",
