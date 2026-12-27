@@ -459,6 +459,20 @@ const SCENARIOS = {
     await nav.getByRole("link", { name: "독서기록부" }).click();
     await wait(page, 900);
   },
+  "어워드 책 여닫기": async (page, touch) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: /어워드/ }).click();
+    await wait(page, 900);
+    for (let i = 0; i < 4; i++) {
+      await page.locator("[data-rank-book]").nth(i).click();
+      await wait(page, 600);
+      if (touch && i % 2) await pullSheet(page, 220, 10, 0);
+      else await page.keyboard.press("Escape");
+      await wait(page, 450);
+    }
+    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await wait(page, 900);
+  },
   "이웃 추가 창 여닫기": async (page) => {
     const nav = page.getByRole("navigation", { name: "화면" });
     await nav.getByRole("link", { name: "둘러보기" }).click();

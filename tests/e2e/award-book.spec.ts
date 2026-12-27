@@ -1,0 +1,179 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** 이 파일만 쓰는 예시 사용자. 시험끼리는 다른 연도에 추가한다 */
+const actAs = (page: Page) =>
+  page
+    .context()
+    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" }]);
+const card = (page: Page, n: number) => page.locator("[data-rank-book]:visible").nth(n);
+const dialog = (page: Page) => page.getByRole("dialog");
+const addButton = (page: Page) => dialog(page).getByRole("button", { name: /추가$|추가했습니다$/ });
+const added = (page: Page) => dialog(page).getByRole("status");
+const close = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+};
+const slowActions = (page: Page, ms: number) =>
+  page.route("**/*", async (route) => {
+    if ("next-action" in route.request().headers()) await new Promise((resolve) => setTimeout(resolve, ms));
+    await route.continue().catch(() => {});
+  });
+
+for (const [name, width, height] of [
+  ["바텀시트", 390, 844],
+  ["바텀시트", 844, 390],
+  ["가운데 창", 1440, 900],
+] as const)
+  test(`${width}×${height} 어워드의 책을 누르면 ${name}(으)로 뜨고, 닫으면 누른 카드로 초점이 돌아온다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page);
+    await page.goto("/rank?year=2025");
+    for (const n of [0, 4]) {
+      const title = await page.locator("[data-ranking] h2").nth(n).textContent();
+      await card(page, n).focus();
+      await page.keyboard.press("Enter");
+      await expect(dialog(page)).toHaveAccessibleName(title!);
+      await page.waitForTimeout(400);
+      const box = (await dialog(page).boundingBox())!;
+      if (name === "바텀시트") expect(box.y + box.height).toBeCloseTo(height, 0);
+      else expect(box.y + box.height / 2).toBeCloseTo(height / 2, 0);
+      expect(box.x + box.width / 2).toBeCloseTo(width / 2, 0);
+      // 예스24는 그 책의 상품 페이지다. 둘 다 새 창에서 열리고 나란히 선다
+      const [yes24, aladin] = ["예스24", "알라딘"].map((store) =>
+        dialog(page).getByRole("link", { name: `${store}에서 보기(새 창)` }),
+      );
+      await expect(yes24!).toHaveAttribute("href", /^https:\/\/www\.yes24\.com\/.*\d/);
+      await expect(aladin!).toHaveAttribute("href", /^https:\/\/www\.aladin\.co\.kr\//);
+      const rects = [];
+      for (const each of [yes24!, aladin!]) {
+        await expect(each).toHaveAttribute("target", "_blank");
+        rects.push((await each.boundingBox())!);
+      }
+      expect(rects[0]!.y).toBe(rects[1]!.y);
+      expect(rects[0]!.width).toBeCloseTo(rects[1]!.width, 0);
+      const add = (await addButton(page).boundingBox())!;
+      for (const { height } of [add, ...rects]) expect(height).toBeGreaterThanOrEqual(48);
+      expect(add.y + add.height).toBeLessThanOrEqual(rects[0]!.y);
+      // 출처 문구는 창 안에도 있고, 모두 화면 안에 있다
+      const note = (await dialog(page).getByText("예시 책 정보").boundingBox())!;
+      expect(note.y + note.height).toBeLessThanOrEqual(height);
+      await close(page);
+      await expect(card(page, n)).toBeFocused();
+    }
+  });
+
+test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 그대로다. 저장하는 중에 다른 책을 열어도 섞이지 않는다", async ({
+  page,
+}) => {
+  await actAs(page);
+  await page.goto("/rank?year=2024");
+  await page.waitForLoadState("networkidle");
+  await slowActions(page, 1500);
+  await card(page, 1).click();
+  const before = await addButton(page).evaluate((el) => (el as HTMLElement).offsetHeight);
+  await addButton(page).click();
+  await expect(addButton(page)).toBeDisabled({ timeout: 150 });
+  await expect(addButton(page)).toHaveAttribute("aria-busy", "true");
+  await expect(addButton(page)).toBeFocused();
+  await close(page);
+
+  // 저장하는 중에 연 다른 책은 아직 추가하지 않은 책이다
+  await card(page, 2).click();
+  await expect(addButton(page)).toBeEnabled();
+  await close(page);
+  // 저장하는 중에 연도도 바꾼다
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
+  await expect(page).toHaveURL(/year=2025/);
+  await page.waitForTimeout(1700);
+  const others = page.locator("[data-rank-book]:visible");
+  for (let i = 0; i < Math.min(4, await others.count()); i++) {
+    await others.nth(i).click();
+    await expect(addButton(page)).toBeEnabled();
+    await expect(added(page)).toHaveText("");
+    await close(page);
+  }
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await expect(page).toHaveURL(/year=2024/);
+  await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
+  await card(page, 1).click();
+  await expect(added(page)).toHaveText("추가했습니다");
+  await expect(addButton(page)).toBeDisabled();
+  expect(await addButton(page).evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(before);
+  await close(page);
+
+  // 다른 화면에 다녀오면 서버에 다시 묻는다. 이미 있는 책은 두 번 담기지 않고, 창에 이유가 나온다
+  const nav = page.getByRole("navigation", { name: "화면" });
+  await nav.getByRole("link", { name: "둘러보기" }).click();
+  await expect(page).toHaveURL(/\/friends/);
+  await page.goBack();
+  await card(page, 1).click();
+  await addButton(page).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText("이미 2024년에 추가한 책입니다");
+  await expect(addButton(page)).toBeEnabled();
+  await close(page);
+  await card(page, 1).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText("");
+});
+
+test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ page }) => {
+  await actAs(page);
+  await page.goto("/rank?year=2025");
+  await page.waitForLoadState("networkidle");
+  await page.route("**/*", (route) =>
+    "next-action" in route.request().headers() ? route.abort() : route.continue(),
+  );
+  await card(page, 0).click();
+  await addButton(page).click();
+  await expect(dialog(page).getByRole("alert")).not.toHaveText("");
+  await expect(addButton(page)).toBeEnabled();
+});
+
+test("로그인하지 않은 사람이 추가를 누르면 로그인 화면으로 간다", async ({ page }) => {
+  await page.goto("/rank?year=2025");
+  await card(page, 0).click();
+  await dialog(page).getByRole("link", { name: "내 독서기록부에 추가" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [844, 390],
+  [1440, 900],
+] as const)
+  test(`${width}×${height} 네 화면과 고객센터의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page);
+    await page.goto("/");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    const shelf = new URL(page.url()).pathname;
+    const seen: Record<string, unknown> = {};
+    for (const path of [shelf, `${shelf}?view=library`, "/friends", "/rank", "/support"]) {
+      await page.goto(path);
+      const text = page.locator("main .bar-title:visible").filter({ hasText: /./ });
+      await expect(text).toHaveCount(1);
+      await page.waitForTimeout(250);
+      seen[path] = await text.evaluate((el) => {
+        const first = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+        const range = document.createRange();
+        range.selectNodeContents(first);
+        const { x, y, height } = range.getBoundingClientRect();
+        const { fontSize, lineHeight, fontWeight } = getComputedStyle(el);
+        return { x: Math.round(x), y, height, fontSize, lineHeight, fontWeight };
+      });
+    }
+    for (const [path, each] of Object.entries(seen)) expect(each, path).toEqual(seen[shelf]);
+    expect(seen[shelf]).toMatchObject({
+      x: width === 844 ? expect.any(Number) : 16,
+      fontSize: "22px",
+      lineHeight: "28px",
+      fontWeight: "700",
+    });
+  });

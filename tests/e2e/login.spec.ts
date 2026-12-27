@@ -56,11 +56,8 @@ for (const [width, height] of [
     for (const { x, width: wide, height: tall } of buttons)
       expect([x, wide, tall]).toEqual([buttons[0]!.x, buttons[0]!.width, 48]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
-    // 이름 위에 심볼이 있고, 카카오 버튼은 스크롤하지 않아도 보인다
-    const symbol = (await page.locator("main img").boundingBox())!;
-    expect([symbol.width, symbol.height]).toEqual([64, 64]);
-    const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    expect(symbol.y + symbol.height).toBeLessThanOrEqual(name.y);
+    // 이름 위에 그림이 없고, 카카오 버튼은 스크롤하지 않아도 보인다
+    await expect(page.locator("main img")).toHaveCount(0);
     expect(buttons[0]!.y + buttons[0]!.height).toBeLessThanOrEqual(height);
   });
 

@@ -186,7 +186,6 @@ export const en: Messages = {
   "add.tryForeign": "Search foreign editions",
   "add.nothing": "No books found. Try another search",
   "add.results": "Search results",
-  "add.one": "Add to {year}",
   "add.many": { one: "Add {count} book to {year}", other: "Add {count} books to {year}" },
   "add.done": { one: "Added {count} book to {year}", other: "Added {count} books to {year}" },
   "add.doneMine": {
@@ -220,7 +219,6 @@ export const en: Messages = {
     other: "{count} readers, average rating {rating} out of 5",
   },
   "awards.add": "Add to my book log",
-  "awards.addBook": "Add {title} to my book log",
   "awards.added": "Added",
 
   "friends.shelves": "Neighbors' book logs",

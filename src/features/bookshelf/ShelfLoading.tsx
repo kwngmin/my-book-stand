@@ -7,6 +7,7 @@ import { myShelf } from "@/components/leave-shelf";
 import { LoadingIndicator } from "@/components/Loading";
 import { TitledYears } from "@/components/TitledYears";
 import { useT } from "@/i18n/client";
+import { barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { LibrarySkeleton } from "./LibrarySkeleton";
 
@@ -44,7 +45,8 @@ function Known({ mine }: { mine: string | null }) {
 
 export function MyShelfTitle({ library }: { library: boolean }) {
   const t = useT();
-  return <TitledYears title={t(library ? "nav.library" : "nav.stand")}>{null}</TitledYears>;
+  if (library) return <h1 className={barTitle}>{t("nav.library")}</h1>;
+  return <TitledYears title={t("nav.stand")} />;
 }
 
 function Frame({ head, library = false }: { head: ReactNode; library?: boolean }) {

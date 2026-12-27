@@ -79,14 +79,14 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
           aria-label={t("year.chooseFrom", { year: selected })}
           title={t("year.choose")}
           // 글자의 왼쪽 끝을 앱바의 로고(16px)에 맞춘다. 배경은 그보다 15px 왼쪽, 화면 끝의 1px 안에서 시작하므로
-          // 초점 테두리는 안쪽에 그린다. 보이는 높이는 40px, 누르는 자리는 touch-bar 가 48px 로 넓힌다
+          // 초점 테두리는 안쪽에 그린다. 높이는 같은 줄의 아이콘 버튼과 같고, 누르는 자리는 touch-bar 가 48px 이상으로 넓힌다
           className={cn(
             yearPill,
-            "touch-bar -ml-[3px] text-[length:var(--year-text,1rem)] shrink-0 -outline-offset-2 touch-manipulation select-none [--icon-button:40px]",
+            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[36px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
           )}
         >
           {t("year.value", { year: selected })}
-          <YearPillArrow />
+          <YearPillArrow className="right-[8px] size-[24px]" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-year-list

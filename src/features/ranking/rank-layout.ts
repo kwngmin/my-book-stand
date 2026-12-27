@@ -7,7 +7,7 @@ export const smallList = "mt-6 grid grid-cols-2 gap-x-4 md:gap-x-8";
 
 export const topCard = (first: boolean) =>
   cn(
-    "flex items-center gap-4 rounded-xl bg-floor p-4 md:flex-col md:items-start md:justify-end md:p-5",
+    "relative flex items-center gap-4 rounded-xl bg-floor p-4 md:flex-col md:items-start md:justify-end md:p-5",
     first && "bg-[#352c1d]",
   );
 export const topCover = (first: boolean) =>
@@ -17,5 +17,10 @@ export const topTitle = (first: boolean) =>
   cn("text-base leading-[calc(22/16)] font-bold md:min-h-[2lh]", first && "text-lg leading-[calc(24/18)]");
 export const byline = "text-[13px] leading-[18px]";
 
-export const smallCard = "grid content-start gap-2 border-t py-4";
-export const smallCover = "w-[min(3.5rem,17.5vw)]";
+/** 표지 옆에 글과 통계. 아주 좁으면 통계가 한 줄에 들어가지 않으므로 표지 아래로 내린다 */
+export const smallCard =
+  "relative grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3 gap-y-0.5 border-t py-4";
+export const smallCover = "row-span-2 max-[371px]:row-span-1";
+export const smallCoverSize = "w-[min(3.5rem,17.5vw)]";
+export const smallText = "grid min-w-0 gap-0.5";
+export const smallStats = "max-[371px]:col-span-2 max-[371px]:mt-1.5";

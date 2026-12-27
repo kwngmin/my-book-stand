@@ -25,12 +25,11 @@ const ICONS = {
   edit: {},
   editor_choice: { light: true, fill: true },
   explore: { light: true, fill: true },
-  groups: { fill: true },
+  group: { fill: true },
   ios_share: {},
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},
   language: {},
-  list: {},
   list_arrow: {},
   login: {},
   logout: {},
@@ -40,6 +39,7 @@ const ICONS = {
   shelves: { light: true, fill: true },
   star: { fill: true },
   support_agent: {},
+  view_list: {},
 };
 
 async function pathOf(name, weight, fill) {

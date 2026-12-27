@@ -1,38 +1,46 @@
 "use client";
 
-import { GroupsIcon, StarIcon } from "@/components/icons";
+import { useId } from "react";
+import { GroupIcon, StarIcon } from "@/components/icons";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
-import { AddFromRank } from "./AddFromRank";
 import { Medal } from "./Medal";
-import { byline, smallCard, smallCover, topCard, topCover, topText, topTitle } from "./rank-layout";
+import { useOpenRankBook } from "./RankBooks";
+import {
+  byline,
+  smallCard,
+  smallCover,
+  smallCoverSize,
+  smallStats,
+  smallText,
+  topCard,
+  topCover,
+  topText,
+  topTitle,
+} from "./rank-layout";
 import type { RankItem } from "./ranking-data";
 
-interface CardProps {
-  item: RankItem;
-  year: number;
-  signedIn: boolean;
-  demo: boolean;
-}
-
 /** 아이콘과 숫자만 보이고, 낭독기는 글로 읽는다 */
-function Stats({ item }: { item: RankItem }) {
+function Stats({ item, className }: { item: RankItem; className?: string }) {
   const t = useT();
   const { readers: count, averageRating } = item;
   const rating = averageRating.toFixed(1);
   return (
     <p
       data-stats
-      className="min-w-0 text-[13px] leading-[18px] font-semibold tabular-nums [&_svg]:size-4 max-[371px]:[&_svg]:size-3.5"
+      className={cn(
+        "min-w-0 text-[13px] leading-[18px] font-semibold tabular-nums [&_svg]:size-4 max-[371px]:[&_svg]:size-3.5",
+        className,
+      )}
     >
       <span className="sr-only">{t("awards.rating", { count, rating })}</span>
       <span aria-hidden className="flex flex-wrap items-center">
         <span className="flex items-center gap-[3px]">
-          <GroupsIcon filled />
+          <GroupIcon filled />
           {count}
         </span>
         <span className="flex items-center">
@@ -47,44 +55,44 @@ function Stats({ item }: { item: RankItem }) {
   );
 }
 
-function Add({ item: { book }, year, signedIn, demo }: CardProps) {
-  const { titleOf } = useBookTitle();
+/**
+ * 카드 전체를 덮는 버튼. 누르면 그 책의 창이 뜬다. 이름은 순위와 제목이고, 통계는 버튼 밖의 글로 읽힌다.
+ * 올리거나 누르면 Material 3 의 state layer 처럼 글자색을 옅게 얹는다
+ */
+function OpenCard({
+  item,
+  labelledBy,
+  className,
+}: {
+  item: RankItem;
+  labelledBy: string;
+  className: string;
+}) {
+  const open = useOpenRankBook();
   return (
-    <AddFromRank
-      book={{ isbn13: book.isbn13, title: titleOf(book), author: book.author, coverUrl: book.coverUrl }}
-      {...{ year, signedIn, demo }}
+    <button
+      type="button"
+      data-rank-book
+      aria-haspopup="dialog"
+      aria-labelledby={labelledBy}
+      onClick={(event) => open(item, event.currentTarget)}
+      className={cn(
+        "absolute touch-manipulation transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:bg-foreground/8 active:bg-foreground/12",
+        className,
+      )}
     />
   );
 }
 
-/**
- * 예스24 상품 페이지로 가는 링크. 약관상 책마다 있어야 한다. 제목과 표지가 같은 곳으로 가므로
- * 키보드와 낭독기에는 이름이 있는 표지만 남긴다. 손가락에도 표지가 넉넉하다
- */
-function useProductLink(book: RankItem["book"]) {
-  const t = useT();
-  const { titleOf } = useBookTitle();
-  const view = t("store.view", { store: t("store.yes24") });
-  const shared = { href: book.link, target: "_blank", rel: "noopener noreferrer", title: view };
-  return {
-    cover: { ...shared, "data-product": "", "aria-label": `${titleOf(book)} — ${view}` },
-    title: { ...shared, tabIndex: -1, className: "hover:underline underline-offset-2" },
-  };
-}
-
-/** 표지 링크. 누를 수 있는 것을 마우스에 알린다 */
-const cover = "rounded-[3px] hover:[&_img]:brightness-108";
-
 /** 1 · 2 · 3위 */
-export function TopCard(props: CardProps) {
-  const { item } = props;
+export function TopCard({ item }: { item: RankItem }) {
+  const id = useId();
   const first = item.rank === 1;
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
-  const link = useProductLink(item.book);
   return (
     <li className={topCard(first)}>
-      <a {...link.cover} className={cn(cover, "shrink-0")}>
+      <span aria-hidden className="shrink-0">
         <BookThumb
           book={item.book}
           className={cn(
@@ -99,63 +107,63 @@ export function TopCard(props: CardProps) {
         >
           <Medal rank={item.rank} className="absolute -top-2 -right-2" />
         </BookThumb>
-      </a>
+      </span>
       <div className={topText}>
-        <p className="sr-only">{t("awards.place", { rank: item.rank })}</p>
+        <p id={`${id}-place`} className="sr-only">
+          {t("awards.place", { rank: item.rank })}
+        </p>
         <h2
+          id={`${id}-title`}
           lang={langOf(item.book)}
           className={cn("line-clamp-2 wrap-anywhere", topTitle(first), titleFont(titleOf(item.book)))}
         >
-          <a {...link.title}>
-            <BookTitle book={item.book} />
-          </a>
+          <BookTitle book={item.book} />
         </h2>
         <p lang="ko" className={cn(byline, "line-clamp-1 text-muted-foreground")}>
           <BookByline book={item.book}>{item.book.author}</BookByline>
         </p>
         <Stats item={item} />
-        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-          <Add {...props} />
-        </div>
       </div>
+      <OpenCard item={item} labelledBy={`${id}-place ${id}-title`} className="inset-0 rounded-xl" />
     </li>
   );
 }
 
 /** 4위부터 한 줄에 두 권 */
-export function SmallCard(props: CardProps) {
-  const { item } = props;
+export function SmallCard({ item }: { item: RankItem }) {
+  const id = useId();
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
-  const link = useProductLink(item.book);
   return (
     <li className={smallCard}>
-      <div className="flex gap-3">
-        <a {...link.cover} className={cn(cover, "shrink-0 self-start")}>
-          <BookThumb book={item.book} className={smallCover} sizes="56px" />
-        </a>
-        <div className="grid min-w-0 content-start gap-0.5">
-          <p className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums">
-            {t("awards.place", { rank: item.rank })}
-          </p>
-          <h2
-            lang={langOf(item.book)}
-            className={cn("line-clamp-2 text-sm leading-snug font-semibold", titleFont(titleOf(item.book)))}
-          >
-            <a {...link.title}>
-              <BookTitle book={item.book} />
-            </a>
-          </h2>
-          <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
-            <BookByline book={item.book}>{item.book.author}</BookByline>
-          </p>
-        </div>
+      <span aria-hidden className={smallCover}>
+        <BookThumb book={item.book} className={smallCoverSize} sizes="56px" />
+      </span>
+      <div className={smallText}>
+        <p
+          id={`${id}-place`}
+          className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums"
+        >
+          {t("awards.place", { rank: item.rank })}
+        </p>
+        <h2
+          id={`${id}-title`}
+          lang={langOf(item.book)}
+          className={cn("line-clamp-2 text-sm leading-snug font-semibold", titleFont(titleOf(item.book)))}
+        >
+          <BookTitle book={item.book} />
+        </h2>
+        <p lang="ko" className="line-clamp-1 text-xs text-muted-foreground">
+          <BookByline book={item.book}>{item.book.author}</BookByline>
+        </p>
       </div>
-      {/* 추가했다는 글은 버튼 아래의 줄에 나와 버튼을 밀지 않는다 */}
-      <div className="flex flex-wrap items-center justify-between gap-y-1 *:[[role=status]]:basis-full *:[[role=status]]:text-right">
-        <Stats item={item} />
-        <Add {...props} />
-      </div>
+      <Stats item={item} className={smallStats} />
+      {/* 카드 사이의 여백으로 조금 나가 글과 표지가 배경의 끝에 붙지 않는다 */}
+      <OpenCard
+        item={item}
+        labelledBy={`${id}-place ${id}-title`}
+        className="-inset-x-2 inset-y-2 rounded-lg"
+      />
     </li>
   );
 }

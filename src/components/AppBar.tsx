@@ -6,7 +6,7 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { LanguagePicker } from "./LanguagePicker";
 
-/** 글자만 있는 로고. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘과 로그인 화면에만 둔다 */
+/** 글자만 있는 로고. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘에만 둔다 */
 function Logo() {
   return (
     <span className="flex h-[20px] items-center text-[17px] leading-none font-extrabold tracking-[-0.03em]">

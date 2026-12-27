@@ -552,7 +552,7 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
   const shelf = new URL(page.url()).pathname;
   for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
     await speak(page, lang);
-    for (const [path, width] of [shelf, `${shelf}?view=library`, "/rank"].flatMap((path) =>
+    for (const [path, width] of [shelf, `${shelf}?view=library`, "/friends", "/rank"].flatMap((path) =>
       [280, 320, 390, 640, 1440].map((width) => [path, width] as const),
     )) {
       await page.setViewportSize({ width, height: 800 });
@@ -565,11 +565,13 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
         const parts = await page.evaluate(() => {
           const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true });
           const title = [...document.querySelectorAll("main h1")].find(shown)!;
-          const text = [...title.querySelectorAll("span"), title].find((el) => shown(el) && el.textContent)!;
+          const text = [...title.querySelectorAll("span"), title].filter((el) => shown(el) && el.textContent);
           const range = document.createRange();
-          range.selectNodeContents(text);
+          range.selectNodeContents(text[0]!);
           const buttons = [...title.closest("div")!.parentElement!.querySelectorAll("button")].filter(shown);
-          return [range, ...buttons].map((each) => {
+          // 연도만 보이는 화면의 이름은 낭독기에만 들린다. 연도는 버튼과 함께 잰다
+          const names = title.classList.contains("sr-only") ? [] : [range];
+          return [...names, ...buttons].map((each) => {
             const { left, right, height } = each.getBoundingClientRect();
             return { left, right, height };
           });

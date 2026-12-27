@@ -62,6 +62,8 @@
   --bar-pad: 8px;
   --bar: calc(var(--bar-row) + 2 * var(--bar-pad));
   --icon-button: 48px;
+  /* 그 줄의 제목과 연도의 글자(Material 3 의 title large). 글자를 크게 해도 버튼과 한 줄에, 낮은 줄에도 들어간다 */
+  --bar-title: min(1.375rem, 36px, (100vw - 60px) / 8);
   --fab: 56px;
   --note-height: 22px;
   /* 책장 위의 줄에 있는 버튼을 누르는 높이. 줄이 낮으면 그 아래까지 쓴다 */
@@ -249,6 +251,12 @@ header:has(~ main[data-dead-end]:not([style*="display: none"])) {
     height: max(100%, 48px);
     transform: translate(-50%, -50%);
   }
+}
+/* 책장 위의 줄에 있는 제목과 연도. 크기와 줄 높이, 굵기가 같아 화면을 오가도 글자가 같은 선에 선다 */
+@utility bar-title {
+  font-size: var(--bar-title);
+  font-weight: 700;
+  line-height: calc(var(--bar-title) * 28 / 22);
 }
 /* 책장 위의 줄에 있는 버튼. 버튼이 서는 자리의 윗변부터 --bar-touch 만큼 */
 @utility touch-bar {

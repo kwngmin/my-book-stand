@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { barTitle } from "@/features/bookshelf/bar-button";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { cn } from "@/lib/utils";
 import { KeptScroll } from "./KeptScroll";
@@ -23,7 +24,7 @@ export function TitledScreen({
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy={busy}>
       <div className={bars.bar}>
-        <Title className="min-w-0 flex-1 truncate pl-[12px] text-lg font-bold">{title}</Title>
+        <Title className={cn(barTitle, "flex-1")}>{title}</Title>
         {action}
       </div>
       <KeptScroll className={cn(bars.underBar, "overflow-y-auto overscroll-contain")}>

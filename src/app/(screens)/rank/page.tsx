@@ -8,6 +8,7 @@ import bars from "@/features/bookshelf/bookshelf.module.css";
 import { currentYear } from "@/features/bookshelf/limits";
 import { loadRanking } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
+import { RankBooks } from "@/features/ranking/RankBooks";
 import { RefreshPending } from "@/features/ranking/RefreshPending";
 import { RankPane } from "@/features/ranking/RankPane";
 import { board, smallList, topList } from "@/features/ranking/rank-layout";
@@ -34,7 +35,7 @@ function RankFallback() {
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy>
       <div className={bars.bar}>
-        <TitledYears title={<T k="nav.awards" />}>{null}</TitledYears>
+        <TitledYears title={<T k="nav.awards" />} />
       </div>
       <p className="sr-only">
         <T k="awards.loading" />
@@ -56,7 +57,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   const items = await loadRanking(year);
   // 보던 책장으로 돌아간다. 곧장 들어왔으면 내 책장으로
   const from = typeof query.from === "string" && isPublicId(query.from) ? query.from : null;
-  const shared = { year, signedIn: viewer !== null, demo: usesDemoBooks() };
 
   return (
     <>
@@ -67,29 +67,31 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           <T k="awards.summary" year={year} />
         </p>
         <RankPane years={years} year={year} from={from}>
-          {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
-          <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
-            <div className={cn(board, "animate-in duration-200 fade-in-0")}>
-              {items.length === 0 ? (
-                <p className="py-24 text-center text-muted-foreground">
-                  <T k="awards.empty" year={year} />
-                </p>
-              ) : (
-                <RefreshPending pending={items.some(({ book }) => book.status === "pending")}>
-                  <ol className={topList}>
-                    {items.slice(0, 3).map((item) => (
-                      <TopCard key={item.book.isbn13} item={item} {...shared} />
-                    ))}
-                  </ol>
-                  <ol start={4} className={smallList}>
-                    {items.slice(3).map((item) => (
-                      <SmallCard key={item.book.isbn13} item={item} {...shared} />
-                    ))}
-                  </ol>
-                </RefreshPending>
-              )}
-            </div>
-          </KeptScroll>
+          <RankBooks {...{ items, year }} signedIn={viewer !== null} demo={usesDemoBooks()}>
+            {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
+            <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
+              <div className={cn(board, "animate-in duration-200 fade-in-0")}>
+                {items.length === 0 ? (
+                  <p className="py-24 text-center text-muted-foreground">
+                    <T k="awards.empty" year={year} />
+                  </p>
+                ) : (
+                  <RefreshPending pending={items.some(({ book }) => book.status === "pending")}>
+                    <ol className={topList}>
+                      {items.slice(0, 3).map((item) => (
+                        <TopCard key={item.book.isbn13} item={item} />
+                      ))}
+                    </ol>
+                    <ol start={4} className={smallList}>
+                      {items.slice(3).map((item) => (
+                        <SmallCard key={item.book.isbn13} item={item} />
+                      ))}
+                    </ol>
+                  </RefreshPending>
+                )}
+              </div>
+            </KeptScroll>
+          </RankBooks>
         </RankPane>
       </main>
     </>

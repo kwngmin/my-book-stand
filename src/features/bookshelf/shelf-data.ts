@@ -1,6 +1,6 @@
 import "server-only";
 import { getBooks } from "@/features/books/book-info";
-import { aladinLink, aladinSearchLink } from "@/features/books/store-links";
+import { aladinUrlOf } from "@/features/books/store-links";
 import { usesDemoBooks } from "@/lib/demo";
 import { getRepository } from "@/lib/repository";
 import type { Profile } from "@/lib/repository/types";
@@ -19,7 +19,7 @@ export async function loadShelfYear(profileId: string, year: number, isOwner: bo
         ...book,
         id: entry.id,
         rating: entry.rating,
-        aladinUrl: demo ? aladinSearchLink(book.title.replace(/ \d$/, "")) : aladinLink(entry.isbn13),
+        aladinUrl: aladinUrlOf(book, demo),
         ...(isOwner && { memo: entry.memo }),
       };
     }),
