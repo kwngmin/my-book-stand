@@ -7,6 +7,7 @@ export const en: Messages = {
   "app.demo": "Sample data. Book images, records and rankings are made up",
   "app.demoRealBooks": "Sample shelf. Book details are real, from YES24; the records are made up",
   "common.close": "Close",
+  "common.back": "Back",
   "common.retry": "Try again",
   "common.keep": "Cancel",
   "common.loading": "Loading",
@@ -17,10 +18,10 @@ export const en: Messages = {
   "language.close": "Close languages",
 
   "nav.label": "Screens",
-  "nav.stand": "Stand",
-  "nav.library": "Library",
+  "nav.stand": "Year Shelf",
+  "nav.library": "Full Shelf",
   "nav.awards": "Awards",
-  "nav.friends": "Friends",
+  "nav.friends": "Explore",
 
   "year.title": "Year",
   "year.value": "{year}",
@@ -53,7 +54,7 @@ export const en: Messages = {
   "intro.title": "Give every book you read a place",
   "intro.lead": "Your own bookshelf, made to be flicked through",
   "intro.description":
-    "Arrange the books you've read by year and flick through them. Rate each one, keep private notes, and save your friends' shelves",
+    "Arrange the books you've read by year and flick through them. Rate each one, keep private notes, and save your neighbors' shelves",
   "intro.sample": "Sample books · swipe left or right",
   "intro.start": "Log in to start",
   "intro.years": "A shelf for each year",
@@ -67,8 +68,8 @@ export const en: Messages = {
     "Laughed out loud at the chapter called “4 a.m.” Mine wakes me at exactly that hour.\n\nRead slowly from page 104. Again in winter.",
   "intro.awardsBody": "See which books were read most on MyBookStand each year.",
   "intro.friendsBody":
-    "Enter a friend's code to save their shelf to your list, and put a private note next to their name.",
-  // 예시 친구의 닉네임과, 그 옆에 붙인 메모
+    "Enter a neighbor's code to save their shelf to your list, and put a private note next to their name.",
+  // 예시 이웃의 닉네임과, 그 옆에 붙인 메모
   "intro.friend1": "Two a.m.",
   "intro.friendMemo1": "From college",
   "intro.friend2": "Slow walks",
@@ -151,8 +152,8 @@ export const en: Messages = {
   "writing.continue": "Keep writing",
 
   "library.all": "All books",
-  "library.loading": "Loading library",
-  "library.failed": "Couldn't load the library",
+  "library.loading": "Loading Full Shelf",
+  "library.failed": "Couldn't load Full Shelf",
   "library.empty": "No books added yet",
 
   "sort.title": "Sort",
@@ -180,6 +181,10 @@ export const en: Messages = {
   "add.one": "Add to {year}",
   "add.many": { one: "Add {count} book to {year}", other: "Add {count} books to {year}" },
   "add.done": { one: "Added {count} book to {year}", other: "Added {count} books to {year}" },
+  "add.doneMine": {
+    one: "Added {count} book to {year} on your shelf",
+    other: "Added {count} books to {year} on your shelf",
+  },
   "add.skipped": { one: ". Skipped {count} book", other: ". Skipped {count} books" },
   "add.badYear": "Please check the year",
   "add.tooOld": "You can add books from {minYear} onward",
@@ -208,28 +213,30 @@ export const en: Messages = {
   "awards.addBook": "Add {title} to my shelf",
   "awards.added": "Added",
 
-  "friends.code": "Your friend's code or shelf link",
+  "friends.shelves": "Neighbors' shelves",
+  "friends.addTitle": "Add a neighbor's shelf",
+  "friends.code": "Your neighbor's code or shelf link",
   "friends.add": "Add",
   "friends.added": "Saved to your list",
   "friends.badCode": "Codes have 10 characters. Please check the one you received",
   "friends.missing": "There's no shelf with this code",
-  "friends.self": "That's your own code. Enter a friend's code",
-  "friends.already": "This friend is already on your list",
-  "friends.full": "You can save up to {friendsMax} friends",
+  "friends.self": "That's your own code. Enter a neighbor's code",
+  "friends.already": "This neighbor is already on your list",
+  "friends.full": "You can save up to {friendsMax} neighbors",
   "friends.throttled": "Too many codes entered. Please try again in a minute",
-  "friends.empty": "No friends saved yet",
-  "friends.emptyHelp": "Your friend can find their code in My info",
-  "friends.signedOut": "Log in to save your friends' shelves and visit them any time",
+  "friends.empty": "No neighbors saved yet",
+  "friends.emptyHelp": "Your neighbor can find their code in My info",
+  "friends.signedOut": "Log in to save your neighbors' shelves and visit them any time",
   "friends.memoLabel": "My note",
   "friends.memoFor": "Note for {name}",
   "friends.memoHelp": "Only you can see it. Leave it empty to remove the note",
   "friends.memoMax": "Notes can be up to {friendMemoMax} characters",
   "friends.editMemo": "Edit note for {name}",
   "friends.remove": "Remove {name} from the list",
-  "friends.removeTitle": "Remove this friend from your list?",
+  "friends.removeTitle": "Remove this neighbor from your list?",
   "friends.removeBody": "Your note is deleted too. They won't be notified",
   "friends.removeConfirm": "Remove",
-  "friends.gone": "This friend isn't on your list",
+  "friends.gone": "This neighbor isn't on your list",
 
   "support.notices": "Notices",
   "support.empty": "No notices yet",
@@ -258,7 +265,7 @@ export const en: Messages = {
   "share.failed": "Couldn't share",
 
   "account.private":
-    "Only you can see your join date. People who saved you as a friend can also see your nickname",
+    "Only you can see your join date. People who saved you as a neighbor can also see your nickname",
   "account.joined": "Joined",
   "account.nickname": "Nickname",
   "account.rename": "Change nickname",
@@ -276,7 +283,7 @@ export const en: Messages = {
   "account.leave": "Delete account",
   "account.leaveTitle": "Delete your account?",
   "account.leaveBody":
-    "Your shelves for every year, ratings, notes, friends list, shelf address, and any messages you sent us while logged in will be deleted immediately. This can't be undone",
+    "Your shelves for every year, ratings, notes, neighbors list, shelf address, and any messages you sent us while logged in will be deleted immediately. This can't be undone",
   "account.leaving": "Deleting",
   "account.leaveFailed": "Couldn't finish deleting your account. Please try again shortly",
 

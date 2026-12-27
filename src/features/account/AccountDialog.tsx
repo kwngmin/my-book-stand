@@ -151,7 +151,7 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
   );
 }
 
-/** 친구에게 알려 주는 코드. 책장 주소에 쓰는 것과 같다 */
+/** 이웃에게 알려 주는 코드. 책장 주소에 쓰는 것과 같다 */
 function MyCode({ code }: { code: string }) {
   const t = useT();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);

@@ -330,8 +330,8 @@ const SCENARIOS = {
       await wait(page, 700);
     }
   },
-  "라이브러리 열고 닫기": async (page) => {
-    const library = page.getByRole("link", { name: "라이브러리" });
+  "모든책장 열고 닫기": async (page) => {
+    const library = page.getByRole("link", { name: "모든책장" });
     for (let i = 0; i < 3; i++) {
       await library.click();
       await wait(page, 500);
@@ -366,36 +366,77 @@ const SCENARIOS = {
   "화면 오가기": async (page) => {
     for (const name of [
       /어워드/,
-      "스탠드",
-      "라이브러리",
-      "스탠드",
-      "라이브러리",
+      "한해책장",
+      "모든책장",
+      "한해책장",
+      "모든책장",
       /어워드/,
-      "라이브러리",
-      "스탠드",
+      "모든책장",
+      "한해책장",
     ]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
     }
-    // 프렌즈에서 친구의 책장으로 갔다가 내 책장으로. 저장한 친구가 있어야 앱바의 이름과 메모까지 그린다
+    // 둘러보기에서 이웃의 책장으로 갔다가 내 책장으로. 저장한 이웃이 있어야 앱바의 이름과 메모까지 그린다
     const nav = page.getByRole("navigation", { name: "화면" });
     for (let i = 0; i < 2; i++) {
-      await nav.getByRole("link", { name: "프렌즈" }).click();
+      await nav.getByRole("link", { name: "둘러보기" }).click();
       await page.locator("[data-friend-row]").first().waitFor();
       await wait(page, 650);
       await page.locator("[data-friend-row]").first().click();
       await wait(page, 1400);
-      await nav.getByRole("link", { name: "프렌즈" }).click();
+      await nav.getByRole("link", { name: "둘러보기" }).click();
       await wait(page, 650);
-      await nav.getByRole("link", { name: "스탠드" }).click();
+      await nav.getByRole("link", { name: "한해책장" }).click();
       await wait(page, 900);
     }
     // 연달아 누르기
-    for (const name of ["라이브러리", "스탠드", /어워드/, "라이브러리", /어워드/, "스탠드"]) {
+    for (const name of ["모든책장", "한해책장", /어워드/, "모든책장", /어워드/, "한해책장"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }
     await wait(page, 700);
+  },
+  // 이웃의 책장에 들어가 넘기고, 연도를 바꾸고, 책 꽂기 창을 열어 보고, 뒤로 가기로 나온다
+  "이웃 책장 드나들기": async (page) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: "둘러보기" }).click();
+    await wait(page, 650);
+    for (let i = 0; i < 4; i++) {
+      await page.locator("[data-friend-row]").first().click();
+      await page.locator("header [data-back]").filter({ visible: true }).waitFor();
+      await wait(page, 1300);
+      for (let j = 0; j < 4; j++) {
+        await page.keyboard.press("ArrowRight");
+        await wait(page, 250);
+      }
+      if (i % 2) {
+        await nav.getByRole("link", { name: "모든책장" }).click();
+        await wait(page, 500);
+        await page.getByRole("button", { name: "책 꽂기", exact: true }).click();
+        await wait(page, 450);
+        await page.keyboard.press("Escape");
+        await wait(page, 350);
+      }
+      await page.locator("header [data-back]").filter({ visible: true }).click();
+      await page.locator("[data-friend-row]").first().waitFor();
+      await wait(page, 650);
+    }
+    await nav.getByRole("link", { name: "한해책장" }).click();
+    await wait(page, 900);
+  },
+  "이웃 추가 창 여닫기": async (page) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: "둘러보기" }).click();
+    await wait(page, 650);
+    for (let i = 0; i < 4; i++) {
+      await page.locator("header").getByRole("button", { name: "이웃 책장 추가" }).click();
+      await wait(page, 450);
+      await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+      await wait(page, 450);
+    }
+    await nav.getByRole("link", { name: "한해책장" }).click();
+    await wait(page, 900);
   },
   "100권 목록에서 끌어 옮기기": async (page, touch) => {
     await openList(page);
@@ -499,21 +540,28 @@ const INTRO = {
   },
 };
 
+/** 저장한 이웃이 있어야 목록과 앱바의 이름까지 그린다 */
+const saveNeighbor = async (page) => {
+  const nav = page.getByRole("navigation", { name: "화면" });
+  await nav.getByRole("link", { name: "둘러보기" }).click();
+  const add = page.locator("header").getByRole("button", { name: "이웃 책장 추가" });
+  await add.waitFor();
+  if ((await page.locator("[data-friend-row]").count()) === 0) {
+    await add.click();
+    await page.locator("#friend-code").fill("dem2nanum2");
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+  }
+  await nav.getByRole("link", { name: "한해책장" }).click();
+  await page.getByRole("listbox").waitFor();
+  await wait(page, 800);
+};
+
 /** 재기 전에 할 일 */
 const PREPARE = {
-  "화면 오가기": async (page) => {
-    const nav = page.getByRole("navigation", { name: "화면" });
-    await nav.getByRole("link", { name: "프렌즈" }).click();
-    await page.locator("#friend-code").waitFor();
-    if ((await page.locator("[data-friend-row]").count()) === 0) {
-      await page.locator("#friend-code").fill("dem2nanum2");
-      await page.keyboard.press("Enter");
-      await page.locator("[data-friend-row]").waitFor();
-    }
-    await nav.getByRole("link", { name: "스탠드" }).click();
-    await page.getByRole("listbox").waitFor();
-    await wait(page, 800);
-  },
+  "화면 오가기": saveNeighbor,
+  "이웃 책장 드나들기": saveNeighbor,
+  "이웃 추가 창 여닫기": saveNeighbor,
   "정렬 여닫고 고르기": async (page) => {
     await page.route("**/api/library/*", async (route) => {
       const response = await route.fetch();
@@ -524,7 +572,7 @@ const PREPARE = {
       });
       await route.fulfill({ response, json: { books: many } });
     });
-    await page.getByRole("link", { name: "라이브러리" }).click();
+    await page.getByRole("link", { name: "모든책장" }).click();
     await page.locator("[data-library-book]").first().waitFor();
     await drawWholeLibrary(page);
   },
@@ -579,7 +627,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     for (const [name, run] of Object.entries(scenarios)) {
       if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
       await PREPARE[name]?.(page);
-      // 라이브러리에서 재는 것도 있다
+      // 모든책장에서 재는 것도 있다
       if (await page.getByRole("listbox").isVisible()) await page.getByRole("listbox").focus();
       await wait(page, 200);
       await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
@@ -596,7 +644,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       if (PREPARE[name]) await page.cdp.send("Network.disable");
       if (name.startsWith("정렬")) {
         await page.unroute("**/api/library/*");
-        await page.getByRole("link", { name: "스탠드" }).click();
+        await page.getByRole("link", { name: "한해책장" }).click();
         await page.getByRole("listbox").waitFor();
       }
     }

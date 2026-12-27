@@ -78,8 +78,8 @@ const SCENARIOS = {
       await wait(page, 3500);
     }
   },
-  "라이브러리에서 열기": async (page) => {
-    const library = page.getByRole("link", { name: "라이브러리" });
+  "모든책장에서 열기": async (page) => {
+    const library = page.getByRole("link", { name: "모든책장" });
     if ((await library.count()) === 0) return;
     for (const n of [70, 88, 60, 95]) {
       await library.click();

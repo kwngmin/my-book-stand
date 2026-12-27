@@ -60,7 +60,7 @@ beforeAll(async () => {
   // 문의 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
   withoutInquiries = await useEverything();
   await db.exec(migration("20261228000000_inquiries"));
-  // 프렌즈 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
+  // 둘러보기 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
   withoutFriends = await useEverything();
   const me = await join();
   friendsRefused = await repository.listFriends(me).then(
@@ -138,7 +138,7 @@ test("닉네임 없이 시작해 책장 ID 를 대신 넣어 두고, 바꾼 닉�
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
 });
 
-test("라이브러리에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
+test("모든책장에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
   const [me, other] = [await join(), await join()];
   const add = async (i: number, year: number) => {
     const added = await addOne(me, book(i, year));
@@ -234,7 +234,7 @@ test("메모는 본인만 쓰고 지우며, 책을 빼면 함께 사라진다. 1
   expect(await repository.setMemo(me, added.id, null)).toBe(true);
   expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
   await repository.setMemo(me, added.id, "다시");
-  // 라이브러리에는 담지 않는다
+  // 모든책장에는 담지 않는다
   expect(Object.keys((await repository.listLibrary(me))[0]!)).not.toContain("memo");
   await repository.removeEntry(me, added.id);
   await addOne(me, book(1));
@@ -425,7 +425,7 @@ test("탈퇴하면 기록이 함께 지워진다", async () => {
   expect(await repository.listEntries(me, 2026)).toEqual([]);
 });
 
-test("프렌즈 표가 없어도 다른 것은 그대로 되고, 표를 더한 DB 에 옛 앱이 하던 일도 그대로 된다", async () => {
+test("둘러보기 표가 없어도 다른 것은 그대로 되고, 표를 더한 DB 에 옛 앱이 하던 일도 그대로 된다", async () => {
   expect(withoutFriends.done).not.toContain(false);
   expect(withoutFriends).toMatchObject({ refused: false, gone: true });
   expect(friendsRefused).toBe(true);
@@ -439,10 +439,10 @@ const joinAs = async (displayName: string) => {
   return { ...profile, displayName };
 };
 
-test("친구는 한 방향으로 저장되고, 지금 닉네임과 내 메모만 나오며, 최근에 추가한 사람이 앞이다", async () => {
+test("이웃은 한 방향으로 저장되고, 지금 닉네임과 내 메모만 나오며, 최근에 추가한 사람이 앞이다", async () => {
   const [me, a, b] = [await joinAs("나"), await joinAs("가"), await joinAs("나나")];
   expect(await repository.addFriend(me.id, a.publicId)).toBe("added");
-  expect(await repository.addFriend(me.id, b.publicId)).toBe("added");
+  expect(await repository.addFriend(me.id, b.publicId, "동네 책방")).toBe("added");
   expect(await repository.addFriend(me.id, a.publicId)).toBe("already");
   expect(await repository.addFriend(me.id, me.publicId)).toBe("self");
   expect(await repository.addFriend(me.id, "zzzzzzzzzz")).toBe("missing");
@@ -452,7 +452,7 @@ test("친구는 한 방향으로 저장되고, 지금 닉네임과 내 메모만
   await repository.setDisplayName(a.id, "바뀐 이름");
   expect(await repository.setFriendMemo(me.id, a.publicId, "📚".repeat(20))).toBe(true);
   expect(await repository.listFriends(me.id)).toEqual([
-    { publicId: b.publicId, displayName: "나나", memo: null },
+    { publicId: b.publicId, displayName: "나나", memo: "동네 책방" },
     { publicId: a.publicId, displayName: "바뀐 이름", memo: "📚".repeat(20) },
   ]);
   expect(await repository.findFriend(me.id, a.id)).toMatchObject({ memo: "📚".repeat(20) });
@@ -482,11 +482,11 @@ test("탈퇴하면 내 목록이 지워지고 남의 목록에서도 사라진�
   expect(left.rows).toEqual([]);
 });
 
-test(`친구는 동시에 넣어도 ${FRIENDS_MAX}명을 넘지 않고, 서로를 동시에 추가해도 둘 다 된다`, async () => {
+test(`이웃은 동시에 넣어도 ${FRIENDS_MAX}명을 넘지 않고, 서로를 동시에 추가해도 둘 다 된다`, async () => {
   const me = await joinAs("나");
   await db.exec(`
     INSERT INTO "profiles" ("id", "public_id", "display_name")
-    SELECT gen_random_uuid(), 'crowd' || lpad(i::text, 5, '0'), '친구' FROM generate_series(1, ${FRIENDS_MAX + 5}) AS i;
+    SELECT gen_random_uuid(), 'crowd' || lpad(i::text, 5, '0'), '이웃' FROM generate_series(1, ${FRIENDS_MAX + 5}) AS i;
     INSERT INTO "friends" ("profile_id", "friend_id")
     SELECT '${me.id}', "id" FROM "profiles" WHERE "public_id" LIKE 'crowd%' AND "public_id" <= 'crowd${String(FRIENDS_MAX - 2).padStart(5, "0")}';
   `);

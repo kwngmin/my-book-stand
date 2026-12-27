@@ -1,4 +1,4 @@
-// 한 줄짜리 글(닉네임 · 친구 메모)을 다듬고 센다. 화면과 서버가 같이 쓴다
+// 한 줄짜리 글(닉네임 · 이웃 메모)을 다듬고 센다. 화면과 서버가 같이 쓴다
 
 /** 앞뒤의 빈 자리를 빼고 이어진 빈칸을 하나로 */
 export const tidyLine = (value: string) => value.normalize("NFC").trim().replace(/\s+/gu, " ");

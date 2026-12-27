@@ -220,7 +220,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       return row && { ...row.friend, memo: row.memo };
     },
 
-    async addFriend(profileId, publicId) {
+    async addFriend(profileId, publicId, memo = null) {
       const friend = await prisma.profile.findUnique({ where: { publicId }, select: { id: true } });
       if (!friend) return "missing";
       const friendId = friend.id;
@@ -233,7 +233,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
           const mine = { profileId_friendId: { profileId, friendId } };
           if (await tx.friend.findUnique({ where: mine, select: { friendId: true } })) return "already";
           if ((await tx.friend.count({ where: { profileId } })) >= FRIENDS_MAX) return "full";
-          await tx.friend.create({ data: { profileId, friendId }, select: { friendId: true } });
+          await tx.friend.create({ data: { profileId, friendId, memo }, select: { friendId: true } });
           return "added";
         });
       } catch (error) {

@@ -17,7 +17,7 @@ export interface Entry {
   memo: string | null;
 }
 
-/** 라이브러리의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
+/** 모든책장의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
 export interface LibraryEntry {
   /** 가장 최근 연도에 꽂은 기록 */
   id: string;
@@ -62,10 +62,10 @@ export interface InquiryLimits {
   perProfile: number;
 }
 
-/** 내 목록에 저장한 친구 */
+/** 내 목록에 저장한 이웃 */
 export interface Friend {
   publicId: string;
-  /** 친구가 지금 쓰는 닉네임 */
+  /** 이웃이 지금 쓰는 닉네임 */
   displayName: string;
   /** 내가 붙인 메모. 저장한 사람에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
   memo: string | null;
@@ -98,7 +98,7 @@ export interface Repository {
    */
   ensureProfile(id: string): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
-  /** 책장 기록과 로그인해서 보낸 문의, 프렌즈 목록까지 함께 지운다. 남의 목록에서도 사라진다 */
+  /** 책장 기록과 로그인해서 보낸 문의, 이웃 목록까지 함께 지운다. 남의 목록에서도 사라진다 */
   deleteProfile(id: string): Promise<void>;
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
@@ -129,12 +129,12 @@ export interface Repository {
   /** before 보다 먼저 온 문의를 모두 지운다 */
   deleteOldInquiries(before: Date): Promise<void>;
 
-  /** 내 목록에 저장한 친구. 최근에 추가한 사람부터 */
+  /** 내 목록에 저장한 이웃. 최근에 추가한 사람부터 */
   listFriends(profileId: string): Promise<Friend[]>;
-  /** friendId(프로필 id)를 내가 저장했으면 그 친구, 아니면 null */
+  /** friendId(프로필 id)를 내가 저장했으면 그 이웃, 아니면 null */
   findFriend(profileId: string, friendId: string): Promise<Friend | null>;
   /** 코드(publicId)의 주인을 내 목록에 넣는다. 상대의 목록은 바뀌지 않는다 */
-  addFriend(profileId: string, publicId: string): Promise<AddFriendResult>;
+  addFriend(profileId: string, publicId: string, memo?: string | null): Promise<AddFriendResult>;
   /** null 이면 메모를 지운다. 내 목록에 없으면 false */
   setFriendMemo(profileId: string, publicId: string, memo: string | null): Promise<boolean>;
   removeFriend(profileId: string, publicId: string): Promise<void>;

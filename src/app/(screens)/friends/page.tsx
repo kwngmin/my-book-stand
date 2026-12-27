@@ -7,7 +7,7 @@ import { TitledScreen } from "@/components/TitledScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { nicknameOf } from "@/features/account/nickname";
 import { ProfileMenu } from "@/features/account/ProfileMenu";
-import { Friends } from "@/features/friends/Friends";
+import { Explore } from "@/features/friends/Explore";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
@@ -34,34 +34,34 @@ export default function FriendsPage() {
 async function MyFriends() {
   await io();
   const viewer = await getViewer();
-  const friends = viewer ? await (await getRepository()).listFriends(viewer.id) : [];
+  if (viewer) {
+    const friends = await (await getRepository()).listFriends(viewer.id);
+    return (
+      <Explore
+        viewer={{ nickname: nicknameOf(viewer) }}
+        myShelfHref={`/s/${viewer.publicId}`}
+        friends={friends.map((friend) => ({
+          publicId: friend.publicId,
+          nickname: nicknameOf(friend),
+          memo: friend.memo,
+        }))}
+      />
+    );
+  }
   return (
     <>
       <AppBar>
-        <ProfileMenu
-          viewer={viewer && { nickname: nicknameOf(viewer) }}
-          myShelfHref={viewer && `/s/${viewer.publicId}`}
-        />
+        <ProfileMenu viewer={null} />
       </AppBar>
       <TitledScreen title={<T k="nav.friends" />}>
-        {viewer ? (
-          <Friends
-            friends={friends.map((friend) => ({
-              publicId: friend.publicId,
-              nickname: nicknameOf(friend),
-              memo: friend.memo,
-            }))}
-          />
-        ) : (
-          <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
-            <p className="text-muted-foreground">
-              <T k="friends.signedOut" />
-            </p>
-            <Link href="/login" className={cn(buttonVariants(), "h-12 px-5")}>
-              <T k="profile.login" />
-            </Link>
-          </div>
-        )}
+        <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
+          <p className="text-muted-foreground">
+            <T k="friends.signedOut" />
+          </p>
+          <Link href="/login" className={cn(buttonVariants(), "h-12 px-5")}>
+            <T k="profile.login" />
+          </Link>
+        </div>
       </TitledScreen>
     </>
   );

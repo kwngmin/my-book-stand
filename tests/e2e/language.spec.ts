@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { SAMPLE_BOOKS } from "../../src/features/intro/sample-books";
 
 const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
-/** 언어마다 화면에서 찾을 이름. 책장 · 라이브러리 · 어워드 · 언어 버튼 */
+/** 언어마다 화면에서 찾을 이름. 책장 · 모든책장 · 어워드 · 언어 버튼 */
 const WORDS = {
-  en: { stand: "Stand", library: "Library", awards: "Awards", pick: "Choose language", year: "2025" },
-  "zh-Hans": { stand: "书架", library: "书库", awards: "榜单", pick: "选择语言", year: "2025年" },
-  "zh-Hant": { stand: "書架", library: "書庫", awards: "排行榜", pick: "選擇語言", year: "2025年" },
-  ja: { stand: "スタンド", library: "ライブラリ", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
+  en: { stand: "Year Shelf", library: "Full Shelf", awards: "Awards", pick: "Choose language", year: "2025" },
+  "zh-Hans": { stand: "年度书架", library: "全部书架", awards: "榜单", pick: "选择语言", year: "2025年" },
+  "zh-Hant": { stand: "年度書架", library: "全部書架", awards: "排行榜", pick: "選擇語言", year: "2025年" },
+  ja: { stand: "年の本棚", library: "すべての本棚", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
 } as const;
 type Lang = keyof typeof WORDS;
 
@@ -128,14 +128,14 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await context.close();
 });
 
-test("넓은 화면에서 언어는 메뉴로 뜨고, 라이브러리의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
+test("넓은 화면에서 언어는 메뉴로 뜨고, 모든책장의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
   page,
 }) => {
   await signIn(page, "?year=2025");
   // 어워드와 책장을 모두 열어 둔다
   await page.getByRole("link", { name: "어워드" }).click();
   await page.waitForURL(/\/rank/);
-  await page.getByRole("link", { name: "라이브러리" }).click();
+  await page.getByRole("link", { name: "모든책장" }).click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await page.getByRole("button", { name: "정렬하기" }).click();
   await page.getByRole("menuitemradio", { name: "제목순" }).click();
@@ -150,7 +150,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 라이브러리의 정렬�
   await expect(options.first()).toHaveAttribute("aria-checked", "true");
   await options.nth(4).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { name: "ライブラリ" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "すべての本棚" })).toBeVisible();
   expect(await library.evaluate((el) => el.scrollTop)).toBe(700);
   expect(await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents()).toEqual(rows);
   await page.getByRole("button", { name: "並べ替え" }).click();
@@ -162,7 +162,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 라이브러리의 정렬�
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   // 가려져 있던 화면도 함께 바뀌어 있다
-  await page.getByRole("link", { name: "スタンド" }).click();
+  await page.getByRole("link", { name: "年の本棚" }).click();
   await expect(page.getByRole("button", { name: "2025年、年を選ぶ" })).toBeVisible();
   await page.getByRole("link", { name: "アワード" }).click();
   await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
@@ -246,7 +246,7 @@ for (const [name, options] of [
     // 로그인한 뒤에도 고른 언어다
     await page.locator("form button").click();
     await page.waitForURL(/\/s\//);
-    await expect(page.getByRole("link", { name: "ライブラリ" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "すべての本棚" })).toBeVisible();
     await context.close();
   });
 
@@ -306,7 +306,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       };
       const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
         .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
-        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 친구의 닉네임과 소개 화면의 예시 책
+        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 이웃의 닉네임과 소개 화면의 예시 책
         .sort((a, b) => b.length - a.length);
       const check = async (where: string) => {
         await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
@@ -314,8 +314,8 @@ for (const lang of Object.keys(WORDS) as Lang[])
       };
       const toolbar = () =>
         page
-          .locator("nav a")
-          .evaluateAll((els) => els.map((el) => [el.clientWidth, el.clientHeight].join("×")).join());
+          .locator("nav:has(> a[aria-current])")
+          .evaluate((nav) => [nav.clientWidth, nav.clientHeight, nav.children.length].join("×"));
       await page.goto("/s/dem2reader");
       const korean = await toolbar();
       await speak(page, lang);
@@ -331,10 +331,10 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("소개");
       expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
       await page.goto("/friends");
-      await check("로그인하지 않은 프렌즈");
+      await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("스탠드");
+      await check("한해책장");
       expect(await toolbar()).toBe(korean);
       // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -416,7 +416,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
       await page.getByRole("link", { name: words.library }).click();
       await expect(page.locator("[data-library-book]").first()).toBeVisible();
-      await check("라이브러리");
+      await check("모든책장");
       await page.locator("main button[aria-haspopup]").filter({ visible: true }).last().click();
       await check("정렬");
       await shut();
@@ -427,17 +427,73 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("어워드에서 꽂기");
       await shut();
       await page.goto("/friends");
-      await expect(page.locator("#friend-code")).toBeVisible();
-      await check("프렌즈");
+      const adder = page.locator("header button").filter({ visible: true }).first();
+      await expect(page.locator("main button")).toBeVisible();
+      await check("둘러보기");
+      await adder.click();
       await page.locator("#friend-code").fill("x");
-      await page.locator("main form button").click();
-      await expect(page.locator("#friend-code-result")).not.toBeEmpty();
+      await page.locator("#friend-memo").fill("x".repeat(30));
+      await check("이웃 책장 추가");
+      await page.locator("#friend-memo").fill("");
+      await popup.locator("form button").click();
+      await expect(page.locator("#friend-code-message")).not.toBeEmpty();
       await check("틀린 코드");
+      await shut();
+      await page.goto("/s/dem2reader");
+      await expect(page.locator("header [data-back]")).toBeVisible();
+      await check("이웃의 책장");
+      await add.click();
+      await check("이웃의 책장에서 책 꽂기");
+      await shut();
       await page.goto("/support/nope");
       await expect(page.locator("main a")).toBeVisible();
       await check("없는 공지");
     });
   }
+
+test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
+  const NAMES = {
+    ko: ["한해책장", "모든책장", "둘러보기", "어워드"],
+    en: ["Year Shelf", "Full Shelf", "Explore", "Awards"],
+    "zh-Hans": ["年度书架", "全部书架", "逛逛", "榜单"],
+    "zh-Hant": ["年度書架", "全部書架", "逛逛", "排行榜"],
+    ja: ["年の本棚", "すべての本棚", "見てまわる", "アワード"],
+  };
+  for (const [lang, names] of Object.entries(NAMES)) {
+    await speak(page, lang);
+    await page.goto("/s/dem2reader");
+    const tabs = page.locator("nav a");
+    await expect(tabs).toHaveText(names);
+    for (const [width, height] of [
+      [280, 653],
+      [320, 568],
+      [360, 740],
+      [390, 844],
+      [844, 390],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const labels = await tabs.evaluateAll((els) =>
+        els.map((el) => {
+          const label = el.querySelector("span")!;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const [box, text] = [el.getBoundingClientRect(), range.getBoundingClientRect()];
+          return {
+            name: label.textContent,
+            spare: Math.min(text.left - box.left, box.right - text.right),
+            lines: Math.round(text.height / parseFloat(getComputedStyle(label).lineHeight)),
+            inside: box.left >= 0 && box.right <= innerWidth,
+          };
+        }),
+      );
+      for (const { name, spare, lines, inside } of labels) {
+        expect(spare, `${name} ${width}`).toBeGreaterThanOrEqual(0);
+        expect([lines, inside], `${name} ${width}`).toEqual([1, true]);
+      }
+    }
+  }
+});
 
 test("화면 글자는 그 언어의 기기 글꼴로, 책 제목은 한국어 글꼴로 쓴다", async ({ page }) => {
   const fontOf = (selector: string) =>

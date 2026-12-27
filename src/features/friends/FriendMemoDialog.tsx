@@ -12,7 +12,7 @@ import { saveFriendMemo } from "./actions";
 import type { FriendRow } from "./Friends";
 import { FRIEND_MEMO_MAX } from "./limits";
 
-/** 친구에게 붙이는 메모 쓰기 */
+/** 이웃에게 붙이는 메모 쓰기 */
 export function FriendMemoDialog({ friend, onClose }: { friend: FriendRow | null; onClose: () => void }) {
   const t = useT();
   // 창이 닫히는 동안에도 글을 그대로 둔다
@@ -52,7 +52,7 @@ export function FriendMemoDialog({ friend, onClose }: { friend: FriendRow | null
       open={friend !== null}
       onOpenChange={(open) => {
         if (open || saving) return;
-        setShown(null); // 같은 친구를 다시 열면 저장된 메모부터 보인다
+        setShown(null); // 같은 이웃을 다시 열면 저장된 메모부터 보인다
         onClose();
       }}
       onOpenChangeComplete={(open) => !open && setShown(null)}

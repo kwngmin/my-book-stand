@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
-import { AddIcon } from "@/components/icons";
+import { AddBookIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import styles from "@/components/toolbar.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
@@ -19,7 +19,7 @@ interface AddBooksProps {
   demo: boolean;
 }
 
-/** 툴바 옆의 책 꽂기. 홈 · 라이브러리 · 순위 어디서든 내 책장에 꽂는다 */
+/** 툴바 옆의 책 꽂기. 이웃의 책장을 보고 있어도, 어디서든 내 책장에 꽂는다 */
 export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) {
   const t = useT();
   const link = useAddBooks();
@@ -27,9 +27,10 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
   const inLibrary = useSearchParams().get("view") === "library";
   const onMyShelf = pathname === `/s/${shelfId}`;
   const atHome = onMyShelf && !inLibrary;
-  const hidden = pathname.startsWith("/s/") && !onMyShelf;
+  /** 이웃의 책장을 보는 중. 어느 책장에 꽂히는지 창과 알림에 적는다 */
+  const visiting = pathname.startsWith("/s/") && !onMyShelf;
 
-  /** 내 책장을 아직 열지 않은 채 순위에서 꽂은 연도 */
+  /** 내 책장을 아직 열지 않은 채 다른 화면에서 꽂은 연도 */
   const addedYears = useRef<number[]>([]);
   const [target, setTarget] = useState({ open: false, years: initialYears, year: initialYears[0]! });
   const { toast, notify } = useToast();
@@ -61,7 +62,9 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
     else added(result);
     const skipping = skipped > 0 ? t("add.skipped", { count: skipped }) : "";
     if (!atHome || skipped > 0)
-      notify(t("add.done", { year: shelf.year, count: entryIds.length }) + skipping);
+      notify(
+        t(visiting ? "add.doneMine" : "add.done", { year: shelf.year, count: entryIds.length }) + skipping,
+      );
   };
 
   return (
@@ -72,10 +75,9 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
         aria-haspopup="dialog"
         title={t("add.title")}
         className={styles.fab}
-        data-hidden={hidden ? "" : undefined}
         onClick={open}
       >
-        <AddIcon onLight />
+        <AddBookIcon onLight />
       </button>
       <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
       <AddBookDialog
@@ -83,6 +85,7 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
         onOpenChange={(next) => setTarget((prev) => ({ ...prev, open: next }))}
         year={target.year}
         years={target.years}
+        visiting={visiting}
         demo={demo}
         onAdded={onAdded}
       />

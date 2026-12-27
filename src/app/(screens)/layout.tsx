@@ -10,7 +10,7 @@ import { loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 
-/** 스탠드 · 라이브러리 · 어워드 · 프렌즈 · 고객센터의 공통 틀. 화면을 오가도 툴바와 책 꽂기, 출처는 그대로 둔다 */
+/** 한해책장 · 모든책장 · 둘러보기 · 어워드 · 고객센터의 공통 틀. 화면을 오가도 툴바와 책 꽂기, 출처는 그대로 둔다 */
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>

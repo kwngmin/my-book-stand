@@ -14,7 +14,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { AppBar } from "@/components/AppBar";
-import { AddIcon, ListIcon, ProgressIcon } from "@/components/icons";
+import { BackFromShelf } from "@/components/BackFromShelf";
+import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
@@ -57,7 +58,7 @@ interface StandScreenProps {
   viewerHref: string | null;
   /** 보는 사람 자신 */
   viewer: MenuViewer | null;
-  /** 앱바에 나오는 책장 주인의 이름과 내 메모. 내가 프렌즈에 저장한 사람일 때만 있고, 늦게 올 수 있다 */
+  /** 앱바에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있고, 늦게 올 수 있다 */
   friend?: ReactNode;
   demo: boolean;
 }
@@ -68,7 +69,7 @@ const PLANK = 6;
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
   const { shelfId, currentYear, isOwner, viewerHref, viewer, friend, demo } = props;
-  // 홈과 라이브러리는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
+  // 홈과 모든책장은 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
@@ -120,7 +121,7 @@ export function StandScreen(props: StandScreenProps) {
     window.history.replaceState(null, "", url);
   };
 
-  /** 라이브러리에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
+  /** 모든책장에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
   useLayoutEffect(() => {
     if (!inLibrary && focusShelf.current) flowRef.current?.focusTarget()?.focus({ preventScroll: true });
@@ -278,7 +279,7 @@ export function StandScreen(props: StandScreenProps) {
           fetchPriority="high"
         />
       )}
-      <AppBar friend={friend}>
+      <AppBar back={!isOwner && <BackFromShelf signedIn={viewer !== null} />} friend={friend}>
         <ProfileMenu viewer={viewer} myShelfHref={isOwner ? null : viewerHref} />
       </AppBar>
 
@@ -350,7 +351,7 @@ export function StandScreen(props: StandScreenProps) {
               <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
               {isOwner && (
                 <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddIcon onLight className="size-5" />
+                  <AddBookIcon onLight className="size-5" />
                   {t("shelf.addFirst")}
                 </Button>
               )}

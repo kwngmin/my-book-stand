@@ -7,7 +7,7 @@ import { Scene } from "./Scene";
 import styles from "./scenes.module.css";
 import { SpineRow } from "./SpineRow";
 
-/** 프렌즈 — 벽에 어긋나게 단 친구들의 선반과, 내가 붙인 메모가 있는 이름표 */
+/** 둘러보기 — 벽에 어긋나게 단 이웃들의 선반과, 내가 붙인 메모가 있는 이름표 */
 export function FriendShelves() {
   const t = useT();
   const friends = [

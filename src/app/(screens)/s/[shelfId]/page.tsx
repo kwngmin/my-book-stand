@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
+import { ShelfBarFallback } from "@/components/BackFromShelf";
 import { nicknameOf } from "@/features/account/nickname";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
@@ -30,7 +31,9 @@ export default function ShelfPage(props: Props) {
 function ShelfFallback() {
   return (
     <>
-      <AppBar />
+      <Suspense fallback={<AppBar />}>
+        <ShelfBarFallback />
+      </Suspense>
       <main className="flex-1" aria-busy>
         <p className="sr-only">
           <T k="shelf.loading" />
@@ -47,7 +50,7 @@ async function Shelf({ params, searchParams }: Props) {
 
   await io(); // 오늘 날짜는 요청마다 새로 읽는다
   const isOwner = viewer?.id === owner.id;
-  // 내가 저장한 친구인지 함께 묻되 책장은 기다리지 않는다. 이름과 메모는 이 요청을 보낸 사람의 응답에만 담긴다
+  // 내가 저장한 이웃인지 함께 묻되 책장은 기다리지 않는다. 이름과 메모는 이 요청을 보낸 사람의 응답에만 담긴다
   const friend = viewer && !isOwner ? findFriendOf(viewer.id, owner.id) : null;
   const { years, counts, first } = await loadShelfYears(owner, isOwner);
   const asked = Number(query.year);

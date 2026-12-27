@@ -25,6 +25,8 @@ interface AddBookDialogProps {
   year: number;
   /** 고를 수 있는 연도. 없으면 연도를 바꿀 수 없다 */
   years?: number[];
+  /** 이웃의 책장 위에 뜬 창인지. 내 책장에 꽂힌다고 적는다 */
+  visiting?: boolean;
   demo: boolean;
   /** 순위에서 온 책처럼 이미 고른 책. 있으면 검색을 건너뛴다 */
   preset?: PickedBook;
@@ -57,7 +59,15 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
+function AddBookForm({
+  year: initialYear,
+  years,
+  visiting = false,
+  demo,
+  preset,
+  onAdded,
+  onOpenChange,
+}: AddBookDialogProps) {
   const t = useT();
   const [year, setYear] = useState(initialYear);
   const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
@@ -120,7 +130,7 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
         // 닫기 버튼을 비켜난다
         <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
           <DialogTitle>{t("add.title")}</DialogTitle>
-          <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
+          {!visiting && <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>}
           <span className="relative min-w-0">
             <select
               aria-label={t("add.year")}
@@ -146,6 +156,10 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           <DialogTitle>{t("add.title")}</DialogTitle>
           <DialogDescription>{t("add.toYear", { year })}</DialogDescription>
         </DialogHeader>
+      )}
+
+      {visiting && (
+        <DialogDescription className="-mt-1 shrink-0">{t("add.toYear", { year })}</DialogDescription>
       )}
 
       {!preset && (
