@@ -37,10 +37,11 @@ const twoGrounds = ({ dark, light }: { dark: Shape; light: Shape }) =>
 
 export const AccountIcon = symbol(paths.account_circle);
 export const AddBookIcon = twoGrounds(paths.add_2);
-export const AwardIcon = twoGrounds(paths.editor_choice);
+export const AwardIcon = twoGrounds(paths.award_star);
 export const BackIcon = symbol(paths.arrow_back);
 export const BookmarkIcon = symbol(paths.bookmark);
 export const CheckIcon = symbol(paths.check);
+export const ClearIcon = symbol(paths.cancel);
 export const CloseIcon = symbol(paths.close);
 export const ContactIcon = symbol(paths.chat);
 export const DeleteIcon = symbol(paths.delete_);

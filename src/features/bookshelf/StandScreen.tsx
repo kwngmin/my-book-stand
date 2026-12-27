@@ -17,7 +17,7 @@ import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
-import { addingKey, setAdding } from "@/features/ranking/adding";
+import { noteRemoved } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -194,7 +194,7 @@ export function StandScreen(props: StandScreenProps) {
       void refresh(year);
     } else {
       // 어워드에서 추가한 책이었으면 거기서 다시 추가할 수 있다
-      setAdding(addingKey(shelfId, year, book.isbn13), { state: "idle" });
+      noteRemoved(shelfId, shelf, book.isbn13);
     }
   };
 

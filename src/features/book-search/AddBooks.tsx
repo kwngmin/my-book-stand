@@ -7,6 +7,7 @@ import { Toast } from "@/components/Toast";
 import styles from "@/components/toolbar.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
 import { useToast } from "@/features/bookshelf/use-toast";
+import { noteAdded } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { useAddBooks } from "./add-books";
 import { AddBookDialog } from "./AddBookDialog";
@@ -54,6 +55,7 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
 
   const onAdded = (result: AddedBooks) => {
     const { entryIds, skipped, shelf } = result;
+    noteAdded(shelfId, shelf);
     const mine = link.myShelf();
     if (atHome && mine) mine.show(result);
     else added(result);

@@ -6,7 +6,7 @@ import { SeenBy } from "@/components/ScreenBar";
 import { TitledYears } from "@/components/TitledYears";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { currentYear } from "@/features/bookshelf/limits";
-import { loadRanking } from "@/features/ranking/ranking-data";
+import { loadOwnBooks, loadRanking } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
 import { RankBooks } from "@/features/ranking/RankBooks";
 import { RefreshPending } from "@/features/ranking/RefreshPending";
@@ -63,7 +63,12 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           <T k="awards.summary" year={year} />
         </p>
         <RankPane years={years} year={year}>
-          <RankBooks {...{ items, year }} shelfId={viewer?.publicId ?? null}>
+          <RankBooks
+            {...{ items, year, years }}
+            shelfId={viewer?.publicId ?? null}
+            // 기다리지 않는다. 순위가 먼저 보이고 뒤따라 간다
+            own={viewer && loadOwnBooks(viewer, items)}
+          >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
             <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
               <div className={cn(board, "animate-in duration-200 fade-in-0")}>

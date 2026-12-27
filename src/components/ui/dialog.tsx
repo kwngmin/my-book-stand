@@ -43,17 +43,20 @@ function DialogContent({
   showCloseButton = true,
   keepMounted = false,
   overlayClassName,
+  stacked = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   /** 닫혀 있어도 그려 둔다 */
   keepMounted?: boolean;
   overlayClassName?: string;
+  /** 다른 창 위에 뜬다. 뒤의 창도 막으로 덮는다 */
+  stacked?: boolean;
 }) {
   const t = useT();
   return (
     <DialogPortal keepMounted={keepMounted}>
-      <DialogOverlay className={overlayClassName} />
+      <DialogOverlay className={overlayClassName} forceRender={stacked} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
