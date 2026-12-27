@@ -16,14 +16,6 @@ export const nicknameSchema = z
   .refine((value) => !/\p{Cc}/u.test(value), key("error.badCharacter"))
   .refine((value) => value !== RESERVED_NAME, key("account.nicknameReserved"));
 
-/** 카카오가 알려 준 닉네임. 없거나 빈 값이면 null */
-export function kakaoNickname(metadata: Record<string, unknown>): string | null {
-  const { name } = metadata;
-  if (typeof name !== "string") return null;
-  const short = [...tidyLine(name)].slice(0, NICKNAME_MAX).join("");
-  return isVisible(short) && short !== RESERVED_NAME ? short : null;
-}
-
-/** 받아 왔거나 직접 정한 닉네임. 없으면(무작위 책장 ID 나 예전 이름이 대신 들어 있으면) null */
+/** 정해 둔 닉네임. 없으면(무작위 책장 ID 나 예전 이름이 대신 들어 있으면) null */
 export const nicknameOf = ({ displayName, publicId }: { displayName: string; publicId: string }) =>
   displayName === RESERVED_NAME || displayName === publicId ? null : displayName;

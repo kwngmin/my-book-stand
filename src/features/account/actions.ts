@@ -15,7 +15,7 @@ import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/sup
 
 export async function signIn() {
   if (isDemoMode()) {
-    const profile = await (await getRepository()).ensureProfile(DEMO_USER_ID, "예시");
+    const profile = await (await getRepository()).ensureProfile(DEMO_USER_ID);
     (await cookies()).set(DEMO_COOKIE, DEMO_USER_ID, { httpOnly: true, sameSite: "lax", path: "/" });
     redirect(`/s/${profile.publicId}`);
   }
@@ -25,7 +25,8 @@ export async function signIn() {
     options: {
       redirectTo: `${siteUrl()}/auth/callback`,
       // Supabase 는 이메일과 프로필 사진까지 요청하는데, 쓰지 않고 카카오 동의 항목에도 없어 KOE205 로 막힌다.
-      // options.scopes 는 기본 항목에 더하기만 하므로, scope 를 직접 넘겨 닉네임만 남긴다
+      // options.scopes 는 기본 항목에 더하기만 하므로, scope 를 직접 넘겨 닉네임만 남긴다.
+      // 닉네임도 저장하지 않지만, 이 값을 빼면 기본 항목이 되살아나 로그인이 막힌다
       queryParams: { scope: "profile_nickname" },
     },
   });

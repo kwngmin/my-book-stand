@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
-import { kakaoNickname, nicknameOf } from "@/features/account/nickname";
 import { getRepository } from "@/lib/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-/** 소셜 로그인에서 돌아오는 곳. 처음 온 사용자의 프로필과 책장 주소를 만든다 */
+/**
+ * 소셜 로그인에서 돌아오는 곳. 처음 온 사용자의 프로필과 책장 주소를 만든다.
+ * 카카오가 준 이름은 저장하지 않는다. 실명일 수 있고, 닉네임은 나를 프렌즈에 저장한 사람에게 보인다
+ */
 export async function GET(request: Request) {
   const code = new URL(request.url).searchParams.get("code");
   if (!code) redirect("/login?error=1");
@@ -14,10 +16,6 @@ export async function GET(request: Request) {
     console.error("로그인 코드를 바꾸지 못했습니다", error.code);
     redirect("/login?error=1");
   }
-  const repository = await getRepository();
-  const nickname = kakaoNickname(data.user.user_metadata);
-  const profile = await repository.ensureProfile(data.user.id, nickname);
-  // 전에는 받지 못한 닉네임을 이번에 받았다
-  if (nickname && nicknameOf(profile) === null) await repository.setDisplayName(profile.id, nickname);
+  const profile = await (await getRepository()).ensureProfile(data.user.id);
   redirect(`/s/${profile.publicId}`);
 }

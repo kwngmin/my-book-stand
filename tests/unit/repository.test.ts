@@ -20,7 +20,7 @@ let repository: Repository;
 
 const isbn = (i: number) => `978${String(i).padStart(10, "0")}`;
 const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year, finishedOn: null });
-const join = async () => (await repository.ensureProfile(randomUUID(), "독자")).id;
+const join = async () => (await repository.ensureProfile(randomUUID())).id;
 
 const addOne = async (profileId: string, { year, ...entry }: ReturnType<typeof book> | DatedBook) => {
   const added = await repository.addEntries(profileId, year, [entry]);
@@ -82,7 +82,7 @@ let friendsRefused: boolean;
 
 /** 문의 말고 화면이 부르는 것을 모두 한 번씩 부른 뒤 흔적을 지운다 */
 async function useEverything() {
-  const me = await repository.ensureProfile(randomUUID(), "독자");
+  const me = await repository.ensureProfile(randomUUID());
   const added = await repository.addEntries(me.id, 2024, [book(1, 2024), book(2, 2024)]);
   if (!added.ok) throw new Error();
   const [first, second] = added.ids as [string, string];
@@ -122,18 +122,18 @@ afterAll(async () => {
 
 test("다시 로그인해도 책장 주소가 바뀌지 않는다", async () => {
   const id = randomUUID();
-  const [a, b] = await Promise.all([repository.ensureProfile(id, "가"), repository.ensureProfile(id, "나")]);
+  const [a, b] = await Promise.all([repository.ensureProfile(id), repository.ensureProfile(id)]);
   expect(a).toEqual(b);
   expect(await repository.findProfileByPublicId(a.publicId)).toEqual(a);
 });
 
-test("닉네임을 못 받으면 책장 ID 를 쓰고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
+test("닉네임 없이 시작해 책장 ID 를 대신 넣어 두고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
   const id = randomUUID();
-  const first = await repository.ensureProfile(id, null);
+  const first = await repository.ensureProfile(id);
   expect(first.displayName).toBe(first.publicId);
   expect(first.createdAt).toBeInstanceOf(Date);
   expect(await repository.setDisplayName(id, "책벌레")).toBe(true);
-  expect(await repository.ensureProfile(id, "카카오 이름")).toMatchObject({ displayName: "책벌레" });
+  expect(await repository.ensureProfile(id)).toMatchObject({ displayName: "책벌레" });
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
 });
 
@@ -407,7 +407,11 @@ test("프렌즈 표가 없어도 다른 것은 그대로 되고, 표를 더한 D
   expect(await useEverything()).toEqual(withoutFriends);
 });
 
-const joinAs = async (name: string) => repository.ensureProfile(randomUUID(), name);
+const joinAs = async (displayName: string) => {
+  const profile = await repository.ensureProfile(randomUUID());
+  await repository.setDisplayName(profile.id, displayName);
+  return { ...profile, displayName };
+};
 
 test("친구는 한 방향으로 저장되고, 지금 닉네임과 내 메모만 나오며, 최근에 추가한 사람이 앞이다", async () => {
   const [me, a, b] = [await joinAs("나"), await joinAs("가"), await joinAs("나나")];

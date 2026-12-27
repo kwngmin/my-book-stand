@@ -93,10 +93,10 @@ export interface Repository {
   findProfile(id: string): Promise<Profile | null>;
   findProfileByPublicId(publicId: string): Promise<Profile | null>;
   /**
-   * 처음 로그인한 사용자의 프로필을 만든다. 닉네임을 받지 못했으면(null) publicId 를 닉네임으로 쓴다.
+   * 처음 로그인한 사용자의 프로필을 만든다. 닉네임은 정해지지 않은 상태로, 그 자리에 publicId 를 넣어 둔다.
    * 이미 있으면 그대로 돌려준다. 사용자가 바꾼 닉네임도 publicId 도 바뀌지 않는다.
    */
-  ensureProfile(id: string, nickname: string | null): Promise<Profile>;
+  ensureProfile(id: string): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
   /** 책장 기록과 로그인해서 보낸 문의, 프렌즈 목록까지 함께 지운다. 남의 목록에서도 사라진다 */
   deleteProfile(id: string): Promise<void>;

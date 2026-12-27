@@ -153,11 +153,11 @@ export const demoRepository: Repository = {
   findProfileByPublicId: async (publicId) =>
     [...store.profiles.values()].find((p) => p.publicId === publicId) ?? null,
 
-  async ensureProfile(id, nickname) {
+  async ensureProfile(id) {
     const existing = store.profiles.get(id);
     if (existing) return existing;
     const publicId = createPublicId();
-    const profile = { id, publicId, displayName: nickname ?? publicId, createdAt: new Date() };
+    const profile = { id, publicId, displayName: publicId, createdAt: new Date() };
     store.profiles.set(id, profile);
     return profile;
   },
