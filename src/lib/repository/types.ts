@@ -34,8 +34,6 @@ export interface StoredYear {
 export interface NewEntry {
   isbn13: string;
   itemId: number;
-  /** 읽은 날(YYYY-MM-DD). 화면에서는 더 적지도 보여 주지도 않는다. 예전에 적은 값은 DB 에 남아 책의 순서를 정한다 */
-  finishedOn: string | null;
 }
 
 export type AddEntriesResult =
@@ -101,7 +99,7 @@ export interface Repository {
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
   listYears(profileId: string): Promise<StoredYear[]>;
-  /** 직접 정한 순서대로. 정하지 않은 책은 그 앞에 최근에 읽은 것부터 */
+  /** 직접 정한 순서대로. 정하지 않은 책은 그 앞에 나중에 꽂은 것부터 */
   listEntries(profileId: string, year: number): Promise<Entry[]>;
   /** 연도 구분 없이 모든 책. 나중에 꽂은 책부터 */
   listLibrary(profileId: string): Promise<LibraryEntry[]>;

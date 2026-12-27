@@ -81,7 +81,6 @@ test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ pa
   // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
   await openList(page);
   await expect(page.locator("[data-row]").first()).toBeVisible();
-  await expect(page.getByRole("dialog").getByText(/다 읽음|읽은 날/)).toHaveCount(0); // 읽은 날은 보이지 않는다
   const remove = page.locator("[data-row]").getByRole("button", { name: /독서기록부에서 빼기$/ });
   // 목록에는 구매 버튼이 없고, 표지가 예스24 상품 페이지로 가는 링크다
   const links = page.locator("[data-row]").first().getByRole("link");
@@ -552,9 +551,9 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "고객센터", "문의하기"]);
   const library = await (await request.get("/api/library/dem2reader")).text();
-  expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|memo/);
+  expect(library).not.toMatch(/profileId|displayName|demo-reader|memo/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
-  expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자|finishedOn|memo/);
+  expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자|memo/);
   expect((await request.get("/api/shelf/nonexist22/2026")).status()).toBe(404);
 });
 

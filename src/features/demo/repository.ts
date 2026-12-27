@@ -12,7 +12,6 @@ import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
   profileId: string;
-  finishedOn: string | null;
   createdAt: number;
   position: number | null;
 }
@@ -76,19 +75,17 @@ function seed(): DemoStore {
   const fill = (profileId: string, year: number, picks: number[], rate: (i: number) => number | null) => {
     picks.forEach((pick, i) => {
       const book = books[pick % books.length]!;
-      const day = new Date(Date.UTC(year, 11, 20) - i * 3 * 86_400_000);
-      const finishedOn = day.getUTCFullYear() === year ? day.toISOString().slice(0, 10) : `${year}-01-01`;
       store.entries.push({
         id: randomUUID(),
         profileId,
         isbn13: book.isbn13,
         itemId: book.itemId,
         year,
-        finishedOn,
         rating: rate(i),
         memo: null,
         createdAt: ++store.clock,
-        position: null,
+        // 책장에는 고른 순서대로 놓는다. 내 서재는 나중에 꽂은 책부터 보인다
+        position: i + 1,
       });
     });
   };
@@ -130,15 +127,7 @@ const keepYear = (profileId: string, year: number) => {
 const shelfOf = (profileId: string, year: number) =>
   store.entries
     .filter((e) => e.profileId === profileId && e.year === year)
-    .sort((a, b) => {
-      if (a.position !== b.position) return (a.position ?? -1) - (b.position ?? -1);
-      if (a.finishedOn !== b.finishedOn) {
-        if (a.finishedOn === null) return -1;
-        if (b.finishedOn === null) return 1;
-        return a.finishedOn < b.finishedOn ? 1 : -1;
-      }
-      return b.createdAt - a.createdAt;
-    });
+    .sort((a, b) => (a.position ?? -1) - (b.position ?? -1) || b.createdAt - a.createdAt);
 
 const asFriend = ({ friendId, memo }: DemoStore["friends"][number]): Friend => {
   const { publicId, displayName } = store.profiles.get(friendId)!;

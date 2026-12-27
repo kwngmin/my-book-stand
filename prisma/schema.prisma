@@ -26,19 +26,18 @@ model Profile {
 
 /// 책장 기록. 예스24 약관에 따라 ISBN13 · 상품번호 · 사용자가 쓴 값만 보관한다(제목 · 저자 · 이미지는 두지 않는다).
 model ShelfEntry {
-  id         String    @id @default(uuid()) @db.Uuid
-  profileId  String    @map("profile_id") @db.Uuid
-  isbn13     String    @db.Char(13)
-  itemId     Int       @map("item_id")
-  year       Int       @db.SmallInt
-  finishedOn DateTime? @map("finished_on") @db.Date
-  rating     Int?      @db.SmallInt
+  id        String   @id @default(uuid()) @db.Uuid
+  profileId String   @map("profile_id") @db.Uuid
+  isbn13    String   @db.Char(13)
+  itemId    Int      @map("item_id")
+  year      Int      @db.SmallInt
+  rating    Int?     @db.SmallInt
   /// 직접 정한 순서. null 이면 정하지 않은 책이라 맨 앞에 최근 것부터 놓인다
-  position   Int?
+  position  Int?
   /// 책장 주인만 쓰고 보는 메모(1000자까지). 공개 책장에는 내용도, 있다는 사실도 내보내지 않는다
-  memo       String?
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  profile    Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  memo      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@unique([profileId, year, isbn13])
   @@index([year, isbn13])
