@@ -10,14 +10,15 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
+import { BackFromShelf } from "@/components/BackFromShelf";
 import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
-import { BarPart } from "@/components/ScreenBar";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
+import type { SavedFriend } from "@/features/friends/find-friend";
+import { FriendName } from "@/features/friends/FriendName";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -52,8 +53,10 @@ interface StandScreenProps {
   initialView: ShelfView;
   /** 본인 책장인지. 남의 책장은 고칠 수 없다 */
   isOwner: boolean;
-  /** 앱바에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있고, 늦게 올 수 있다 */
-  friend?: ReactNode;
+  /** 보는 사람이 로그인했는지. 이웃의 책장에서 뒤로 갈 곳이 달라진다 */
+  signedIn: boolean;
+  /** 뒤로 가기 버튼에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있다 */
+  friend: SavedFriend | null;
   demo: boolean;
 }
 
@@ -62,8 +65,8 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, friend, demo } = props;
-  // 홈과 모든책장은 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
+  const { shelfId, currentYear, isOwner, signedIn, friend, demo } = props;
+  // 홈과 모아보기는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
@@ -115,7 +118,7 @@ export function StandScreen(props: StandScreenProps) {
     window.history.replaceState(null, "", url);
   };
 
-  /** 모든책장에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
+  /** 모아보기에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
   useLayoutEffect(() => {
     if (!inLibrary && focusShelf.current) flowRef.current?.focusTarget()?.focus({ preventScroll: true });
@@ -254,6 +257,30 @@ export function StandScreen(props: StandScreenProps) {
   const count = shelf.books.length;
   const editing = isOwner ? { onRate: rate } : {};
 
+  const head = (
+    <div className={styles.head}>
+      <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
+        <YearPicker
+          years={openYears}
+          selected={selected}
+          counts={counts}
+          visible={!inLibrary}
+          onSelect={(year) => void select(year)}
+          onIntent={prepare}
+        />
+      </div>
+      {/* 목록(Library.tsx)과 함께 떠오른다 */}
+      <h2
+        className={cn(
+          "truncate pl-[12px] text-lg font-bold",
+          inLibrary ? "animate-in duration-200 fade-in-0" : "invisible",
+        )}
+      >
+        {t("nav.library")}
+      </h2>
+    </div>
+  );
+
   // 처음 펼칠 표지는 화면을 그릴 코드가 오기 전에 받기 시작한다
   const firstCover = props.initialView !== "library" ? props.initial.books[0]?.coverUrl : null;
   const firstSharp = firstCover && imageAt(firstCover, "XL");
@@ -273,21 +300,27 @@ export function StandScreen(props: StandScreenProps) {
           fetchPriority="high"
         />
       )}
-      <BarPart name="friend">{friend}</BarPart>
 
       <main className={styles.screen}>
         <div className={styles.bar}>
-          <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
-            <YearPicker
-              years={openYears}
-              selected={selected}
-              counts={counts}
-              visible={!inLibrary}
-              onSelect={(year) => void select(year)}
-              onIntent={prepare}
-            />
-          </div>
-          {!inLibrary && (
+          {isOwner ? (
+            head
+          ) : (
+            <div className={styles.lead}>
+              <BackFromShelf signedIn={signedIn}>
+                {friend && (
+                  <span data-friend className={styles.friend}>
+                    <FriendName {...friend} />
+                  </span>
+                )}
+              </BackFromShelf>
+              {head}
+            </div>
+          )}
+          {inLibrary ? (
+            // 정렬하기(Library.tsx)가 서는 자리
+            <span className="invisible w-[48px] shrink-0" />
+          ) : (
             <button
               ref={listButtonRef}
               type="button"

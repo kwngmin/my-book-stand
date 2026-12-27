@@ -74,8 +74,8 @@ export function Library({ shelfId, version, onIntent, onOpen }: LibraryProps) {
   return (
     <>
       <div className={styles.bar}>
-        <h2 className="min-w-0 flex-1 pl-[12px] text-lg font-bold">{t("nav.library")}</h2>
-        {books && books.length > 0 && <SortPicker onSettle={settle} />}
+        {/* 제목은 연도 버튼과 같은 자리라 StandScreen.tsx 에 있다 */}
+        <div className="ml-auto">{books && books.length > 0 && <SortPicker onSettle={settle} />}</div>
       </div>
       <div
         ref={scrollRef}

@@ -55,7 +55,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   return (
     <>
       <SeenBy publicId={viewer?.publicId ?? null} />
-      {/* 위쪽 줄과 그 아래의 목록은 책장 · 모든책장과 같은 자리에 선다 */}
+      {/* 위쪽 줄과 그 아래의 목록은 책장 · 모아보기와 같은 자리에 선다 */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <h1 className="sr-only">
           <T k="nav.awards" />

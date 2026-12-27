@@ -16,7 +16,7 @@ const book = (id: string, over: Partial<LibraryBook> = {}): LibraryBook => ({
 });
 const ids = (books: LibraryBook[], sort: LibrarySort) => sortLibrary(books, sort).map(({ id }) => id);
 
-test("최근 꽂은 순은 받은 순서 그대로다", () => {
+test("최근 추가순은 받은 순서 그대로다", () => {
   const books = [book("나"), book("가"), book("다")];
   expect(sortLibrary(books, "recent")).toBe(books);
 });
@@ -27,7 +27,7 @@ test("제목은 한국어 순서로, 숫자는 크기로 견주고, 원래 목�
   expect(books[0]!.id).toBe("토지 10");
 });
 
-test("제목이 같으면 최근 꽂은 순이고, 정보를 못 불러온 책은 안내글과 상관없이 맨 뒤다", () => {
+test("제목이 같으면 최근 추가순이고, 정보를 못 불러온 책은 안내글과 상관없이 맨 뒤다", () => {
   const books = [
     book("받는 중", { title: "불러오는 중", status: "pending" }),
     book("없음", { title: "가", status: "missing" }),
@@ -49,7 +49,7 @@ test("저자순에서는 저자를 모르는 책이 맨 뒤다", () => {
   expect(ids(books, "author")).toEqual(["ㄱ", "ㄴ1", "ㄴ2", "저자 없음", "받는 중"]);
 });
 
-test("별점은 높은 것부터, 같으면 최근 꽂은 순, 없으면 맨 뒤다", () => {
+test("별점은 높은 것부터, 같으면 최근 추가순, 없으면 맨 뒤다", () => {
   const books = [
     book("없음1"),
     book("3점", { rating: 3 }),

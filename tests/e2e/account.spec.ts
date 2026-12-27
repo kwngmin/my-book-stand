@@ -20,7 +20,7 @@ test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 �
   await page.waitForURL(/\/login/);
   await page.goto(shelf);
   await expect(page.getByRole("option").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "책 꽂기" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "책 추가" })).toHaveCount(0);
 });
 
 test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 번 더 묻는다", async ({ page }) => {

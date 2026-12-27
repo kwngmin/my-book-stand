@@ -71,7 +71,7 @@ export interface FlowLabel {
 interface CoverFlowProps {
   shelf: ShelfYear;
   size: ElementSize;
-  /** 모든책장이나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
+  /** 모아보기나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
   visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책 */
   focus: ShelfFocus | null;

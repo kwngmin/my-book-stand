@@ -33,7 +33,7 @@
   --center: 70%;
 }
 
-/* 화면 맨 위의 줄. 홈에서는 연도와 목록보기, 모든책장에서는 제목과 정렬하기, 어워드에서는 연도 */
+/* 화면 맨 위의 줄. 홈에서는 연도와 목록 열기, 모아보기에서는 제목과 정렬하기, 어워드에서는 연도 */
 .bar {
   position: absolute;
   inset: 0 0 auto;
@@ -54,10 +54,56 @@
 .bar > * {
   pointer-events: auto;
 }
-/* 연도 고르기. 남는 폭을 다 써서 목록보기를 오른쪽 끝으로 민다 */
-.years {
-  flex: 1;
+/* 연도 고르기와 모아보기의 제목이 겹쳐 서는 자리. 남는 폭을 다 써서 오른쪽 버튼을 끝으로 민다.
+   폭은 둘 중 넓은 쪽에 맞춰, 두 화면을 오가도 왼쪽의 뒤로 가기가 그대로다 */
+.head {
+  flex: 1 1 auto;
+  display: grid;
+  align-items: center;
   min-width: 0;
+  height: 100%;
+}
+.head > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* 이웃의 책장에서 왼쪽의 뒤로 가기와 함께. 누르는 자리가 겹치지 않게 연도 버튼을 3px 띄운다 */
+.lead {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  pointer-events: none;
+}
+.lead > * {
+  pointer-events: auto;
+}
+.lead > .head {
+  padding-left: 3px;
+}
+/* 뒤로 가기 버튼 안의 이웃의 이름과 메모. 좁으면 이름을 먼저 살린다.
+   메모는 40px 까지 줄고, 그만한 자리도 없으면 다음 줄로 넘어가 가려진다 */
+.friend {
+  min-width: 0;
+  margin-left: 6px;
+  font-size: 15px;
+}
+.friend > span {
+  height: 24px;
+  overflow: hidden;
+  row-gap: 8px;
+}
+.friend > span > * {
+  flex: none;
+  line-height: 24px;
+}
+.friend [data-friend-memo] {
+  flex: 1 1 40px;
+  max-width: max-content;
+  line-height: 20px;
+}
+.years {
   height: 100%;
   transition: opacity 160ms ease;
 }
@@ -65,7 +111,7 @@
   visibility: hidden;
   opacity: 0;
 }
-/* 모든책장은 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
+/* 모아보기는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
 .underBar {
   position: absolute;
   inset: var(--bar) 0 0;

@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { SAMPLE_BOOKS } from "../../src/features/intro/sample-books";
 
 const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
-/** 언어마다 화면에서 찾을 이름. 책장 · 모든책장 · 어워드 · 언어 버튼 */
+/** 언어마다 화면에서 찾을 이름. 책장 · 모아보기 · 어워드 · 언어 버튼 */
 const WORDS = {
-  en: { stand: "Year Shelf", library: "Full Shelf", awards: "Awards", pick: "Choose language", year: "2025" },
-  "zh-Hans": { stand: "年度书架", library: "全部书架", awards: "榜单", pick: "选择语言", year: "2025年" },
-  "zh-Hant": { stand: "年度書架", library: "全部書架", awards: "排行榜", pick: "選擇語言", year: "2025年" },
-  ja: { stand: "年の本棚", library: "すべての本棚", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
+  en: { stand: "By Year", library: "All Books", awards: "Awards", pick: "Choose language", year: "2025" },
+  "zh-Hans": { stand: "按年份", library: "全部图书", awards: "榜单", pick: "选择语言", year: "2025年" },
+  "zh-Hant": { stand: "依年份", library: "全部書籍", awards: "排行榜", pick: "選擇語言", year: "2025年" },
+  ja: { stand: "年別", library: "すべての本", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
 } as const;
 type Lang = keyof typeof WORDS;
 
@@ -54,7 +54,7 @@ test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내
     expect(response.headers()["cache-control"]).toContain("no-store");
     expect(html.includes("많이 읽은 책")).toBe(lang === "ko");
     expect(html.includes("よく読まれた本")).toBe(lang === "ja");
-    expect(html).not.toContain("最多人读的书");
+    expect(html).not.toContain("最多人");
   }
   // 브라우저가 받는 스크립트에는 어느 언어의 문구도 없다
   const html = await (await request.get("/s/dem2reader")).text();
@@ -62,7 +62,7 @@ test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내
   expect(scripts.length).toBeGreaterThan(3);
   for (const script of scripts)
     expect(await (await request.get(script)).text()).not.toMatch(
-      /책 꽂기|添加图书|加入書籍|本を追加|Add books/,
+      /책 추가|添加图书|加入書籍|本を追加|Add books/,
     );
 });
 
@@ -128,14 +128,14 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await context.close();
 });
 
-test("넓은 화면에서 언어는 메뉴로 뜨고, 모든책장의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
+test("넓은 화면에서 언어는 메뉴로 뜨고, 모아보기의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
   page,
 }) => {
   await signIn(page, "?year=2025");
   // 어워드와 책장을 모두 열어 둔다
   await page.getByRole("link", { name: "어워드" }).click();
   await page.waitForURL(/\/rank/);
-  await page.getByRole("link", { name: "모든책장" }).click();
+  await page.getByRole("link", { name: "모아보기" }).click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await page.getByRole("button", { name: "정렬하기" }).click();
   await page.getByRole("menuitemradio", { name: "제목순" }).click();
@@ -150,7 +150,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 모든책장의 정렬과 
   await expect(options.first()).toHaveAttribute("aria-checked", "true");
   await options.nth(4).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { name: "すべての本棚" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "すべての本" })).toBeVisible();
   expect(await library.evaluate((el) => el.scrollTop)).toBe(700);
   expect(await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents()).toEqual(rows);
   await page.getByRole("button", { name: "並べ替え" }).click();
@@ -162,7 +162,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 모든책장의 정렬과 
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   // 가려져 있던 화면도 함께 바뀌어 있다
-  await page.getByRole("link", { name: "年の本棚" }).click();
+  await page.getByRole("link", { name: "年別" }).click();
   await expect(page.getByRole("button", { name: "2025年、年を選ぶ" })).toBeVisible();
   await page.getByRole("link", { name: "アワード" }).click();
   await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
@@ -246,7 +246,7 @@ for (const [name, options] of [
     // 로그인한 뒤에도 고른 언어다
     await page.locator("form button").click();
     await page.waitForURL(/\/s\//);
-    await expect(page.getByRole("link", { name: "すべての本棚" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "すべての本" })).toBeVisible();
     await context.close();
   });
 
@@ -334,7 +334,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("한해책장");
+      await check("연도별");
       expect(await toolbar()).toBe(korean);
       // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -411,12 +411,12 @@ for (const lang of Object.keys(WORDS) as Lang[])
         await page.keyboard.press("Enter");
         await popup.locator("ul button").first().click();
       }
-      await check("책 꽂기");
+      await check("책 추가");
       await shut();
 
       await page.getByRole("link", { name: words.library }).click();
       await expect(page.locator("[data-library-book]").first()).toBeVisible();
-      await check("모든책장");
+      await check("모아보기");
       await page.locator("main button[aria-haspopup]").filter({ visible: true }).last().click();
       await check("정렬");
       await shut();
@@ -424,11 +424,11 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(page.locator("[data-ranking] li").first()).toBeVisible();
       await check("어워드");
       await page.locator("[data-ranking] li button").first().click();
-      await check("어워드에서 꽂기");
+      await check("어워드에서 추가");
       await shut();
       await page.goto("/friends");
-      const adder = page.locator("header button").filter({ visible: true }).first();
-      await expect(page.locator("main button")).toBeVisible();
+      const adder = page.locator("[data-add-friend]:visible");
+      await expect(page.locator("section button")).toBeVisible();
       await check("둘러보기");
       await adder.click();
       await page.locator("#friend-code").fill("x");
@@ -440,10 +440,10 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("틀린 코드");
       await shut();
       await page.goto("/s/dem2reader");
-      await expect(page.locator("header [data-back]")).toBeVisible();
+      await expect(page.locator("main [data-back]")).toBeVisible();
       await check("이웃의 책장");
       await add.click();
-      await check("이웃의 책장에서 책 꽂기");
+      await check("이웃의 책장에서 책 추가");
       await shut();
       await page.goto("/support/nope");
       await expect(page.locator("main a")).toBeVisible();
@@ -453,11 +453,11 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["한해책장", "모든책장", "둘러보기", "어워드"],
-    en: ["Year Shelf", "Full Shelf", "Explore", "Awards"],
-    "zh-Hans": ["年度书架", "全部书架", "逛逛", "榜单"],
-    "zh-Hant": ["年度書架", "全部書架", "逛逛", "排行榜"],
-    ja: ["年の本棚", "すべての本棚", "見てまわる", "アワード"],
+    ko: ["연도별", "모아보기", "둘러보기", "어워드"],
+    en: ["By Year", "All Books", "Explore", "Awards"],
+    "zh-Hans": ["按年份", "全部图书", "逛逛", "榜单"],
+    "zh-Hant": ["依年份", "全部書籍", "逛逛", "排行榜"],
+    ja: ["年別", "すべての本", "見てまわる", "アワード"],
   };
   for (const [lang, names] of Object.entries(NAMES)) {
     await speak(page, lang);

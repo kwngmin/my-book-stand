@@ -10,9 +10,9 @@ async function openAs(page: Page, user: string, path: string) {
 }
 const code = (page: Page) => page.getByLabel("이웃의 초대코드나 책장 주소");
 const rows = (page: Page) => page.locator("[data-friend-row]");
-const opener = (page: Page) => page.locator("header").getByRole("button", { name: "이웃 책장 추가" });
+const opener = (page: Page) => page.locator("[data-add-friend]");
 const refusal = (page: Page) => page.locator("#friend-code-message");
-/** 앱바의 버튼으로 창을 열어 넣는다. 거절당해 열려 있으면 그 창에 이어서 넣는다 */
+/** 제목 줄의 버튼으로 창을 열어 넣는다. 거절당해 열려 있으면 그 창에 이어서 넣는다 */
 async function add(page: Page, text: string, memo?: string) {
   if (!(await code(page).isVisible())) await opener(page).click();
   await code(page).fill(text);
@@ -27,7 +27,7 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await expect(page.getByRole("heading", { level: 2, name: "이웃 책장" })).toBeVisible();
   const mine = refusal(page);
   // 빈 목록에서도 바로 추가할 수 있다
-  await page.locator("main").getByRole("button", { name: "이웃 책장 추가" }).click();
+  await page.locator("section").getByRole("button", { name: "이웃 책장 추가" }).click();
   await expect(code(page)).toBeFocused();
   await add(page, "abc");
   await expect(mine).toContainText("10자리");
@@ -63,12 +63,12 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await rows(page).first().click();
   await expect(page).toHaveURL(/\/s\/dem2reader$/);
   await expect(page.getByRole("option").first()).toBeVisible();
-  await expect(page.locator("header [data-friend]")).toContainText(/익명의 사용자.*개똥아/);
-  // 이웃의 책장에서 둘러보기를 거쳐 한해책장으로 가면 내 책장이다
+  await expect(page.locator("[data-back] [data-friend]")).toContainText(/익명의 사용자.*개똥아/);
+  // 이웃의 책장에서 둘러보기를 거쳐 연도별으로 가면 내 책장이다
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await expect(rows(page)).toHaveCount(2);
-  await nav.getByRole("link", { name: "한해책장" }).click();
+  await nav.getByRole("link", { name: "연도별" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
 
   await nav.getByRole("link", { name: "둘러보기" }).click();
@@ -78,7 +78,7 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await expect(rows(page)).toHaveText(["익명의 사용자", "책 읽는 고양이"]);
   // 전에 열어 둔 이웃의 책장에도 지운 메모가 남아 있지 않다
   await rows(page).first().click();
-  const tag = page.locator("header [data-friend]").filter({ visible: true });
+  const tag = page.locator("[data-back] [data-friend]").filter({ visible: true });
   await expect(tag).toHaveText("익명의 사용자");
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await page.getByRole("button", { name: "익명의 사용자 목록에서 빼기" }).click();
@@ -138,11 +138,34 @@ test("메모와 닉네임은 저장한 사람의 응답에만 있고, 상대는 
   }
 });
 
-test("이웃의 이름과 메모가 길어도 좁은 앱바와 목록에서 넘치거나 겹치지 않는다", async ({ page }) => {
+test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대로고, 자리가 모자라면 메모부터 줄어든다", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  // 스무 자를 꽉 채운 닉네임
+  const long = "가나다라마바사아자차카타파하거너더러머버";
+  await openAs(page, "demo-reader-9", "/friends");
+  await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
+  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  await page.locator("#nickname").fill(long);
+  await page.locator("#nickname").press("Enter");
+  await expect(page.locator(`header button[aria-label^="${long}"]`)).toBeAttached();
+  const theirs = (await page.locator("[data-my-code]").textContent())!;
+
   await openAs(page, "demo-reader-15", "/friends");
-  await add(page, CAT, "아주아주긴메모스무자를꽉채워서쓴메모다요");
+  const memo = "아주아주긴메모스무자를꽉채워서쓴메모다요";
+  await add(page, CAT, memo);
   await added(page);
-  await expect(page.locator("[data-friend-memo]")).toBeVisible();
+  await add(page, theirs, memo);
+  await added(page);
+  await expect(rows(page)).toHaveCount(2);
+
+  /** 왼쪽부터 뒤로 가기, 연도(그 옆의 버튼까지), 목록 열기나 정렬하기 */
+  const boxesOf = () =>
+    page
+      .locator("[data-back], [data-back] + div button, main button[aria-haspopup]")
+      .filter({ visible: true })
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
   for (const [width, height] of [
     [280, 653],
     [320, 568],
@@ -152,22 +175,81 @@ test("이웃의 이름과 메모가 길어도 좁은 앱바와 목록에서 넘�
     [1440, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
-    for (const path of ["/friends", `/s/${CAT}`]) {
-      await page.goto(path);
-      await expect(page.locator("[data-friend-memo]")).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      const boxes = await page
-        .locator("header > a, header [data-friend], header button")
-        .filter({ visible: true })
-        .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
-      for (const [i, box] of boxes.slice(1).entries())
-        expect(box.x, `${path} ${width}`).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width);
-      expect(boxes.at(-1)!.x + boxes.at(-1)!.width).toBeLessThanOrEqual(width);
+    await page.goto("/friends");
+    await expect(rows(page).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    for (const lang of width === 320 ? ["ko", "en", "zh-Hans", "zh-Hant", "ja"] : ["ko"]) {
+      await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+      // 저장하지 않은 이웃의 책장에서 버튼의 원래 크기를 잰다
+      await page.goto("/s/dem2reader");
+      await expect(page.locator("[data-back]:visible")).toBeVisible();
+      const usual = (await boxesOf()).slice(1).map((box) => box.width);
+      for (const neighbor of [CAT, theirs.replace("-", "")]) {
+        const where = `${neighbor === CAT ? "보통" : "긴"} 이름 ${lang} ${width}`;
+        await page.goto(`/s/${neighbor}`);
+        await expect(page.locator("[data-back] [data-friend]:visible")).toBeVisible();
+        const boxes = await boxesOf();
+        expect(
+          boxes.slice(1).map((box) => box.width),
+          where,
+        ).toEqual(usual);
+        for (const [i, box] of boxes.slice(1).entries())
+          expect(box.x, where).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width);
+        expect(boxes.at(-1)!.x + boxes.at(-1)!.width, where).toBeLessThanOrEqual(width);
+        // 메모가 보이면 이름은 잘리지 않았다. 아주 좁지 않으면 보통 길이의 이름은 늘 다 보인다
+        const seen = await page.locator("[data-friend]:visible > span").evaluate((line) => {
+          const [name, memo] = [...line.children] as HTMLElement[];
+          return {
+            whole: name!.scrollWidth <= name!.clientWidth,
+            memo: memo!.getBoundingClientRect().top < line.getBoundingClientRect().bottom,
+          };
+        });
+        expect(seen.whole || !seen.memo, where).toBe(true);
+        if (neighbor === CAT && width >= 320) expect(seen.whole, where).toBe(true);
+        if (width === 1440) expect(seen, where).toEqual({ whole: true, memo: true });
+        // 모아보기에서도 뒤로 가기는 그대로다
+        await page.getByRole("navigation").getByRole("link").nth(1).click();
+        await expect(page.locator("[data-library-book]").first()).toBeVisible();
+        expect((await boxesOf())[0], where).toEqual(boxes[0]);
+      }
     }
+    await page.context().clearCookies({ name: "lang" });
   }
 });
 
-test("내 정보에서 내 코드를 복사하고, 내 코드는 추가할 수 없다", async ({ page, context }) => {
+test("둘러보기의 추가 버튼은 제목 줄의 오른쪽 끝에 있고, 제목 옆의 베타 딱지는 또렷하다", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await openAs(page, "demo-reader-14", "/friends");
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toHaveText("둘러보기 베타");
+    const [head, button] = [(await title.boundingBox())!, (await opener(page).boundingBox())!];
+    expect(Math.abs(head.y + head.height / 2 - button.y - button.height / 2)).toBeLessThanOrEqual(1);
+    expect(width - button.x - button.width).toBeLessThanOrEqual(8);
+    await expect(page.locator("header button")).toHaveCount(2);
+    await expect(page.getByRole("navigation", { name: "화면" })).not.toContainText("베타");
+  }
+  const contrast = await page.locator("[data-beta]").evaluate((el) => {
+    const light = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.map((n) => {
+        const c = Number(n) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
+    };
+    const { color, backgroundColor } = getComputedStyle(el);
+    return light(backgroundColor) / light(color);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test("내 정보에서 내 초대코드를 복사하고, 그 코드는 추가할 수 없다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-write"]);
   await openAs(page, "demo-reader-16", "/friends");
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();

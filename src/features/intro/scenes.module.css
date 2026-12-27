@@ -37,6 +37,12 @@
 .scene:lang(ja) {
   word-break: auto-phrase;
 }
+/* 문장 부호와 문구에 적어 둔 곳(\200b)에서만 줄을 바꾼다. 메모의 예시는 실제 메모처럼 아무 데서나 바뀐다 */
+.words:lang(zh),
+.belongs:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 .title {
   font-size: clamp(2.375rem, 5.2vw, 5.25rem);
   font-weight: 850;
@@ -51,6 +57,9 @@
   line-height: 1.7;
   color: var(--muted-foreground);
   text-wrap: balance;
+}
+.body > span {
+  display: block;
 }
 
 /* 벽에 단 선반. 첫 장면의 선반과 같은 나무다 */
@@ -206,6 +215,7 @@
   font-weight: 700;
   line-height: 1.35;
   text-align: right;
+  text-wrap: balance;
 }
 
 @media (max-width: 359px) {

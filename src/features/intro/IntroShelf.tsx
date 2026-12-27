@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
 import {
   CoverFlow,
@@ -46,6 +46,12 @@ export function IntroShelf({ year }: { year: number }) {
   const size = useElementSize(stageRef);
   const ruler = useElementSize(rulerRef);
   const scale = ruler && ruler.width / RULER;
+  // 내 책장처럼 별점을 바꿔 볼 수 있다. 저장하지 않으므로 다시 열면 처음으로 돌아간다
+  const [books, setBooks] = useState(SAMPLE_BOOKS);
+  const rate = useCallback<Rate>(
+    (id, rating) => setBooks((prev) => prev.map((book) => (book.id === id ? { ...book, rating } : book))),
+    [],
+  );
   const scene = useMemo<FlowScene | null>(
     () =>
       scale === null
@@ -54,9 +60,9 @@ export function IntroShelf({ year }: { year: number }) {
             scale,
             liftOf: (height) => Math.round(LIFT + (TALLEST * scale - height) * CLOSER),
             facesOf: ({ id }) => FACES.get(id),
-            label: (label) => <Label {...label} />,
+            label: (label) => <Label {...label} onRate={rate} />,
           },
-    [scale],
+    [scale, rate],
   );
   const ready = size !== null && scene !== null;
   useEffect(() => {
@@ -68,18 +74,18 @@ export function IntroShelf({ year }: { year: number }) {
       <div className={styles.wall} />
       <div className={styles.beam} />
       {size && scene ? (
-        <CoverFlow
-          shelf={{ year, books: SAMPLE_BOOKS }}
-          size={size}
-          visible
-          focus={FOCUS}
-          handle={flowRef}
-          scene={scene}
-        />
+        <CoverFlow shelf={{ year, books }} size={size} visible focus={FOCUS} handle={flowRef} scene={scene} />
       ) : (
         <>
           <StillRow />
-          <Label book={OPENED_BOOK} settled={false} atStart={false} atEnd={false} step={() => {}} />
+          <Label
+            book={OPENED_BOOK}
+            settled={false}
+            atStart={false}
+            atEnd={false}
+            step={() => {}}
+            onRate={rate}
+          />
         </>
       )}
       <div className={styles.shade} />
@@ -96,8 +102,10 @@ const StillRow = () => (
   </div>
 );
 
+type Rate = (id: string, rating: number | null) => void;
+
 /** 선반 앞의 이름표. 펼친 책의 제목과 별점, 옆의 책으로 넘기는 화살표 */
-function Label({ book, settled, atStart, atEnd, step }: FlowLabel) {
+function Label({ book, settled, atStart, atEnd, step, onRate }: FlowLabel & { onRate: Rate }) {
   const t = useT();
   const on = settled ? "" : undefined;
   const arrow = (by: 1 | -1, atEdge: boolean) => (
@@ -123,7 +131,12 @@ function Label({ book, settled, atStart, atEnd, step }: FlowLabel) {
               <p lang="ko" className={cn(styles.name, titleFont(book.title))}>
                 {book.title}
               </p>
-              <StarRating title={book.title} value={book.rating} />
+              <StarRating
+                key={book.id}
+                title={book.title}
+                value={book.rating}
+                onRate={(rating) => onRate(book.id, rating)}
+              />
             </>
           )}
         </div>

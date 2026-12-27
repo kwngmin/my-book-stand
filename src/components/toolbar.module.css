@@ -89,27 +89,6 @@
   text-align: center;
   white-space: nowrap;
 }
-/* 이름이 긴 언어. 일본어의 모든책장은 여섯 글자다. 좁은 휴대폰에서는 툴바의 폭은 그대로 두고 글자 수만큼 나눠 갖고,
-   세로 툴바에서는 글자를 조금 줄인다 */
-@media (width < 372px) {
-  .toolbar:lang(en),
-  .toolbar:lang(ja) {
-    grid-auto-columns: auto;
-  }
-}
-@media (min-width: 640px) {
-  .label:lang(ja) {
-    font-size: min(0.6875rem, 10.4px);
-  }
-}
-@media (min-width: 540px) and (max-height: 480px) {
-  .label:lang(en) {
-    font-size: min(0.6875rem, 10.5px);
-  }
-  .label:lang(ja) {
-    font-size: min(0.6875rem, 9.3px);
-  }
-}
 
 /* 책 꽂기 */
 .fab {
@@ -176,54 +155,6 @@
     height: var(--app-bar);
     padding: 0;
     background: none;
-  }
-}
-
-/* 이웃의 책장에서 앱바에 나오는 이름과 메모. 좁은 화면에서는 로고의 글자를 접어 자리를 내고 두 줄로 쓴다 */
-.friend {
-  flex: 1 1 0;
-  min-width: 0;
-  margin-right: auto;
-  font-size: 14px;
-  line-height: 1.35;
-  animation: friend 160ms ease;
-}
-@keyframes friend {
-  from {
-    opacity: 0;
-  }
-}
-@media (width < 1024px) {
-  .friend > span {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: 0;
-  }
-  :global(header):has(> .friend) [data-wordmark] {
-    display: none;
-  }
-}
-/* 휴대폰에서는 로고의 자리에 이름을 둔다 */
-@media (width < 640px), (max-height: 480px) {
-  :global(header):has(> .friend) > [data-home] {
-    display: none;
-  }
-}
-/* 가운데의 출처 문구에 닿지 않는다 */
-@media (min-width: 640px) {
-  .friend {
-    max-width: calc(50vw - 190px);
-  }
-}
-@media (min-width: 1024px) {
-  .friend {
-    max-width: calc(50vw - 290px);
-  }
-}
-@media (min-width: 540px) and (max-height: 480px) {
-  .friend {
-    max-width: calc(50vw - 154px);
   }
 }
 

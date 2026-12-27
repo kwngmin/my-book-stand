@@ -216,6 +216,7 @@ function DeleteAccount() {
             <AlertDialogCancel disabled={pending}>{t("common.keep")}</AlertDialogCancel>
             <Button
               variant="destructive"
+              size="dialog"
               disabled={pending}
               onClick={() => start(async () => setMessage((await deleteAccount()).message))}
             >

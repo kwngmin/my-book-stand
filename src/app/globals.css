@@ -44,6 +44,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gold: var(--gold);
+  --color-brown: var(--brown);
   --color-star-off: var(--star-off);
   --color-floor: var(--floor);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -68,7 +69,7 @@
   /*
    * 툴바의 네 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
    * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 14px 은 툴바 안쪽의 여백과 버튼 사이다.
-   * 가장 긴 이름(영어)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다. 여섯 글자가 있는 일본어는 toolbar.module.css 에 따로 있다
+   * 가장 긴 이름(일본어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
    */
   --tool-label: min(0.6875rem, 13px, (100vw - 94px) / 20.2);
   --tool-width: min(var(--tool-label) * 26 + 14px, 100vw - 80px);
@@ -89,6 +90,8 @@
   --foreground: #f1ece4;
   --muted-foreground: #b9ad9c;
   --gold: #e9c46a;
+  /* 로고의 갈색 책. 둘러보기의 베타 딱지도 이 색이다. 위에 얹는 글자는 검은색만 4.5:1 을 넘는다(4.8:1) */
+  --brown: #c8553d;
   /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
   --star-off: #707070;
   --floor: #1f1c19;
@@ -172,7 +175,8 @@
     --icon-button: 40px;
     --fab: 48px;
     --tool-margin: 12px;
-    --tool-label: min(0.6875rem, 11.5px);
+    /* 버튼의 폭 56px 에 다섯 글자가 들어간다 */
+    --tool-label: min(0.6875rem, 11.4px);
     --tool-width: 64px;
     /* 버튼이 낮아 완전히 둥글면 긴 이름의 양 끝이 바탕 밖으로 나간다 */
     --tool-radius: 20px;

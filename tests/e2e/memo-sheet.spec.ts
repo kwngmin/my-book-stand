@@ -71,7 +71,7 @@ test("펼친 책을 누르면 메모를 쓰고, 고치고, 비워서 지운다. 
   await expect(memo(page)).toHaveCount(0);
 
   // 책을 빼면 메모도 지워진다고 알린다
-  await page.getByRole("button", { name: "목록보기" }).click();
+  await page.getByRole("button", { name: "목록 열기" }).click();
   await page.locator("[data-remove]").first().click();
   await expect(asking).toContainText("메모도 함께 지워집니다");
   await asking.getByRole("button", { name: "그대로 두기" }).click();
@@ -194,7 +194,7 @@ test("바텀시트는 손잡이를 끌어내리거나 눌러서 닫고, 조금 �
   await signIn(page);
   const touch = await touchOn(context, page);
   const open = async () => {
-    await page.getByRole("button", { name: "목록보기" }).tap();
+    await page.getByRole("button", { name: "목록 열기" }).tap();
     await expect(sheet(page)).toBeVisible();
     await page.waitForTimeout(400);
   };
@@ -262,7 +262,7 @@ test("바텀시트를 끌어내려 닫을 때 옅어진 막이 다시 어두워�
   await signIn(page);
   const touch = await touchOn(context, page);
   for (const [opener, distance] of [
-    ["목록보기", 300],
+    ["목록 열기", 300],
     [/연도 고르기$/, 200],
     [/프로필 메뉴$/, 130],
   ] as const) {
@@ -431,7 +431,7 @@ for (const [width, height] of [
       .getByRole("menuitemradio", { name: /^2025년/ })
       .or(page.getByRole("dialog").getByRole("button", { name: /^2025년/ }))
       .click();
-    await expect(page.locator("main h2").first()).toContainText("띄어쓰기없는");
+    await expect(page.locator("[role=listbox] ~ div h2")).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const overlaps = await page.evaluate(() => {
@@ -448,7 +448,7 @@ for (const [width, height] of [
       parts.forEach((a, i) => {
         for (const b of parts.slice(i + 1)) {
           // 떠 있는 버튼과 화살표는 넓은 표지 위에 얹힐 수 있다
-          if ((a.dataset.face ?? b.dataset.face) && [a, b].some((el) => /책 꽂기|이전|다음/.test(name(el))))
+          if ((a.dataset.face ?? b.dataset.face) && [a, b].some((el) => /책 추가|이전|다음/.test(name(el))))
             continue;
           const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
           const x = Math.min(p.right, q.right) - Math.max(p.left, q.left);
@@ -494,7 +494,7 @@ test("목록 시트의 위 끝은 앱바의 아래 끝에 꼭 맞닿는다", asy
     await page.evaluate((value) => document.documentElement.style.setProperty("--app-bar", value), bar);
     await page.evaluate((y) => window.scrollTo(0, y), scroll);
     await page.waitForTimeout(100);
-    await page.getByRole("button", { name: "목록보기" }).evaluate((el: HTMLElement) => el.click());
+    await page.getByRole("button", { name: "목록 열기" }).evaluate((el: HTMLElement) => el.click());
     await page.waitForTimeout(450);
     expect((await sheet(page).boundingBox())!.y).toBeCloseTo(Math.max(0, await bottom()), 1);
     if (height === 664) {

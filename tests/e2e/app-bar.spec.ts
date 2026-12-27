@@ -6,9 +6,8 @@ const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const profile = (page: Page) =>
   page.getByRole("button", { name: /프로필 메뉴$|^프로필$/ }).filter({ visible: true });
-const adder = (page: Page) =>
-  page.locator("header").getByRole("button", { name: "이웃 책장 추가" }).filter({ visible: true });
-const back = (page: Page) => page.locator("header [data-back]:visible");
+const adder = (page: Page) => page.locator("[data-add-friend]:visible");
+const back = (page: Page) => page.locator("main [data-back]:visible");
 
 test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼이 같은 자리에 그대로 있다", async ({ page }) => {
   await actAs(page, "demo-reader-2");
@@ -55,16 +54,16 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   await page.locator("[data-friend-row]").click();
   await arrived(/\/s\/dem2nanum2/);
   await expect(back(page)).toBeVisible();
-  await expect(page.locator("header [data-friend]:visible")).toBeVisible();
+  await expect(page.locator("[data-back] [data-friend]:visible")).toBeVisible();
   await expect(adder(page)).toHaveCount(0);
   await back(page).click();
   await arrived(/\/friends/);
   await expect(back(page)).toHaveCount(0);
-  await expect(page.locator("header [data-friend]:visible")).toHaveCount(0);
-  await tab(page, "한해책장").click();
+  await expect(page.locator("[data-back] [data-friend]:visible")).toHaveCount(0);
+  await tab(page, "연도별").click();
   await arrived(/\/s\/(?!dem2nanum2)/);
   await expect(page.locator("main:visible h1")).toHaveText("내 책장");
-  await tab(page, "모든책장").click();
+  await tab(page, "모아보기").click();
   await arrived(/view=library/);
   await tab(page, "어워드").click();
   await arrived(/\/rank/);
@@ -86,7 +85,7 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
   await tab(page, "둘러보기").click();
   await expect(page.getByRole("main").getByRole("link", { name: "로그인" })).toBeVisible();
   await expect(profile(page)).not.toHaveText(before!);
-  await expect(page.getByRole("button", { name: "책 꽂기", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "책 추가", exact: true })).toHaveCount(0);
 
   await actAs(page, "demo-reader-1"); // 닉네임이 "책 읽는 고양이"
   await tab(page, "어워드").click();

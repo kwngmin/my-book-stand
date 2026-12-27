@@ -79,9 +79,32 @@ test.each(Object.entries(TRANSLATIONS))(
   },
 );
 
+/** 책은 책장에 추가하고 책장에서 뺀다. 실제로 꽂는 듯한 말과 옛 화면 이름, "평점"은 쓰지 않는다 */
+const OLD_WORDS: Record<Locale, RegExp> = {
+  ko: /꽂|한해책장|모든책장|평점/,
+  en: /\bshelv(e|ed|ing)\b|\bput\b.*\bshel(f|ves)\b|year shelf|full shelf/i,
+  "zh-Hans": /摆|插|上架|放[进到上]书架|年度书架|全部书架/,
+  "zh-Hant": /擺|插|上架|放[進到上]書架|年度書架|全部書架/,
+  ja: /挿|差し込|並べ(?!替え)|^年の本棚$|すべての本棚/,
+};
+
+test("옛 화면 이름과 책을 실제로 꽂는 듯한 말이 화면의 글에 없다", () => {
+  for (const [locale, messages] of Object.entries({ ko, ...TRANSLATIONS }) as [Locale, Messages][])
+    for (const key of Object.keys(messages) as MessageKey[])
+      for (const text of forms(messages[key]))
+        expect(text, `${locale} ${key}`).not.toMatch(OLD_WORDS[locale]);
+  // 문구 파일에 두지 않는 방침과 예시 데이터
+  const elsewhere = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .map((file) => `src/${file}`)
+    .filter((file) => /\.tsx?$/.test(file) && SKIPPED.test(file) && !/messages|generated/.test(file))
+    .flatMap((file) => koreanIn(file, readFileSync(file, "utf8")));
+  expect(elsewhere.length).toBeGreaterThan(100);
+  expect(elsewhere.filter((text) => OLD_WORDS.ko.test(text))).toEqual([]);
+});
+
 test("수와 날짜를 그 언어의 법대로 적는다", () => {
   const [korean, english] = [createTranslate(ko), createTranslate(en)];
-  expect(korean("add.many", { year: 2026, count: 1 })).toBe("2026년에 1권 꽂기");
+  expect(korean("add.many", { year: 2026, count: 1 })).toBe("2026년에 1권 추가");
   expect(english("add.many", { year: 2026, count: 1 })).toBe("Add 1 book to 2026");
   expect(english("add.many", { year: 2026, count: 3 })).toBe("Add 3 books to 2026");
   expect(english("year.books", { count: 0 })).toBe("0 books");

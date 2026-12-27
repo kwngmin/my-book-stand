@@ -163,13 +163,13 @@ function AddBookForm({
       )}
 
       {!preset && (
-        // 가로로 든 휴대폰은 낮으므로 한 줄에 둔다
-        <div className="grid shrink-0 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
+        // 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 한 줄에 둔다
+        <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
           <form
             role="search"
             onSubmit={submit}
             // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-            className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-field px-[2px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+            className="flex h-[56px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
           >
             {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
             <button
@@ -217,7 +217,8 @@ function AddBookForm({
         ref={resultsRef}
         aria-busy={searching}
         className={cn(
-          "-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 transition-opacity",
+          // 고른 줄의 배경은 끝에서 8px, 표지는 제목과 같은 16px 에서 시작한다
+          "-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 transition-opacity",
           // 한 번 찾은 뒤에는 권수가 달라져도 창의 높이가 그대로다(창의 max-h 까지 채운다)
           shown && "basis-[640px]",
           // 다른 쪽의 결과를 기다리는 동안 흐리게 둔다. 금방 오면 깜빡이지 않는다
@@ -225,7 +226,7 @@ function AddBookForm({
         )}
       >
         {preset && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 px-2">
             <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
             <div className="min-w-0">
               <p lang="ko" className={cn("line-clamp-2 font-semibold", titleFont(preset.title))}>
@@ -304,7 +305,11 @@ function AddBookForm({
 
       {picked.length > 0 && (
         <div className="border-t pt-4">
-          <Button className="h-11 w-full" onClick={add} disabled={adding}>
+          <Button
+            className="h-auto min-h-[48px] w-full py-2 text-base whitespace-normal"
+            onClick={add}
+            disabled={adding}
+          >
             {adding && <ProgressIcon onLight className="animate-spin" />}
             {preset ? t("add.one", { year }) : t("add.many", { year, count: picked.length })}
           </Button>

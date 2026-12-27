@@ -3,7 +3,7 @@ const isEntrance = (path: string) => path === "/friends" || path === "/rank";
 const pathOf = (href: string) => new URL(href, "http://here").pathname;
 
 /**
- * 방문 기록에서 이 책장을 연 화면을 찾는다. 책장 안에서 쌓인 기록(모든책장을 오간 것)은 건너뛴다.
+ * 방문 기록에서 이 책장을 연 화면을 찾는다. 책장 안에서 쌓인 기록(모아보기를 오간 것)은 건너뛴다.
  * 링크로 바로 들어왔거나 다른 데서 왔으면 null
  */
 export function findEntrance<T extends { url: string | null }>(
@@ -18,6 +18,14 @@ export function findEntrance<T extends { url: string | null }>(
 // 브라우저에서만 쓴다. 공통 틀의 툴바가 채운다
 let last = "";
 let entrance: string | null = null;
+let mine: string | null | undefined;
+
+/** 보는 사람의 책장. 로그인하지 않았으면 null, 공통 틀이 아직 알려 주지 않았으면 undefined */
+export const myShelf = () => mine;
+
+export const noteViewer = (shelf: string | null) => {
+  mine = shelf;
+};
 
 /** 화면이 바뀔 때마다 부른다 */
 export function noteScreen(href: string) {
