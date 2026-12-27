@@ -69,6 +69,7 @@ export function RankBooks({
           onOpenChange={setOpen}
           opener={cardRef}
           item={item}
+          year={picked!.year}
           adding={adding[keyOf(picked!.year, item)] ?? { state: "idle" }}
           onAdd={() => void add(item, picked!.year)}
           signedIn={shelfId !== null}

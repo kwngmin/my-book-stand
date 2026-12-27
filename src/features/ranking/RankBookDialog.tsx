@@ -22,6 +22,8 @@ interface RankBookDialogProps {
   /** 닫으면 초점이 돌아갈 카드 */
   opener: RefObject<HTMLElement | null>;
   item: RankItem;
+  /** 담길 연도 */
+  year: number;
   adding: Adding;
   onAdd: () => void;
   signedIn: boolean;
@@ -35,7 +37,7 @@ const wide = "h-auto min-h-[48px] w-full gap-2 py-2 text-base whitespace-normal"
  * 예스24 상품 링크는 약관상 책마다 있어야 하고, 시트가 화면의 출처 문구를 덮으므로 안에도 적는다
  */
 export function RankBookDialog(props: RankBookDialogProps) {
-  const { open, onOpenChange, opener, item, adding, onAdd, signedIn, demo } = props;
+  const { open, onOpenChange, opener, item, year, adding, onAdd, signedIn, demo } = props;
   const { book, aladinUrl } = item;
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
@@ -93,13 +95,13 @@ export function RankBookDialog(props: RankBookDialogProps) {
             >
               <span className="flex items-center justify-center gap-2">
                 {added ? <CheckIcon className="text-gold" /> : <AddBookIcon onLight />}
-                {t(added ? "awards.added" : "awards.add")}
+                {added ? t("awards.added") : t("add.one", { year })}
               </span>
             </Button>
           ) : (
             <Link href="/login" className={cn(buttonVariants(), wide)}>
               <AddBookIcon onLight />
-              {t("awards.add")}
+              {t("add.one", { year })}
             </Link>
           )}
           <p role="status" className="sr-only">

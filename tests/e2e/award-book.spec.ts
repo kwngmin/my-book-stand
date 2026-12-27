@@ -171,7 +171,7 @@ test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ p
 test("로그인하지 않은 사람이 추가를 누르면 로그인 화면으로 간다", async ({ page }) => {
   await page.goto("/rank?year=2025");
   await card(page, 0).click();
-  await dialog(page).getByRole("link", { name: "내 독서기록부에 추가" }).click();
+  await dialog(page).getByRole("link", { name: "2025년에 추가", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(dialog(page)).toHaveCount(0);
 });
@@ -213,3 +213,61 @@ for (const [width, height] of [
       fontWeight: "700",
     });
   });
+
+test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으로 가서 순위의 연도가 바뀌어도 같다", async ({
+  page,
+}) => {
+  await page.context().addCookies([{ name: "lang", value: "ko", url: "http://127.0.0.1:3113" }]);
+  await actAs(page);
+  const sent: { isbn13s: string[]; year: number }[] = [];
+  // 담지는 않고 무엇을 담으려 했는지만 본다
+  await page.route("**/*", (route) => {
+    if (!("next-action" in route.request().headers())) return route.continue();
+    sent.push((route.request().postDataJSON() as typeof sent)[0]!);
+    return route.abort();
+  });
+  const nav = page.getByRole("navigation", { name: "화면" });
+  const button = dialog(page).getByRole("button", { name: /^\d{4}년에 추가$/ });
+  /** 열려 있지 않으면 첫 책을 열고, 버튼에 적힌 연도와 보낸 연도를 견준다 */
+  const check = async (year?: number) => {
+    await page.waitForTimeout(500);
+    if ((await dialog(page).count()) === 0) await card(page, 0).click();
+    const label = parseInt((await button.textContent())!);
+    if (year) expect(label).toBe(year);
+    const before = sent.length;
+    await button.click();
+    await expect.poll(() => sent.length).toBe(before + 1);
+    expect(sent.at(-1)!.year).toBe(label);
+    await expect(button).toBeEnabled();
+  };
+  await page.goto("/rank?year=2024");
+  await check(2024);
+  await close(page);
+  // 연도를 바꾼 뒤에 연 창
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
+  await expect(page.getByText("2025년에 많이 읽은 책")).toBeAttached();
+  await check(2025);
+  await close(page);
+  // 올해의 순위에서 연 채로 뒤로 갔다가 앞으로 온다
+  await nav.getByRole("link", { name: "둘러보기" }).click();
+  await expect(page).toHaveURL(/\/friends/);
+  await nav.getByRole("link", { name: "어워드" }).click();
+  await expect(page.getByText("2026년에 많이 읽은 책")).toBeAttached();
+  await check(2026);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/friends/);
+  await expect(dialog(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/rank/);
+  await check(2026);
+  // 연 채로 주소의 연도만 바뀐다
+  await page.evaluate(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("year", "2024");
+    history.pushState(null, "", url);
+  });
+  await check();
+  await page.goBack();
+  await check();
+});

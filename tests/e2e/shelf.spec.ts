@@ -1564,7 +1564,7 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await pickYear(page, 2023);
   await expect(page.getByText("2023년에 많이 읽은 책")).toBeVisible();
   await page.locator("[data-rank-book]").first().click();
-  await page.getByRole("dialog").getByRole("button", { name: "내 독서기록부에 추가" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "2023년에 추가" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("추가했습니다");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

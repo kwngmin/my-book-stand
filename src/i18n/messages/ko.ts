@@ -182,6 +182,7 @@ export const ko = {
   "add.tryForeign": "외국도서에서 찾아보기",
   "add.nothing": "찾은 책이 없습니다. 다른 검색어로 찾아보세요",
   "add.results": "검색 결과",
+  "add.one": "{year}년에 추가",
   "add.many": "{year}년에 {count}권 추가",
   "add.done": "{year}년에 {count}권을 추가했습니다",
   "add.doneMine": "내 독서기록부 {year}년에 {count}권을 추가했습니다",
@@ -205,7 +206,6 @@ export const ko = {
   "awards.empty": "아직 {year}년 순위가 없습니다",
   "awards.place": "{rank}위",
   "awards.rating": "{count}명, 평균 별점 {rating}점",
-  "awards.add": "내 독서기록부에 추가",
   "awards.added": "추가했습니다",
 
   "friends.shelves": "이웃의 독서기록부",

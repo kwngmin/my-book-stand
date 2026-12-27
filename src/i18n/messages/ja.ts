@@ -179,6 +179,7 @@ export const ja: Messages = {
   "add.tryForeign": "韓国以外で出版された本を探す",
   "add.nothing": "本が見つかりません。別の検索語でお試しください",
   "add.results": "検索結果",
+  "add.one": "{year}年に追加",
   "add.many": "{year}年に{count}冊追加",
   "add.done": "{year}年に{count}冊追加しました",
   "add.doneMine": "自分の読書記録の{year}年に{count}冊追加しました",
@@ -202,7 +203,6 @@ export const ja: Messages = {
   "awards.empty": "{year}年のランキングはまだありません",
   "awards.place": "{rank}位",
   "awards.rating": "{count}人、平均評価 {rating}点",
-  "awards.add": "自分の読書記録に追加",
   "awards.added": "追加しました",
 
   "friends.shelves": "ご近所さんの読書記録",
