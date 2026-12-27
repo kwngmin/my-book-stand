@@ -55,7 +55,7 @@ const refuse = async (key: "error.signedOut" | "error.failed") => ({
 export interface MyInfo {
   /** 닉네임이 없으면 null */
   nickname: string | null;
-  /** 친구에게 알려 주는 내 코드(책장의 publicId) */
+  /** 이웃에게 알려 주는 내 코드(책장의 publicId) */
   code: string;
   joinedOn: string;
 }

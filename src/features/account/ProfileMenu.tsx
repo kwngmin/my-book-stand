@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import {
@@ -105,6 +105,15 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
   if (phone !== wasPhone) {
     setWasPhone(phone);
     if (next) showNext();
+  }
+
+  // 이 버튼은 화면을 옮겨도 남는다. 띄운 창은 그 화면에 두고 간다
+  const pathname = usePathname();
+  const [wasAt, setWasAt] = useState(pathname);
+  if (pathname !== wasAt) {
+    setWasAt(pathname);
+    setNext(null);
+    setShowing(null);
   }
 
   const close = () => setOpen(false);

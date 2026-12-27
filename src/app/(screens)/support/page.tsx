@@ -2,13 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
 import { TitledScreen } from "@/components/TitledScreen";
 import { NoticeDate } from "@/features/notices/NoticeDate";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getRepository } from "@/lib/repository";
-import { SupportBar } from "./SupportBar";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getT())("profile.support"),
@@ -17,14 +15,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 /** 고객센터. 공지사항의 목록 */
 export default function SupportPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <AppBar />
-          <TitledScreen title={<T k="profile.support" />} busy />
-        </>
-      }
-    >
+    <Suspense fallback={<TitledScreen title={<T k="profile.support" />} busy />}>
       <Support />
     </Suspense>
   );
@@ -35,7 +26,6 @@ async function Support() {
   const notices = await (await getRepository()).listNotices();
   return (
     <>
-      <SupportBar />
       <TitledScreen title={<T k="profile.support" />}>
         <div className="flex items-center justify-between gap-4 text-sm">
           <h2 className="text-muted-foreground">

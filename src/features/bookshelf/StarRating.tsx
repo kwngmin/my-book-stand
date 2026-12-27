@@ -30,10 +30,10 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
   const [burst, setBurst] = useState<{ rating: number; id: number } | null>(null);
   const icon = (n: number) => (
     <StarIcon
-      filled={n <= (value ?? 0)}
+      filled
       className={cn(
         compact ? "h-auto w-[30px] max-w-full" : "size-(--star)",
-        n <= (value ?? 0) ? "text-gold" : "text-[#8f8577]",
+        n <= (value ?? 0) ? "text-gold" : "text-star-off",
       )}
     />
   );

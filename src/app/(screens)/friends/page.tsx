@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
+import { SeenBy } from "@/components/ScreenBar";
 import { TitledScreen } from "@/components/TitledScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { nicknameOf } from "@/features/account/nickname";
-import { ProfileMenu } from "@/features/account/ProfileMenu";
-import { Friends } from "@/features/friends/Friends";
+import { Explore } from "@/features/friends/Explore";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
@@ -18,14 +17,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default function FriendsPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <AppBar />
-          <TitledScreen title={<T k="nav.friends" />} busy />
-        </>
-      }
-    >
+    <Suspense fallback={<TitledScreen title={<T k="nav.friends" />} busy />}>
       <MyFriends />
     </Suspense>
   );
@@ -34,34 +26,33 @@ export default function FriendsPage() {
 async function MyFriends() {
   await io();
   const viewer = await getViewer();
-  const friends = viewer ? await (await getRepository()).listFriends(viewer.id) : [];
+  if (viewer) {
+    const friends = await (await getRepository()).listFriends(viewer.id);
+    return (
+      <>
+        <SeenBy publicId={viewer.publicId} />
+        <Explore
+          friends={friends.map((friend) => ({
+            publicId: friend.publicId,
+            nickname: nicknameOf(friend),
+            memo: friend.memo,
+          }))}
+        />
+      </>
+    );
+  }
   return (
     <>
-      <AppBar>
-        <ProfileMenu
-          viewer={viewer && { nickname: nicknameOf(viewer) }}
-          myShelfHref={viewer && `/s/${viewer.publicId}`}
-        />
-      </AppBar>
+      <SeenBy publicId={null} />
       <TitledScreen title={<T k="nav.friends" />}>
-        {viewer ? (
-          <Friends
-            friends={friends.map((friend) => ({
-              publicId: friend.publicId,
-              nickname: nicknameOf(friend),
-              memo: friend.memo,
-            }))}
-          />
-        ) : (
-          <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
-            <p className="text-muted-foreground">
-              <T k="friends.signedOut" />
-            </p>
-            <Link href="/login" className={cn(buttonVariants(), "h-12 px-5")}>
-              <T k="profile.login" />
-            </Link>
-          </div>
-        )}
+        <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
+          <p className="text-muted-foreground">
+            <T k="friends.signedOut" />
+          </p>
+          <Link href="/login" className={cn(buttonVariants(), "h-12 px-5")}>
+            <T k="profile.login" />
+          </Link>
+        </div>
       </TitledScreen>
     </>
   );

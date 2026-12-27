@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
 import { PreviousIcon } from "@/components/icons";
 import { TitledScreen } from "@/components/TitledScreen";
 import { KoreanOnly } from "@/features/privacy/KoreanOnly";
 import { PrivacyPolicy } from "@/features/privacy/PrivacyPolicy";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
-import { SupportBar } from "../support/SupportBar";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getT())("privacy.title"),
@@ -18,9 +15,6 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 export default function PrivacyPage() {
   return (
     <>
-      <Suspense fallback={<AppBar />}>
-        <SupportBar />
-      </Suspense>
       <TitledScreen
         title={
           <Link

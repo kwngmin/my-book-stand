@@ -225,7 +225,7 @@ export class ShelfController {
     this.aim();
   }
 
-  /** 곧 이 책장으로 올 표지를 먼저 받는다(라이브러리에서 고른 책) */
+  /** 곧 이 책장으로 올 표지를 먼저 받는다(모든책장에서 고른 책) */
   preload(id: string, url: string) {
     // 다른 연도의 책이라 크기를 아직 모른다. 보통 책의 키로 어림한다
     if (needsSharp(205 * this.motion.geometry.scale, window.devicePixelRatio))

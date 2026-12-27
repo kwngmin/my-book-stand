@@ -30,8 +30,8 @@ interface DemoStore {
 const NOTICES: (Notice & { published: boolean })[] = [
   {
     id: "00000000-0000-4000-8000-0000000000a2",
-    title: "프렌즈가 생겼습니다",
-    body: "내 정보에 있는 내 코드를 친구에게 알려 주세요.\n\n코드를 받은 친구는 내 책장을 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
+    title: "둘러보기가 생겼습니다",
+    body: "내 정보에 있는 내 코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 책장을 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
     createdAt: new Date("2026-12-28T03:00:00Z"),
     published: true,
   },
@@ -272,13 +272,13 @@ export const demoRepository: Repository = {
     return saved ? asFriend(saved) : null;
   },
 
-  async addFriend(profileId, publicId) {
+  async addFriend(profileId, publicId, memo = null) {
     const friend = [...store.profiles.values()].find((p) => p.publicId === publicId);
     if (!friend) return "missing";
     if (friend.id === profileId) return "self";
     if (savedFriend(profileId, publicId)) return "already";
     if (store.friends.filter((f) => f.profileId === profileId).length >= FRIENDS_MAX) return "full";
-    store.friends.push({ profileId, friendId: friend.id, memo: null });
+    store.friends.push({ profileId, friendId: friend.id, memo });
     return "added";
   },
 

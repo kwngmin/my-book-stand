@@ -23,18 +23,29 @@ const codeSchema = z
   .transform(readCode)
   .pipe(z.string(key("friends.badCode")));
 
+/** 이웃에게 붙이는 메모. 빈 글이면 null */
+const friendMemo = z
+  .string()
+  .max(200, key("friends.memoMax"))
+  .transform(tidyLine)
+  .refine((memo) => countLetters(memo) <= FRIEND_MEMO_MAX, key("friends.memoMax"))
+  .refine((memo) => !/\p{Cc}/u.test(memo), key("error.badCharacter"))
+  .transform((memo) => (isVisible(memo) ? memo : null));
+
 const REFUSALS = {
   missing: "friends.missing",
   self: "friends.self",
   already: "friends.already",
 } as const;
 
-/** 코드의 주인을 내 목록에 저장한다. 상대에게는 알리지 않는다 */
+const newFriendSchema = z.object({ code: codeSchema, memo: friendMemo });
+
+/** 코드의 주인을 메모와 함께 내 목록에 저장한다. 상대에게는 알리지 않는다 */
 export async function addFriend(input: unknown): Promise<ActionResult> {
-  return asOwner(codeSchema, input, async (owner, publicId) => {
+  return asOwner(newFriendSchema, input, async (owner, { code, memo }) => {
     const t = await getT();
     if (!codeThrottle(owner.id)) return { ok: false, message: t("friends.throttled") };
-    const result = await (await getRepository()).addFriend(owner.id, publicId);
+    const result = await (await getRepository()).addFriend(owner.id, code, memo);
     if (result === "full") return { ok: false, message: t("friends.full", { friendsMax: FRIENDS_MAX }) };
     if (result !== "added") return { ok: false, message: t(REFUSALS[result]) };
     refresh();
@@ -44,23 +55,14 @@ export async function addFriend(input: unknown): Promise<ActionResult> {
 
 const publicIdSchema = z.string().refine(isPublicId, key("friends.badCode"));
 
-const memoSchema = z.object({
-  friend: publicIdSchema,
-  memo: z
-    .string()
-    .max(200, key("friends.memoMax"))
-    .transform(tidyLine)
-    .refine((memo) => countLetters(memo) <= FRIEND_MEMO_MAX, key("friends.memoMax"))
-    .refine((memo) => !/\p{Cc}/u.test(memo), key("error.badCharacter"))
-    .transform((memo) => (isVisible(memo) ? memo : null)),
-});
+const memoSchema = z.object({ friend: publicIdSchema, memo: friendMemo });
 
-/** 친구에게 붙인 메모를 바꾼다. 빈 글이면 지운다 */
+/** 이웃에게 붙인 메모를 바꾼다. 빈 글이면 지운다 */
 export async function saveFriendMemo(input: unknown): Promise<ActionResult> {
   return asOwner(memoSchema, input, async (owner, { friend, memo }) => {
     const done = await (await getRepository()).setFriendMemo(owner.id, friend, memo);
     if (!done) return { ok: false, message: (await getT())("friends.gone") };
-    refresh(); // 미리 받아 둔 친구의 책장에도 새 메모가 나오게 한다
+    refresh(); // 미리 받아 둔 이웃의 책장에도 새 메모가 나오게 한다
     return { ok: true };
   });
 }

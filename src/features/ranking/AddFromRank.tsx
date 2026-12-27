@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AddIcon } from "@/components/icons";
+import { AddBookIcon } from "@/components/icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { AddBookDialog, type PickedBook } from "@/features/book-search/AddBookDialog";
@@ -34,7 +34,7 @@ export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {
         title={t("awards.add")}
         className={cn(buttonVariants({ variant: "outline", size: "icon" }), round)}
       >
-        <AddIcon />
+        <AddBookIcon />
       </Link>
     );
   }
@@ -48,7 +48,7 @@ export function AddFromRank({ book, year, signedIn, demo }: AddFromRankProps) {
         title={t("awards.add")}
         onClick={() => setOpen(true)}
       >
-        <AddIcon />
+        <AddBookIcon />
       </Button>
       <span role="status" className="text-xs text-gold empty:hidden">
         {added ? t("awards.added") : ""}

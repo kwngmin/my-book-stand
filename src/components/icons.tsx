@@ -36,8 +36,11 @@ const twoGrounds = ({ dark, light }: { dark: Shape; light: Shape }) =>
   };
 
 export const AccountIcon = symbol(paths.account_circle);
+/** 책 추가. 이웃 책장을 더하는 것(AddIcon)과 모양이 다르다 */
+export const AddBookIcon = twoGrounds(paths.add_2);
 export const AddIcon = twoGrounds(paths.add);
 export const AwardIcon = twoGrounds(paths.editor_choice);
+export const BackIcon = symbol(paths.arrow_back);
 export const BookmarkIcon = symbol(paths.bookmark);
 export const CheckIcon = symbol(paths.check);
 export const CloseIcon = symbol(paths.close);
@@ -47,10 +50,10 @@ export const DeleteIcon = symbol(paths.delete_);
 export const DragIcon = symbol(paths.menu);
 export const EditIcon = symbol(paths.edit);
 export const ExportIcon = symbol(paths.download);
-export const FriendsIcon = twoGrounds(paths.group);
+export const FriendsIcon = twoGrounds(paths.explore);
 export const HomeIcon = twoGrounds(paths.newsstand);
 export const LanguageIcon = symbol(paths.language);
-export const LibraryIcon = twoGrounds(paths.home_storage);
+export const LibraryIcon = twoGrounds(paths.shelves);
 export const ListIcon = symbol(paths.tune);
 export const LoginIcon = symbol(paths.login);
 export const LogoutIcon = symbol(paths.logout);

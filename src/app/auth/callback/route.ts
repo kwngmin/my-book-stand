@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
  * 소셜 로그인에서 돌아오는 곳. 처음 온 사용자의 프로필과 책장 주소를 만든다.
- * 카카오가 준 이름은 저장하지 않는다. 실명일 수 있고, 닉네임은 나를 프렌즈에 저장한 사람에게 보인다
+ * 카카오가 준 이름은 저장하지 않는다. 실명일 수 있고, 닉네임은 나를 이웃으로 저장한 사람에게 보인다
  */
 export async function GET(request: Request) {
   const code = new URL(request.url).searchParams.get("code");

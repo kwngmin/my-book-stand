@@ -3,7 +3,7 @@
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** 친구의 닉네임과 내가 붙인 메모. 메모는 금색 글자와 바탕으로 닉네임과 구분한다 */
+/** 이웃의 닉네임과 내가 붙인 메모. 메모는 금색 글자와 바탕으로 닉네임과 구분한다 */
 export function FriendName({
   nickname,
   memo,
