@@ -6,7 +6,7 @@ import { createRateLimiter } from "@/features/books/rate-limiter";
 import { isIsbn13, parseItems, toYes24Link } from "@/features/books/yes24-schema";
 import { createThrottle } from "@/features/bookshelf/throttle";
 import { resolveDemoMode } from "@/lib/demo";
-import { createPublicId, isPublicId } from "@/lib/public-id";
+import { createPublicId } from "@/lib/public-id";
 
 const none = { width: null, length: null, height: null, pages: null, coverRatio: null, spineRatio: null };
 
@@ -84,8 +84,7 @@ test("ISBN 검사", () => {
 test("책장 주소 ID", () => {
   const ids = new Set(Array.from({ length: 2000 }, createPublicId));
   expect(ids.size).toBe(2000);
-  expect([...ids].every(isPublicId)).toBe(true);
-  expect(isPublicId("../etc/abc")).toBe(false);
+  for (const id of ids) expect(id).toMatch(/^[2-9a-hjkmnp-z]{10}$/);
 });
 
 test("예시 데이터는 운영 빌드와 배포에서 켜지지 않는다", () => {

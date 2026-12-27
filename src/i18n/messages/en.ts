@@ -21,8 +21,6 @@ export const en: Messages = {
   "nav.label": "Screens",
   "nav.stand": "Book Log",
   "nav.library": "My Library",
-  // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
-  "nav.libraryPublic": "Library",
   "nav.awards": "Awards",
 
   "year.title": "Year",
@@ -41,7 +39,7 @@ export const en: Messages = {
   "error.badCharacter": "It contains a character that can't be used",
   "error.screen": "This screen couldn't be loaded",
   "error.notFound": "Book log not found",
-  "error.notFoundWhy": "The address is wrong, or the book log has been deleted",
+  "error.notFoundWhy": "The address is wrong, or only the owner can see this book log",
   "error.toStart": "Go to start",
 
   "login.title": "Log in",
@@ -51,7 +49,7 @@ export const en: Messages = {
   "login.apple": "Login with Apple",
   "login.soon": "Coming soon",
   "login.demo": "Start with a sample account",
-  "login.public": "When you sign up, your book log and library become public and anyone can see them",
+  "login.private": "Only you can see your book log and library",
   "login.age": "You must be at least 14 years old to sign up",
   "login.awards": "See the awards",
   "login.failed": "Couldn't log in. Please try again",
@@ -68,7 +66,7 @@ export const en: Messages = {
     "How good were the books you read this year? Keep a record.\nAdd books you want to read, too.",
   "intro.notes": "Ratings and notes",
   "intro.notesBody":
-    "Was this book decent, excellent, or a masterpiece?\nRate it, and write a note on why you liked it.\nRatings are public; notes are private.",
+    "Was this book decent, excellent, or a masterpiece?\nRate it, and write a note on why you liked it.\nOnly you can see your ratings and notes.",
   "intro.memoHint": "Press the cover to open the note",
   "intro.memoOpen": "Open the note for {title}",
   "intro.memoClose": "Close the note",
@@ -76,8 +74,8 @@ export const en: Messages = {
     "Laughed out loud at the chapter called “4 a.m.” Mine wakes me at exactly that hour.\n\nRead slowly from page 104. Again in winter.",
   "intro.awardsBody": `A ranking of the books ${SERVICE_NAME_LATIN} users read most each year.`,
   "intro.end": "Add your first book",
-  "intro.public":
-    "Book logs and libraries are public. Anyone can see the books you add and your ratings, but not your notes.",
+  "intro.private":
+    "Only you can see your book log and library. The awards show just the number of readers and the average rating for each book, never names.",
   "intro.madeUp": "All the books and records on this page are made-up samples.",
 
   "store.yes24": "YES24",
@@ -91,15 +89,12 @@ export const en: Messages = {
 
   "rating.name": "rating",
   "rating.for": "Rating for {title}",
-  "rating.none": "No rating",
-  "rating.outOf": "{rating} out of 5",
   "rating.of": "rated {rating} out of 5",
   "rating.give": "{rating} out of 5",
   "rating.clear": "{rating} out of 5, press again to clear",
   "rating.failed": "Couldn't save the rating",
 
   "shelf.title": "Book log",
-  "shelf.public": "Public book log",
   "shelf.loading": "Loading book log",
   "shelf.loadingYear": "Loading the {year} book log",
   "shelf.loadFailed": "Couldn't load the {year} book log",
@@ -167,7 +162,6 @@ export const en: Messages = {
   "add.title": "Add books",
   "add.help": "Choose a year and books",
   "add.year": "Year",
-  "add.toYear": "It will be added to {year} in your book log",
   "add.search": "Search",
   "add.query": "Title, author, ISBN",
   "add.clear": "Clear search",
@@ -180,10 +174,6 @@ export const en: Messages = {
   "add.results": "Search results",
   "add.many": { one: "Add {count} book to {year}", other: "Add {count} books to {year}" },
   "add.done": { one: "Added {count} book to {year}", other: "Added {count} books to {year}" },
-  "add.doneMine": {
-    one: "Added {count} book to {year} in your book log",
-    other: "Added {count} books to {year} in your book log",
-  },
   "add.skipped": { one: ". Skipped {count} book", other: ". Skipped {count} books" },
   "add.badYear": "Please check the year",
   "add.tooOld": "You can choose {minYear} or later",

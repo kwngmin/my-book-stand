@@ -21,8 +21,6 @@ export const zhHans: Messages = {
   "nav.label": "页面",
   "nav.stand": "读书记录",
   "nav.library": "我的书房",
-  // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
-  "nav.libraryPublic": "书房",
   "nav.awards": "榜单",
 
   "year.title": "年份",
@@ -41,7 +39,7 @@ export const zhHans: Messages = {
   "error.badCharacter": "包含无法使用的字符",
   "error.screen": "页面加载失败",
   "error.notFound": "找不到这份读书记录",
-  "error.notFoundWhy": "地址有误，或读书记录已被删除",
+  "error.notFoundWhy": "地址有误，或这份读书记录仅本人可见",
   "error.toStart": "返回首页",
 
   "login.title": "登录",
@@ -51,7 +49,7 @@ export const zhHans: Messages = {
   "login.apple": "使用 Apple 登录",
   "login.soon": "即将推出",
   "login.demo": "使用示例账号开始",
-  "login.public": "注册后，你的读书记录和书房将公开，任何人都可以查看",
+  "login.private": "你的读书记录和书房仅自己可见",
   "login.age": "年满14周岁方可注册",
   "login.awards": "查看榜单",
   "login.failed": "登录失败，请重试",
@@ -67,7 +65,7 @@ export const zhHans: Messages = {
   "intro.yearsBody": "今年读的书，你有多喜欢？记录下来吧。\n想读的书，也可以先加进来。",
   "intro.notes": "评分与笔记",
   "intro.notesBody":
-    "对你来说，这本书是还不错、很出色，还是堪称经典？\n打个分，再用笔记写下喜欢它的理由。\n评分公开，笔记仅自己可见。",
+    "对你来说，这本书是还不错、很出色，还是堪称经典？\n打个分，再用笔记写下喜欢它的理由。\n评分和笔记仅自己可见。",
   "intro.memoHint": "点按封面，笔记就会打开",
   "intro.memoOpen": "打开《{title}》的笔记",
   "intro.memoClose": "关闭笔记",
@@ -75,7 +73,7 @@ export const zhHans: Messages = {
     "读到“凌晨四点”那一章，笑出了声。我家的猫也总在那个时候叫醒我。\n\n第104页以后要慢慢读。冬天再读一遍。",
   "intro.awardsBody": `按名次展示 ${SERVICE_NAME_LATIN} 用户\u200b每年读得最多的书。`,
   "intro.end": "添加你的\u200b第一本书",
-  "intro.public": "读书记录和书房是公开的。任何人都能看到你添加的书和评分，但看不到笔记。",
+  "intro.private": "读书记录和书房仅自己可见。榜单只显示每本书的人数和平均评分，不显示姓名。",
   "intro.madeUp": "本页中的图书和记录均为虚构示例。",
 
   "store.yes24": "YES24",
@@ -89,15 +87,12 @@ export const zhHans: Messages = {
 
   "rating.name": "评分",
   "rating.for": "{title} 的评分",
-  "rating.none": "暂无评分",
-  "rating.outOf": "满分 5 分，{rating} 分",
   "rating.of": "评分 {rating} 分",
   "rating.give": "{rating} 分",
   "rating.clear": "{rating} 分，再按一次可清除",
   "rating.failed": "评分保存失败",
 
   "shelf.title": "读书记录",
-  "shelf.public": "公开读书记录",
   "shelf.loading": "正在加载读书记录",
   "shelf.loadingYear": "正在加载{year}年的读书记录",
   "shelf.loadFailed": "{year}年的读书记录加载失败",
@@ -158,7 +153,6 @@ export const zhHans: Messages = {
   "add.title": "添加图书",
   "add.help": "选择年份和图书",
   "add.year": "年份",
-  "add.toYear": "将添加到我的读书记录（{year}年）",
   "add.search": "搜索",
   "add.query": "书名、作者、ISBN",
   "add.clear": "清除搜索词",
@@ -171,7 +165,6 @@ export const zhHans: Messages = {
   "add.results": "搜索结果",
   "add.many": "添加 {count} 本到{year}年",
   "add.done": "已添加 {count} 本到{year}年",
-  "add.doneMine": "已添加 {count} 本到我的读书记录（{year}年）",
   "add.skipped": "，跳过了 {count} 本",
   "add.badYear": "请检查年份",
   "add.tooOld": "可选择{minYear}年及以后的年份",

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { LoadingIndicator } from "@/components/Loading";
 import { myShelf } from "@/components/my-shelf";
@@ -15,33 +15,22 @@ export const shelfIndicator = "pointer-events-none grid place-items-center min-[
 
 /**
  * 책장을 기다리는 화면. 화면 이름이 책장이 뜬 뒤와 같은 자리에 먼저 선다.
- * 다른 화면에서 눌러 왔으면 누구의 책장인지 이미 알고, 주소로 곧장 열었으면 서버가 알려 준다(children)
+ * 다른 화면에서 눌러 왔으면 주소를 바로 읽고, 주소로 곧장 열었으면 서버가 이름을 알려 준다(children)
  */
 export function ShelfLoading({ children }: { children: ReactNode }) {
-  const [mine] = useState(myShelf);
-  if (mine === undefined) return <Frame head={children} />;
-  return <Known mine={mine} />;
+  const [direct] = useState(() => myShelf() === undefined);
+  return direct ? <Frame head={children} /> : <Known />;
 }
 
-function Known({ mine }: { mine: string | null }) {
-  const pathname = usePathname();
+function Known() {
   const library = useSearchParams().get("view") === "library";
-  return (
-    <Frame head={<ShelfTitle isOwner={pathname === `/s/${mine}`} library={library} />} library={library} />
-  );
+  return <Frame head={<ShelfTitle library={library} />} library={library} />;
 }
 
-/** 남의 책장은 서재를 볼 때도 화면 이름이 "공개 독서기록부"다(StandScreen.tsx) */
-export function ShelfTitle({ isOwner, library }: { isOwner: boolean; library: boolean }) {
+export function ShelfTitle({ library }: { library: boolean }) {
   const t = useT();
-  if (!library) return <TitledYears title={t(isOwner ? "nav.stand" : "shelf.public")} />;
-  if (isOwner) return <h1 className={barTitle}>{t("nav.library")}</h1>;
-  return (
-    <>
-      <h1 className="sr-only">{t("shelf.public")}</h1>
-      <h2 className={barTitle}>{t("nav.libraryPublic")}</h2>
-    </>
-  );
+  if (library) return <h1 className={barTitle}>{t("nav.library")}</h1>;
+  return <TitledYears title={t("nav.stand")} />;
 }
 
 function Frame({ head, library = false }: { head: ReactNode; library?: boolean }) {

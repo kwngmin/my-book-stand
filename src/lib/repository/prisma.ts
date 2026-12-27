@@ -36,8 +36,6 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
 
   return {
     findProfile,
-    findProfileByPublicId: (publicId) =>
-      prisma.profile.findUnique({ where: { publicId }, select: profileSelect }),
 
     async ensureProfile(id, nickname = null) {
       for (let attempt = 0; attempt < 5; attempt++) {

@@ -66,10 +66,14 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
   await profile(page).click();
   await page.getByRole("menuitem", { name: "고객센터" }).click();
   await expect(page).toHaveURL(/\/support/);
+  await tab(page, "어워드").click();
   await expect(profile(page)).not.toHaveText(before!);
   await expect(page.getByRole("button", { name: "책 추가", exact: true })).toHaveCount(0);
 
   await actAs(page, "demo-reader-1"); // 닉네임이 "책 읽는 고양이"
+  await profile(page).click();
+  await page.getByRole("menuitem", { name: "고객센터" }).click();
+  await expect(page).toHaveURL(/\/support/);
   await tab(page, "어워드").click();
   await expect(profile(page)).toContainText("책 읽는 고양이");
 });

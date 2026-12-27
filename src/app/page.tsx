@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
 import { DemoBadge } from "@/components/DemoBadge";
+import { ForgetShelf } from "@/components/ForgetShelf";
 import { buttonVariants } from "@/components/ui/button";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AwardShelf } from "@/features/intro/AwardShelf";
@@ -51,6 +52,7 @@ async function HomeOrShelf() {
   const year = currentYear();
   return (
     <div className={cn(styles.page, "flex min-h-svh flex-col")}>
+      <ForgetShelf />
       <DemoBadge />
       <AppBar languageOnly />
       <main className="contents">
@@ -80,7 +82,7 @@ async function HomeOrShelf() {
         </div>
         <footer className={styles.foot}>
           <p>
-            <T k="intro.public" />
+            <T k="intro.private" />
           </p>
           <p>
             <T k="intro.madeUp" />

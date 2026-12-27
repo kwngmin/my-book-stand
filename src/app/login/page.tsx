@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
+import { ForgetShelf } from "@/components/ForgetShelf";
 import { BackIcon } from "@/components/icons";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { Screen } from "@/components/Screen";
@@ -35,6 +36,7 @@ const SOON = ["login.naver", "login.google", "login.apple"] as const;
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <Screen grow>
+      <ForgetShelf />
       <div className={styles.page}>
         {/* 언어 버튼은 앱바가 있는 화면과 같은 자리에 선다 */}
         <div className={styles.bar}>
@@ -99,7 +101,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
           <div className="mt-3 grid gap-1 text-[0.8125rem] leading-[1.1875rem] text-muted-foreground [&:lang(ko)]:break-keep">
             <p>
-              <T k="login.public" />
+              <T k="login.private" />
             </p>
             <p>
               <T k="login.age" />

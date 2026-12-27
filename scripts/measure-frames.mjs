@@ -364,21 +364,12 @@ const SCENARIOS = {
     }
   },
   "화면 오가기": async (page) => {
-    for (const name of [
-      /어워드/,
-      "독서기록부",
-      "내 서재",
-      "독서기록부",
-      "내 서재",
-      /어워드/,
-      "내 서재",
-      "독서기록부",
-    ]) {
+    for (const name of [/어워드/, "기록부", "내 서재", "기록부", "내 서재", /어워드/, "내 서재", "기록부"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
     }
     // 연달아 누르기
-    for (const name of ["내 서재", "독서기록부", /어워드/, "내 서재", /어워드/, "독서기록부"]) {
+    for (const name of ["내 서재", "기록부", /어워드/, "내 서재", /어워드/, "기록부"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }
@@ -394,12 +385,12 @@ const SCENARIOS = {
     };
     await page.route("**/*", late);
     const nav = page.getByRole("navigation", { name: "화면" });
-    for (const name of [/어워드/, "독서기록부", "내 서재"]) {
+    for (const name of [/어워드/, "기록부", "내 서재"]) {
       await nav.getByRole("link", { name }).click();
       await wait(page, 2400);
     }
     await page.unroute("**/*", late);
-    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await nav.getByRole("link", { name: "기록부" }).click();
     await wait(page, 900);
   },
   "어워드 연도 바꾸기": async (page) => {
@@ -415,7 +406,7 @@ const SCENARIOS = {
         .click();
       await wait(page, 1100);
     }
-    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await nav.getByRole("link", { name: "기록부" }).click();
     await wait(page, 900);
   },
   "어워드 책 여닫기": async (page, touch) => {
@@ -429,7 +420,7 @@ const SCENARIOS = {
       else await page.keyboard.press("Escape");
       await wait(page, 450);
     }
-    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await nav.getByRole("link", { name: "기록부" }).click();
     await wait(page, 900);
   },
   "100권 목록에서 끌어 옮기기": async (page, touch) => {
@@ -618,7 +609,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       if (PREPARE[name]) await page.cdp.send("Network.disable");
       if (name.startsWith("정렬")) {
         await page.unroute("**/api/library/*");
-        await page.getByRole("link", { name: "독서기록부" }).click();
+        await page.getByRole("link", { name: "기록부" }).click();
         await page.getByRole("listbox").waitFor();
       }
     }

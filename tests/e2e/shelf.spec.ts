@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 // 책장 기록을 바꾸는 시험은 서로 겹치지 않게 다른 연도의 책을 쓴다.
-const VISITOR = "/s/dem2reader";
 
 async function signIn(page: Page, query = "") {
   await page.goto("/login");
@@ -28,7 +27,7 @@ async function pickYear(page: Page, year: number) {
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
 /** 네 화면을 오가는 툴바 */
-const tab = (page: Page, name: "기록부" | "내 서재" | "서재" | "어워드") =>
+const tab = (page: Page, name: "기록부" | "내 서재" | "어워드") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록 열기" }).click();
 const closeList = async (page: Page) => {
@@ -185,14 +184,12 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   await expect(page.locator("[data-library]")).toBeVisible();
 });
 
-for (const [who, width, height] of [
-  ["주인", 390, 844],
-  ["주인", 1440, 900],
-  ["방문자", 390, 844],
-  ["방문자", 1440, 900],
-  ["방문자", 568, 320],
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+  [568, 320],
 ] as const) {
-  test(`${who}가 ${width}×${height} 내 서재에서 연 책은 정보를 못 불러왔어도 예스24 상품 링크가 보인다`, async ({
+  test(`${width}×${height} 내 서재에서 연 책은 정보를 못 불러왔어도 예스24 상품 링크가 보인다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -230,10 +227,8 @@ for (const [who, width, height] of [
       });
       await route.fulfill({ response, json: { ...body, books } });
     });
-    if (who === "주인") {
-      await signIn(page);
-      await page.goto(`${new URL(page.url()).pathname}?year=2024&view=library`);
-    } else await page.goto(`${VISITOR}?year=2024&view=library`);
+    await signIn(page);
+    await page.goto(`${new URL(page.url()).pathname}?year=2024&view=library`);
     // 다른 해의 책장으로 넘어가며 펼쳐지는 것(첫 책)과 그 해 안에서 펼쳐지는 것을 모두 본다
     for (const i of states.keys()) {
       await page.locator("[data-library-book]").nth(i).click();
@@ -242,7 +237,7 @@ for (const [who, width, height] of [
       await expect(link).toBeVisible();
       await expect(link).toBeInViewport({ ratio: 1 });
       await link.click({ trial: true }); // 다른 것에 가려지지 않았다
-      await tab(page, who === "주인" ? "내 서재" : "서재").click();
+      await tab(page, "내 서재").click();
     }
     await page.unrouteAll({ behavior: "wait" });
   });
@@ -416,37 +411,6 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
   expect(await nav!.boundingBox()).toEqual(place);
 });
 
-test("남의 책장에서 순위를 보고 홈을 누르면 그 책장으로, 곧장 들어왔으면 내 책장이나 소개 화면으로 간다", async ({
-  page,
-}) => {
-  await page.goto("/rank");
-  await tab(page, "기록부").click();
-  await expect(page.getByRole("link", { name: "로그인하고 시작하기" }).first()).toBeVisible();
-  await expect(page).toHaveURL(/:\d+\/$/);
-  await signIn(page);
-  const mine = new URL(page.url()).pathname;
-  await page.goto(`${VISITOR}?year=2025`);
-  await tab(page, "어워드").click();
-  await page.waitForURL(/\/rank\?from=dem2reader/);
-  await tab(page, "기록부").click();
-  await expect(page).toHaveURL(/\/s\/dem2reader\?year=2025/);
-  await page.goto("/rank");
-  await tab(page, "내 서재").click();
-  await expect(page).toHaveURL(new RegExp(`${mine}\\?view=library`));
-  await expect(page.locator("[data-library-book]").first()).toBeVisible();
-});
-
-test("남의 책장에서도 내 서재는 그 책장의 것이고, 내 책장으로 돌아갈 수 있다", async ({ page }) => {
-  await signIn(page);
-  const mine = new URL(page.url()).pathname;
-  await page.goto(`${VISITOR}?view=library`);
-  await expect(page.locator("[data-library-book]").first()).toBeVisible();
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내 독서기록부" }).click();
-  await page.waitForURL(new RegExp(mine));
-  await expect(page.getByRole("button", { name: "책 추가" })).toBeVisible();
-});
-
 test("주지 않은 별도 준 별과 같은 채운 모양이고, 색만 흐린 무채색이다", async ({ page }) => {
   await signInAs(page, "demo-reader-7"); // 예시 계정의 별점은 다른 테스트가 함께 고친다
   await openList(page);
@@ -471,61 +435,6 @@ test("주지 않은 별도 준 별과 같은 채운 모양이고, 색만 흐린 
   expect(stars.map(({ color }) => color)).toEqual([gold, gold, grey, grey, grey]);
 });
 
-test("남의 책장에서는 준 별만 보이고, 평가가 없으면 글로 알린다. 책을 넘겨도 아래가 움직이지 않는다", async ({
-  page,
-}) => {
-  const ratings = [4, null, 1, 5];
-  await fakeBooks(
-    page,
-    ratings.map((rating) => ({ title: "같은 제목", rating })),
-  );
-  await page.goto(VISITOR);
-  await pickYear(page, 2025);
-  const name = (rating: number) => `5점 만점에 ${rating}점`;
-  await expect(page.getByRole("img", { name: name(4) })).toBeVisible();
-  await page.getByRole("listbox").focus();
-  const places: number[] = [];
-  for (const [i, rating] of ratings.entries()) {
-    if (i) await page.keyboard.press("ArrowRight");
-    await expect(selected(page)).toHaveAttribute("aria-posinset", String(i + 1));
-    const caption = page.locator("[role=listbox] ~ div:has(> h2)");
-    const shown = rating
-      ? caption.getByRole("img", { name: name(rating) })
-      : caption.getByText("별점 평가 없음");
-    await expect(shown).toBeVisible();
-    await expect(shown.locator("svg")).toHaveCount(rating ?? 0);
-    const off = await shown.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const [inner, outer] = [range, el.closest("div:has(> h2)")!].map((x) => x.getBoundingClientRect());
-      return Math.abs(inner!.x + inner!.width / 2 - outer!.x - outer!.width / 2);
-    });
-    expect(off).toBeLessThanOrEqual(1);
-    places.push((await caption.getByRole("link").first().boundingBox())!.y);
-  }
-  expect(new Set(places).size).toBe(1);
-
-  await openList(page);
-  const rows = page.locator("[data-row]");
-  const heights: number[] = [];
-  for (const [i, rating] of ratings.entries()) {
-    const row = rows.nth(i);
-    const shown = rating ? row.getByRole("img", { name: name(rating) }) : row.getByText("별점 평가 없음");
-    await expect(shown.locator("svg")).toHaveCount(rating ?? 0);
-    const left = await shown.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el.querySelector("path") ?? el);
-      const first = el.querySelector("path") ?? range;
-      return (
-        first.getBoundingClientRect().x - el.closest("li")!.querySelector("h3")!.getBoundingClientRect().x
-      );
-    });
-    expect(Math.abs(left)).toBeLessThanOrEqual(1.5);
-    heights.push(await shown.evaluate((el: HTMLElement) => el.offsetHeight)); // 창이 커지는 중에도 같다
-  }
-  expect(new Set(heights).size).toBe(1);
-});
-
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "책 추가" }).click();
@@ -543,21 +452,6 @@ test("연도를 고르면 그 연도의 책만 나온다", async ({ page }) => {
   await pickYear(page, 2025);
   await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
   await expect(page).toHaveURL(/year=2025/);
-});
-
-test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async ({ page, request }) => {
-  await page.goto(VISITOR);
-  await expect(page.getByRole("option").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /책 추가|빼기|점$|순서/ })).toHaveCount(0);
-  for (const store of [/예스24에서 보기/, /알라딘에서 보기/])
-    await expect(page.locator("main").getByRole("link", { name: store })).toBeVisible();
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "고객센터", "문의하기"]);
-  const library = await (await request.get("/api/library/dem2reader")).text();
-  expect(library).not.toMatch(/profileId|displayName|demo-reader|memo/);
-  const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
-  expect(body).not.toMatch(/profileId|displayName|demo-reader|email|독자|memo/);
-  expect((await request.get("/api/shelf/nonexist22/2026")).status()).toBe(404);
 });
 
 for (const size of [
@@ -610,7 +504,7 @@ for (const size of [
       expect(toolbar.height).toBeGreaterThan(toolbar.width);
       expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(prev.x);
     } else expect(toolbar.y).toBeGreaterThanOrEqual(book.y + book.height);
-    // 네 버튼은 폭과 높이가 같고 이름이 잘리지 않는다
+    // 세 버튼은 폭과 높이가 같고 이름이 잘리지 않는다
     const tabs = await page
       .getByRole("navigation", { name: "화면" })
       .getByRole("link")
@@ -622,7 +516,7 @@ for (const size of [
           return { width: box.width, height: box.height, fits: text.width <= box.width + 0.5 };
         }),
       );
-    expect(tabs).toHaveLength(4);
+    expect(tabs).toHaveLength(3);
     for (const each of tabs) {
       expect(Math.abs(each.width - tabs[0]!.width)).toBeLessThan(0.1);
       expect(Math.abs(each.height - tabs[0]!.height)).toBeLessThan(0.1);
@@ -1512,19 +1406,10 @@ for (const [width, height] of [
       return { font, color, borderRadius, padding };
     };
     const style = await yearButton(page).evaluate(look);
-    // 이웃의 책장에서는 왼쪽에 선 뒤로 가기의 바로 옆이다. 그만큼 밀릴 뿐 높이와 크기, 생김새는 같다
-    await page.goto(`${VISITOR}?year=2026`);
-    await expect(page.locator("main [data-back]")).toHaveCount(1); // 기다리는 화면의 것이 사라진 뒤에 잰다
-    const arrow = (await page.locator("main [data-back]").boundingBox())!;
-    const beside = (await yearButton(page).boundingBox())!;
-    expect(beside).toEqual({ ...onShelf, x: beside.x });
-    expect(beside.x - arrow.x - arrow.width).toBeGreaterThanOrEqual(0);
-    expect(beside.x - arrow.x - arrow.width).toBeLessThanOrEqual(4);
-    expect(await yearButton(page).evaluate(look)).toEqual(style);
-    await tab(page, "서재").click();
+    await tab(page, "내 서재").click();
     const libraryTop = (await page.locator("[data-library] ul").boundingBox())!.y;
     await tab(page, "어워드").click();
-    await page.waitForURL(/\/rank\?from=dem2reader/);
+    await page.waitForURL(/\/rank$/);
     const ranking = page.locator("[data-ranking]");
     await expect(ranking).toBeVisible();
     await expect(heading).toHaveText("어워드");
@@ -1545,7 +1430,7 @@ for (const [width, height] of [
     await expect(items.nth(3)).toBeVisible();
     expect((await items.allTextContents()).slice(0, 4)).toEqual(["2026년", "2025년", "2024년", "2023년"]);
     await items.nth(1).click();
-    await expect(page).toHaveURL(/\/rank\?year=2025&from=dem2reader$/);
+    await expect(page).toHaveURL(/\/rank\?year=2025$/);
     await expect(yearButton(page)).toHaveText("2025년");
     await expect(page.getByText("2025년에 많이 읽은 책")).toBeVisible();
     expect(await ranking.evaluate((el) => el.scrollTop)).toBe(0);
@@ -1712,15 +1597,6 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await yearButton(page).click();
   await expect(page.getByRole("menuitemradio", { name: /^2011년/ })).toHaveText("2011년1권");
   await expect(page.getByRole("menuitemradio", { name: /^2009년/ })).toHaveText("2009년");
-  await page.keyboard.press("Escape");
-
-  // 남에게는 책이 있는 연도만 보인다
-  await page.context().clearCookies();
-  await page.reload();
-  await expect(yearButton(page)).toHaveText("2011년");
-  await yearButton(page).click();
-  await expect(page.getByRole("menuitemradio", { name: /^2011년/ })).toBeVisible();
-  await expect(page.getByRole("menuitemradio", { name: /^2009년/ })).toHaveCount(0);
 });
 
 test("올해와 가장 먼 해에서는 그쪽으로 옮길 수 없고, 초점은 남는다. 이상한 연도는 처음 연도로 연다", async ({
@@ -1814,24 +1690,6 @@ test("휴대폰에서는 연도가 바텀시트로 뜨고, 목록을 밀어도 �
   await expect(count(page, "2025년 36권")).toHaveCount(1);
   await expect(yearButton(page)).toBeFocused();
   await context.close();
-});
-
-test("남의 책장에서는 책이 있는 연도 사이만 옮긴다", async ({ page }) => {
-  await page.route("**/api/shelf/dem2reader/*", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as { years: number[] };
-    await route.fulfill({ response, json: { ...body, years: body.years.filter((year) => year !== 2024) } });
-  });
-  await page.goto(`${VISITOR}?year=2015`); // 없는 연도
-  await expect(yearButton(page)).toHaveText("2026년");
-  await older(page).click();
-  await expect(count(page, "2025년")).toHaveCount(1);
-  // 가운데가 비면 건너뛴다
-  await older(page).click();
-  await expect(yearButton(page)).toHaveText("2023년");
-  await expect(older(page)).toBeDisabled();
-  await yearButton(page).click();
-  await expect(page.getByRole("menuitemradio")).toHaveText([/^2026년/, /^2025년/, /^2023년/]);
 });
 
 test("위아래를 빠르게 눌러도 마지막에 고른 연도만 나온다", async ({ page }) => {
@@ -2186,7 +2044,8 @@ test.describe("고해상도 화면", () => {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(/\/M$/);
     }
-    await page.goto(`${VISITOR}?view=list`);
+    await signInAs(page, "demo-reader-13");
+    await page.goto(`${new URL(page.url()).pathname}?view=list`);
     await expect(page.locator("[data-row] img").first()).toBeVisible();
     requested.length = 0;
     await page.waitForTimeout(1200);

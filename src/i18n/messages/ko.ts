@@ -24,8 +24,6 @@ export const ko = {
   "nav.label": "화면",
   "nav.stand": "기록부",
   "nav.library": "내 서재",
-  // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
-  "nav.libraryPublic": "서재",
   "nav.awards": "어워드",
 
   "year.title": "연도",
@@ -44,7 +42,7 @@ export const ko = {
   "error.badCharacter": "쓸 수 없는 글자가 있습니다",
   "error.screen": "화면을 불러오지 못했습니다",
   "error.notFound": "찾을 수 없는 독서기록부입니다",
-  "error.notFoundWhy": "주소가 잘못되었거나 삭제된 독서기록부입니다",
+  "error.notFoundWhy": "주소가 잘못되었거나, 본인만 볼 수 있는 독서기록부입니다",
   "error.toStart": "처음으로",
 
   "login.title": "로그인",
@@ -54,7 +52,7 @@ export const ko = {
   "login.apple": "Apple 로그인",
   "login.soon": "준비 중",
   "login.demo": "예시 계정으로 시작하기",
-  "login.public": "가입하면 내 독서기록부와 서재는 누구나 볼 수 있게 공개됩니다",
+  "login.private": "내 독서기록부와 서재는 나만 볼 수 있습니다",
   "login.age": "만 14세 이상만 가입할 수 있습니다",
   "login.awards": "어워드 보기",
   "login.failed": "로그인하지 못했습니다. 다시 시도해 주세요",
@@ -70,7 +68,7 @@ export const ko = {
   "intro.yearsBody": "올해 읽은 책들이 얼마나 좋았는지 남겨 보세요.\n읽고 싶은 책도 미리 추가해 보세요.",
   "intro.notes": "별점과 메모",
   "intro.notesBody":
-    "이 책은 당신에게 평작인가요, 수작인가요, 명작인가요?\n별점을 주고, 왜 좋았는지 메모로 기록하세요.\n별점은 공개되고, 메모는\u00a0나만 볼 수 있습니다.",
+    "이 책은 당신에게 평작인가요, 수작인가요, 명작인가요?\n별점을 주고, 왜 좋았는지 메모로 기록하세요.\n별점과 메모는\u00a0나만 볼 수 있습니다.",
   "intro.memoHint": "표지를 누르면 메모가 열립니다",
   "intro.memoOpen": "{title} 메모 열기",
   "intro.memoClose": "메모 닫기",
@@ -78,8 +76,8 @@ export const ko = {
     "새벽 네 시 장을 읽다가 소리 내어 웃었다. 우리 집 고양이도 꼭 그 시간에 나를 깨운다.\n\n104쪽부터는 아껴 읽기. 겨울에 한 번 더.",
   "intro.awardsBody": `${SERVICE_NAME} 이용자들이 그해에 많이 읽은 책을 순위로 보여 줍니다.`,
   "intro.end": "첫 책을 추가해 보세요",
-  "intro.public":
-    "독서기록부와 서재는 누구나 볼 수 있게 공개됩니다. 추가한 책과 별점은 보이고 메모는 보이지 않습니다.",
+  "intro.private":
+    "독서기록부와 서재는 나만 볼 수 있습니다. 어워드에는 이름 없이 책마다 인원과 평균 별점만 나옵니다.",
   "intro.madeUp": "이 화면에 나온 책과 기록은 모두 지어낸 예시입니다.",
 
   "store.yes24": "예스24",
@@ -93,15 +91,12 @@ export const ko = {
 
   "rating.name": "별점",
   "rating.for": "{title} 별점",
-  "rating.none": "별점 평가 없음",
-  "rating.outOf": "5점 만점에 {rating}점",
   "rating.of": "별점 {rating}점",
   "rating.give": "{rating}점",
   "rating.clear": "{rating}점, 다시 누르면 지움",
   "rating.failed": "별점을 저장하지 못했습니다",
 
   "shelf.title": "기록부",
-  "shelf.public": "공개 독서기록부",
   "shelf.loading": "독서기록부를 불러오는 중",
   "shelf.loadingYear": "{year}년 독서기록부를 불러오는 중",
   "shelf.loadFailed": "{year}년 독서기록부를 불러오지 못했습니다",
@@ -162,7 +157,6 @@ export const ko = {
   "add.title": "책 추가",
   "add.help": "연도와 책을 고릅니다",
   "add.year": "연도",
-  "add.toYear": "내 독서기록부 {year}년에 추가됩니다",
   "add.search": "찾기",
   "add.query": "제목, 저자, ISBN",
   "add.clear": "검색어 지우기",
@@ -176,7 +170,6 @@ export const ko = {
   "add.results": "검색 결과",
   "add.many": "{year}년에 {count}권 추가",
   "add.done": "{year}년에 {count}권을 추가했습니다",
-  "add.doneMine": "내 독서기록부 {year}년에 {count}권을 추가했습니다",
   "add.skipped": ". {count}권은 건너뛰었습니다",
   "add.badYear": "연도를 확인해 주세요",
   "add.tooOld": "{minYear}년부터 고를 수 있습니다",
@@ -215,7 +208,7 @@ export const ko = {
   /** 닉네임 뒤에 붙는 부름말. 없는 언어에서는 비운다 */
   "profile.suffix": "님",
   "profile.login": "로그인",
-  "profile.myShelf": "내 독서기록부",
+  "profile.myShelf": "내 기록부",
   "profile.info": "내 정보",
   "profile.export": "내려받기",
   "profile.exportBadge": "준비 중",

@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 // 예시 계정을 지우므로 다른 시험과 섞이지 않게 따로 띄운 서버가 필요하다. 탈퇴는 확인 창까지만 본다.
-test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 없다", async ({ page }) => {
+test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼 수 없다", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByText("누구나 볼 수 있게 공개됩니다")).toBeVisible();
+  await expect(page.getByText("내 독서기록부와 서재는 나만 볼 수 있습니다")).toBeVisible();
   await page.getByRole("button", { name: /시작하기/ }).click();
   await page.waitForURL(/\/s\//);
   const shelf = page.url();
@@ -17,9 +17,9 @@ test("가입 화면에 공개 안내가 있고, 로그아웃하면 고칠 수 �
   ]);
   await page.getByRole("menuitem", { name: "로그아웃" }).click();
   await page.waitForURL(/\/login/);
+  await page.waitForLoadState("networkidle"); // 앞사람의 책장을 버리려고 문서를 새로 받는다
   await page.goto(shelf);
-  await expect(page.getByRole("option").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "책 추가" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 번 더 묻는다", async ({ page }) => {

@@ -132,7 +132,7 @@ async function useEverything() {
     () => true,
   );
   await repository.deleteProfile(me.id);
-  return { done, refused, gone: (await repository.findProfileByPublicId(me.publicId)) === null };
+  return { done, refused, gone: (await repository.findProfile(me.id)) === null };
 }
 
 const LIMITS = { windowMs: 3_600_000, total: 1000, perProfile: 5 };
@@ -153,7 +153,7 @@ test("다시 로그인해도 책장 주소가 바뀌지 않는다", async () => 
   const id = randomUUID();
   const [a, b] = await Promise.all([repository.ensureProfile(id), repository.ensureProfile(id)]);
   expect(a).toEqual(b);
-  expect(await repository.findProfileByPublicId(a.publicId)).toEqual(a);
+  expect(await repository.findProfile(id)).toEqual(a);
 });
 
 test("닉네임이 정해지지 않은 사람만 받은 닉네임으로 채우고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {

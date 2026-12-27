@@ -79,7 +79,6 @@ export interface RankedBook {
 /** 저장소. 실제(Prisma)와 예시 데이터(메모리)가 같은 규칙을 따른다. */
 export interface Repository {
   findProfile(id: string): Promise<Profile | null>;
-  findProfileByPublicId(publicId: string): Promise<Profile | null>;
   /**
    * 로그인한 사용자의 프로필. 없으면 nickname 으로 만들고, 있는데 닉네임이 정해지지 않았으면 nickname 으로 채운다.
    * 이미 정해진 닉네임과 publicId 는 바뀌지 않는다. nickname 이 null 이면 정해지지 않은 채로 둔다(그 자리에 publicId 를 넣는다).

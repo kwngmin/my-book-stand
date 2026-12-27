@@ -22,8 +22,6 @@ export const zhHant: Messages = {
   "nav.label": "頁面",
   "nav.stand": "讀書紀錄",
   "nav.library": "我的書房",
-  // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
-  "nav.libraryPublic": "書房",
   "nav.awards": "排行榜",
 
   "year.title": "年份",
@@ -42,7 +40,7 @@ export const zhHant: Messages = {
   "error.badCharacter": "包含無法使用的字元",
   "error.screen": "無法載入頁面",
   "error.notFound": "找不到這份讀書紀錄",
-  "error.notFoundWhy": "網址有誤，或讀書紀錄已被刪除",
+  "error.notFoundWhy": "網址有誤，或這份讀書紀錄只有本人看得到",
   "error.toStart": "回首頁",
 
   "login.title": "登入",
@@ -52,7 +50,7 @@ export const zhHant: Messages = {
   "login.apple": "使用 Apple 登入",
   "login.soon": "即將推出",
   "login.demo": "使用範例帳號開始",
-  "login.public": "註冊後，你的讀書紀錄和書房將會公開，任何人都可以瀏覽",
+  "login.private": "你的讀書紀錄和書房只有自己看得到",
   "login.age": "年滿14歲才能註冊",
   "login.awards": "查看排行榜",
   "login.failed": "無法登入，請再試一次",
@@ -68,7 +66,7 @@ export const zhHant: Messages = {
   "intro.yearsBody": "今年讀的書，你有多喜歡？記錄下來吧。\n想讀的書，也可以先加進來。",
   "intro.notes": "評分與筆記",
   "intro.notesBody":
-    "對你來說，這本書是還不錯、很出色，還是堪稱經典？\n打個分數，再用筆記寫下喜歡它的理由。\n評分公開，筆記只有自己看得到。",
+    "對你來說，這本書是還不錯、很出色，還是堪稱經典？\n打個分數，再用筆記寫下喜歡它的理由。\n評分和筆記只有自己看得到。",
   "intro.memoHint": "點按封面，筆記就會打開",
   "intro.memoOpen": "打開《{title}》的筆記",
   "intro.memoClose": "關閉筆記",
@@ -76,7 +74,7 @@ export const zhHant: Messages = {
     "讀到「凌晨四點」那一章，笑出了聲。我家的貓也總在那個時候叫醒我。\n\n第104頁以後要慢慢讀。冬天再讀一遍。",
   "intro.awardsBody": `依名次顯示 ${SERVICE_NAME_LATIN} 使用者\u200b每年讀得最多的書。`,
   "intro.end": "加入你的\u200b第一本書",
-  "intro.public": "讀書紀錄和書房是公開的。任何人都看得到你加入的書和評分，但看不到筆記。",
+  "intro.private": "讀書紀錄和書房只有自己看得到。排行榜只顯示每本書的人數和平均評分，不顯示姓名。",
   "intro.madeUp": "本頁中的書籍和紀錄皆為虛構範例。",
 
   "store.yes24": "YES24",
@@ -90,15 +88,12 @@ export const zhHant: Messages = {
 
   "rating.name": "評分",
   "rating.for": "{title} 的評分",
-  "rating.none": "尚無評分",
-  "rating.outOf": "滿分 5 分，{rating} 分",
   "rating.of": "評分 {rating} 分",
   "rating.give": "{rating} 分",
   "rating.clear": "{rating} 分，再按一次即可清除",
   "rating.failed": "無法儲存評分",
 
   "shelf.title": "讀書紀錄",
-  "shelf.public": "公開讀書紀錄",
   "shelf.loading": "正在載入讀書紀錄",
   "shelf.loadingYear": "正在載入{year}年的讀書紀錄",
   "shelf.loadFailed": "無法載入{year}年的讀書紀錄",
@@ -159,7 +154,6 @@ export const zhHant: Messages = {
   "add.title": "加入書籍",
   "add.help": "選擇年份和書籍",
   "add.year": "年份",
-  "add.toYear": "將加入我的讀書紀錄（{year}年）",
   "add.search": "搜尋",
   "add.query": "書名、作者、ISBN",
   "add.clear": "清除搜尋字詞",
@@ -172,7 +166,6 @@ export const zhHant: Messages = {
   "add.results": "搜尋結果",
   "add.many": "將 {count} 本加入{year}年",
   "add.done": "已將 {count} 本加入{year}年",
-  "add.doneMine": "已將 {count} 本加入我的讀書紀錄（{year}年）",
   "add.skipped": "，略過了 {count} 本",
   "add.badYear": "請檢查年份",
   "add.tooOld": "可選擇{minYear}年及以後的年份",

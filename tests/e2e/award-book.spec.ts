@@ -251,7 +251,7 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
   await check(2025);
   await close(page);
   // 올해의 순위에서 연 채로 뒤로 갔다가 앞으로 온다
-  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await nav.getByRole("link", { name: "기록부" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await nav.getByRole("link", { name: "어워드" }).click();
   await expect(page.getByText("2026년에 많이 읽은 책")).toBeAttached();

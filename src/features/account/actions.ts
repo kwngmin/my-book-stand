@@ -88,7 +88,7 @@ export async function changeNickname(input: unknown): Promise<ActionResult<{ nic
   }
 }
 
-/** 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 공개된 책장은 남지 않고, 다시 시도할 수 있다 */
+/** 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 책장은 남지 않고, 다시 시도할 수 있다 */
 export async function deleteAccount(): Promise<{ message: string }> {
   try {
     const id = await getAuthUserId();

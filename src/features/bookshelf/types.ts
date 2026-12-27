@@ -5,11 +5,11 @@ export interface ShelfBook extends BookInfo {
   id: string;
   rating: number | null;
   aladinUrl: string;
-  /** 메모(없으면 null). 책장 주인에게만 내려간다. 남의 책장이면 이 이름조차 응답에 없다 */
+  /** 메모(없으면 null). 소개 화면의 예시 책에는 없다 */
   memo?: string | null;
 }
 
-/** 한 연도의 책장. 공개 응답이므로 사용자 id · 이름 · 이메일을 담지 않는다 */
+/** 한 연도의 책장. 본인에게만 가지만, 화면에 쓰지 않는 사용자 id · 이름 · 이메일은 담지 않는다 */
 export interface ShelfYear {
   year: number;
   books: ShelfBook[];
@@ -32,7 +32,7 @@ export type LibraryBook = Pick<
   year: number;
   /** 꽂은 연도 모두. 최근 연도부터 */
   years: number[];
-  /** 그 기록의 별점. 책장에서도 누구에게나 보이는 값이다 */
+  /** 그 기록의 별점 */
   rating: number | null;
 };
 

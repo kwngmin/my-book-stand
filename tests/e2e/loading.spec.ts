@@ -193,7 +193,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
         .map((each) => (each as CSSAnimation).animationName.replace(/^.*?_|_.*$/g, "")),
     );
   await tab(page, "어워드").click();
-  await expect(page.locator("main [data-skeleton]")).toHaveCSS("opacity", "1");
+  await expect(page.locator("main [data-skeleton]").last()).toHaveCSS("opacity", "1");
   expect(await moving()).toEqual([]);
   await expect(page.locator("main [data-skeleton]")).toHaveCount(0);
   await tab(page, "기록부").click();

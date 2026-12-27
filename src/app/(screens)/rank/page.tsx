@@ -16,7 +16,6 @@ import { RankSkeleton } from "@/features/ranking/RankSkeleton";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
-import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
 import { cn } from "@/lib/utils";
 
@@ -54,8 +53,6 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   const asked = Number(query.year);
   const year = years.includes(asked) ? asked : thisYear;
   const items = await loadRanking(year);
-  // 보던 책장으로 돌아간다. 곧장 들어왔으면 내 책장으로
-  const from = typeof query.from === "string" && isPublicId(query.from) ? query.from : null;
 
   return (
     <>
@@ -65,7 +62,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         <p className="sr-only" aria-live="polite">
           <T k="awards.summary" year={year} />
         </p>
-        <RankPane years={years} year={year} from={from}>
+        <RankPane years={years} year={year}>
           <RankBooks {...{ items, year }} shelfId={viewer?.publicId ?? null}>
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
             <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>

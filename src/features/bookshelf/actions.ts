@@ -69,7 +69,7 @@ export async function addBooks(input: unknown): Promise<ActionResult<AddedBooks>
         ok: true,
         entryIds: added.ids,
         skipped: isbn13s.length - added.ids.length,
-        shelf: await loadShelfYear(owner.id, year, true),
+        shelf: await loadShelfYear(owner.id, year),
       };
     },
   );

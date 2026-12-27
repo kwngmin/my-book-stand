@@ -51,8 +51,6 @@ interface StandScreenProps {
   currentYear: number;
   initial: ShelfYear;
   initialView: ShelfView;
-  /** 본인 책장인지. 남의 책장은 고칠 수 없다 */
-  isOwner: boolean;
   demo: boolean;
 }
 
@@ -61,7 +59,7 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, demo } = props;
+  const { shelfId, currentYear, demo } = props;
   // 홈과 내 서재는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
@@ -103,10 +101,8 @@ export function StandScreen(props: StandScreenProps) {
     onError: notify,
   });
 
-  // 주인은 올해부터 가장 먼 해까지 다 고르고, 남은 책이 있는 해만 고른다. 보던 해는 책이 다 빠져도 남겨 둔다
-  const openYears = isOwner
-    ? Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i)
-    : [...new Set([...years, selected])].sort((a, b) => b - a);
+  // 책이 없어도 올해부터 가장 먼 해까지 다 고를 수 있다
+  const openYears = Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i);
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -258,7 +254,6 @@ export function StandScreen(props: StandScreenProps) {
   const addBooks = useAddBooks();
   const [version, setVersion] = useState(0);
   useLayoutEffect(() => {
-    if (!isOwner) return;
     const shelf = {
       years,
       year: selected,
@@ -272,7 +267,6 @@ export function StandScreen(props: StandScreenProps) {
   });
 
   const count = shelf.books.length;
-  const editing = isOwner ? { onRate: rate } : {};
 
   const picker = (
     <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
@@ -286,16 +280,15 @@ export function StandScreen(props: StandScreenProps) {
       />
     </div>
   );
-  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다.
-  // 남의 것은 내 것이 아니므로 "내 서재"가 아니라 "서재"다
-  const LibraryTitle = isOwner && inLibrary ? "h1" : "h2";
+  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다
+  const LibraryTitle = inLibrary ? "h1" : "h2";
   const head = (
     <div className={styles.head}>
-      {!(isOwner && inLibrary) && <h1 className="sr-only">{t(isOwner ? "nav.stand" : "shelf.public")}</h1>}
+      {!inLibrary && <h1 className="sr-only">{t("nav.stand")}</h1>}
       {picker}
       {/* 목록(Library.tsx)과 함께 떠오른다 */}
       <LibraryTitle className={cn(barTitle, inLibrary ? "animate-in duration-200 fade-in-0" : "invisible")}>
-        {t(isOwner ? "nav.library" : "nav.libraryPublic")}
+        {t("nav.library")}
       </LibraryTitle>
     </div>
   );
@@ -341,9 +334,7 @@ export function StandScreen(props: StandScreenProps) {
           )}
         </div>
         <p className="sr-only" aria-live="polite">
-          {inLibrary
-            ? t(isOwner ? "nav.library" : "nav.libraryPublic")
-            : t("shelf.summary", { year: shelf.year, count })}
+          {inLibrary ? t("nav.library") : t("shelf.summary", { year: shelf.year, count })}
         </p>
         <div
           ref={stageRef}
@@ -365,8 +356,8 @@ export function StandScreen(props: StandScreenProps) {
               visible={!inLibrary && !listing}
               focus={focus}
               handle={flowRef}
-              onPick={isOwner ? openMemo : undefined}
-              {...editing}
+              onPick={openMemo}
+              onRate={rate}
             />
           ) : (
             <div className={styles.plank} />
@@ -381,12 +372,10 @@ export function StandScreen(props: StandScreenProps) {
               )}
             >
               <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
-              {isOwner && (
-                <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddBookIcon onLight className="size-5" />
-                  {t("shelf.addFirst")}
-                </Button>
-              )}
+              <Button className="h-12 px-5" onClick={() => addBooks.open()}>
+                <AddBookIcon onLight className="size-5" />
+                {t("shelf.addFirst")}
+              </Button>
             </div>
           )}
         </div>
@@ -426,36 +415,32 @@ export function StandScreen(props: StandScreenProps) {
         waiting={waiting}
         getRevealId={() => flowRef.current?.currentId() ?? null}
         handle={listRef}
-        onRemove={isOwner ? setRemoving : undefined}
-        onReorder={isOwner ? (order) => void reorder(order) : undefined}
-        {...editing}
+        onRemove={setRemoving}
+        onReorder={(order) => void reorder(order)}
+        onRate={rate}
       >
-        {isOwner && (
-          <RemoveBookDialog
-            book={removing}
-            onClose={() => setRemoving(null)}
-            onConfirm={(book) => {
-              removedIndex.current = shelf.books.indexOf(book);
-              void remove(book);
-            }}
-            finalFocus={focusAfterRemoval}
-          />
-        )}
+        <RemoveBookDialog
+          book={removing}
+          onClose={() => setRemoving(null)}
+          onConfirm={(book) => {
+            removedIndex.current = shelf.books.indexOf(book);
+            void remove(book);
+          }}
+          finalFocus={focusAfterRemoval}
+        />
       </ShelfListDialog>
 
-      {isOwner && (
-        <MemoDialog
-          target={noting}
-          demo={demo}
-          coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
-          shelfOf={() => flowRef.current?.focusTarget() ?? null}
-          onOpen={openMemo}
-          onClose={() => setNoting(null)}
-          onSaved={({ year, book }, memo) =>
-            edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
-          }
-        />
-      )}
+      <MemoDialog
+        target={noting}
+        demo={demo}
+        coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
+        shelfOf={() => flowRef.current?.focusTarget() ?? null}
+        onOpen={openMemo}
+        onClose={() => setNoting(null)}
+        onSaved={({ year, book }, memo) =>
+          edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
+        }
+      />
     </GaveUp>
   );
 }

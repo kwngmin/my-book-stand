@@ -129,8 +129,6 @@ const shelfOf = (profileId: string, year: number) =>
 /** 메모리에만 있는 예시 저장소. 서버를 끄면 처음으로 돌아간다. 실제 연동을 확인하는 데 쓰지 않는다. */
 export const demoRepository: Repository = {
   findProfile: async (id) => store.profiles.get(id) ?? null,
-  findProfileByPublicId: async (publicId) =>
-    [...store.profiles.values()].find((p) => p.publicId === publicId) ?? null,
 
   async ensureProfile(id, nickname = null) {
     const existing = store.profiles.get(id);

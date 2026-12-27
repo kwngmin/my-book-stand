@@ -41,10 +41,10 @@ interface ShelfListProps {
   getRevealId: () => string | null;
   handle: Ref<ShelfListHandle>;
   scrollRef: RefObject<HTMLDivElement | null>;
-  onRate?: (book: ShelfBook, rating: number | null) => void;
-  onRemove?: (book: ShelfBook) => void;
+  onRate: (book: ShelfBook, rating: number | null) => void;
+  onRemove: (book: ShelfBook) => void;
   /** 새 순서의 id 전부 */
-  onReorder?: (order: string[]) => void;
+  onReorder: (order: string[]) => void;
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -138,7 +138,7 @@ export function ShelfList(props: ShelfListProps) {
       setAnnouncement(
         t("list.moved", { title: titleOf(shelf.books[from]!), total: order.length, place: to + 1 }),
       );
-      onReorder?.(order);
+      onReorder(order);
     });
     setTimeout(() => {
       if (row.dataset.dragging === undefined) delete row.dataset.lifted;
@@ -179,9 +179,9 @@ export function ShelfList(props: ShelfListProps) {
     latest.current = { ...props, grab, nudge };
   });
   const rate = useCallback((book: ShelfBook, rating: number | null) => {
-    latest.current.onRate?.(book, rating);
+    latest.current.onRate(book, rating);
   }, []);
-  const remove = useCallback((book: ShelfBook) => latest.current.onRemove?.(book), []);
+  const remove = useCallback((book: ShelfBook) => latest.current.onRemove(book), []);
   const onGrab = useCallback((index: number, event: PointerEvent<HTMLElement>) => {
     latest.current.grab(index, event);
   }, []);
@@ -202,11 +202,9 @@ export function ShelfList(props: ShelfListProps) {
       <p className="sr-only" role="status">
         {announcement}
       </p>
-      {onReorder && (
-        <p id="reorder-help" hidden>
-          {t("list.reorderHelp")}
-        </p>
-      )}
+      <p id="reorder-help" hidden>
+        {t("list.reorderHelp")}
+      </p>
       {shelf.books.length === 0 ? (
         <p className="grid h-full place-items-center text-muted-foreground">
           {t("list.empty", { year: shelf.year })}
@@ -218,10 +216,10 @@ export function ShelfList(props: ShelfListProps) {
               key={book.id}
               book={book}
               index={i}
-              onRate={props.onRate && rate}
-              onRemove={props.onRemove && remove}
-              onGrab={onReorder && onGrab}
-              onNudge={onReorder && onNudge}
+              onRate={rate}
+              onRemove={remove}
+              onGrab={onGrab}
+              onNudge={onNudge}
             />
           ))}
         </ul>
@@ -233,10 +231,10 @@ export function ShelfList(props: ShelfListProps) {
 interface RowProps {
   book: ShelfBook;
   index: number;
-  onRate?: (book: ShelfBook, rating: number | null) => void;
-  onRemove?: (book: ShelfBook) => void;
-  onGrab?: (index: number, event: PointerEvent<HTMLElement>) => void;
-  onNudge?: (index: number, event: KeyboardEvent<HTMLElement>) => void;
+  onRate: (book: ShelfBook, rating: number | null) => void;
+  onRemove: (book: ShelfBook) => void;
+  onGrab: (index: number, event: PointerEvent<HTMLElement>) => void;
+  onNudge: (index: number, event: KeyboardEvent<HTMLElement>) => void;
 }
 
 const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }: RowProps) {
@@ -251,22 +249,20 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         "flex gap-3 border-b px-4 py-4 max-[372px]:gap-1.5 max-[372px]:px-2 max-[300px]:gap-1",
       )}
     >
-      {onGrab && (
-        <button
-          type="button"
-          data-grip
-          aria-label={t("list.reorder", { title, place: index + 1 })}
-          aria-describedby="reorder-help"
-          onPointerDown={(event) => onGrab(index, event)}
-          onKeyDown={(event) => onNudge?.(index, event)}
-          className={cn(
-            styles.grip,
-            "touch-target -mr-2 -ml-3 max-[372px]:mx-0 grid h-21 self-center w-(--icon-button) shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <DragIcon />
-        </button>
-      )}
+      <button
+        type="button"
+        data-grip
+        aria-label={t("list.reorder", { title, place: index + 1 })}
+        aria-describedby="reorder-help"
+        onPointerDown={(event) => onGrab(index, event)}
+        onKeyDown={(event) => onNudge(index, event)}
+        className={cn(
+          styles.grip,
+          "touch-target -mr-2 -ml-3 max-[372px]:mx-0 grid h-21 self-center w-(--icon-button) shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <DragIcon />
+      </button>
       {/* 예스24 약관: 책 정보가 보이는 곳에는 그 책의 상품 페이지로 가는 링크를 둔다 */}
       <a
         href={book.link}
@@ -291,25 +287,18 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
         </p>
         {/* 휴지통을 누르는 자리(48px)와 8px 넘게 띄운다 */}
         <div className="mt-1 max-[372px]:mr-[6px] max-[300px]:mr-[8px]">
-          <StarRating
-            compact
-            title={title}
-            value={book.rating}
-            onRate={onRate && ((rating) => onRate(book, rating))}
-          />
+          <StarRating compact title={title} value={book.rating} onRate={(rating) => onRate(book, rating)} />
         </div>
       </div>
-      {onRemove && (
-        <button
-          type="button"
-          data-remove
-          onClick={() => onRemove(book)}
-          aria-label={t("remove.button", { title })}
-          className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
-        >
-          <DeleteIcon />
-        </button>
-      )}
+      <button
+        type="button"
+        data-remove
+        onClick={() => onRemove(book)}
+        aria-label={t("remove.button", { title })}
+        className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
+      >
+        <DeleteIcon />
+      </button>
     </li>
   );
 });

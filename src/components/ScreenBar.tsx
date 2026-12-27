@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   use,
@@ -12,7 +12,6 @@ import {
   type SetStateAction,
 } from "react";
 import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
-import { isPublicId } from "@/lib/public-id";
 import { AppBar } from "./AppBar";
 
 /** 화면을 받을 때 로그인해 있던 사람의 책장. 로그인하지 않았으면 null, 화면이 아직 알리지 않았으면 undefined */
@@ -46,14 +45,12 @@ export function SeenBy({ publicId }: { publicId: string | null }) {
 /** 독서기록부 · 내 서재 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
 export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string }) | null }) {
   const pathname = usePathname();
-  const params = useSearchParams();
   const router = useRouter();
   const seenBy = use(SeenContext);
   const mine = viewer?.publicId ?? null;
   const shelf = /^\/s\/([^/]+)/.exec(pathname)?.[1] ?? null;
-  // 어워드는 보던 책장에서 이어진 화면이다. 곧장 들어왔으면 내 책장으로 본다
-  const from = params.get("from");
-  const here = pathname === "/rank" ? (from && isPublicId(from) ? from : mine) : shelf;
+  // 어워드는 책장에서 이어진 화면이다. 툴바로 돌아간다
+  const here = pathname === "/rank" ? mine : shelf;
 
   useEffect(() => {
     if (seenBy !== undefined && seenBy !== mine) router.refresh();

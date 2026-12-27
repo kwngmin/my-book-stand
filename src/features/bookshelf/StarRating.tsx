@@ -17,8 +17,7 @@ const DOTS = Array.from({ length: 10 }, (_, i) => ({
 interface StarRatingProps {
   title: string;
   value: number | null;
-  /** 없으면 보기만 한다. 준 별만 그리고, 없으면 글로 적는다 */
-  onRate?: (rating: number | null) => void;
+  onRate: (rating: number | null) => void;
   /** 목록보기의 별(30px). 아니면 둘레에서 정한 --star · --star-hit 크기로 그린다 */
   compact?: boolean;
 }
@@ -37,34 +36,6 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       )}
     />
   );
-  if (!onRate) {
-    // 별이든 글이든 줄의 높이가 같아, 책을 넘겨도 아래가 움직이지 않는다
-    const line = cn("flex items-center", compact ? "h-10" : "h-(--star-hit) justify-center");
-    if (!value)
-      return (
-        <p
-          data-unrated
-          className={cn(
-            line,
-            "text-muted-foreground",
-            compact ? "text-[13px]" : "text-[length:var(--meta,15px)]",
-          )}
-        >
-          {t("rating.none")}
-        </p>
-      );
-    return (
-      <div
-        role="img"
-        aria-label={t("rating.outOf", { rating: value })}
-        className={cn(line, "gap-0.5", compact && "-ml-[5px]")}
-      >
-        {STARS.slice(0, value).map((n) => (
-          <span key={n}>{icon(n)}</span>
-        ))}
-      </div>
-    );
-  }
   const rate = (n: number) => {
     const rating = value === n ? null : n;
     setBurst((last) => (rating === null ? null : { rating, id: (last?.id ?? 0) + 1 }));

@@ -21,8 +21,6 @@ export const ja: Messages = {
   "nav.label": "画面",
   "nav.stand": "読書記録",
   "nav.library": "マイ書斎",
-  // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
-  "nav.libraryPublic": "書斎",
   "nav.awards": "アワード",
 
   "year.title": "年",
@@ -41,7 +39,7 @@ export const ja: Messages = {
   "error.badCharacter": "使えない文字が含まれています",
   "error.screen": "画面を読み込めませんでした",
   "error.notFound": "読書記録が見つかりません",
-  "error.notFoundWhy": "アドレスが間違っているか、削除された読書記録です",
+  "error.notFoundWhy": "アドレスが間違っているか、本人だけが見られる読書記録です",
   "error.toStart": "ホームへ",
 
   "login.title": "ログイン",
@@ -51,7 +49,7 @@ export const ja: Messages = {
   "login.apple": "Appleでログイン",
   "login.soon": "準備中",
   "login.demo": "サンプルアカウントで始める",
-  "login.public": "登録すると、あなたの読書記録と書斎は誰でも見られるように公開されます",
+  "login.private": "あなたの読書記録と書斎は自分だけが見られます",
   "login.age": "登録できるのは満14歳以上の方のみです",
   "login.awards": "アワードを見る",
   "login.failed": "ログインできませんでした。もう一度お試しください",
@@ -68,7 +66,7 @@ export const ja: Messages = {
     "今年読んだ本がどれくらいよかったか、残してみませんか。\nこれから読みたい本も、先に追加しておけます。",
   "intro.notes": "評価とメモ",
   "intro.notesBody":
-    "この本はあなたにとって、まずまず？ 秀作？ それとも名作？\n評価をつけて、よかった理由をメモに残しましょう。\n評価は公開され、メモは自分だけが見られます。",
+    "この本はあなたにとって、まずまず？ 秀作？ それとも名作？\n評価をつけて、よかった理由をメモに残しましょう。\n評価とメモは自分だけが見られます。",
   "intro.memoHint": "表紙を押すとメモが開きます",
   "intro.memoOpen": "{title} のメモを開く",
   "intro.memoClose": "メモを閉じる",
@@ -76,8 +74,8 @@ export const ja: Messages = {
     "「午前四時」の章で声を出して笑った。うちの猫も必ずその時間に起こしにくる。\n\n104ページからは、ゆっくり読む。冬にもう一度。",
   "intro.awardsBody": `${SERVICE_NAME_LATIN} の利用者がその年によく読んだ本を、ランキングで表示します。`,
   "intro.end": "最初の一冊を\u200b追加しよう",
-  "intro.public":
-    "読書記録と書斎は誰でも見られるように公開されます。追加した本と評価は表示され、メモは表示されません。",
+  "intro.private":
+    "読書記録と書斎は自分だけが見られます。アワードには、名前を出さずに本ごとの人数と平均評価だけが表示されます。",
   "intro.madeUp": "この画面の本と記録は、すべて架空のサンプルです。",
 
   "store.yes24": "YES24",
@@ -91,15 +89,12 @@ export const ja: Messages = {
 
   "rating.name": "評価",
   "rating.for": "{title} の評価",
-  "rating.none": "評価なし",
-  "rating.outOf": "5点満点中{rating}点",
   "rating.of": "評価{rating}点",
   "rating.give": "{rating}点",
   "rating.clear": "{rating}点、もう一度押すと取り消し",
   "rating.failed": "評価を保存できませんでした",
 
   "shelf.title": "読書記録",
-  "shelf.public": "公開読書記録",
   "shelf.loading": "読書記録を読み込み中",
   "shelf.loadingYear": "{year}年の読書記録を読み込み中",
   "shelf.loadFailed": "{year}年の読書記録を読み込めませんでした",
@@ -160,7 +155,6 @@ export const ja: Messages = {
   "add.title": "本を追加",
   "add.help": "年と本を選びます",
   "add.year": "年",
-  "add.toYear": "自分の読書記録の{year}年に追加されます",
   "add.search": "検索",
   "add.query": "タイトル、著者、ISBN",
   "add.clear": "検索語を消す",
@@ -173,7 +167,6 @@ export const ja: Messages = {
   "add.results": "検索結果",
   "add.many": "{year}年に{count}冊追加",
   "add.done": "{year}年に{count}冊追加しました",
-  "add.doneMine": "自分の読書記録の{year}年に{count}冊追加しました",
   "add.skipped": "。{count}冊はスキップしました",
   "add.badYear": "年を確認してください",
   "add.tooOld": "{minYear}年から選べます",

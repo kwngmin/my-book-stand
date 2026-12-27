@@ -53,7 +53,7 @@ async function Fixtures() {
           <AddBooks
             key={viewer.publicId}
             shelfId={viewer.publicId}
-            years={(await loadShelfYears(viewer, true)).years}
+            years={(await loadShelfYears(viewer)).years}
             demo={demo}
           />
         )}
