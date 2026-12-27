@@ -650,6 +650,10 @@ test("연도 버튼은 평소 배경이 없고, 올리거나 누르거나 열려
   expect(await filled(button)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+  // 키보드로 닫으면 초점이 돌아와 배경이 남고, 초점이 떠나면 없어진다
+  await expect(button).toBeFocused();
+  expect(await filled(button)).toBe(true);
+  await button.blur();
   await expect.poll(() => filled(button)).toBe(false);
 
   await page.getByRole("button", { name: "책 추가" }).click();
@@ -834,7 +838,7 @@ for (const [width, height] of [
     });
     expect(tops).toHaveLength(1);
     if (height > 480) {
-      expect(new Set(gaps)).toEqual(new Set([height > 700 ? 8 : 4]));
+      expect(new Set(gaps)).toEqual(new Set([height > 700 ? 7 : 4]));
       expect(covered).toBeLessThanOrEqual(0);
     }
   });
@@ -1275,7 +1279,7 @@ test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browse
   await context.close();
 });
 
-test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", async ({ page }) => {
+test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 세 권이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/rank?year=2025");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("어워드");
@@ -1287,7 +1291,8 @@ test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", a
   );
   expect(boxes[0]!.width).toBeGreaterThan(boxes[3]!.width * 1.8);
   expect(boxes[3]!.y).toBe(boxes[4]!.y);
-  expect(boxes[5]!.y).toBeGreaterThan(boxes[3]!.y);
+  expect(boxes[5]!.y).toBe(boxes[3]!.y);
+  expect(boxes[6]!.y).toBeGreaterThan(boxes[3]!.y);
   await expect(page.getByText("4위", { exact: true })).toBeVisible();
 
   // 카드 전체가 버튼 하나고, 카드 안에 다른 버튼이나 링크는 없다
@@ -1492,7 +1497,7 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await pickYear(page, 2023);
   await expect(page.getByText("2023년에 많이 읽은 책")).toBeVisible();
   await page.locator("[data-rank-book]").first().click();
-  await page.getByRole("dialog").getByRole("button", { name: "2023년에 추가" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "2023년 기록부에 추가" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("추가했습니다");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -2034,7 +2039,7 @@ test.describe("고해상도 화면", () => {
     }
   });
 
-  test("작은 표지는 작은 크기만, 순위 1위는 XL 을 받는다", async ({ page }) => {
+  test("순위의 1위는 XL, 4위부터는 L 을 받고, 목록은 XL 을 받지 않는다", async ({ page }) => {
     const requested: string[] = [];
     page.on("request", (r) => r.url().includes("/demo-image/") && requested.push(r.url()));
     await page.goto("/rank?year=2025");
@@ -2042,7 +2047,7 @@ test.describe("고해상도 화면", () => {
     const small = page.locator("main ol").nth(1).locator("img");
     for (const img of await small.all()) {
       await img.scrollIntoViewIfNeeded();
-      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(/\/M$/);
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).toMatch(/\/L$/);
     }
     await signInAs(page, "demo-reader-13");
     await page.goto(`${new URL(page.url()).pathname}?view=list`);

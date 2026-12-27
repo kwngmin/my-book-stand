@@ -97,11 +97,11 @@ const LARGE_CAPTION: CaptionSize = {
   titleLine: 39,
   meta: 16,
   metaLine: 24,
-  starGap: 7,
+  starGap: 5,
   star: 38,
   starHit: 42,
   links: 44,
-  bookGap: 5,
+  bookGap: 7,
   above: 16,
 };
 const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34 };
