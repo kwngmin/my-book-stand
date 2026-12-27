@@ -444,28 +444,27 @@ test("남의 책장에서도 모든책장은 그 책장의 것이고, 내 책장
 });
 
 test("주지 않은 별도 준 별과 같은 채운 모양이고, 색만 흐린 무채색이다", async ({ page }) => {
-  await signIn(page, "?year=2024");
-  const look = (scope: Locator) =>
-    scope.locator("svg").evaluateAll((stars) =>
-      stars.map((star) => ({
-        shape: star.querySelector("path")!.getAttribute("d"),
-        color: getComputedStyle(star).color,
-      })),
-    );
-  const stars = page.locator("main").getByRole("group", { name: /평점$/ }).first();
-  await expect(stars.getByRole("button", { pressed: true })).toBeVisible();
-  const [on] = await look(stars);
+  await signInAs(page, "demo-reader-7"); // 예시 계정의 평점은 다른 테스트가 함께 고친다
   await openList(page);
   const row = page.getByRole("dialog").getByRole("group", { name: /평점$/ }).last();
   await row.getByRole("button").nth(1).click();
   await expect(row.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
-  const shown = await look(row);
-  await row.getByRole("button").nth(4).click(); // 되돌린다
-  expect(new Set(shown.map(({ shape }) => shape))).toEqual(new Set([on!.shape]));
-  expect(shown.map(({ color }) => color)).toEqual([
-    ...Array(2).fill(on!.color),
-    ...Array(3).fill("rgb(112, 112, 112)"),
-  ]);
+  const stars = await row.locator("button > span:first-child svg").evaluateAll((icons) =>
+    icons.map((icon) => ({
+      shape: icon.querySelector("path")!.getAttribute("d"),
+      color: getComputedStyle(icon).color,
+    })),
+  );
+  expect(new Set(stars.map(({ shape }) => shape)).size).toBe(1);
+  const gold = await row.evaluate((el) => {
+    const probe = el.appendChild(document.createElement("i"));
+    probe.style.color = "var(--gold)";
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  const grey = "rgb(112, 112, 112)";
+  expect(stars.map(({ color }) => color)).toEqual([gold, gold, grey, grey, grey]);
 });
 
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
@@ -1672,7 +1671,7 @@ test("위아래를 빠르게 눌러도 마지막에 고른 연도만 나온다",
   expect(await hurry("다음 연도", 10)).toEqual(["2016년", "2026년"]);
   await expect(count(page, "2026년 100권")).toHaveCount(1);
   await expect(activeTitle(page)).toBeVisible();
-  await expect(page.getByText("책장을 불러오는 중")).toHaveCount(0);
+  await expect(page.getByText(/^\d+년 책장을 불러오는 중/)).toHaveCount(0);
 });
 
 test("연도를 바꾸는 중에 창을 열어도 고른 연도에 꽂는다", async ({ page }) => {

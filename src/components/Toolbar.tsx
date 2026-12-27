@@ -57,10 +57,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
     return pathname === "/friends" ? "friends" : null;
   })();
   const search = params.toString();
-  useEffect(
-    () => noteScreen(search ? `${pathname}?${search}` : pathname, viewerShelf),
-    [pathname, search, viewerShelf],
-  );
+  useEffect(() => noteScreen(search ? `${pathname}?${search}` : pathname), [pathname, search]);
   /** 새 화면이 오기 전에 누른 것부터 바꾼다 */
   const [current, setCurrent] = useOptimistic<Tab | null>(here);
 

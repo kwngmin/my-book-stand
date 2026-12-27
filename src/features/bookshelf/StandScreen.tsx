@@ -13,12 +13,10 @@ import {
   type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
-import { AppBar } from "@/components/AppBar";
-import { BackFromShelf } from "@/components/BackFromShelf";
 import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
+import { BarPart } from "@/components/ScreenBar";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
-import { ProfileMenu, type MenuViewer } from "@/features/account/ProfileMenu";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
@@ -54,10 +52,6 @@ interface StandScreenProps {
   initialView: ShelfView;
   /** 본인 책장인지. 남의 책장은 고칠 수 없다 */
   isOwner: boolean;
-  /** 보는 사람의 책장 주소. 로그인하지 않았으면 null */
-  viewerHref: string | null;
-  /** 보는 사람 자신 */
-  viewer: MenuViewer | null;
   /** 앱바에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있고, 늦게 올 수 있다 */
   friend?: ReactNode;
   demo: boolean;
@@ -68,7 +62,7 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, viewerHref, viewer, friend, demo } = props;
+  const { shelfId, currentYear, isOwner, friend, demo } = props;
   // 홈과 모든책장은 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
@@ -279,9 +273,7 @@ export function StandScreen(props: StandScreenProps) {
           fetchPriority="high"
         />
       )}
-      <AppBar back={!isOwner && <BackFromShelf signedIn={viewer !== null} />} friend={friend}>
-        <ProfileMenu viewer={viewer} myShelfHref={isOwner ? null : viewerHref} />
-      </AppBar>
+      <BarPart name="friend">{friend}</BarPart>
 
       <main className={styles.screen}>
         <div className={styles.bar}>

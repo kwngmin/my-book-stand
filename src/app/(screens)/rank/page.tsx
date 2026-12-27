@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
 import { KeptScroll } from "@/components/KeptScroll";
-import { nicknameOf } from "@/features/account/nickname";
-import { ProfileMenu } from "@/features/account/ProfileMenu";
+import { SeenBy } from "@/components/ScreenBar";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { currentYear } from "@/features/bookshelf/limits";
 import { loadRanking } from "@/features/ranking/ranking-data";
@@ -31,17 +29,14 @@ export default function RankPage({ searchParams }: PageProps<"/rank">) {
 
 function RankFallback() {
   return (
-    <>
-      <AppBar />
-      <main className="min-h-0 flex-1" aria-busy>
-        <h1 className="sr-only">
-          <T k="nav.awards" />
-        </h1>
-        <p className="sr-only">
-          <T k="awards.loading" />
-        </p>
-      </main>
-    </>
+    <main className="min-h-0 flex-1" aria-busy>
+      <h1 className="sr-only">
+        <T k="nav.awards" />
+      </h1>
+      <p className="sr-only">
+        <T k="awards.loading" />
+      </p>
+    </main>
   );
 }
 
@@ -55,19 +50,11 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   const items = await loadRanking(year);
   // 보던 책장으로 돌아간다. 곧장 들어왔으면 내 책장으로
   const from = typeof query.from === "string" && isPublicId(query.from) ? query.from : null;
-  const shelfId = from ?? viewer?.publicId;
-  const myShelfHref = viewer && viewer.publicId !== shelfId ? `/s/${viewer.publicId}` : null;
   const shared = { year, signedIn: viewer !== null, demo: usesDemoBooks() };
 
   return (
     <>
-      <AppBar>
-        <ProfileMenu
-          viewer={viewer && { nickname: nicknameOf(viewer) }}
-          myShelfHref={myShelfHref}
-          shareParam="year"
-        />
-      </AppBar>
+      <SeenBy publicId={viewer?.publicId ?? null} />
       {/* 위쪽 줄과 그 아래의 목록은 책장 · 모든책장과 같은 자리에 선다 */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <h1 className="sr-only">

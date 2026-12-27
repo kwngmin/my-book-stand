@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useLayoutEffect, useState, type SyntheticEvent } from "react";
 import { usePhone } from "./phone-dialog";
 
@@ -18,6 +19,13 @@ export function useMenuOrSheet(onOpenSheet?: () => void) {
   const [wasPhone, setWasPhone] = useState(phone);
   if (phone !== wasPhone) {
     setWasPhone(phone);
+    setOpen(false);
+  }
+  // 앱바의 버튼은 화면을 옮겨도 남는다. 연 채로 다른 화면으로 가면 닫는다
+  const pathname = usePathname();
+  const [wasAt, setWasAt] = useState(pathname);
+  if (pathname !== wasAt) {
+    setWasAt(pathname);
     setOpen(false);
   }
   // 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다

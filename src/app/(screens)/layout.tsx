@@ -1,22 +1,30 @@
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
+import { AppBar } from "@/components/AppBar";
 import { PageNote } from "@/components/PageNote";
 import { Screen } from "@/components/Screen";
+import { ScreenBar, ScreenBarProvider } from "@/components/ScreenBar";
 import { Toolbar } from "@/components/Toolbar";
 import styles from "@/components/toolbar.module.css";
+import { nicknameOf } from "@/features/account/nickname";
 import { AddBooks } from "@/features/book-search/AddBooks";
 import { AddBooksProvider } from "@/features/book-search/AddBooksProvider";
 import { loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { getViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 
-/** 한해책장 · 모든책장 · 둘러보기 · 어워드 · 고객센터의 공통 틀. 화면을 오가도 툴바와 책 꽂기, 출처는 그대로 둔다 */
+/** 한해책장 · 모든책장 · 둘러보기 · 어워드 · 고객센터의 공통 틀. 화면을 오가도 앱바와 툴바, 책 꽂기, 출처는 그대로 둔다 */
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>
       <div className="relative flex min-h-(--screen-min) flex-1 flex-col">
         <AddBooksProvider>
-          {children}
+          <ScreenBarProvider>
+            <Suspense fallback={<AppBar />}>
+              <Bar />
+            </Suspense>
+            {children}
+          </ScreenBarProvider>
           <Suspense>
             <Fixtures />
           </Suspense>
@@ -24,6 +32,12 @@ export default function ScreensLayout({ children }: { children: ReactNode }) {
       </div>
     </Screen>
   );
+}
+
+async function Bar() {
+  await io(); // 보는 사람은 요청마다 읽는다. 캐시에 담지 않는다
+  const viewer = await getViewer();
+  return <ScreenBar viewer={viewer && { publicId: viewer.publicId, nickname: nicknameOf(viewer) }} />;
 }
 
 async function Fixtures() {

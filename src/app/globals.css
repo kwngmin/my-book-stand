@@ -223,6 +223,11 @@
   }
 }
 
+/* 없는 책장이나 오류 화면에는 앱바를 두지 않는다. 툴바도 감춘다(toolbar.module.css) */
+header:has(~ main[data-dead-end]:not([style*="display: none"])) {
+  display: none;
+}
+
 /*
  * 누르는 자리. Material 3 의 최소 48×48 까지, 보이는 크기는 그대로 두고 보이지 않는 상자를 덧댄다.
  * 이웃한 버튼의 누르는 자리와 겹치지 않게 버튼 가운데 사이를 48px 이상 띄운다

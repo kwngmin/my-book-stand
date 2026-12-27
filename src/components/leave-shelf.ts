@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from "react";
-
 /** 이웃의 책장으로 들어가는 화면. 책장에서 뒤로 가면 이리로 돌아온다 */
 const isEntrance = (path: string) => path === "/friends" || path === "/rank";
 const pathOf = (href: string) => new URL(href, "http://here").pathname;
@@ -18,26 +16,15 @@ export function findEntrance<T extends { url: string | null }>(
 }
 
 // 브라우저에서만 쓴다. 공통 틀의 툴바가 채운다
-let viewerShelf: string | null | undefined;
 let last = "";
 let entrance: string | null = null;
 
 /** 화면이 바뀔 때마다 부른다 */
-export function noteScreen(href: string, viewer: string | null) {
-  viewerShelf = viewer;
+export function noteScreen(href: string) {
   const path = pathOf(href);
   if (path.startsWith("/s/") && pathOf(last) !== path) entrance = isEntrance(pathOf(last)) ? last : null;
   last = href;
 }
-
-const unchanging = () => () => {};
-/** 아직 내용이 오지 않은 이 책장이 남의 것인지. 앱 안에서 옮겨 왔을 때만 미리 안다 */
-export const useIsNeighbor = (path: string) =>
-  useSyncExternalStore(
-    unchanging,
-    () => viewerShelf !== undefined && path.startsWith("/s/") && path !== `/s/${viewerShelf}`,
-    () => false,
-  );
 
 /**
  * 이웃의 책장에서 한 번에 나온다. 연 화면으로 기록을 거슬러 가면 그 화면이 스크롤까지 그대로 다시 보인다.

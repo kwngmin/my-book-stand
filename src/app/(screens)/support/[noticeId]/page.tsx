@@ -4,7 +4,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
-import { AppBar } from "@/components/AppBar";
 import { PreviousIcon } from "@/components/icons";
 import { TitledScreen } from "@/components/TitledScreen";
 import { splitLinks } from "@/features/notices/links";
@@ -12,7 +11,6 @@ import { NoticeDate } from "@/features/notices/NoticeDate";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getRepository } from "@/lib/repository";
-import { SupportBar } from "../SupportBar";
 
 type Props = PageProps<"/support/[noticeId]">;
 
@@ -29,14 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function NoticePage({ params }: Props) {
   return (
-    <Suspense
-      fallback={
-        <>
-          <AppBar />
-          <TitledScreen title={<T k="profile.support" />} busy />
-        </>
-      }
-    >
+    <Suspense fallback={<TitledScreen title={<T k="profile.support" />} busy />}>
       <NoticeBody params={params} />
     </Suspense>
   );
@@ -47,7 +38,6 @@ async function NoticeBody({ params }: Pick<Props, "params">) {
   if (!notice) notFound();
   return (
     <>
-      <SupportBar />
       <TitledScreen
         title={
           <Link

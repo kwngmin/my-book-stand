@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
+import { SeenBy } from "@/components/ScreenBar";
 import { TitledScreen } from "@/components/TitledScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { nicknameOf } from "@/features/account/nickname";
-import { ProfileMenu } from "@/features/account/ProfileMenu";
 import { Explore } from "@/features/friends/Explore";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
@@ -18,14 +17,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default function FriendsPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <AppBar />
-          <TitledScreen title={<T k="nav.friends" />} busy />
-        </>
-      }
-    >
+    <Suspense fallback={<TitledScreen title={<T k="nav.friends" />} busy />}>
       <MyFriends />
     </Suspense>
   );
@@ -37,22 +29,21 @@ async function MyFriends() {
   if (viewer) {
     const friends = await (await getRepository()).listFriends(viewer.id);
     return (
-      <Explore
-        viewer={{ nickname: nicknameOf(viewer) }}
-        myShelfHref={`/s/${viewer.publicId}`}
-        friends={friends.map((friend) => ({
-          publicId: friend.publicId,
-          nickname: nicknameOf(friend),
-          memo: friend.memo,
-        }))}
-      />
+      <>
+        <SeenBy publicId={viewer.publicId} />
+        <Explore
+          friends={friends.map((friend) => ({
+            publicId: friend.publicId,
+            nickname: nicknameOf(friend),
+            memo: friend.memo,
+          }))}
+        />
+      </>
     );
   }
   return (
     <>
-      <AppBar>
-        <ProfileMenu viewer={null} />
-      </AppBar>
+      <SeenBy publicId={null} />
       <TitledScreen title={<T k="nav.friends" />}>
         <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
           <p className="text-muted-foreground">

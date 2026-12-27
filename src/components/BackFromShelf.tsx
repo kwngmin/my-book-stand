@@ -1,10 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useT } from "@/i18n/client";
-import { AppBar } from "./AppBar";
 import { BackIcon } from "./icons";
-import { leaveShelf, useIsNeighbor } from "./leave-shelf";
+import { leaveShelf } from "./leave-shelf";
 
 /** 이웃의 책장 앱바 왼쪽의 뒤로 가기. 보이는 크기는 40px, 누르는 자리는 48px */
 export function BackFromShelf({ signedIn }: { signedIn: boolean }) {
@@ -22,10 +21,4 @@ export function BackFromShelf({ signedIn }: { signedIn: boolean }) {
       <BackIcon />
     </button>
   );
-}
-
-/** 책장이 오기 전의 앱바. 이웃의 책장이면 뒤로 가기를 먼저 두어, 책장이 왔을 때 로고가 밀리지 않는다 */
-export function ShelfBarFallback() {
-  const isNeighbor = useIsNeighbor(usePathname());
-  return <AppBar back={isNeighbor && <BackFromShelf signedIn />} />;
 }

@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppBar } from "@/components/AppBar";
-import { ShelfBarFallback } from "@/components/BackFromShelf";
-import { nicknameOf } from "@/features/account/nickname";
+import { SeenBy } from "@/components/ScreenBar";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
@@ -30,16 +28,11 @@ export default function ShelfPage(props: Props) {
 
 function ShelfFallback() {
   return (
-    <>
-      <Suspense fallback={<AppBar />}>
-        <ShelfBarFallback />
-      </Suspense>
-      <main className="flex-1" aria-busy>
-        <p className="sr-only">
-          <T k="shelf.loading" />
-        </p>
-      </main>
-    </>
+    <main className="flex-1" aria-busy>
+      <p className="sr-only">
+        <T k="shelf.loading" />
+      </p>
+    </main>
   );
 }
 
@@ -60,28 +53,28 @@ async function Shelf({ params, searchParams }: Props) {
     ? Number.isInteger(asked) && asked >= MIN_YEAR && asked <= thisYear
     : years.includes(asked);
   const year = canOpen ? asked : first;
-  const viewerHref = viewer ? `/s/${viewer.publicId}` : null;
 
   return (
-    <StandScreen
-      key={`${owner.publicId}-${isOwner}`}
-      shelfId={owner.publicId}
-      years={years}
-      counts={counts}
-      currentYear={thisYear}
-      initial={await loadShelfYear(owner.id, year, isOwner)}
-      initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
-      isOwner={isOwner}
-      viewerHref={viewerHref}
-      viewer={viewer && { nickname: nicknameOf(viewer) }}
-      friend={
-        friend && (
-          <Suspense>
-            <FriendTag friend={friend} />
-          </Suspense>
-        )
-      }
-      demo={usesDemoBooks()}
-    />
+    <>
+      <SeenBy publicId={viewer?.publicId ?? null} />
+      <StandScreen
+        key={`${owner.publicId}-${isOwner}`}
+        shelfId={owner.publicId}
+        years={years}
+        counts={counts}
+        currentYear={thisYear}
+        initial={await loadShelfYear(owner.id, year, isOwner)}
+        initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
+        isOwner={isOwner}
+        friend={
+          friend && (
+            <Suspense>
+              <FriendTag friend={friend} />
+            </Suspense>
+          )
+        }
+        demo={usesDemoBooks()}
+      />
+    </>
   );
 }
