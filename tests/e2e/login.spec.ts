@@ -85,7 +85,7 @@ for (const [width, height] of [
 
     await page.getByRole("button", { name: "목록 열기" }).click();
     await page
-      .getByRole("button", { name: /책장에서 빼기$/ })
+      .getByRole("button", { name: /독서기록부에서 빼기$/ })
       .first()
       .click();
     const asking = page.getByRole("alertdialog");

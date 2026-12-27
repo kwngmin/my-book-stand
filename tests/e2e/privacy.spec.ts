@@ -32,7 +32,7 @@ test("로그인하지 않아도 고객센터와 로그인, 소개 화면에서 �
     await page.getByRole("link", { name: TITLES.ko }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(TITLES.ko);
-    await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠드`);
+    await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠다드`);
   }
   await expect(page.locator("article time")).toHaveAttribute("datetime", PRIVACY_EFFECTIVE_DATE);
   await page.locator("main").getByRole("link", { name: "고객센터" }).click();

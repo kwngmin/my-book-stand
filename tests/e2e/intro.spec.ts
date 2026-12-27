@@ -60,7 +60,7 @@ for (const [width, height, touch] of [
     expect(await chosen.getAttribute("aria-posinset")).toBe(before);
     // 책 정보도 이미지도 밖에서 받지 않는다
     expect(asked.filter((url) => /demo-image|yes24|\/api\//.test(url))).toEqual([]);
-    await expect(page.getByText("책장은 누구나 볼 수 있게 공개됩니다")).toBeAttached();
+    await expect(page.getByText("독서기록부와 서재는 누구나 볼 수 있게 공개됩니다")).toBeAttached();
     await button.click();
     await expect(page).toHaveURL(/\/login$/);
     await context.close();
@@ -154,7 +154,7 @@ test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있
 });
 
 test("로그인한 사람은 소개 화면을 보지 않고 내 책장으로 간다", async ({ page, request }) => {
-  const headline = /<h1[^>]*>(<[^>]+>)*읽은 책을 연도별로 기록하세요/;
+  const headline = /<h1[^>]*>(<[^>]+>)*읽은 책을 남기는 나의\u00a0독서기록부/;
   expect(await (await request.get("/")).text()).toMatch(headline);
   const html = await (await request.get("/", { headers: { Cookie: "mbs-demo-user=demo-reader-17" } })).text();
   expect(html).not.toMatch(headline);

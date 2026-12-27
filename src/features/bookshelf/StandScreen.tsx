@@ -288,7 +288,7 @@ export function StandScreen(props: StandScreenProps) {
       {picker}
     </TitledYears>
   );
-  /** 이웃의 책장. 뒤로 가기 옆에 연도만 둔다. "내 서재"는 내 것이라는 뜻이라 여기서는 "모든 책"이라고 적는다 */
+  /** 이웃의 책장. 뒤로 가기 옆에 연도만 둔다. 내 것이 아니므로 "내 서재"가 아니라 "서재"다 */
   const neighborHead = (
     <div className={styles.head}>
       {picker}
@@ -299,7 +299,7 @@ export function StandScreen(props: StandScreenProps) {
           inLibrary ? "animate-in duration-200 fade-in-0" : "invisible",
         )}
       >
-        {t("library.all")}
+        {t("nav.libraryPublic")}
       </h2>
     </div>
   );
@@ -360,7 +360,7 @@ export function StandScreen(props: StandScreenProps) {
         {!isOwner && <h1 className="sr-only">{t("shelf.public")}</h1>}
         <p className="sr-only" aria-live="polite">
           {inLibrary
-            ? t(isOwner ? "nav.library" : "library.all")
+            ? t(isOwner ? "nav.library" : "nav.libraryPublic")
             : t("shelf.summary", { year: shelf.year, count })}
         </p>
         <div

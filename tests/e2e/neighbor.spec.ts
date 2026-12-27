@@ -211,7 +211,7 @@ for (const [width, height] of [
     // 내 서재에서도 같은 자리다
     const place = await back(page).boundingBox();
     await tab(page, "내 서재").click();
-    await expect(page.getByRole("heading", { level: 2, name: "모든 책" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "서재" })).toBeVisible();
     expect(await back(page).boundingBox()).toEqual(place);
   });
 
@@ -225,7 +225,7 @@ test("이웃의 책장을 보면서 꽂은 책은 내 책장에만 들어가고,
   const dialog = page.getByRole("dialog", { name: "책 추가" });
   const put = async () => {
     await add.click();
-    await expect(dialog).toContainText("내 책장의 2026년에 추가됩니다");
+    await expect(dialog).toContainText("내 독서기록부 2026년에 추가됩니다");
     await page.getByRole("searchbox").fill("변신 4");
     await page.keyboard.press("Enter");
     await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
@@ -233,7 +233,7 @@ test("이웃의 책장을 보면서 꽂은 책은 내 책장에만 들어가고,
   };
   await put();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("내 책장의 2026년에 1권을 추가했습니다")).toBeVisible();
+  await expect(page.getByText("내 독서기록부 2026년에 1권을 추가했습니다")).toBeVisible();
   await expect(page).toHaveURL(/\/s\/dem2reader\?year=2025$/);
   expect(await readNeighbor()).toBe(before);
   // 이미 있는지는 내 책장으로 가린다

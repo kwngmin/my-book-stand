@@ -80,7 +80,7 @@ test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ pa
 
   // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
   await openList(page);
-  const remove = page.locator("[data-row]").getByRole("button", { name: /책장에서 빼기$/ });
+  const remove = page.locator("[data-row]").getByRole("button", { name: /독서기록부에서 빼기$/ });
   // 목록에는 구매 버튼이 없고, 표지가 예스24 상품 페이지로 가는 링크다
   const links = page.locator("[data-row]").first().getByRole("link");
   await expect(links).toHaveCount(1);
@@ -438,7 +438,7 @@ test("남의 책장에서도 내 서재는 그 책장의 것이고, 내 책장�
   await page.goto(`${VISITOR}?view=library`);
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내 책장" }).click();
+  await page.getByRole("menuitem", { name: "내 독서기록부" }).click();
   await page.waitForURL(new RegExp(mine));
   await expect(page.getByRole("button", { name: "책 추가" })).toBeVisible();
 });
@@ -975,7 +975,7 @@ test("목록 위의 확인 창에서는 Esc 와 바깥 누르기가 확인 창�
   await signIn(page, "?year=2025");
   await openList(page);
   const list = page.getByRole("dialog", { name: "2025년" });
-  const remove = list.getByRole("button", { name: /책장에서 빼기$/ }).first();
+  const remove = list.getByRole("button", { name: /독서기록부에서 빼기$/ }).first();
   const asking = page.getByRole("alertdialog");
   await remove.click();
   await expect(asking).toBeVisible();
@@ -1330,7 +1330,7 @@ test("휴대폰에서 책 추가는 화면을 다 쓰고, 자판이 올라와도
   // 어워드에서 고른 책을 꽂는 창도 같다
   await page.goto("/rank");
   await page
-    .getByRole("button", { name: /내 책장에 추가$/ })
+    .getByRole("button", { name: /내 독서기록부에 추가$/ })
     .first()
     .click();
   await expect(dialog).toBeVisible();
@@ -1428,8 +1428,8 @@ test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 두 권이다", a
   await expect(
     items
       .first()
-      .getByRole("button", { name: /내 책장에 추가$/ })
-      .or(items.first().getByRole("link", { name: /내 책장에 추가$/ })),
+      .getByRole("button", { name: /내 독서기록부에 추가$/ })
+      .or(items.first().getByRole("link", { name: /내 독서기록부에 추가$/ })),
   ).toBeFocused();
 });
 
@@ -1580,7 +1580,7 @@ test("저장에 실패하면 되돌린다", async ({ page }) => {
   await page.route("**/s/**", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
-  const remove = page.getByRole("button", { name: `${title} 책장에서 빼기` });
+  const remove = page.getByRole("button", { name: `${title} 독서기록부에서 빼기` });
   await expect(remove).toHaveCount(1);
   await remove.click();
   await page.getByRole("button", { name: "책 빼기" }).click();
@@ -1595,7 +1595,7 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await pickYear(page, 2023);
   await expect(page.getByText("2023년에 많이 읽은 책")).toBeVisible();
   await page
-    .getByRole("button", { name: /내 책장에 추가$/ })
+    .getByRole("button", { name: /내 독서기록부에 추가$/ })
     .first()
     .click();
   await page.getByRole("button", { name: "2023년에 추가" }).click();
@@ -1625,11 +1625,11 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
     ((await (await page.request.get(`/api/shelf/${mine.slice(3)}/2026`)).json()) as { years: number[] })
       .years;
   await openEmpty(page, 2011);
-  await expect(page.getByText("2011년 책장이 비어 있습니다")).toBeVisible();
+  await expect(page.getByText("2011년에 추가한 책이 없습니다")).toBeVisible();
   await expect(page).toHaveURL(/year=2011/);
   await page.reload();
   await expect(yearButton(page)).toHaveText("2011년");
-  await expect(page.getByText("2011년 책장이 비어 있습니다")).toBeVisible();
+  await expect(page.getByText("2011년에 추가한 책이 없습니다")).toBeVisible();
   expect(await yearsOf()).not.toContain(2011);
 
   // 툴바의 책 추가도 보고 있는 연도로 열린다. 다른 화면에서는 책장에 있는 최근 연도다
@@ -1808,14 +1808,14 @@ test("위아래를 빠르게 눌러도 마지막에 고른 연도만 나온다",
       [name, times] as const,
     );
   expect(await hurry("이전 연도", 10)).toEqual(["2026년", "2016년"]);
-  await expect(page.getByText("2016년 책장이 비어 있습니다")).toBeVisible();
+  await expect(page.getByText("2016년에 추가한 책이 없습니다")).toBeVisible();
   await expect(page).toHaveURL(/year=2016/);
   // 지나간 연도는 처음 누른 것 말고는 묻지 않는다
   expect(asked.length).toBeLessThanOrEqual(2);
   expect(await hurry("다음 연도", 10)).toEqual(["2016년", "2026년"]);
   await expect(count(page, "2026년 100권")).toHaveCount(1);
   await expect(activeTitle(page)).toBeVisible();
-  await expect(page.getByText(/^\d+년 책장을 불러오는 중/)).toHaveCount(0);
+  await expect(page.getByText(/^\d+년 독서기록부를 불러오는 중/)).toHaveCount(0);
 });
 
 test("연도를 바꾸는 중에 창을 열어도 고른 연도에 꽂는다", async ({ page }) => {
