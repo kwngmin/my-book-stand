@@ -174,3 +174,39 @@ export async function getBooks(keys: BookKey[]): Promise<BookInfo[]> {
   if (books.some((book) => book.status === "pending")) after(() => Promise.allSettled(loads));
   return books;
 }
+
+/** 이름을 새로 묻기 시작하는 시간. 이미 묻기 시작한 책은 끝까지 기다린다 */
+const TITLES_WINDOW_MS = 1500;
+/** 한꺼번에 기다리는 책. 예스24로 나가는 간격은 yes24-client 가 지킨다 */
+const TITLES_AT_ONCE = 6;
+
+/**
+ * 책 이름만 여러 권. 잠깐 동안 할 수 있는 만큼만 답하고, 묻지 못한 책은 어디에도 담지 않는다.
+ * 부른 쪽이 떠났거나(signal) giveUpAfter 번 실패하는 동안 하나도 받지 못했으면 더 묻지 않는다
+ */
+export async function getTitles(isbns: readonly string[], signal: AbortSignal, giveUpAfter: number) {
+  const titles: Record<string, string> = {};
+  const missing: string[] = [];
+  const failed: string[] = [];
+  const until = Date.now() + TITLES_WINDOW_MS;
+  let next = 0;
+  let received = false;
+  const worker = async () => {
+    // 첫 한 권은 늘 묻는다. 그래야 다시 물을 때마다 줄어든다
+    while (next < isbns.length) {
+      const isbn13 = isbns[next++]!;
+      try {
+        const title = (await getBook(isbn13))?.title;
+        received = true;
+        if (title) titles[isbn13] = title;
+        else missing.push(isbn13);
+      } catch (error) {
+        console.error("책 이름을 받지 못했습니다", isbn13, error);
+        failed.push(isbn13);
+      }
+      if (signal.aborted || Date.now() > until || (!received && failed.length >= giveUpAfter)) return;
+    }
+  };
+  await Promise.all(Array.from({ length: TITLES_AT_ONCE }, worker));
+  return { titles, missing, failed };
+}

@@ -43,7 +43,7 @@ export function SeenBy({ publicId }: { publicId: string | null }) {
 }
 
 /** 독서기록부 · 내 서재 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
-export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string }) | null }) {
+export function ScreenBar({ viewer }: { viewer: MenuViewer | null }) {
   const pathname = usePathname();
   const router = useRouter();
   const seenBy = use(SeenContext);

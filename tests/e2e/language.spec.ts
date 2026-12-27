@@ -379,7 +379,9 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await profile.click();
       await check("프로필");
       await entry(1).click();
-      await check("내려받기 알림");
+      await expect(popup.locator("ol")).toBeVisible();
+      await check("내려받기");
+      await shut();
       await profile.click();
       await entry(0).click();
       await expect(page.locator("#nickname")).toBeVisible();

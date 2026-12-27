@@ -24,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ExportDialog } from "@/features/export/ExportDialog";
 import { InquiryDialog } from "@/features/inquiry/InquiryDialog";
 import { useToast } from "@/features/bookshelf/use-toast";
 import { useT } from "@/i18n/client";
@@ -33,6 +34,7 @@ import { signOut } from "./actions";
 
 /** 보는 사람 자신. 닉네임이 없으면 null */
 export interface MenuViewer {
+  publicId: string;
   nickname: string | null;
 }
 
@@ -46,27 +48,16 @@ interface ProfileMenuProps {
 interface MenuEntry {
   Icon: ComponentType<IconProps>;
   label: string;
-  /** 이름 바로 옆의 작은 표시. 낭독기에도 이름에 이어 읽힌다 */
-  badge?: string;
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
 }
 
-function EntryBody({ Icon, label, badge }: MenuEntry) {
+function EntryBody({ Icon, label }: MenuEntry) {
   return (
     <>
       <Icon />
-      {badge ? (
-        <span className="flex items-center gap-2">
-          {label}{" "}
-          <span className="shrink-0 rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-gold">
-            {badge}
-          </span>
-        </span>
-      ) : (
-        label
-      )}
+      {label}
     </>
   );
 }
@@ -82,7 +73,7 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
   const suffix = t("profile.suffix");
   const name = nickname ? nickname + suffix : t("profile.anonymous");
   /** 메뉴에서 띄운 창 */
-  const [showing, setShowing] = useState<"info" | "inquiry" | null>(null);
+  const [showing, setShowing] = useState<"info" | "export" | "inquiry" | null>(null);
   const { toast, notify } = useToast();
   const [leaving, start] = useTransition();
 
@@ -125,12 +116,7 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
     ...(signedIn
       ? [
           { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
-          {
-            Icon: ExportIcon,
-            label: t("profile.export"),
-            badge: t("profile.exportBadge"),
-            onSelect: () => notify(t("profile.exportSoon")),
-          },
+          { Icon: ExportIcon, label: t("profile.export"), onSelect: () => show("export") },
         ]
       : []),
     { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
@@ -229,6 +215,14 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
             setRenamed(changed);
             router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
           }}
+        />
+      )}
+      {viewer && (
+        <ExportDialog
+          open={showing === "export"}
+          onClose={() => setShowing(null)}
+          finalFocus={buttonRef}
+          shelfId={viewer.publicId}
         />
       )}
       {leaving && <LeavingIndicator />}

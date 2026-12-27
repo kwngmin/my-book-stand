@@ -18,6 +18,7 @@ const pathsOf = (id: string) => [
   `/api/shelf/${id}/2026`,
   `/api/shelf/${id}/1800`,
   `/api/library/${id}`,
+  `/api/export/${id}`,
 ];
 const KINDS: Record<string, Record<string, string>> = {
   문서: {},
