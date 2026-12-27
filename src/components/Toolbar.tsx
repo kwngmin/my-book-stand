@@ -5,16 +5,15 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
 import { isPublicId } from "@/lib/public-id";
-import { AwardIcon, FriendsIcon, HomeIcon, LibraryIcon } from "./icons";
-import { noteScreen, noteViewer } from "./leave-shelf";
+import { AwardIcon, HomeIcon, LibraryIcon } from "./icons";
+import { noteViewer } from "./my-shelf";
 import styles from "./toolbar.module.css";
 
-type Tab = "home" | "library" | "rank" | "friends";
+type Tab = "home" | "library" | "rank";
 
 const TABS = [
   { tab: "home", label: "nav.stand", Icon: HomeIcon },
   { tab: "library", label: "nav.libraryPublic", Icon: LibraryIcon },
-  { tab: "friends", label: "nav.friends", Icon: FriendsIcon },
   { tab: "rank", label: "nav.awards", Icon: AwardIcon },
 ] as const;
 
@@ -42,7 +41,7 @@ interface ToolbarProps {
   viewerShelf: string | null;
 }
 
-/** 독서기록부(home) · 내 서재(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 독서기록부(home) · 내 서재(library) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const t = useT();
   const router = useRouter();
@@ -53,11 +52,8 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
   /** 툴바에 없는 화면(고객센터)이면 null */
   const here = ((): Tab | null => {
     if (shelf) return params.get("view") === "library" ? "library" : "home";
-    if (pathname === "/rank") return "rank";
-    return pathname === "/friends" ? "friends" : null;
+    return pathname === "/rank" ? "rank" : null;
   })();
-  const search = params.toString();
-  useEffect(() => noteScreen(search ? `${pathname}?${search}` : pathname), [pathname, search]);
   useEffect(() => noteViewer(viewerShelf), [viewerShelf]);
   /** 새 화면이 오기 전에 누른 것부터 바꾼다 */
   const [current, setCurrent] = useOptimistic<Tab | null>(here);
@@ -71,7 +67,6 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
   /** 두 번째 버튼이 내 책으로 가는지. 버튼의 폭은 이름과 상관없이 같아 이름만 바뀐다 */
   const isMine = home !== null && home === viewerShelf;
   const hrefOf = (tab: Tab) => {
-    if (tab === "friends") return "/friends";
     if (tab === "rank") return home ? `/rank?from=${home}` : "/rank";
     if (!home) return "/"; // 로그인하지 않았으면 소개 화면으로 간다
     const query = new URLSearchParams();
@@ -86,7 +81,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
 
   const go = (tab: Tab, href: string) => {
     if (returning.current || (tab === here && current === here)) return;
-    // 이웃의 책장을 보다가 둘러보기에 왔으면 독서기록부는 내 책장이다. 그때는 돌아가지 않고 새로 연다
+    // 남의 책장을 보다가 고객센터에 왔으면 독서기록부는 내 책장이다. 그때는 돌아가지 않고 새로 연다
     if (!shelf && isShelfTab(tab) && cameFromShelf.current && last.shelf === home) {
       cameFromShelf.current = false;
       returning.current = true;

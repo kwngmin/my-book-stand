@@ -1,6 +1,7 @@
 export interface Profile {
   id: string;
   publicId: string;
+  /** 본인에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
   displayName: string;
   createdAt: Date;
 }
@@ -61,17 +62,6 @@ export interface InquiryLimits {
   perProfile: number;
 }
 
-/** 내 목록에 저장한 이웃 */
-export interface Friend {
-  publicId: string;
-  /** 이웃이 지금 쓰는 닉네임 */
-  displayName: string;
-  /** 내가 붙인 메모. 저장한 사람에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
-  memo: string | null;
-}
-
-export type AddFriendResult = "added" | "missing" | "self" | "already" | "full";
-
 export interface Notice {
   id: string;
   title: string;
@@ -91,12 +81,12 @@ export interface Repository {
   findProfile(id: string): Promise<Profile | null>;
   findProfileByPublicId(publicId: string): Promise<Profile | null>;
   /**
-   * 처음 로그인한 사용자의 프로필을 만든다. 닉네임은 정해지지 않은 상태로, 그 자리에 publicId 를 넣어 둔다.
-   * 이미 있으면 그대로 돌려준다. 사용자가 바꾼 닉네임도 publicId 도 바뀌지 않는다.
+   * 로그인한 사용자의 프로필. 없으면 nickname 으로 만들고, 있는데 닉네임이 정해지지 않았으면 nickname 으로 채운다.
+   * 이미 정해진 닉네임과 publicId 는 바뀌지 않는다. nickname 이 null 이면 정해지지 않은 채로 둔다(그 자리에 publicId 를 넣는다).
    */
-  ensureProfile(id: string): Promise<Profile>;
+  ensureProfile(id: string, nickname?: string | null): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
-  /** 책장 기록과 로그인해서 보낸 문의, 이웃 목록까지 함께 지운다. 남의 목록에서도 사라진다 */
+  /** 책장 기록과 로그인해서 보낸 문의까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
@@ -126,16 +116,6 @@ export interface Repository {
   addInquiry(inquiry: NewInquiry, limits: InquiryLimits): Promise<boolean>;
   /** before 보다 먼저 온 문의를 모두 지운다 */
   deleteOldInquiries(before: Date): Promise<void>;
-
-  /** 내 목록에 저장한 이웃. 최근에 추가한 사람부터 */
-  listFriends(profileId: string): Promise<Friend[]>;
-  /** friendId(프로필 id)를 내가 저장했으면 그 이웃, 아니면 null */
-  findFriend(profileId: string, friendId: string): Promise<Friend | null>;
-  /** 코드(publicId)의 주인을 내 목록에 넣는다. 상대의 목록은 바뀌지 않는다 */
-  addFriend(profileId: string, publicId: string, memo?: string | null): Promise<AddFriendResult>;
-  /** null 이면 메모를 지운다. 내 목록에 없으면 false */
-  setFriendMemo(profileId: string, publicId: string, memo: string | null): Promise<boolean>;
-  removeFriend(profileId: string, publicId: string): Promise<void>;
 
   /** 공개한 공지만. 최근 글부터 */
   listNotices(): Promise<Omit<Notice, "body">[]>;

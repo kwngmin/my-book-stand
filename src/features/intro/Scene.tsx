@@ -7,7 +7,7 @@ import styles from "./scenes.module.css";
 import { TitleText } from "./TitleText";
 
 type TitleKey = ComponentProps<typeof TitleText>["k"];
-type BodyKey = "intro.yearsBody" | "intro.notesBody" | "intro.awardsBody" | "intro.friendsBody";
+type BodyKey = "intro.yearsBody" | "intro.notesBody" | "intro.awardsBody";
 
 /** 기능 하나를 보여 주는 장면. 제목과 설명은 같은 글자로, 그림의 구도는 장면마다 다르게 둔다 */
 export function Scene({

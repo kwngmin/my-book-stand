@@ -1,13 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { nicknameOf } from "@/features/account/nickname";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
-import { FRIENDS_MAX } from "@/features/friends/limits";
 import { SERVICE_NAME } from "@/i18n/messages/service-name";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
 import { planAdding, sortByIds, uniqueBooks } from "@/lib/repository/library";
-import type { Entry, Friend, NewInquiry, Notice, Profile, Repository } from "@/lib/repository/types";
+import type { Entry, NewInquiry, Notice, Profile, Repository } from "@/lib/repository/types";
 import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
@@ -22,8 +22,6 @@ interface DemoStore {
   /** 사용자마다 둔 연도 */
   years: Map<string, Set<number>>;
   inquiries: (NewInquiry & { at: number })[];
-  /** 저장한 순서대로 */
-  friends: { profileId: string; friendId: string; memo: string | null }[];
   clock: number;
 }
 
@@ -31,8 +29,8 @@ interface DemoStore {
 const NOTICES: (Notice & { published: boolean })[] = [
   {
     id: "00000000-0000-4000-8000-0000000000a2",
-    title: "둘러보기가 생겼습니다",
-    body: "내 정보에 있는 내 초대코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 독서기록부를 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
+    title: "책마다 메모를 남길 수 있습니다",
+    body: "펼친 책의 표지를 눌러 보세요.\n\n메모는 나만 볼 수 있습니다.\n궁금한 점은 https://example.com/notes 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
     createdAt: new Date("2026-12-28T03:00:00Z"),
     published: true,
   },
@@ -67,7 +65,6 @@ function seed(): DemoStore {
     entries: [],
     years: new Map(),
     inquiries: [],
-    friends: [],
     clock: 0,
   };
   const thisYear = currentYear();
@@ -129,26 +126,18 @@ const shelfOf = (profileId: string, year: number) =>
     .filter((e) => e.profileId === profileId && e.year === year)
     .sort((a, b) => (a.position ?? -1) - (b.position ?? -1) || b.createdAt - a.createdAt);
 
-const asFriend = ({ friendId, memo }: DemoStore["friends"][number]): Friend => {
-  const { publicId, displayName } = store.profiles.get(friendId)!;
-  return { publicId, displayName, memo };
-};
-const savedFriend = (profileId: string, publicId: string) =>
-  store.friends.find(
-    (f) => f.profileId === profileId && store.profiles.get(f.friendId)?.publicId === publicId,
-  );
-
 /** 메모리에만 있는 예시 저장소. 서버를 끄면 처음으로 돌아간다. 실제 연동을 확인하는 데 쓰지 않는다. */
 export const demoRepository: Repository = {
   findProfile: async (id) => store.profiles.get(id) ?? null,
   findProfileByPublicId: async (publicId) =>
     [...store.profiles.values()].find((p) => p.publicId === publicId) ?? null,
 
-  async ensureProfile(id) {
+  async ensureProfile(id, nickname = null) {
     const existing = store.profiles.get(id);
-    if (existing) return existing;
-    const publicId = createPublicId();
-    const profile = { id, publicId, displayName: publicId, createdAt: new Date() };
+    if (existing && (nickname === null || nicknameOf(existing) !== null)) return existing;
+    const publicId = existing?.publicId ?? createPublicId();
+    const createdAt = existing?.createdAt ?? new Date();
+    const profile = { id, publicId, displayName: nickname ?? publicId, createdAt };
     store.profiles.set(id, profile);
     return profile;
   },
@@ -164,7 +153,6 @@ export const demoRepository: Repository = {
     store.years.delete(id);
     store.entries = store.entries.filter((e) => e.profileId !== id);
     store.inquiries = store.inquiries.filter((q) => q.profileId !== id);
-    store.friends = store.friends.filter((f) => f.profileId !== id && f.friendId !== id);
   },
 
   async listYears(profileId) {
@@ -249,38 +237,6 @@ export const demoRepository: Repository = {
 
   async deleteOldInquiries(before) {
     store.inquiries = store.inquiries.filter((q) => q.at >= before.getTime());
-  },
-
-  listFriends: async (profileId) =>
-    store.friends
-      .filter((f) => f.profileId === profileId)
-      .toReversed()
-      .map(asFriend),
-
-  async findFriend(profileId, friendId) {
-    const saved = store.friends.find((f) => f.profileId === profileId && f.friendId === friendId);
-    return saved ? asFriend(saved) : null;
-  },
-
-  async addFriend(profileId, publicId, memo = null) {
-    const friend = [...store.profiles.values()].find((p) => p.publicId === publicId);
-    if (!friend) return "missing";
-    if (friend.id === profileId) return "self";
-    if (savedFriend(profileId, publicId)) return "already";
-    if (store.friends.filter((f) => f.profileId === profileId).length >= FRIENDS_MAX) return "full";
-    store.friends.push({ profileId, friendId: friend.id, memo });
-    return "added";
-  },
-
-  async setFriendMemo(profileId, publicId, memo) {
-    const saved = savedFriend(profileId, publicId);
-    if (saved) saved.memo = memo;
-    return saved !== undefined;
-  },
-
-  async removeFriend(profileId, publicId) {
-    const saved = savedFriend(profileId, publicId);
-    store.friends = store.friends.filter((f) => f !== saved);
   },
 
   listNotices: async () =>

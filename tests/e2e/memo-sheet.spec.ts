@@ -302,11 +302,6 @@ test("바텀시트를 끌어내려 닫을 때 옅어진 막이 다시 어두워�
 test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 바뀌면 닫힌다", async ({ browser }) => {
   const context = await browser.newContext(PHONE);
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    navigator.share = async () => {
-      document.title = `공유 ${navigator.userActivation.isActive}`;
-    };
-  });
   await signIn(page);
   const touch = await touchOn(context, page);
   const profile = page.getByRole("button", { name: "프로필 메뉴" });
@@ -321,7 +316,6 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(menu.getByRole("listitem")).toHaveText([
     "내 정보",
     "내려받기 준비 중",
-    "공유하기",
     "고객센터",
     "문의하기",
     "로그아웃",
@@ -343,12 +337,6 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(profile).toBeFocused();
   await open();
   await page.touchscreen.tap(195, 200);
-  await expect(menu).toHaveCount(0);
-
-  // 공유는 누른 순간에 부른다
-  await open();
-  await menu.getByRole("button", { name: "공유하기" }).tap();
-  await expect(page).toHaveTitle("공유 true");
   await expect(menu).toHaveCount(0);
 
   // 잇달아 눌러도 내려가며 지나가는 다른 항목이 눌리지 않고, 시트가 닫힌 뒤 내 정보가 뜬다

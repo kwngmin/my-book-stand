@@ -42,11 +42,10 @@ const seen = (page: Page) =>
   page.evaluate(() => (window as unknown as { seen: { early: number; shift: number } }).seen);
 
 for (const [name, mark] of [
-  ["둘러보기", "[data-skeleton]"],
   ["어워드", "[data-skeleton]"],
   ["기록부", "[data-loading-indicator]"],
 ] as const) {
-  const from = name === "어워드" ? "/friends" : "/rank";
+  const from = name === "어워드" ? "/support" : "/rank";
   const loading = (page: Page) => page.locator("main[aria-busy=true]").filter({ visible: true });
 
   test(`${name} 을(를) 늦게 열면 200ms 뒤에 표시가 나왔다가 내용으로 바뀌고, 아무것도 밀리지 않는다`, async ({
@@ -108,12 +107,15 @@ test("처음 찾을 때는 스켈레톤이, 다시 찾을 때는 옛 결과 위�
 
 test("저장하는 동안 버튼은 곧바로 꺼지고 가운데에 표시가 돈다. 버튼의 폭은 그대로다", async ({ page }) => {
   await actAs(page, "demo-reader-15");
-  await page.goto("/friends");
+  await page.goto("/support");
   await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
+  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  const input = page.getByLabel("닉네임", { exact: true });
+  await expect(input).toBeEnabled();
   await slow(page, forAction, 1000);
-  await page.locator("[data-add-friend]").click();
-  await page.locator("#friend-code").fill("dem2reader");
-  const save = page.getByRole("dialog").getByRole("button", { name: "추가", exact: true });
+  await input.fill("느린 사람");
+  const save = page.getByRole("dialog").getByRole("button", { name: "닉네임 변경하기" });
   // 창이 열리는 움직임(scale)에 흔들리지 않게 잰다
   const width = () => save.evaluate((el) => (el as HTMLElement).offsetWidth);
   const before = await width();
@@ -127,7 +129,7 @@ test("저장하는 동안 버튼은 곧바로 꺼지고 가운데에 표시가 �
     return [offsetParent!.clientWidth, el.parentElement!.clientWidth, el.clientWidth];
   });
   expect(mark).toEqual([before - 2, before - 2, 24]);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("닉네임을 바꿨습니다")).toBeVisible();
 });
 
 test("로그인을 기다리는 동안 화면 가운데에 표시가 뜨고, 뒤로 돌아오면 남아 있지 않다", async ({ page }) => {
@@ -180,7 +182,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await actAs(page, "demo-reader-14");
-  await page.goto("/rank");
+  await page.goto("/support");
   await page.waitForLoadState("networkidle");
   await slow(page, forScreen, 1200);
   const moving = () =>
@@ -190,7 +192,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
         .filter((each) => each.effect?.getTiming().iterations === Infinity)
         .map((each) => (each as CSSAnimation).animationName.replace(/^.*?_|_.*$/g, "")),
     );
-  await tab(page, "둘러보기").click();
+  await tab(page, "어워드").click();
   await expect(page.locator("main [data-skeleton]")).toHaveCSS("opacity", "1");
   expect(await moving()).toEqual([]);
   await expect(page.locator("main [data-skeleton]")).toHaveCount(0);

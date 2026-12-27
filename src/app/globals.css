@@ -44,7 +44,6 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gold: var(--gold);
-  --color-brown: var(--brown);
   --color-star-off: var(--star-off);
   --color-floor: var(--floor);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -69,12 +68,12 @@
   /* 책장 위의 줄에 있는 버튼을 누르는 높이. 줄이 낮으면 그 아래까지 쓴다 */
   --bar-touch: 48px;
   /*
-   * 툴바의 네 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
-   * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 14px 은 툴바 안쪽의 여백과 버튼 사이다.
-   * 가장 긴 이름(일본어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
+   * 툴바의 세 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
+   * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 12px 은 툴바 안쪽의 여백과 버튼 사이다.
+   * 가장 긴 이름(한국어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
    */
-  --tool-label: min(0.6875rem, 13px, (100vw - 94px) / 20.2);
-  --tool-width: min(var(--tool-label) * 26 + 14px, 100vw - 80px);
+  --tool-label: min(0.6875rem, 13px, (100vw - 92px) / 15.15);
+  --tool-width: min(var(--tool-label) * 19.5 + 12px, 100vw - 80px);
   --tool-radius: 32px;
   --tool-height: 64px;
   --tool-bottom: calc(var(--note-height) + 2px + env(safe-area-inset-bottom));
@@ -92,8 +91,6 @@
   --foreground: #f1ece4;
   --muted-foreground: #b9ad9c;
   --gold: #e9c46a;
-  /* 파비콘의 갈색 책과 같은 색. 둘러보기의 베타 딱지에 쓴다. 위에 얹는 글자는 검은색만 4.5:1 을 넘는다(4.8:1) */
-  --brown: #c8553d;
   /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
   --star-off: #707070;
   --floor: #1f1c19;
@@ -155,7 +152,11 @@
 @media (width < 372px) {
   :root {
     --icon-button: 40px;
-    /* 버튼이 좁아 둥근 끝이 긴 이름에 닿는다 */
+  }
+}
+/* 툴바가 제 폭을 다 펴지 못한다. 버튼이 좁아 둥근 끝이 긴 이름에 닿는다 */
+@media (width < 307px) {
+  :root {
     --tool-radius: 16px;
   }
 }
@@ -165,7 +166,7 @@
     --tool-margin: 24px;
     --tool-label: min(0.6875rem, 13px);
     --tool-width: 72px;
-    --tool-height: 270px;
+    --tool-height: 204px;
     --tool-radius: 32px;
     --side-nav: calc(var(--tool-margin) + var(--tool-width) + 12px + env(safe-area-inset-left));
     --side-right: clamp(0px, 100vw - 896px - var(--side-nav), var(--side-nav));
@@ -184,7 +185,7 @@
     --tool-width: 64px;
     /* 버튼이 낮아 완전히 둥글면 긴 이름의 양 끝이 바탕 밖으로 나간다 */
     --tool-radius: 20px;
-    --tool-height: 198px;
+    --tool-height: 150px;
     --screen-min: calc(var(--app-bar) + 254px);
   }
 }

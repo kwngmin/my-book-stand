@@ -43,7 +43,7 @@ export function SeenBy({ publicId }: { publicId: string | null }) {
   return null;
 }
 
-/** 독서기록부 · 내 서재 · 둘러보기 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
+/** 독서기록부 · 내 서재 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
 export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string }) | null }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -51,10 +51,9 @@ export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string
   const seenBy = use(SeenContext);
   const mine = viewer?.publicId ?? null;
   const shelf = /^\/s\/([^/]+)/.exec(pathname)?.[1] ?? null;
-  const ranking = pathname === "/rank";
   // 어워드는 보던 책장에서 이어진 화면이다. 곧장 들어왔으면 내 책장으로 본다
   const from = params.get("from");
-  const here = ranking ? (from && isPublicId(from) ? from : mine) : shelf;
+  const here = pathname === "/rank" ? (from && isPublicId(from) ? from : mine) : shelf;
 
   useEffect(() => {
     if (seenBy !== undefined && seenBy !== mine) router.refresh();
@@ -62,12 +61,7 @@ export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string
 
   return (
     <AppBar>
-      <ProfileMenu
-        key={mine}
-        viewer={viewer}
-        myShelfHref={mine && mine !== here ? `/s/${mine}` : null}
-        shareParam={ranking ? "year" : undefined}
-      />
+      <ProfileMenu key={mine} viewer={viewer} myShelfHref={mine && mine !== here ? `/s/${mine}` : null} />
     </AppBar>
   );
 }

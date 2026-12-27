@@ -183,7 +183,7 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ] as const)
-  test(`${width}×${height} 네 화면과 고객센터의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({
+  test(`${width}×${height} 세 화면과 고객센터의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -192,7 +192,7 @@ for (const [width, height] of [
     await expect(page.getByRole("listbox")).toBeVisible();
     const shelf = new URL(page.url()).pathname;
     const seen: Record<string, unknown> = {};
-    for (const path of [shelf, `${shelf}?view=library`, "/friends", "/rank", "/support"]) {
+    for (const path of [shelf, `${shelf}?view=library`, "/rank", "/support"]) {
       await page.goto(path);
       const text = page.locator("main .bar-title:visible").filter({ hasText: /./ });
       await expect(text).toHaveCount(1);
@@ -251,13 +251,13 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
   await check(2025);
   await close(page);
   // 올해의 순위에서 연 채로 뒤로 갔다가 앞으로 온다
-  await nav.getByRole("link", { name: "둘러보기" }).click();
-  await expect(page).toHaveURL(/\/friends/);
+  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await expect(page).toHaveURL(/\/s\//);
   await nav.getByRole("link", { name: "어워드" }).click();
   await expect(page.getByText("2026년에 많이 읽은 책")).toBeAttached();
   await check(2026);
   await page.goBack();
-  await expect(page).toHaveURL(/\/friends/);
+  await expect(page).toHaveURL(/\/s\//);
   await expect(dialog(page)).toHaveCount(0);
   await page.goForward();
   await expect(page).toHaveURL(/\/rank/);

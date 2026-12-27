@@ -28,7 +28,7 @@ async function pickYear(page: Page, year: number) {
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
 /** 네 화면을 오가는 툴바 */
-const tab = (page: Page, name: "기록부" | "내 서재" | "서재" | "어워드" | "둘러보기") =>
+const tab = (page: Page, name: "기록부" | "내 서재" | "서재" | "어워드") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록 열기" }).click();
 const closeList = async (page: Page) => {
@@ -552,7 +552,7 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   for (const store of [/예스24에서 보기/, /알라딘에서 보기/])
     await expect(page.locator("main").getByRole("link", { name: store })).toBeVisible();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "고객센터", "문의하기"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "고객센터", "문의하기"]);
   const library = await (await request.get("/api/library/dem2reader")).text();
   expect(library).not.toMatch(/profileId|displayName|demo-reader|memo/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
@@ -648,7 +648,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드|둘러보기)$/;
+        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];
@@ -2073,22 +2073,6 @@ test("손잡이가 아닌 곳을 밀면 스크롤되고, 손잡이를 끌다 터
   await touch("touchEnd", []);
   await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   await context.close();
-});
-
-test("공유하기는 연도 없이 책장 주소를 건넨다", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.assign(navigator, { share: undefined });
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: async (text: string) => Object.assign(window, { copied: text }) },
-    });
-  });
-  await page.goto(`${VISITOR}?year=2025`);
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "공유하기" }).click();
-  await expect(page.getByText("주소를 복사했습니다")).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toMatch(
-    /\/s\/dem2reader$/,
-  );
 });
 
 test.describe("고해상도 화면", () => {

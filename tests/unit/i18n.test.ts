@@ -83,16 +83,17 @@ test.each(Object.entries(TRANSLATIONS))(
   },
 );
 
-/** 책은 독서기록부에 추가하고 뺀다. 책장과 선반, 실제로 꽂는 듯한 말, 옛 화면 이름과 옛 서비스 이름, "평점"은 쓰지 않는다 */
+/** 책은 독서기록부에 추가하고 뺀다. 책장과 선반, 실제로 꽂는 듯한 말, 옛 화면 이름과 옛 서비스 이름, "평점"은 쓰지 않는다.
+ * 없앤 기능(둘러보기 · 이웃 · 초대코드 · 공유하기)의 말도 남기지 않는다 */
 const OLD_WORDS: Record<Locale, RegExp> = {
-  ko: /꽂|책장|선반|모아보기|평점|스탠드|MyBookStand(?!ard)/,
-  en: /shel(f|v)|^by year$|MyBookStand(?!ard)/i,
-  "zh-Hans": /摆|插|上架|书架|书柜|按年份$|MyBookStand(?!ard)/,
-  "zh-Hant": /擺|插|上架|書架|書櫃|依年份$|MyBookStand(?!ard)/,
-  ja: /挿|差し込|並べ(?!替え)|本棚|書棚|年別|MyBookStand(?!ard)/,
+  ko: /이웃|초대|둘러보|공유|꽂|책장|선반|모아보기|평점|스탠드|MyBookStand(?!ard)/,
+  en: /neighbou?r|friend|invit|explore|\bshar(e|ing)|shel(f|v)|^by year$|MyBookStand(?!ard)/i,
+  "zh-Hans": /邻居|邀请|逛|分享|备注|摆|插|上架|书架|书柜|按年份$|MyBookStand(?!ard)/,
+  "zh-Hant": /鄰居|邀請|逛|分享|備註|擺|插|上架|書架|書櫃|依年份$|MyBookStand(?!ard)/,
+  ja: /近所|招待|見てまわ|共有|挿|差し込|並べ(?!替え)|本棚|書棚|年別|MyBookStand(?!ard)/,
 };
 
-test("옛 화면 이름과 책을 실제로 꽂는 듯한 말이 화면의 글에 없다", () => {
+test("옛 화면 이름과 책을 실제로 꽂는 듯한 말, 없앤 기능의 말이 화면의 글에 없다", () => {
   for (const [locale, messages] of Object.entries({ ko, ...TRANSLATIONS }) as [Locale, Messages][])
     for (const key of Object.keys(messages) as MessageKey[])
       for (const text of forms(messages[key]))

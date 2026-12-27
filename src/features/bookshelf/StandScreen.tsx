@@ -12,14 +12,11 @@ import {
   type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
-import { BackFromShelf } from "@/components/BackFromShelf";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
-import type { SavedFriend } from "@/features/friends/find-friend";
-import { FriendName } from "@/features/friends/FriendName";
 import { addingKey, setAdding } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
@@ -56,10 +53,6 @@ interface StandScreenProps {
   initialView: ShelfView;
   /** 본인 책장인지. 남의 책장은 고칠 수 없다 */
   isOwner: boolean;
-  /** 보는 사람이 로그인했는지. 이웃의 책장에서 뒤로 갈 곳이 달라진다 */
-  signedIn: boolean;
-  /** 뒤로 가기 버튼에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있다 */
-  friend: SavedFriend | null;
   demo: boolean;
 }
 
@@ -68,7 +61,7 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, signedIn, friend, demo } = props;
+  const { shelfId, currentYear, isOwner, demo } = props;
   // 홈과 내 서재는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
@@ -294,7 +287,7 @@ export function StandScreen(props: StandScreenProps) {
     </div>
   );
   // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다.
-  // 이웃의 것은 내 것이 아니므로 "내 서재"가 아니라 "서재"다
+  // 남의 것은 내 것이 아니므로 "내 서재"가 아니라 "서재"다
   const LibraryTitle = isOwner && inLibrary ? "h1" : "h2";
   const head = (
     <div className={styles.head}>
@@ -329,20 +322,7 @@ export function StandScreen(props: StandScreenProps) {
 
       <main className={styles.screen}>
         <div className={styles.bar}>
-          {isOwner ? (
-            head
-          ) : (
-            <div className={styles.lead}>
-              <BackFromShelf signedIn={signedIn}>
-                {friend && (
-                  <span data-friend className={styles.friend}>
-                    <FriendName {...friend} />
-                  </span>
-                )}
-              </BackFromShelf>
-              {head}
-            </div>
-          )}
+          {head}
           {inLibrary ? (
             // 정렬하기(Library.tsx)가 서는 자리
             <span className="invisible w-[48px] shrink-0" />

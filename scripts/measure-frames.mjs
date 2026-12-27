@@ -377,53 +377,12 @@ const SCENARIOS = {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
     }
-    // 둘러보기에서 이웃의 책장으로 갔다가 내 책장으로. 저장한 이웃이 있어야 뒤로 가기의 이름과 메모까지 그린다
-    const nav = page.getByRole("navigation", { name: "화면" });
-    for (let i = 0; i < 2; i++) {
-      await nav.getByRole("link", { name: "둘러보기" }).click();
-      await page.locator("[data-friend-row]").first().waitFor();
-      await wait(page, 650);
-      await page.locator("[data-friend-row]").first().click();
-      await wait(page, 1400);
-      await nav.getByRole("link", { name: "둘러보기" }).click();
-      await wait(page, 650);
-      await nav.getByRole("link", { name: "독서기록부" }).click();
-      await wait(page, 900);
-    }
     // 연달아 누르기
     for (const name of ["내 서재", "독서기록부", /어워드/, "내 서재", /어워드/, "독서기록부"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }
     await wait(page, 700);
-  },
-  // 이웃의 책장에 들어가 넘기고, 연도를 바꾸고, 책 추가 창을 열어 보고, 뒤로 가기로 나온다
-  "이웃 책장 드나들기": async (page) => {
-    const nav = page.getByRole("navigation", { name: "화면" });
-    await nav.getByRole("link", { name: "둘러보기" }).click();
-    await wait(page, 650);
-    for (let i = 0; i < 4; i++) {
-      await page.locator("[data-friend-row]").first().click();
-      await page.locator("main [data-back]").filter({ visible: true }).waitFor();
-      await wait(page, 1300);
-      for (let j = 0; j < 4; j++) {
-        await page.keyboard.press("ArrowRight");
-        await wait(page, 250);
-      }
-      if (i % 2) {
-        await nav.getByRole("link", { name: "내 서재" }).click();
-        await wait(page, 500);
-        await page.getByRole("button", { name: "책 추가", exact: true }).click();
-        await wait(page, 450);
-        await page.keyboard.press("Escape");
-        await wait(page, 350);
-      }
-      await page.locator("main [data-back]").filter({ visible: true }).click();
-      await page.locator("[data-friend-row]").first().waitFor();
-      await wait(page, 650);
-    }
-    await nav.getByRole("link", { name: "독서기록부" }).click();
-    await wait(page, 900);
   },
   // 응답을 1.5초씩 늦춘다. 표시가 나타나고, 도는 동안과, 내용으로 바뀌는 순간
   "기다리는 표시": async (page) => {
@@ -435,7 +394,7 @@ const SCENARIOS = {
     };
     await page.route("**/*", late);
     const nav = page.getByRole("navigation", { name: "화면" });
-    for (const name of [/어워드/, "둘러보기", "독서기록부", "내 서재"]) {
+    for (const name of [/어워드/, "독서기록부", "내 서재"]) {
       await nav.getByRole("link", { name }).click();
       await wait(page, 2400);
     }
@@ -468,19 +427,6 @@ const SCENARIOS = {
       await wait(page, 600);
       if (touch && i % 2) await pullSheet(page, 220, 10, 0);
       else await page.keyboard.press("Escape");
-      await wait(page, 450);
-    }
-    await nav.getByRole("link", { name: "독서기록부" }).click();
-    await wait(page, 900);
-  },
-  "이웃 추가 창 여닫기": async (page) => {
-    const nav = page.getByRole("navigation", { name: "화면" });
-    await nav.getByRole("link", { name: "둘러보기" }).click();
-    await wait(page, 650);
-    for (let i = 0; i < 4; i++) {
-      await page.locator("[data-add-friend]").click();
-      await wait(page, 450);
-      await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
       await wait(page, 450);
     }
     await nav.getByRole("link", { name: "독서기록부" }).click();
@@ -588,28 +534,8 @@ const INTRO = {
   },
 };
 
-/** 저장한 이웃이 있어야 목록과 이웃 책장의 이름까지 그린다 */
-const saveNeighbor = async (page) => {
-  const nav = page.getByRole("navigation", { name: "화면" });
-  await nav.getByRole("link", { name: "둘러보기" }).click();
-  const add = page.locator("[data-add-friend]");
-  await add.waitFor();
-  if ((await page.locator("[data-friend-row]").count()) === 0) {
-    await add.click();
-    await page.locator("#friend-code").fill("dem2nanum2");
-    await page.keyboard.press("Enter");
-    await page.getByRole("dialog").waitFor({ state: "detached" });
-  }
-  await nav.getByRole("link", { name: "독서기록부" }).click();
-  await page.getByRole("listbox").waitFor();
-  await wait(page, 800);
-};
-
 /** 재기 전에 할 일 */
 const PREPARE = {
-  "화면 오가기": saveNeighbor,
-  "이웃 책장 드나들기": saveNeighbor,
-  "이웃 추가 창 여닫기": saveNeighbor,
   "정렬 여닫고 고르기": async (page) => {
     await page.route("**/api/library/*", async (route) => {
       const response = await route.fetch();

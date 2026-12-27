@@ -9,7 +9,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AwardShelf } from "@/features/intro/AwardShelf";
 import { Ending } from "@/features/intro/Ending";
-import { FriendShelves } from "@/features/intro/FriendShelves";
 import styles from "@/features/intro/hero.module.css";
 import { IntroShelf } from "@/features/intro/IntroShelf";
 import { MemoScene } from "@/features/intro/MemoScene";
@@ -75,7 +74,6 @@ async function HomeOrShelf() {
           <YearShelves year={year} />
           <MemoScene />
           <AwardShelf year={year} />
-          <FriendShelves />
           <Ending>
             <Start />
           </Ending>

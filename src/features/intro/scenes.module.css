@@ -64,8 +64,7 @@
 
 /* 벽에 단 선반. 첫 장면의 선반과 같은 나무다 */
 .tier::after,
-.podium::after,
-.standing::after {
+.podium::after {
   content: "";
   position: absolute;
   inset: 100% 0 auto;
@@ -224,35 +223,6 @@
   }
 }
 
-/* ── 둘러보기: 벽의 양쪽 끝에 어긋나게 단 이웃들의 선반 ── */
-.wall {
-  display: grid;
-  gap: 40px;
-  margin-top: 40px;
-}
-.ledge {
-  --k: min(0.27vw, 1.7px);
-  width: fit-content;
-}
-.ledge:nth-child(even) {
-  justify-self: end;
-}
-.standing {
-  position: relative;
-  padding-inline: var(--edge) 44px;
-}
-.ledge:nth-child(even) .standing {
-  padding-inline: 44px var(--edge);
-}
-.owner {
-  margin-top: calc(var(--plank) + 12px);
-  padding-inline: var(--edge);
-  font-size: 1.125rem;
-}
-.ledge:nth-child(even) .owner {
-  padding-left: 44px;
-}
-
 @media (min-width: 1000px) {
   .scene {
     --plank: 20px;
@@ -346,62 +316,5 @@
   }
   .winner:last-child {
     --w: 15.5vw;
-  }
-
-  .friends {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .friends {
-    --pool: 70vw 70% at 62% 50%;
-  }
-  .friends > * {
-    grid-area: 1 / 1;
-  }
-  .friends .words {
-    align-self: start;
-    width: 46vw;
-  }
-  .wall {
-    grid-template-columns: 54fr 46fr;
-    gap: 5vw 0;
-    margin-top: 0;
-  }
-  .ledge {
-    --k: 0.138vw;
-  }
-  /* 글이 비워 준 오른쪽 위에 한 단, 그 아래에 어긋나게 두 단 */
-  .ledge:nth-child(1) {
-    grid-area: 1 / 2;
-    justify-self: end;
-  }
-  .ledge:nth-child(1) .standing {
-    padding-inline: 4vw var(--edge);
-  }
-  .ledge:nth-child(1) .owner {
-    padding-left: 4vw;
-  }
-  .ledge:nth-child(2) {
-    grid-area: 2 / 1;
-    justify-self: start;
-    margin-top: -9vw;
-  }
-  .ledge:nth-child(2) .standing {
-    padding-inline: var(--edge) 6vw;
-  }
-  .ledge:nth-child(2) .owner {
-    padding-left: var(--edge);
-  }
-  .ledge:nth-child(3) {
-    grid-area: 2 / 2;
-  }
-  .ledge:nth-child(3) .standing {
-    padding-inline: 4vw;
-  }
-  .ledge:nth-child(3) .owner {
-    padding-left: 4vw;
-  }
-  .owner {
-    font-size: 1.25rem;
   }
 }

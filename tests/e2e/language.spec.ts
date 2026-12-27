@@ -316,7 +316,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       };
       const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
         .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
-        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 이웃의 닉네임과 소개 화면의 예시 책
+        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 다른 예시 계정의 닉네임과 소개 화면의 예시 책
         .sort((a, b) => b.length - a.length);
       const check = async (where: string) => {
         await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
@@ -340,8 +340,6 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(page.getByRole("option").first()).toBeVisible();
       await check("소개");
       expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
-      await page.goto("/friends");
-      await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await check("기록부");
@@ -391,7 +389,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(popup).toHaveCount(1);
       await shut();
       await profile.click();
-      await entry(4).click();
+      await entry(3).click();
       await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
       await check("문의하기");
       await page.keyboard.press("Escape");
@@ -436,19 +434,6 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await page.locator("[data-ranking] li button").first().click();
       await check("어워드에서 추가");
       await shut();
-      await page.goto("/friends");
-      const adder = page.locator("[data-add-friend]:visible");
-      await expect(page.locator("section button")).toBeVisible();
-      await check("둘러보기");
-      await adder.click();
-      await page.locator("#friend-code").fill("x");
-      await page.locator("#friend-memo").fill("x".repeat(30));
-      await check("이웃 책장 추가");
-      await page.locator("#friend-memo").fill("");
-      await popup.locator("form button").click();
-      await expect(page.locator("#friend-code-message")).not.toBeEmpty();
-      await check("틀린 코드");
-      await shut();
       await page.goto("/s/dem2reader");
       await expect(page.locator("main [data-back]").filter({ visible: true })).toBeVisible();
       await check("이웃의 책장");
@@ -463,29 +448,24 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["기록부", "내 서재", "둘러보기", "어워드", "서재"],
-    en: ["Book Log", "My Library", "Explore", "Awards", "Library"],
-    "zh-Hans": ["读书记录", "我的书房", "逛逛", "榜单", "书房"],
-    "zh-Hant": ["讀書紀錄", "我的書房", "逛逛", "排行榜", "書房"],
-    ja: ["読書記録", "マイ書斎", "見てまわる", "アワード", "書斎"],
+    ko: ["기록부", "내 서재", "어워드", "서재"],
+    en: ["Book Log", "My Library", "Awards", "Library"],
+    "zh-Hans": ["读书记录", "我的书房", "榜单", "书房"],
+    "zh-Hant": ["讀書紀錄", "我的書房", "排行榜", "書房"],
+    ja: ["読書記録", "マイ書斎", "アワード", "書斎"],
   };
   await signIn(page);
   const mine = new URL(page.url()).pathname;
   const places: Record<string, unknown> = {};
   // 두 번째 버튼은 내 것으로 갈 때만 "내 서재"다. 이웃을 보다가 간 어워드에서도 그 이웃의 것으로 간다
   const visits = [mine, "/rank", "/s/dem2reader", "/rank?from=dem2reader"];
-  for (const [lang, [stand, library, explore, awards, theirs]] of Object.entries(NAMES))
+  for (const [lang, [stand, library, awards, theirs]] of Object.entries(NAMES))
     for (const path of visits) {
       await speak(page, lang);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(path);
       const tabs = page.locator("nav a");
-      await expect(tabs).toHaveText([
-        stand!,
-        path.includes("dem2reader") ? theirs! : library!,
-        explore!,
-        awards!,
-      ]);
+      await expect(tabs).toHaveText([stand!, path.includes("dem2reader") ? theirs! : library!, awards!]);
       for (const [width, height] of [
         [280, 653],
         [320, 568],
@@ -552,7 +532,7 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
   const shelf = new URL(page.url()).pathname;
   for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
     await speak(page, lang);
-    for (const [path, width] of [shelf, `${shelf}?view=library`, "/friends", "/rank"].flatMap((path) =>
+    for (const [path, width] of [shelf, `${shelf}?view=library`, "/rank"].flatMap((path) =>
       [280, 320, 390, 640, 1440].map((width) => [path, width] as const),
     )) {
       await page.setViewportSize({ width, height: 800 });

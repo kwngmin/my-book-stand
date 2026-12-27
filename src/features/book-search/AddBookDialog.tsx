@@ -24,7 +24,7 @@ interface AddBookDialogProps {
   year: number;
   /** 고를 수 있는 연도 */
   years: number[];
-  /** 이웃의 책장 위에 뜬 창인지. 내 책장에 꽂힌다고 적는다 */
+  /** 남의 책장 위에 뜬 창인지. 내 책장에 꽂힌다고 적는다 */
   visiting?: boolean;
   demo: boolean;
   onAdded: (added: AddedBooks) => void;
