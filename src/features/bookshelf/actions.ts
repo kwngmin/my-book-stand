@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { getBookNow, searchBooks } from "@/features/books/book-info";
-import type { BookSearchItem } from "@/features/books/types";
+import type { BookSearchResult } from "@/features/books/types";
 import { isIsbn13 } from "@/features/books/yes24-schema";
 import { getT } from "@/i18n/server";
 import { key, type Translate } from "@/i18n/translate";
@@ -143,18 +143,19 @@ const searchThrottle = createThrottle({ limit: 20, windowMs: 60_000 });
 
 const searchSchema = z.object({
   query: z.string().trim().min(1, key("add.queryEmpty")).max(100, key("add.queryLong")),
+  origin: z.enum(["BOOK", "FOREIGN"]),
 });
 
-export async function searchForBooks(input: unknown): Promise<ActionResult<{ items: BookSearchItem[] }>> {
-  return asOwner<z.infer<typeof searchSchema>, { items: BookSearchItem[] }>(
+export async function searchForBooks(input: unknown): Promise<ActionResult<BookSearchResult>> {
+  return asOwner<z.infer<typeof searchSchema>, BookSearchResult>(
     searchSchema,
     input,
-    async (owner, { query }) => {
+    async (owner, { query, origin }) => {
       if (!searchThrottle(owner.id)) return { ok: false, message: (await getT())("add.throttled") };
       // ISBN 은 978-89-… 처럼 줄을 넣어 붙여넣는 일이 많다
       const compact = query.replace(/[\s-]/g, "");
       const normalized = isIsbn13(compact) ? compact : query.replace(/\s+/g, " ");
-      return { ok: true, items: await searchBooks(normalized) };
+      return { ok: true, ...(await searchBooks(normalized, origin)) };
     },
   );
 }

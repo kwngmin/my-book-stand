@@ -1,6 +1,6 @@
 import "server-only";
 import { plateFromIsbn } from "@/features/books/color";
-import type { BookInfo, BookSearchItem } from "@/features/books/types";
+import type { BookInfo, BookOrigin, BookSearchItem } from "@/features/books/types";
 
 // 예시 데이터. 제목과 저자는 실제 고전이지만 ISBN · 크기 · 색 · 이미지는 모두 지어낸 값이다.
 type Row = readonly [
@@ -52,6 +52,18 @@ const ROWS: readonly Row[] = [
   ["인간 실격", "다자이 오사무", 120, 185, 11, "#8d99ae", "#1b1b2f"],
 ];
 
+/** 외국 책. 제목과 저자까지 모두 지어냈다. 국내의 "1984" 와 같은 말로도 찾을 수 있다 */
+const FOREIGN_ROWS: readonly Row[] = [
+  ["The Paper Harbor", "Mina Calderwood", 140, 216, 22, "#1f4e5f", "#f3f0e6"],
+  ["The Clockmaker's Orchard", "Tobias Fennimore", 135, 203, 27, "#7a3b2e", "#fbe9d0"],
+  ["Letters from the Winter of 1984", "Ingrid Solvang", 129, 198, 18, "#33415c", "#f1f5f9"],
+  ["A Field Guide to the Quiet", "Rowan Ashdell", 127, 178, 12, "#54713f", "#fdfbe8"],
+  ["The Last Lantern on Mercer Street", "Delphine Okoro-Hart", 152, 229, 34, "#2e2444", "#f5d547"],
+  ["Le Jardin des heures perdues", "Aurélien Vasselin", 110, 178, 14, "#e6d3b1", "#33261a"],
+  ["霧の駅の忘れもの", "朝比奈しおり", 106, 151, 13, "#8fa9b8", "#14202a"],
+  ["The Cartographer of Small Rooms", "Elias Thornbury", 140, 216, 30, "#8c2f39", "#fff1e6"],
+];
+
 const COUNT = 120;
 
 function demoIsbn(i: number) {
@@ -65,21 +77,17 @@ export interface DemoBook extends BookInfo {
   plate: { color: string; ink: string };
 }
 
-/** 실제로 섞여 들어올 경우를 고루 만든다: 책등 없음 · 표지 없음 · 깨진 이미지 · 늦은 이미지 */
-export const DEMO_BOOKS: readonly DemoBook[] = Array.from({ length: COUNT }, (_, i) => {
-  const [title, author, w, h, t, color, ink] = ROWS[i % ROWS.length]!;
-  const volume = Math.floor(i / ROWS.length);
+const toDemoBook = (row: Row, i: number, plate: DemoBook["plate"], volume = 0): DemoBook => {
+  const [title, author, w, h, t] = row;
   const isbn13 = demoIsbn(i);
   const noImages = i % 13 === 7;
-  const plate = volume === 0 ? { color, ink } : plateFromIsbn(isbn13);
-  const name = volume === 0 ? title : `${title} ${volume + 1}`;
   return {
     isbn13,
     itemId: 900_000 + i,
-    title: name,
+    title: volume === 0 ? title : `${title} ${volume + 1}`,
     author,
     publisher: "예시 출판사",
-    link: `https://www.yes24.com/Product/Search?${new URLSearchParams({ domain: "BOOK", query: title })}`,
+    link: `https://www.yes24.com/Product/Search?${new URLSearchParams({ domain: i < COUNT ? "BOOK" : "FOREIGN", query: title })}`,
     coverUrl: noImages ? null : `/demo-image/cover/${isbn13}/L`,
     spineUrl: noImages || i % 4 === 2 ? null : `/demo-image/spine/${isbn13}/L`,
     widthMm: w,
@@ -89,13 +97,27 @@ export const DEMO_BOOKS: readonly DemoBook[] = Array.from({ length: COUNT }, (_,
     status: "ready",
     plate,
   };
+};
+
+/** 실제로 섞여 들어올 경우를 고루 만든다: 책등 없음 · 표지 없음 · 깨진 이미지 · 늦은 이미지 */
+export const DEMO_BOOKS: readonly DemoBook[] = Array.from({ length: COUNT }, (_, i) => {
+  const row = ROWS[i % ROWS.length]!;
+  const volume = Math.floor(i / ROWS.length);
+  const plate = volume === 0 ? { color: row[5], ink: row[6] } : plateFromIsbn(demoIsbn(i));
+  return toDemoBook(row, i, plate, volume);
 });
 
-const byIsbn = new Map(DEMO_BOOKS.map((book) => [book.isbn13, book]));
+/** 검색으로만 나온다. 예시 책장에는 꽂혀 있지 않다 */
+const FOREIGN_BOOKS: readonly DemoBook[] = FOREIGN_ROWS.map((row, i) =>
+  toDemoBook(row, COUNT + i, { color: row[5], ink: row[6] }),
+);
+const ALL_BOOKS = [...DEMO_BOOKS, ...FOREIGN_BOOKS];
+
+const byIsbn = new Map(ALL_BOOKS.map((book) => [book.isbn13, book]));
 
 export const demoBook = (isbn13: string) => byIsbn.get(isbn13) ?? null;
 
-export const demoBookIndex = (isbn13: string) => DEMO_BOOKS.findIndex((book) => book.isbn13 === isbn13);
+export const demoBookIndex = (isbn13: string) => ALL_BOOKS.findIndex((book) => book.isbn13 === isbn13);
 
 export function findDemoBook(isbn13: string): BookInfo | null {
   const book = demoBook(isbn13);
@@ -105,20 +127,22 @@ export function findDemoBook(isbn13: string): BookInfo | null {
   return info;
 }
 
-export function searchDemoBooks(query: string): BookSearchItem[] {
+export function searchDemoBooks(query: string, origin: BookOrigin): BookSearchItem[] {
   const q = query.replace(/\s/g, "").toLowerCase();
-  return DEMO_BOOKS.filter(
-    (book) => book.isbn13 === q || `${book.title}${book.author}`.replace(/\s/g, "").toLowerCase().includes(q),
-  )
-    .slice(0, 20)
-    .map(({ isbn13, itemId, title, author, publisher, coverUrl, link }) => ({
-      isbn13,
-      itemId,
-      title,
-      author,
-      publisher,
-      publishedOn: "",
-      coverUrl: coverUrl ?? "",
-      link,
-    }));
+  const direct = demoBook(q);
+  const books = direct
+    ? [direct]
+    : (origin === "BOOK" ? DEMO_BOOKS : FOREIGN_BOOKS).filter((book) =>
+        `${book.title}${book.author}`.replace(/\s/g, "").toLowerCase().includes(q),
+      );
+  return books.slice(0, 20).map(({ isbn13, itemId, title, author, publisher, coverUrl, link }) => ({
+    isbn13,
+    itemId,
+    title,
+    author,
+    publisher,
+    publishedOn: "",
+    coverUrl: coverUrl ?? "",
+    link,
+  }));
 }
