@@ -19,33 +19,29 @@ interface CardProps {
   demo: boolean;
 }
 
-/** 아이콘과 숫자만 보이고, 낭독기는 글로 읽는다. 별점을 준 사람이 없으면 사람 수만 */
+/** 아이콘과 숫자만 보이고, 낭독기는 글로 읽는다 */
 function Stats({ item }: { item: RankItem }) {
   const t = useT();
   const { readers: count, averageRating } = item;
-  const rating = averageRating?.toFixed(1);
+  const rating = averageRating.toFixed(1);
   return (
     <p
       data-stats
       className="min-w-0 text-[13px] leading-[18px] font-semibold tabular-nums [&_svg]:size-4 max-[371px]:[&_svg]:size-3.5"
     >
-      <span className="sr-only">
-        {rating ? t("awards.rating", { count, rating }) : t("awards.readers", { count })}
-      </span>
+      <span className="sr-only">{t("awards.rating", { count, rating })}</span>
       <span aria-hidden className="flex flex-wrap items-center">
         <span className="flex items-center gap-[3px]">
           <GroupsIcon filled />
           {count}
         </span>
-        {rating && (
-          <span className="flex items-center">
-            <span className="mx-[4px] text-muted-foreground max-[371px]:mx-[2px]">·</span>
-            <span className="flex items-center gap-[3px]">
-              <StarIcon filled className="text-gold" />
-              {rating}
-            </span>
+        <span className="flex items-center">
+          <span className="mx-[4px] text-muted-foreground max-[371px]:mx-[2px]">·</span>
+          <span className="flex items-center gap-[3px]">
+            <StarIcon filled className="text-gold" />
+            {rating}
           </span>
-        )}
+        </span>
       </span>
     </p>
   );

@@ -84,8 +84,7 @@ export interface RankedBook {
   isbn13: string;
   itemId: number;
   readers: number;
-  /** 평점을 준 사람이 없으면 null */
-  averageRating: number | null;
+  averageRating: number;
 }
 
 /** 저장소. 실제(Prisma)와 예시 데이터(메모리)가 같은 규칙을 따른다. */
@@ -144,6 +143,8 @@ export interface Repository {
   /** 공개하지 않은 글은 없는 글과 같다(null) */
   findNotice(id: string): Promise<Notice | null>;
 
+  /** 별점을 준 책이 있는 연도 */
   listRankingYears(): Promise<number[]>;
+  /** 별점을 준 책만 센다. 별점이 없는 책은 아직 읽을 책이다 */
   rankBooks(year: number, limit: number): Promise<RankedBook[]>;
 }

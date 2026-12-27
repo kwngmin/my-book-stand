@@ -10,16 +10,16 @@ const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const cover = (page: Page) => page.getByRole("listbox").filter({ visible: true });
 
-/** 이웃의 책장 안에서 연도를 바꾸고 내 서재를 오간다 */
+/** 이웃의 책장 안에서 연도를 바꾸고 서재를 오간다 */
 async function wander(page: Page) {
   await expect(cover(page)).toBeVisible();
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
   await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
   await expect(page).toHaveURL(/year=2025/);
-  await tab(page, "내 서재").click();
+  await tab(page, "서재").click();
   await page.locator("[data-library-book]").filter({ visible: true }).nth(3).click();
   await expect(cover(page)).toBeVisible();
-  await tab(page, "내 서재").click();
+  await tab(page, "서재").click();
   await expect(page.locator("[data-library-book]").filter({ visible: true }).first()).toBeVisible();
 }
 
@@ -210,7 +210,7 @@ for (const [width, height] of [
     await expect(back(page)).toHaveText("뒤로 가기");
     // 내 서재에서도 같은 자리다
     const place = await back(page).boundingBox();
-    await tab(page, "내 서재").click();
+    await tab(page, "서재").click();
     await expect(page.getByRole("heading", { level: 2, name: "서재" })).toBeVisible();
     expect(await back(page).boundingBox()).toEqual(place);
   });

@@ -67,7 +67,7 @@ export const en: Messages = {
   "intro.start": "Log in to start",
   "intro.years": "Book\u00a0logs by\u00a0year",
   "intro.yearsBody":
-    "How good were the books you read this year? Keep a record.\nYou can look back on earlier years, too.",
+    "How good were the books you read this year? Keep a record.\nAdd books you want to read, too.",
   "intro.notes": "Ratings and notes",
   "intro.notesBody":
     "Was this book decent, excellent, or a masterpiece?\nRate it, and write a note on why you liked it.\nRatings are public; notes are private.",
@@ -117,13 +117,13 @@ export const en: Messages = {
   "shelf.empty": "No books added to {year}",
   "shelf.addFirst": "Add your first book",
   "shelf.flow": {
-    one: "{count} book read in {year}. Browse with the left and right arrow keys",
-    other: "{count} books read in {year}. Browse with the left and right arrow keys",
+    one: "{count} book in {year}. Browse with the left and right arrow keys",
+    other: "{count} books in {year}. Browse with the left and right arrow keys",
   },
   "shelf.flowWithMemo": {
-    one: "{count} book read in {year}. Browse with the left and right arrow keys, and press Enter to write a note",
+    one: "{count} book in {year}. Browse with the left and right arrow keys, and press Enter to write a note",
     other:
-      "{count} books read in {year}. Browse with the left and right arrow keys, and press Enter to write a note",
+      "{count} books in {year}. Browse with the left and right arrow keys, and press Enter to write a note",
   },
   "shelf.previous": "Previous book",
   "shelf.next": "Next book",
@@ -175,8 +175,8 @@ export const en: Messages = {
   "sort.byRating": "Highest rated",
 
   "add.title": "Add books",
-  "add.help": "Choose the books and the year you read them",
-  "add.year": "Year read",
+  "add.help": "Choose a year and books",
+  "add.year": "Year",
   "add.toYear": "It will be added to {year} in your book log",
   "add.search": "Search",
   "add.query": "Title, author, ISBN",
@@ -215,9 +215,8 @@ export const en: Messages = {
 
   "awards.loading": "Loading rankings",
   "awards.summary": "Most-read books of {year}",
-  "awards.empty": "No books added to {year} yet",
+  "awards.empty": "No rankings for {year} yet",
   "awards.place": "#{rank}",
-  "awards.readers": { one: "{count} reader", other: "{count} readers" },
   "awards.rating": {
     one: "{count} reader, average rating {rating} out of 5",
     other: "{count} readers, average rating {rating} out of 5",

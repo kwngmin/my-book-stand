@@ -277,6 +277,12 @@
     margin-top: 4.6vw;
     padding-bottom: 20px;
   }
+  /* 좁은 데스크톱에서는 일본어 설명이 네 줄이라, 가운데 선반의 책에 닿지 않게 내린다 */
+  @media (max-width: 1199px) {
+    .tiers {
+      margin-top: 90px;
+    }
+  }
   .tier {
     --k: 0.062vw;
   }

@@ -67,7 +67,7 @@ export const ja: Messages = {
   "intro.start": "ログインして始める",
   "intro.years": "年ごとの読書記録",
   "intro.yearsBody":
-    "今年読んだ本がどれくらいよかったか、残してみませんか。\nこれまでに読んだ本も、年ごとに見られます。",
+    "今年読んだ本がどれくらいよかったか、残してみませんか。\nこれから読みたい本も、先に追加しておけます。",
   "intro.notes": "評価とメモ",
   "intro.notesBody":
     "この本はあなたにとって、まずまず？ 秀作？ それとも名作？\n評価をつけて、よかった理由をメモに残しましょう。\n評価は公開され、メモは自分だけが見られます。",
@@ -116,9 +116,8 @@ export const ja: Messages = {
   "shelf.summary": "{year}年 {count}冊",
   "shelf.empty": "{year}年に追加した本はありません",
   "shelf.addFirst": "最初の本を追加",
-  "shelf.flow": "{year}年に読んだ本、{count}冊。左右の矢印キーでめくります",
-  "shelf.flowWithMemo":
-    "{year}年に読んだ本、{count}冊。左右の矢印キーでめくり、Enter キーを押すとメモを書けます",
+  "shelf.flow": "{year}年の本、{count}冊。左右の矢印キーでめくります",
+  "shelf.flowWithMemo": "{year}年の本、{count}冊。左右の矢印キーでめくり、Enter キーを押すとメモを書けます",
   "shelf.previous": "前の本",
   "shelf.next": "次の本",
   "shelf.notFound": "読書記録が見つかりません",
@@ -169,8 +168,8 @@ export const ja: Messages = {
   "sort.byRating": "評価の高い順",
 
   "add.title": "本を追加",
-  "add.help": "読んだ年と本を選びます",
-  "add.year": "読んだ年",
+  "add.help": "年と本を選びます",
+  "add.year": "年",
   "add.toYear": "自分の読書記録の{year}年に追加されます",
   "add.search": "検索",
   "add.query": "タイトル、著者、ISBN",
@@ -203,9 +202,8 @@ export const ja: Messages = {
 
   "awards.loading": "ランキングを読み込み中",
   "awards.summary": "{year}年によく読まれた本",
-  "awards.empty": "{year}年に追加された本はまだありません",
+  "awards.empty": "{year}年のランキングはまだありません",
   "awards.place": "{rank}位",
-  "awards.readers": "{count}人",
   "awards.rating": "{count}人、平均評価 {rating}点",
   "awards.add": "自分の読書記録に追加",
   "awards.addBook": "{title} を自分の読書記録に追加",

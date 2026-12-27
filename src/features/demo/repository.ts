@@ -306,28 +306,26 @@ export const demoRepository: Repository = {
     return notice ? { id, title: notice.title, body: notice.body, createdAt: notice.createdAt } : null;
   },
 
-  listRankingYears: async () => years(store.entries),
+  listRankingYears: async () => years(store.entries.filter((e) => e.rating !== null)),
 
   async rankBooks(year, limit) {
-    const groups = new Map<string, StoredEntry[]>();
+    const groups = new Map<string, { itemId: number; ratings: number[] }>();
     for (const e of store.entries) {
-      if (e.year === year) groups.set(e.isbn13, [...(groups.get(e.isbn13) ?? []), e]);
+      if (e.year !== year || e.rating === null) continue;
+      const group = groups.get(e.isbn13) ?? { itemId: e.itemId, ratings: [] };
+      group.ratings.push(e.rating);
+      groups.set(e.isbn13, group);
     }
     return [...groups.entries()]
-      .map(([isbn13, group]) => {
-        const rated = group.flatMap((e) => (e.rating === null ? [] : [e.rating]));
-        return {
-          isbn13,
-          itemId: group[0]!.itemId,
-          readers: group.length,
-          averageRating: rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null,
-        };
-      })
+      .map(([isbn13, { itemId, ratings }]) => ({
+        isbn13,
+        itemId,
+        readers: ratings.length,
+        averageRating: ratings.reduce((a, b) => a + b, 0) / ratings.length,
+      }))
       .sort(
         (a, b) =>
-          b.readers - a.readers ||
-          (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
-          a.isbn13.localeCompare(b.isbn13),
+          b.readers - a.readers || b.averageRating - a.averageRating || a.isbn13.localeCompare(b.isbn13),
       )
       .slice(0, limit);
   },

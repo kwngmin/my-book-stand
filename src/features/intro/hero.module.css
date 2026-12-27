@@ -545,7 +545,7 @@
   .start {
     flex-direction: column;
     align-items: start;
-    gap: 2px;
+    gap: 1px;
     width: calc(var(--center) - 158px);
   }
   .start p {

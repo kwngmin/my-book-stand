@@ -254,8 +254,9 @@ test("내 정보에서 내 초대코드를 복사하고, 그 코드는 추가할
   await openAs(page, "demo-reader-16", "/friends");
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
   await page.getByRole("menuitem", { name: "내 정보" }).click();
-  const shown = await page.locator("[data-my-code]").textContent();
-  expect(shown).toMatch(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
+  const code = page.locator("[data-my-code]");
+  await expect(code).toHaveText(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
+  const shown = await code.textContent();
   await page.evaluate(() => {
     navigator.clipboard.writeText = async (text) => void Object.assign(window, { copied: text });
   });

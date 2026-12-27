@@ -450,7 +450,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("틀린 코드");
       await shut();
       await page.goto("/s/dem2reader");
-      await expect(page.locator("main [data-back]")).toBeVisible();
+      await expect(page.locator("main [data-back]").filter({ visible: true })).toBeVisible();
       await check("이웃의 책장");
       await add.click();
       await check("이웃의 책장에서 책 추가");
@@ -564,7 +564,7 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
         await expect(h1, where).toHaveCount(1);
         const parts = await page.locator("main:visible").evaluate((main) => {
           const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true });
-          const title = main.querySelector("h1")!;
+          const title = [...main.querySelectorAll("h1")].find(shown)!;
           const text = [...title.querySelectorAll("span"), title].find((el) => shown(el) && el.textContent)!;
           const range = document.createRange();
           range.selectNodeContents(text);

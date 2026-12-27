@@ -69,8 +69,7 @@ export const ko = {
   "intro.sample": "예시 책 · 좌우로 밀어 보세요",
   "intro.start": "로그인하고 시작하기",
   "intro.years": "연도별 독서기록부",
-  "intro.yearsBody":
-    "올해 읽은 책들이 얼마나 좋았는지 남겨 보세요.\n이전에 읽은 책도 연도별로 볼 수 있습니다.",
+  "intro.yearsBody": "올해 읽은 책들이 얼마나 좋았는지 남겨 보세요.\n읽고 싶은 책도 미리 추가해 보세요.",
   "intro.notes": "별점과 메모",
   "intro.notesBody":
     "이 책은 당신에게 평작인가요, 수작인가요, 명작인가요?\n별점을 주고, 왜 좋았는지 메모로 기록하세요.\n별점은 공개되고, 메모는\u00a0나만 볼 수 있습니다.",
@@ -119,8 +118,8 @@ export const ko = {
   "shelf.summary": "{year}년 {count}권",
   "shelf.empty": "{year}년에 추가한 책이 없습니다",
   "shelf.addFirst": "첫 책 추가",
-  "shelf.flow": "{year}년에 읽은 책 {count}권. 좌우 방향키로 넘깁니다",
-  "shelf.flowWithMemo": "{year}년에 읽은 책 {count}권. 좌우 방향키로 넘기고, Enter를 누르면 메모를 씁니다",
+  "shelf.flow": "{year}년 책 {count}권. 좌우 방향키로 넘깁니다",
+  "shelf.flowWithMemo": "{year}년 책 {count}권. 좌우 방향키로 넘기고, Enter를 누르면 메모를 씁니다",
   "shelf.previous": "이전 책",
   "shelf.next": "다음 책",
   "shelf.notFound": "독서기록부를 찾을 수 없습니다",
@@ -171,8 +170,8 @@ export const ko = {
   "sort.byRating": "별점 높은 순",
 
   "add.title": "책 추가",
-  "add.help": "읽은 연도와 책을 고릅니다",
-  "add.year": "읽은 연도",
+  "add.help": "연도와 책을 고릅니다",
+  "add.year": "연도",
   "add.toYear": "내 독서기록부 {year}년에 추가됩니다",
   "add.search": "찾기",
   "add.query": "제목, 저자, ISBN",
@@ -206,9 +205,8 @@ export const ko = {
 
   "awards.loading": "순위를 불러오는 중",
   "awards.summary": "{year}년에 많이 읽은 책",
-  "awards.empty": "아직 {year}년에 추가된 책이 없습니다",
+  "awards.empty": "아직 {year}년 순위가 없습니다",
   "awards.place": "{rank}위",
-  "awards.readers": "{count}명",
   "awards.rating": "{count}명, 평균 별점 {rating}점",
   "awards.add": "내 독서기록부에 추가",
   "awards.addBook": "{title} 내 독서기록부에 추가",
