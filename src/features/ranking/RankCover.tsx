@@ -54,7 +54,11 @@ export function StandingCover({ book, rank }: { book: BookInfo; rank: number }) 
   const title = titleOf(book);
   return (
     <span aria-hidden data-stand className={topStand}>
-      <span className="absolute inset-0 block" style={{ perspective: h(EYE), perspectiveOrigin: "50% 50%" }}>
+      {/* 책의 온 높이로 세우고, 넘치는 아래쪽은 카드가 자른다 */}
+      <span
+        className="absolute inset-x-0 top-0 block h-(--book)"
+        style={{ perspective: h(EYE), perspectiveOrigin: "50% 50%" }}
+      >
         <span
           data-spine
           className="absolute top-0 flex h-full justify-center overflow-hidden"
