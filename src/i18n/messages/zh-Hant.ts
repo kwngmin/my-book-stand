@@ -214,7 +214,13 @@ export const zhHant: Messages = {
 
   "account.private": "暱稱和註冊日期只有自己看得到",
   "account.joined": "註冊日期",
+  "account.provider": "快速登入",
+  "account.provider.kakao": "Kakao",
+  "account.provider.naver": "NAVER",
+  "account.provider.google": "Google",
+  "account.provider.apple": "Apple",
   "account.nickname": "暱稱",
+  "account.change": "變更",
   "account.rename": "變更暱稱",
   "account.renamed": "已變更暱稱",
   "account.nicknameLong": "暱稱太長了",

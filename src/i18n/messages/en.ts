@@ -228,7 +228,13 @@ export const en: Messages = {
 
   "account.private": "Only you can see your nickname and join date",
   "account.joined": "Joined",
+  "account.provider": "Social login",
+  "account.provider.kakao": "Kakao",
+  "account.provider.naver": "Naver",
+  "account.provider.google": "Google",
+  "account.provider.apple": "Apple",
   "account.nickname": "Nickname",
+  "account.change": "Change",
   "account.rename": "Change nickname",
   "account.renamed": "Nickname changed",
   "account.nicknameLong": "The nickname is too long",

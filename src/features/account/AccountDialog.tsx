@@ -18,7 +18,7 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { changeNickname, deleteAccount, getMyInfo, type MyInfo as Info } from "./actions";
 
-/** 내 정보: 닉네임 변경, 가입일, 탈퇴 */
+/** 내 정보: 닉네임 변경, 간편 로그인, 가입일. 탈퇴는 선 아래에 따로 둔다 */
 export function AccountDialog({
   open,
   onOpenChange,
@@ -66,15 +66,14 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
     };
   }, []);
 
+  const failed = error !== null;
+  /** 모르는 곳으로 가입했다. 그 줄만 접는다 */
+  const unknown = info !== null && info.provider === null;
   return (
     <>
-      {error !== null ? (
-        <p role="alert" className="py-8 text-center text-destructive">
-          {error || t("error.offline")}
-        </p>
-      ) : (
-        // 이름표와 버튼은 처음부터 진짜이고 값만 나중에 온다. 창의 높이가 바뀌지 않는다
-        <div aria-busy={!info} className="grid gap-5">
+      <div className="relative">
+        {/* 이름표와 버튼은 처음부터 진짜이고 값만 나중에 온다. 받지 못해도 자리를 지켜 창의 높이가 바뀌지 않는다 */}
+        <div aria-busy={!info && !failed} className={cn("grid gap-2", failed && "invisible")}>
           {!info && (
             <p role="status" className="sr-only">
               {t("common.loading")}
@@ -85,15 +84,39 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
             initial={info && (info.nickname ?? "")}
             onRenamed={onRenamed}
           />
-          <dl className="flex justify-between border-t pt-4">
-            <dt className="text-muted-foreground">{t("account.joined")}</dt>
-            <dd className="tabular-nums">
-              {info ? <Value>{info.joinedOn}</Value> : <ValueBone index={1} width="104px" />}
-            </dd>
+          <dl>
+            <div
+              className={cn(
+                "mb-3 flex h-[1lh] justify-between gap-4 overflow-hidden transition-[height,margin] duration-200 motion-reduce:transition-none",
+                unknown && "invisible mb-0 h-0",
+              )}
+            >
+              <dt className="text-muted-foreground">{t("account.provider")}</dt>
+              <dd>
+                {info ? (
+                  info.provider && <Value>{t(`account.provider.${info.provider}`)}</Value>
+                ) : (
+                  <ValueBone index={1} width="48px" />
+                )}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{t("account.joined")}</dt>
+              <dd className="tabular-nums">
+                {info ? <Value>{info.joinedOn}</Value> : <ValueBone index={2} width="104px" />}
+              </dd>
+            </div>
           </dl>
         </div>
-      )}
-      <DeleteAccount />
+        {failed && (
+          <p role="alert" className="absolute inset-0 grid place-items-center text-center text-destructive">
+            {error || t("error.offline")}
+          </p>
+        )}
+      </div>
+      <div className="border-t pt-3">
+        <DeleteAccount />
+      </div>
     </>
   );
 }
@@ -172,14 +195,25 @@ function NicknameForm({
             </div>
           )}
         </div>
-        <Button type="submit" className="h-10 px-3" busy={saving} disabled={value === saved}>
-          {t("account.rename")}
+        {/* 낭독기에는 무엇을 바꾸는지까지 읽힌다 */}
+        <Button
+          type="submit"
+          aria-label={t("account.rename")}
+          className="h-10 px-3"
+          busy={saving}
+          disabled={value === saved}
+        >
+          {t("account.change")}
         </Button>
       </div>
       <p
         id="nickname-result"
         role="status"
-        className={result?.ok === false ? "min-h-5 text-destructive" : "min-h-5 text-gold"}
+        // 좁은 화면에서도 한 줄에 들어가 창의 높이가 바뀌지 않는다
+        className={cn(
+          "min-h-5 max-[371px]:text-xs max-[371px]:leading-5",
+          result?.ok === false ? "text-destructive" : "text-gold",
+        )}
       >
         {result?.message}
       </p>

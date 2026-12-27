@@ -39,7 +39,11 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   await open();
   const dialog = page.getByRole("dialog", { name: "내 정보" });
   await expect(dialog.getByText(/^\d{4}년 \d+월 \d+일$/)).toBeVisible();
-  const input = dialog.getByLabel("닉네임");
+  // 선 위에는 닉네임 · 간편 로그인 · 가입일, 아래에는 탈퇴하기만 있다
+  await expect(dialog.locator("dl > div")).toHaveText([/^간편 로그인카카오$/, /^가입일\d{4}년/]);
+  await expect(dialog.locator(".border-t")).toHaveText("탈퇴하기");
+  await expect(dialog.getByRole("button", { name: "닉네임 변경하기" })).toHaveText("변경하기");
+  const input = dialog.getByLabel("닉네임", { exact: true });
   for (const [bad, reason] of [
     ["   ", "입력해 주세요"],
     ["가".repeat(21), "20자까지"],
@@ -84,7 +88,7 @@ for (const [width, height, keyboard] of [
     await page.getByRole("button", { name: "프로필 메뉴" }).tap();
     await page.getByRole("dialog").getByRole("button", { name: "내 정보" }).tap();
     const dialog = page.getByRole("dialog", { name: "내 정보" });
-    const input = dialog.getByLabel("닉네임");
+    const input = dialog.getByLabel("닉네임", { exact: true });
     await input.tap();
     const top = async () => (await dialog.boundingBox())!.y;
     await expect.poll(top).toBe(16);
@@ -118,3 +122,35 @@ for (const [width, height, keyboard] of [
     await context.close();
   });
 }
+
+test("내 정보는 기다릴 때도, 받은 뒤에도, 받지 못했을 때도 창의 크기가 같다", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: /시작하기/ }).click();
+  await page.waitForURL(/\/s\//);
+  await page.waitForLoadState("networkidle");
+  const dialog = page.getByRole("dialog", { name: "내 정보" });
+  const height = () => dialog.evaluate((el) => (el as HTMLElement).offsetHeight);
+  const open = async () => {
+    await page.getByRole("button", { name: "프로필 메뉴" }).click();
+    await page.getByRole("menuitem", { name: "내 정보" }).click();
+    await expect(dialog).toBeVisible();
+  };
+  let fail = false;
+  await page.route("**/*", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    return fail ? route.abort() : route.fallback();
+  });
+  await open();
+  await expect(dialog.locator("[data-skeleton]").first()).toHaveCSS("opacity", "1");
+  const waiting = await height();
+  await expect(dialog.getByText("카카오", { exact: true })).toBeVisible();
+  expect(await height()).toBe(waiting);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  fail = true;
+  await open();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByLabel("닉네임", { exact: true })).toBeHidden();
+  expect(await height()).toBe(waiting);
+});

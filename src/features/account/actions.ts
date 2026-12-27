@@ -6,11 +6,12 @@ import { DEMO_USER_ID } from "@/features/demo/repository";
 import { DEMO_COOKIE } from "@/features/demo/session";
 import type { ActionResult } from "@/features/bookshelf/types";
 import { getLocale, getT, issueMessage } from "@/i18n/server";
-import { getAuthUserId, getViewer } from "@/lib/auth/viewer";
+import { getAuthUserId, getLoginProvider, getViewer } from "@/lib/auth/viewer";
 import { isDemoMode } from "@/lib/demo";
 import { siteUrl } from "@/lib/env";
 import { getRepository } from "@/lib/repository";
 import { nicknameOf, nicknameSchema } from "./nickname";
+import type { LoginProvider } from "./provider";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function signIn() {
@@ -54,6 +55,8 @@ const refuse = async (key: "error.signedOut" | "error.failed") => ({
 export interface MyInfo {
   /** 닉네임이 없으면 null */
   nickname: string | null;
+  /** 가입한 간편 로그인. 모르는 곳이면 null */
+  provider: LoginProvider | null;
   joinedOn: string;
 }
 
@@ -66,7 +69,7 @@ export async function getMyInfo(): Promise<ActionResult<MyInfo>> {
       timeZone: "Asia/Seoul",
       dateStyle: "long",
     }).format(viewer.createdAt);
-    return { ok: true, nickname: nicknameOf(viewer), joinedOn };
+    return { ok: true, nickname: nicknameOf(viewer), provider: await getLoginProvider(), joinedOn };
   } catch (error) {
     console.error(error);
     return refuse("error.failed");

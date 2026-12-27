@@ -24,8 +24,6 @@ export interface StandingBook {
   edge: number;
   /** 앞표지의 폭 */
   cover: number;
-  /** 화면에 보이는 앞표지 오른쪽 위 귀퉁이의 높이(위에서부터). 가로는 STAND_WIDTH 다 */
-  cornerY: number;
 }
 
 export function standBook({
@@ -43,7 +41,6 @@ export function standBook({
     thickness,
     edge: MIDDLE - reach,
     cover,
-    cornerY: 0.5 * (1 - EYE / (EYE + cover * SIN)),
   };
 }
 

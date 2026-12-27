@@ -10,6 +10,7 @@ import {
   smallTitle,
   topCard,
   topList,
+  topMedal,
   topStand,
   topText,
   topTitle,
@@ -23,6 +24,7 @@ export const RankSkeleton = () => (
         <div key={i} className={cn("grid rounded-xl", first ? "bg-[#352c1d]" : "bg-floor")}>
           <Pulse index={i} className={cn(topCard(first), "bg-transparent")}>
             <Bone className={cn(topStand, "rounded-[3px]! rounded-b-none!")} />
+            <Bone className={cn(topMedal(first), "rounded-full!")} />
             <div className={topText}>
               <BoneLine width="30px" height={12} className="text-xs leading-5" />
               <BoneLine width="70%" height={14} className={topTitle(first)} />

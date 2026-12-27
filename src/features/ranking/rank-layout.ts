@@ -16,13 +16,20 @@ export const smallList = cn(
  */
 export const topCard = (first: boolean) =>
   cn(
-    "relative flex items-end gap-5 overflow-hidden rounded-xl bg-floor px-4 pt-4 [--book:min(230px,62vw)]",
-    "min-[1100px]:max-xl:gap-4 min-[1100px]:max-xl:[--book:200px]",
+    "relative flex items-end gap-3 overflow-hidden rounded-xl bg-floor px-4 pt-4 [--book:min(230px,62vw)]",
+    "min-[1100px]:max-xl:[--book:200px]",
     first && "bg-[#352c1d]",
   );
 /** 카드에서 책이 보이는 자리. 폭은 standing-book.ts 의 STAND_WIDTH 이고, 높이는 본보기처럼 아래 28% 를 가린 만큼이다 */
 export const topStand = "relative block h-[calc(var(--book)*0.72)] w-[calc(var(--book)*0.541)] shrink-0";
-export const topText = "grid min-w-0 flex-1 gap-1 self-center pb-4";
+/** 카드의 오른쪽 위 모서리에서 12px 안쪽의 메달. 책이 작은 카드에서는 메달도 작다 */
+export const topMedal = (first: boolean) =>
+  cn(
+    "absolute top-3 right-3 size-[36px] md:max-[1100px]:size-[44px] xl:size-[44px]",
+    first && "size-[40px] md:max-[1100px]:size-[48px] xl:size-[48px]",
+  );
+/** 위의 여백과 순위 한 줄(24px)이 메달의 높이만큼이다. 글이 길어 칸을 다 써도 제목은 메달의 아래에서 시작한다 */
+export const topText = "grid min-w-0 flex-1 gap-1 self-center py-3 md:max-[1100px]:py-5 xl:py-5";
 export const topTitle = (first: boolean) =>
   cn("text-base leading-[calc(22/16)] font-bold break-keep", first && "text-lg leading-[calc(24/18)]");
 export const byline = "text-[13px] leading-[18px]";

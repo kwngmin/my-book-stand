@@ -219,7 +219,13 @@ export const ko = {
 
   "account.private": "닉네임과 가입일은 나에게만 보입니다",
   "account.joined": "가입일",
+  "account.provider": "간편 로그인",
+  "account.provider.kakao": "카카오",
+  "account.provider.naver": "네이버",
+  "account.provider.google": "Google",
+  "account.provider.apple": "Apple",
   "account.nickname": "닉네임",
+  "account.change": "변경하기",
   "account.rename": "닉네임 변경하기",
   "account.renamed": "닉네임을 바꿨습니다",
   "account.nicknameLong": "닉네임이 너무 깁니다",
