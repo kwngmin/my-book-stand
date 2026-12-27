@@ -577,6 +577,8 @@ for (const size of [
     await pickYear(page, 2025);
     await expect(activeTitle(page)).toContainText("아주 긴 제목의 책");
     await page.waitForTimeout(1200);
+    // 가장 낮은 화면은 예시 데이터를 알리는 띠만큼 길어 2px 스크롤된다. 끝까지 내리고 잰다
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
     const toolbar = await boxOf(page.getByRole("navigation", { name: "화면" }));
     const rail = await boxOf(page.getByRole("group", { name: "연도" }));

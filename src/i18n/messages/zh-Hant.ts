@@ -46,6 +46,10 @@ export const zhHant: Messages = {
 
   "login.title": "登入",
   "login.kakao": "Login with Kakao",
+  "login.naver": "使用 Naver 登入",
+  "login.google": "使用 Google 登入",
+  "login.apple": "使用 Apple 登入",
+  "login.soon": "即將推出",
   "login.demo": "使用範例帳號開始",
   "login.public": "註冊後，你的書架將會公開，任何人都可以瀏覽",
   "login.age": "年滿14歲才能註冊",

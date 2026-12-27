@@ -46,7 +46,11 @@ export const ko = {
   "error.toStart": "처음으로",
 
   "login.title": "로그인",
-  "login.kakao": "카카오로 시작하기",
+  "login.kakao": "카카오 로그인",
+  "login.naver": "네이버 로그인",
+  "login.google": "Google 로그인",
+  "login.apple": "Apple 로그인",
+  "login.soon": "준비 중",
   "login.demo": "예시 계정으로 시작하기",
   "login.public": "가입하면 내 책장은 누구나 볼 수 있게 공개됩니다",
   "login.age": "만 14세 이상만 가입할 수 있습니다",

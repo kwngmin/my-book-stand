@@ -45,6 +45,10 @@ export const ja: Messages = {
 
   "login.title": "ログイン",
   "login.kakao": "Login with Kakao",
+  "login.naver": "NAVERでログイン",
+  "login.google": "Googleでログイン",
+  "login.apple": "Appleでログイン",
+  "login.soon": "準備中",
   "login.demo": "サンプルアカウントで始める",
   "login.public": "登録すると、あなたの本棚は誰でも見られるように公開されます",
   "login.age": "登録できるのは満14歳以上の方のみです",

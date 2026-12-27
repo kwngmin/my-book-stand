@@ -23,7 +23,8 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
       ref={ref}
       role="group"
       aria-label={t("add.origin")}
-      className="grid min-w-0 grid-cols-2 rounded-full border border-input"
+      // 넓은 창에서는 폭을 다 채우지 않는다. 가로로 든 휴대폰은 검색창 옆의 한 칸을 채운다
+      className="grid min-w-0 grid-cols-2 rounded-full border border-input sm:max-w-[320px] [@media(max-height:480px)]:max-w-none"
     >
       {ORIGINS.map(([value, label], i) => {
         const selected = value === origin;
@@ -36,8 +37,9 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
             // 초점을 가져오지 않아 자판이 그대로 있다
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChange(value)}
+            // 좁은 휴대폰에서는 여백을 줄여 긴 이름도 한 줄에 둔다
             className={cn(
-              "flex min-h-[38px] touch-target touch-manipulation items-center justify-center gap-1 px-1 text-sm font-medium -outline-offset-4",
+              "flex min-h-[38px] touch-target touch-manipulation items-center justify-center gap-2 px-3 text-sm max-[371px]:gap-1 max-[371px]:px-2 font-medium -outline-offset-4",
               i === 0 ? "rounded-l-full" : "rounded-r-full border-l border-input",
               selected
                 ? "bg-tonal-active text-foreground"

@@ -45,6 +45,10 @@ export const en: Messages = {
 
   "login.title": "Log in",
   "login.kakao": "Login with Kakao",
+  "login.naver": "Login with Naver",
+  "login.google": "Login with Google",
+  "login.apple": "Login with Apple",
+  "login.soon": "Coming soon",
   "login.demo": "Start with a sample account",
   "login.public": "When you sign up, your shelf becomes public and anyone can see it",
   "login.age": "You must be at least 14 years old to sign up",

@@ -45,6 +45,10 @@ export const zhHans: Messages = {
 
   "login.title": "登录",
   "login.kakao": "Login with Kakao",
+  "login.naver": "使用 Naver 登录",
+  "login.google": "使用 Google 登录",
+  "login.apple": "使用 Apple 登录",
+  "login.soon": "即将推出",
   "login.demo": "使用示例账号开始",
   "login.public": "注册后，你的书架将公开，任何人都可以查看",
   "login.age": "年满14周岁方可注册",
