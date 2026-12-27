@@ -1,0 +1,15 @@
+"use client";
+
+import { useLayoutEffect } from "react";
+import { myShelf } from "./my-shelf";
+
+/**
+ * 로그인하지 않은 사람의 화면에 둔다. 로그아웃하거나 탈퇴하고 왔으면 떠난 책장이 가려진 채 남아 있어
+ * 뒤로 가면 다시 보인다. 문서를 새로 받아 통째로 버린다. 처음 열었을 때는 아무 일도 하지 않는다
+ */
+export function ForgetShelf() {
+  useLayoutEffect(() => {
+    if (myShelf()) window.location.reload();
+  }, []);
+  return null;
+}

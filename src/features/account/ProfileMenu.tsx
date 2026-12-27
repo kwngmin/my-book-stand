@@ -11,13 +11,11 @@ import {
   ExportIcon,
   LoginIcon,
   LogoutIcon,
-  ShareIcon,
   SupportIcon,
   type IconProps,
 } from "@/components/icons";
 import { LeavingIndicator } from "@/components/Loading";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
-import { sharePage } from "@/components/share";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -43,8 +41,6 @@ interface ProfileMenuProps {
   viewer: MenuViewer | null;
   /** 내 책장이 아닌 곳을 보고 있을 때 내 책장으로 돌아가는 주소 */
   myShelfHref?: string | null;
-  /** 공유할 주소에 남길 값의 이름(순위의 연도). 나머지는 뺀다 */
-  shareParam?: string;
 }
 
 interface MenuEntry {
@@ -76,7 +72,7 @@ function EntryBody({ Icon, label, badge }: MenuEntry) {
 }
 
 /** 앱바 오른쪽 위의 프로필 버튼. 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다 */
-export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProps) {
+export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
   const t = useT();
   const signedIn = viewer !== null;
   const router = useRouter();
@@ -137,7 +133,6 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
           },
         ]
       : []),
-    { Icon: ShareIcon, label: t("profile.share"), onSelect: () => void sharePage(t, notify, shareParam) },
     { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
     // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
     { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
@@ -209,7 +204,6 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
                 const props = {
                   className:
                     "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
-                  // 공유 창은 누른 그 순간에 불러야 브라우저가 막지 않는다
                   onClick: () => {
                     entry.onSelect?.();
                     close();

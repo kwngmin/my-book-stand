@@ -6,5 +6,3 @@ const LENGTH = 10;
 
 export const createPublicId = () =>
   Array.from({ length: LENGTH }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
-
-export const isPublicId = (value: string) => /^[2-9a-hjkmnp-z]{10}$/.test(value);

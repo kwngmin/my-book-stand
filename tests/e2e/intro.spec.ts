@@ -63,7 +63,7 @@ for (const [width, height, touch] of [
     expect(await chosen.getAttribute("aria-posinset")).toBe(before);
     // 책 정보도 이미지도 밖에서 받지 않는다
     expect(asked.filter((url) => /demo-image|yes24|\/api\//.test(url))).toEqual([]);
-    await expect(page.getByText("독서기록부와 서재는 누구나 볼 수 있게 공개됩니다")).toBeAttached();
+    await expect(page.getByText("독서기록부와 서재는 나만 볼 수 있습니다")).toBeAttached();
     await button.click();
     await expect(page).toHaveURL(/\/login$/);
     await context.close();
@@ -130,7 +130,7 @@ test("소개 화면은 동작을 줄이면 저절로 펼치지 않고, 스크립
   await bare.route(/\/_next\/.+\.js/, () => {});
   await bare.goto("/", { waitUntil: "commit" });
   await expect(bare.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(bare.getByRole("heading", { level: 2 })).toHaveCount(5);
+  await expect(bare.getByRole("heading", { level: 2 })).toHaveCount(4);
   await expect(bare.locator("main").getByText("말줄임표 백과").first()).toBeInViewport();
   await expect(bare.getByRole("link", { name: start }).first()).toBeInViewport();
   await bare.close();

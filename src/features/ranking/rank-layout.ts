@@ -1,26 +1,33 @@
 import { cn } from "@/lib/utils";
 
 /** 어워드의 카드와, 기다리는 동안의 스켈레톤이 함께 쓰는 틀. 크기가 같아 바뀔 때 밀리지 않는다 */
-export const board = "mx-auto max-w-4xl px-4 pb-4";
-export const topList = "grid grid-cols-1 gap-3 md:grid-cols-3";
-export const smallList = "mt-6 grid grid-cols-2 gap-x-4 md:gap-x-8";
+export const board = "mx-auto max-w-6xl px-4 pb-4";
+export const topList = "grid grid-cols-1 gap-3 min-[1100px]:grid-cols-3";
+/** 한 줄에 세 권, 아주 좁으면 두 권. 넓어지면 표지를 키우지 않고 칸을 늘린다 */
+export const smallList = cn(
+  "mt-6 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-5",
+  "min-[360px]:grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(4,minmax(0,1fr))]",
+  "md:grid-cols-[repeat(5,minmax(0,1fr))] md:gap-x-4 lg:grid-cols-[repeat(7,minmax(0,1fr))]",
+);
 
+/**
+ * 책은 왼쪽, 글은 오른쪽. 책은 카드의 아래 끝에서 잘린다. --book 은 책의 높이.
+ * 셋을 나란히 두면 글이 좁아지므로 1100px 부터 그렇게 한다
+ */
 export const topCard = (first: boolean) =>
   cn(
-    "relative flex items-center gap-4 rounded-xl bg-floor p-4 md:flex-col md:items-start md:justify-end md:p-5",
+    "relative flex items-end gap-5 overflow-hidden rounded-xl bg-floor px-4 pt-4 [--book:min(230px,62vw)]",
+    "min-[1100px]:max-xl:gap-4 min-[1100px]:max-xl:[--book:200px]",
     first && "bg-[#352c1d]",
   );
-export const topCover = (first: boolean) =>
-  cn("w-[min(6rem,30vw)] md:w-32", first && "w-[min(7rem,35vw)] md:w-40");
-export const topText = "grid min-w-0 flex-1 gap-1 md:w-full md:flex-none";
+/** 카드에서 책이 보이는 자리. 폭은 standing-book.ts 의 STAND_WIDTH 이고, 높이는 본보기처럼 아래 28% 를 가린 만큼이다 */
+export const topStand = "relative block h-[calc(var(--book)*0.72)] w-[calc(var(--book)*0.541)] shrink-0";
+export const topText = "grid min-w-0 flex-1 gap-1 self-center pb-4";
 export const topTitle = (first: boolean) =>
-  cn("text-base leading-[calc(22/16)] font-bold md:min-h-[2lh]", first && "text-lg leading-[calc(24/18)]");
+  cn("text-base leading-[calc(22/16)] font-bold break-keep", first && "text-lg leading-[calc(24/18)]");
 export const byline = "text-[13px] leading-[18px]";
 
-/** 표지 옆에 글과 통계. 아주 좁으면 통계가 한 줄에 들어가지 않으므로 표지 아래로 내린다 */
-export const smallCard =
-  "relative grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3 gap-y-0.5 border-t py-4";
-export const smallCover = "row-span-2 max-[371px]:row-span-1";
-export const smallCoverSize = "w-[min(3.5rem,17.5vw)]";
-export const smallText = "grid min-w-0 gap-0.5";
-export const smallStats = "max-[371px]:col-span-2 max-[371px]:mt-1.5";
+export const smallCard = "relative min-w-0";
+export const smallCover = "relative block aspect-[2/3] overflow-hidden rounded-[4px]";
+export const smallText = "mt-2 grid gap-0.5";
+export const smallTitle = "text-sm leading-snug font-semibold";

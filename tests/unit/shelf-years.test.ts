@@ -17,18 +17,12 @@ beforeEach(() => {
   ];
 });
 
-test("주인에게는 가입 연도(한국 시간)와 둔 연도가 모두 보이고, 책이 있는 최근 연도부터 연다", async () => {
-  expect(await loadShelfYears(owner, true)).toEqual({
+test("가입 연도(한국 시간)와 둔 연도가 모두 보이고, 책이 있는 최근 연도부터 연다", async () => {
+  expect(await loadShelfYears(owner)).toEqual({
     years: [2025, 2024, 2022],
     counts: { 2022: 3 },
     first: 2022,
   });
   stored = [];
-  expect(await loadShelfYears(owner, true)).toEqual({ years: [2024], counts: {}, first: 2024 });
-});
-
-test("남에게는 책이 있는 연도만 보여 가입 연도가 드러나지 않는다", async () => {
-  expect(await loadShelfYears(owner, false)).toEqual({ years: [2022], counts: { 2022: 3 }, first: 2022 });
-  stored = [];
-  expect((await loadShelfYears(owner, false)).years).not.toContain(2024);
+  expect(await loadShelfYears(owner)).toEqual({ years: [2024], counts: {}, first: 2024 });
 });

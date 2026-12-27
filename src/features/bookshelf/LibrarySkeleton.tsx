@@ -19,10 +19,11 @@ export function LibrarySkeleton({ rows = 12 }: { rows?: number }) {
       {Array.from({ length: Math.min(rows, 12) }, (_, i) => (
         <div key={i} className="border-b">
           <Pulse index={i} className="flex items-center gap-3 py-2">
-            <Bone className="h-12 w-8 shrink-0 rounded-[3px]!" />
+            <Bone className="h-[66px] w-11 shrink-0 rounded-[3px]!" />
             <div className="min-w-0 flex-1">
-              <BoneLine width="60%" height={14} className="text-[15px]" />
-              <BoneLine width="35%" height={10} className="text-xs" />
+              <BoneLine width="60%" height={14} className="text-base" />
+              <BoneLine width="35%" height={12} className="text-sm" />
+              <BoneLine width="20%" height={10} className="text-[13px] leading-[18px]" />
             </div>
           </Pulse>
         </div>

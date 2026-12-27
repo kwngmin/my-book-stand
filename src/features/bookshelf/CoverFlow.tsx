@@ -77,8 +77,9 @@ interface CoverFlowProps {
   /** 목록을 바꾸면서 가운데로 데려올 책 */
   focus: ShelfFocus | null;
   handle: Ref<CoverFlowHandle>;
+  /** scene 은 이름표를 직접 그리므로 넘기지 않는다 */
   onRate?: (book: ShelfBook, rating: number | null) => void;
-  /** 펼친 책을 눌렀다(책장 주인만) */
+  /** 펼친 책을 눌렀다. 없으면 눌러도 아무 일이 없다(소개 화면) */
   onPick?: (id: string) => void;
   /** 바뀌면 책의 면도 다시 그린다. 같은 것을 넘긴다 */
   scene?: FlowScene;
@@ -264,12 +265,12 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
                 {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
               </BookByline>
             </p>
-            <div className="max-w-full">
+            <div className="max-w-full" style={{ marginTop: stage.caption.starGap }}>
               <StarRating
                 key={caption.id}
                 title={titleOf(caption)}
                 value={caption.rating}
-                onRate={onRate && ((rating) => onRate(caption, rating))}
+                onRate={(rating) => onRate?.(caption, rating)}
               />
             </div>
             <StoreLinks

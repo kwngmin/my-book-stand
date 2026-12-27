@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
+import { PressFeedback } from "@/components/PressFeedback";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getMessages, getT } from "@/i18n/server";
 import { TITLE_FONT_CSS } from "@/lib/fonts";
@@ -36,6 +37,7 @@ async function Document({ children }: { children: ReactNode }) {
         <I18nProvider locale={locale} messages={messages}>
           {children}
         </I18nProvider>
+        <PressFeedback />
         {/* 제목 글꼴의 목록. 머리에 두면 첫 화면이 이것을 기다리므로 맨 끝에 둔다 */}
         <link rel="stylesheet" href={TITLE_FONT_CSS} />
       </body>

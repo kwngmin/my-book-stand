@@ -39,9 +39,9 @@ test("고르지 않으면 브라우저의 언어와 상관없이 한국어다. �
   const page = await context.newPage();
   for (const lang of ["", "xx"]) {
     if (lang) await speak(page, lang);
-    await page.goto("/s/dem2reader");
+    await page.goto("/rank");
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-    await expect(page).toHaveTitle("독서기록부 · 마이북스탠다드");
+    await expect(page).toHaveTitle("어워드 · 마이북스탠다드");
   }
   await context.close();
 });
@@ -67,7 +67,9 @@ test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내
     expect(html).not.toContain("最多人");
   }
   // 브라우저가 받는 스크립트에는 어느 언어의 문구도 없다
-  const html = await (await request.get("/s/dem2reader")).text();
+  const html = await (
+    await request.get("/s/dem2she2f2", { headers: { Cookie: "mbs-demo-user=demo-me" } })
+  ).text();
   const scripts = [...new Set(html.match(/\/_next\/static\/chunks\/[\w.-]+\.js/g))];
   expect(scripts.length).toBeGreaterThan(3);
   for (const script of scripts)
@@ -132,9 +134,6 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   expect(html).toContain('<html lang="en"');
   await page.reload();
   await expect(page.getByRole("button", { name: "2025, choose year" })).toBeVisible();
-  // 공유 링크를 받은 사람은 자기 언어로 본다
-  await page.goto("/s/dem2reader?year=2025");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Public book log");
   await context.close();
 });
 
@@ -221,7 +220,7 @@ for (const [name, options] of [
       const { x, y, width, height } = (await button.boundingBox())!;
       return { right: x + width, y, height };
     };
-    await page.goto("/s/dem2reader");
+    await page.goto("/rank");
     const profile = page.locator("header button").filter({ visible: true }).last();
     await expect(profile).toBeVisible();
     const corner = await place(profile);
@@ -311,12 +310,14 @@ for (const lang of Object.keys(WORDS) as Lang[])
       test.setTimeout(60_000);
       const words = WORDS[lang];
       await page.setViewportSize({ width, height });
-      const { books } = (await (await request.get("/api/library/dem2she2f2")).json()) as {
+      const { books } = (await (
+        await request.get("/api/library/dem2she2f2", { headers: { Cookie: "mbs-demo-user=demo-me" } })
+      ).json()) as {
         books: { title: string; author: string }[];
       };
       const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
         .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
-        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 이웃의 닉네임과 소개 화면의 예시 책
+        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 다른 예시 계정의 닉네임과 소개 화면의 예시 책
         .sort((a, b) => b.length - a.length);
       const check = async (where: string) => {
         await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
@@ -326,7 +327,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
         page
           .locator("nav:has(> a[aria-current])")
           .evaluate((nav) => [nav.clientWidth, nav.clientHeight, nav.children.length].join("×"));
-      await page.goto("/s/dem2reader");
+      await page.goto("/rank");
       const korean = await toolbar();
       await speak(page, lang);
 
@@ -340,11 +341,9 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(page.getByRole("option").first()).toBeVisible();
       await check("소개");
       expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
-      await page.goto("/friends");
-      await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("독서기록부");
+      await check("기록부");
       expect(await toolbar()).toBe(korean);
       // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -391,7 +390,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(popup).toHaveCount(1);
       await shut();
       await profile.click();
-      await entry(4).click();
+      await entry(3).click();
       await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
       await check("문의하기");
       await page.keyboard.press("Escape");
@@ -436,25 +435,9 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await page.locator("[data-ranking] li button").first().click();
       await check("어워드에서 추가");
       await shut();
-      await page.goto("/friends");
-      const adder = page.locator("[data-add-friend]:visible");
-      await expect(page.locator("section button")).toBeVisible();
-      await check("둘러보기");
-      await adder.click();
-      await page.locator("#friend-code").fill("x");
-      await page.locator("#friend-memo").fill("x".repeat(30));
-      await check("이웃 책장 추가");
-      await page.locator("#friend-memo").fill("");
-      await popup.locator("form button").click();
-      await expect(page.locator("#friend-code-message")).not.toBeEmpty();
-      await check("틀린 코드");
-      await shut();
       await page.goto("/s/dem2reader");
-      await expect(page.locator("main [data-back]").filter({ visible: true })).toBeVisible();
-      await check("이웃의 책장");
-      await add.click();
-      await check("이웃의 책장에서 책 추가");
-      await shut();
+      await expect(page.locator("main a").filter({ visible: true })).toBeVisible();
+      await check("남의 주소");
       await page.goto("/support/nope");
       await expect(page.locator("main a")).toBeVisible();
       await check("없는 공지");
@@ -463,29 +446,23 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["독서기록부", "내 서재", "둘러보기", "어워드", "서재"],
-    en: ["Book Log", "My Library", "Explore", "Awards", "Library"],
-    "zh-Hans": ["读书记录", "我的书房", "逛逛", "榜单", "书房"],
-    "zh-Hant": ["讀書紀錄", "我的書房", "逛逛", "排行榜", "書房"],
-    ja: ["読書記録", "マイ書斎", "見てまわる", "アワード", "書斎"],
+    ko: ["기록부", "내 서재", "어워드"],
+    en: ["Book Log", "My Library", "Awards"],
+    "zh-Hans": ["读书记录", "我的书房", "榜单"],
+    "zh-Hant": ["讀書紀錄", "我的書房", "排行榜"],
+    ja: ["読書記録", "マイ書斎", "アワード"],
   };
   await signIn(page);
   const mine = new URL(page.url()).pathname;
   const places: Record<string, unknown> = {};
-  // 두 번째 버튼은 내 것으로 갈 때만 "내 서재"다. 이웃을 보다가 간 어워드에서도 그 이웃의 것으로 간다
-  const visits = [mine, "/rank", "/s/dem2reader", "/rank?from=dem2reader"];
-  for (const [lang, [stand, library, explore, awards, theirs]] of Object.entries(NAMES))
+  const visits = [mine, "/rank", "/s/dem2reader"];
+  for (const [lang, names] of Object.entries(NAMES))
     for (const path of visits) {
       await speak(page, lang);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(path);
       const tabs = page.locator("nav a");
-      await expect(tabs).toHaveText([
-        stand!,
-        path.includes("dem2reader") ? theirs! : library!,
-        explore!,
-        awards!,
-      ]);
+      await expect(tabs).toHaveText(names);
       for (const [width, height] of [
         [280, 653],
         [320, 568],
@@ -552,11 +529,12 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
   const shelf = new URL(page.url()).pathname;
   for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
     await speak(page, lang);
-    for (const [path, width] of [shelf, `${shelf}?view=library`, "/friends", "/rank"].flatMap((path) =>
+    for (const [path, width] of [shelf, `${shelf}?view=library`, "/rank"].flatMap((path) =>
       [280, 320, 390, 640, 1440].map((width) => [path, width] as const),
     )) {
       await page.setViewportSize({ width, height: 800 });
       if (width === 280) await page.goto(path);
+      await expect(page.locator("main[aria-busy=true]").filter({ visible: true })).toHaveCount(0);
       for (const size of ["100%", "200%"]) {
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
         const where = `${lang} ${path} ${width} ${size}`;

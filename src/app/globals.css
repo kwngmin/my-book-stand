@@ -44,7 +44,6 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gold: var(--gold);
-  --color-brown: var(--brown);
   --color-star-off: var(--star-off);
   --color-floor: var(--floor);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -62,19 +61,19 @@
   --bar-pad: 8px;
   --bar: calc(var(--bar-row) + 2 * var(--bar-pad));
   --icon-button: 48px;
-  /* 그 줄의 제목과 연도의 글자(Material 3 의 title large). 글자를 크게 해도 버튼과 한 줄에, 낮은 줄에도 들어간다 */
-  --bar-title: min(1.375rem, 36px, (100vw - 60px) / 8);
+  /* 그 줄의 제목과 연도의 글자(19px/28px). 글자를 크게 해도 버튼과 한 줄에, 낮은 줄에도 들어간다 */
+  --bar-title: min(1.1875rem, 31px, (100vw - 60px) / 8);
   --fab: 56px;
   --note-height: 22px;
   /* 책장 위의 줄에 있는 버튼을 누르는 높이. 줄이 낮으면 그 아래까지 쓴다 */
   --bar-touch: 48px;
   /*
-   * 툴바의 네 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
-   * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 14px 은 툴바 안쪽의 여백과 버튼 사이다.
-   * 가장 긴 이름(일본어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
+   * 툴바의 세 버튼은 폭이 같다. 글자를 크게 해도 책 꽂기(56px)와 함께 화면 안에 들어간다.
+   * 80px 은 책 꽂기와 그 사이 8px, 양 끝의 여백 8px 씩, 12px 은 툴바 안쪽의 여백과 버튼 사이다.
+   * 가장 긴 이름(한국어의 다섯 글자)이 5em 을 넘지 않으므로 버튼 하나에 5.05em 을 남긴다
    */
-  --tool-label: min(0.6875rem, 13px, (100vw - 94px) / 20.2);
-  --tool-width: min(var(--tool-label) * 26 + 14px, 100vw - 80px);
+  --tool-label: min(0.6875rem, 13px, (100vw - 92px) / 15.15);
+  --tool-width: min(var(--tool-label) * 19.5 + 12px, 100vw - 80px);
   --tool-radius: 32px;
   --tool-height: 64px;
   --tool-bottom: calc(var(--note-height) + 2px + env(safe-area-inset-bottom));
@@ -92,8 +91,6 @@
   --foreground: #f1ece4;
   --muted-foreground: #b9ad9c;
   --gold: #e9c46a;
-  /* 파비콘의 갈색 책과 같은 색. 둘러보기의 베타 딱지에 쓴다. 위에 얹는 글자는 검은색만 4.5:1 을 넘는다(4.8:1) */
-  --brown: #c8553d;
   /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
   --star-off: #707070;
   --floor: #1f1c19;
@@ -116,7 +113,7 @@
   --accent-foreground: var(--foreground);
   /*
    * 외곽선 없이 배경으로 구분하는 프로필 버튼. Material 3 의 filled tonal button 처럼
-   * 마우스를 올리거나 열려 있으면 글자색을 8% 섞는다. 연도 버튼은 평소 배경이 없고 이 색으로 반응한다
+   * 마우스를 올리거나 열려 있으면 글자색을 8% 섞는다. 평소 배경이 없는 버튼은 state-layer 로 반응한다
    */
   --tonal: var(--accent);
   --tonal-active: color-mix(in oklab, var(--tonal), var(--foreground) 8%);
@@ -155,7 +152,11 @@
 @media (width < 372px) {
   :root {
     --icon-button: 40px;
-    /* 버튼이 좁아 둥근 끝이 긴 이름에 닿는다 */
+  }
+}
+/* 툴바가 제 폭을 다 펴지 못한다. 버튼이 좁아 둥근 끝이 긴 이름에 닿는다 */
+@media (width < 307px) {
+  :root {
     --tool-radius: 16px;
   }
 }
@@ -165,7 +166,7 @@
     --tool-margin: 24px;
     --tool-label: min(0.6875rem, 13px);
     --tool-width: 72px;
-    --tool-height: 270px;
+    --tool-height: 204px;
     --tool-radius: 32px;
     --side-nav: calc(var(--tool-margin) + var(--tool-width) + 12px + env(safe-area-inset-left));
     --side-right: clamp(0px, 100vw - 896px - var(--side-nav), var(--side-nav));
@@ -184,7 +185,7 @@
     --tool-width: 64px;
     /* 버튼이 낮아 완전히 둥글면 긴 이름의 양 끝이 바탕 밖으로 나간다 */
     --tool-radius: 20px;
-    --tool-height: 198px;
+    --tool-height: 150px;
     --screen-min: calc(var(--app-bar) + 254px);
   }
 }
@@ -252,11 +253,57 @@ header:has(~ main[data-dead-end]:not([style*="display: none"])) {
     transform: translate(-50%, -50%);
   }
 }
+/*
+ * Material 3 의 state layer. 평소에는 배경이 없고, 마우스를 올리면 글자색을 8%, 초점이 있거나 누르거나 열려 있으면 10% 얹는다.
+ * 곧바로 켜지고 천천히 꺼진다. 손가락을 댄 순간의 data-pressed 는 PressFeedback 이 붙인다. 색만 바뀐다
+ */
+@utility state-colors {
+  --state: transparent;
+  -webkit-tap-highlight-color: transparent;
+  &:not(:disabled, [aria-disabled="true"]) {
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        --state: color-mix(in srgb, var(--foreground) 8%, transparent);
+      }
+    }
+    &:is(:focus-visible, :active, [data-pressed], [aria-expanded="true"], :open) {
+      --state: color-mix(in srgb, var(--foreground) 10%, transparent);
+    }
+  }
+}
+/* 요소의 모양 그대로 얹는다(연도 버튼, 목록의 줄, 어워드의 카드) */
+@utility state-layer {
+  @apply state-colors;
+  background-color: var(--state);
+  transition: background-color 150ms;
+  &:is(:hover, :active, [data-pressed]) {
+    transition-duration: 0s;
+  }
+}
+/* 아이콘 버튼. 버튼의 크기와 상관없이 가운데에 40px 의 원으로 얹는다. relative 나 absolute 인 버튼에 쓴다 */
+@utility state-circle {
+  @apply state-colors;
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 20px);
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--state);
+    pointer-events: none;
+    transition: background-color 150ms;
+  }
+  &:is(:hover, :active, [data-pressed])::before {
+    transition-duration: 0s;
+  }
+}
 /* 책장 위의 줄에 있는 제목과 연도. 크기와 줄 높이, 굵기가 같아 화면을 오가도 글자가 같은 선에 선다 */
 @utility bar-title {
   font-size: var(--bar-title);
   font-weight: 700;
-  line-height: calc(var(--bar-title) * 28 / 22);
+  line-height: calc(var(--bar-title) * 28 / 19);
 }
 /* 책장 위의 줄에 있는 버튼. 버튼이 서는 자리의 윗변부터 --bar-touch 만큼 */
 @utility touch-bar {

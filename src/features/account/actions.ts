@@ -25,8 +25,7 @@ export async function signIn() {
     options: {
       redirectTo: `${siteUrl()}/auth/callback`,
       // Supabase 는 이메일과 프로필 사진까지 요청하는데, 쓰지 않고 카카오 동의 항목에도 없어 KOE205 로 막힌다.
-      // options.scopes 는 기본 항목에 더하기만 하므로, scope 를 직접 넘겨 닉네임만 남긴다.
-      // 닉네임도 저장하지 않지만, 이 값을 빼면 기본 항목이 되살아나 로그인이 막힌다
+      // options.scopes 는 기본 항목에 더하기만 하므로, scope 를 직접 넘겨 닉네임만 남긴다
       queryParams: { scope: "profile_nickname" },
     },
   });
@@ -55,8 +54,6 @@ const refuse = async (key: "error.signedOut" | "error.failed") => ({
 export interface MyInfo {
   /** 닉네임이 없으면 null */
   nickname: string | null;
-  /** 이웃에게 알려 주는 내 코드(책장의 publicId) */
-  code: string;
   joinedOn: string;
 }
 
@@ -69,7 +66,7 @@ export async function getMyInfo(): Promise<ActionResult<MyInfo>> {
       timeZone: "Asia/Seoul",
       dateStyle: "long",
     }).format(viewer.createdAt);
-    return { ok: true, nickname: nicknameOf(viewer), code: viewer.publicId, joinedOn };
+    return { ok: true, nickname: nicknameOf(viewer), joinedOn };
   } catch (error) {
     console.error(error);
     return refuse("error.failed");
@@ -91,7 +88,7 @@ export async function changeNickname(input: unknown): Promise<ActionResult<{ nic
   }
 }
 
-/** 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 공개된 책장은 남지 않고, 다시 시도할 수 있다 */
+/** 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 책장은 남지 않고, 다시 시도할 수 있다 */
 export async function deleteAccount(): Promise<{ message: string }> {
   try {
     const id = await getAuthUserId();

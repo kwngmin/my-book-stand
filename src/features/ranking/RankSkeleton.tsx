@@ -5,29 +5,27 @@ import {
   byline,
   smallCard,
   smallCover,
-  smallCoverSize,
   smallList,
-  smallStats,
   smallText,
+  smallTitle,
   topCard,
-  topCover,
   topList,
+  topStand,
   topText,
   topTitle,
 } from "./rank-layout";
 
-/** 순위를 기다리는 동안. 카드 세 장과 작은 카드 여섯 장 */
+/** 순위를 기다리는 동안. 카드 세 장과 표지 여섯 장 */
 export const RankSkeleton = () => (
   <SkeletonGroup className={board}>
     <div className={topList}>
       {[true, false, false].map((first, i) => (
         <div key={i} className={cn("grid rounded-xl", first ? "bg-[#352c1d]" : "bg-floor")}>
           <Pulse index={i} className={cn(topCard(first), "bg-transparent")}>
-            <Bone className={`aspect-[2/3] shrink-0 rounded-[3px]! ${topCover(first)}`} />
+            <Bone className={cn(topStand, "rounded-[3px]! rounded-b-none!")} />
             <div className={topText}>
-              <div className={topTitle(first)}>
-                <BoneLine width="70%" height={14} />
-              </div>
+              <BoneLine width="30px" height={12} className="text-xs leading-5" />
+              <BoneLine width="70%" height={14} className={topTitle(first)} />
               <BoneLine width="45%" height={10} className={byline} />
               <BoneLine width="55%" height={12} className={byline} />
             </div>
@@ -37,17 +35,14 @@ export const RankSkeleton = () => (
     </div>
     <div className={smallList}>
       {[3, 4, 5, 6, 7, 8].map((i) => (
-        <div key={i} className="border-t">
-          <Pulse index={i} className={cn(smallCard, "border-0")}>
-            <Bone className={`aspect-[2/3] rounded-[3px]! ${smallCover} ${smallCoverSize}`} />
-            <div className={smallText}>
-              <BoneLine width="30px" height={12} className="text-xs leading-5" />
-              <BoneLine width="80%" height={14} className="text-sm leading-snug" />
-              <BoneLine width="55%" height={10} className="text-xs" />
-            </div>
-            <BoneLine width="64px" height={12} className={`${byline} ${smallStats}`} />
-          </Pulse>
-        </div>
+        <Pulse key={i} index={i} className={smallCard}>
+          <Bone className={cn(smallCover, "rounded-[4px]!")} />
+          <div className={smallText}>
+            <BoneLine width="80%" height={14} className={smallTitle} />
+            <BoneLine width="55%" height={10} className="text-xs" />
+            <BoneLine width="64px" height={12} className={byline} />
+          </div>
+        </Pulse>
       ))}
     </div>
   </SkeletonGroup>

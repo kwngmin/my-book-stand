@@ -4,17 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
 import { useT } from "@/i18n/client";
-import { isPublicId } from "@/lib/public-id";
-import { AwardIcon, FriendsIcon, HomeIcon, LibraryIcon } from "./icons";
-import { noteScreen, noteViewer } from "./leave-shelf";
+import { AwardIcon, HomeIcon, LibraryIcon } from "./icons";
+import { noteViewer } from "./my-shelf";
 import styles from "./toolbar.module.css";
 
-type Tab = "home" | "library" | "rank" | "friends";
+type Tab = "home" | "library" | "rank";
 
 const TABS = [
   { tab: "home", label: "nav.stand", Icon: HomeIcon },
-  { tab: "library", label: "nav.libraryPublic", Icon: LibraryIcon },
-  { tab: "friends", label: "nav.friends", Icon: FriendsIcon },
+  { tab: "library", label: "nav.library", Icon: LibraryIcon },
   { tab: "rank", label: "nav.awards", Icon: AwardIcon },
 ] as const;
 
@@ -38,42 +36,38 @@ const setView = (tab: Tab) => {
 };
 
 interface ToolbarProps {
-  /** 보는 사람의 책장. 다른 화면으로 곧장 들어왔을 때 홈이 되는 곳 */
+  /** 보는 사람의 책장. 로그인하지 않았으면 null */
   viewerShelf: string | null;
 }
 
-/** 독서기록부(home) · 내 서재(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 독서기록부(home) · 내 서재(library) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const shelf = /^\/s\/([^/]+)/.exec(pathname)?.[1] ?? null;
+  const opened = /^\/s\/([^/]+)/.exec(pathname)?.[1] ?? null;
+  // 로그인한 직후 새 틀이 오기 전에는 보는 책장이 내 책장이다
+  const home = viewerShelf ?? opened;
+  /** 내 책장을 보는 중이면 그 주소. 열 수 없는 남의 주소에서는 null */
+  const shelf = opened === home ? home : null;
   const year = params.get("year");
   /** 툴바에 없는 화면(고객센터)이면 null */
   const here = ((): Tab | null => {
     if (shelf) return params.get("view") === "library" ? "library" : "home";
-    if (pathname === "/rank") return "rank";
-    return pathname === "/friends" ? "friends" : null;
+    return pathname === "/rank" ? "rank" : null;
   })();
-  const search = params.toString();
-  useEffect(() => noteScreen(search ? `${pathname}?${search}` : pathname), [pathname, search]);
   useEffect(() => noteViewer(viewerShelf), [viewerShelf]);
   /** 새 화면이 오기 전에 누른 것부터 바꾼다 */
   const [current, setCurrent] = useOptimistic<Tab | null>(here);
 
-  // 다른 화면에 가 있는 동안에도 보던 책장과 연도를 기억한다
+  // 다른 화면에 가 있는 동안에도 보던 연도를 기억한다
   const [last, setLast] = useState({ shelf, year });
   if (shelf && (last.shelf !== shelf || last.year !== year)) setLast({ shelf, year });
 
-  const from = params.get("from");
-  const home = shelf ?? (from && isPublicId(from) ? from : viewerShelf);
-  /** 두 번째 버튼이 내 책으로 가는지. 버튼의 폭은 이름과 상관없이 같아 이름만 바뀐다 */
-  const isMine = home !== null && home === viewerShelf;
   const hrefOf = (tab: Tab) => {
-    if (tab === "friends") return "/friends";
-    if (tab === "rank") return home ? `/rank?from=${home}` : "/rank";
-    if (!home) return "/"; // 로그인하지 않았으면 소개 화면으로 간다
+    if (tab === "rank") return "/rank";
+    if (!home) return "/login";
     const query = new URLSearchParams();
     if (last.shelf === home && last.year) query.set("year", last.year);
     if (tab === "library") query.set("view", "library");
@@ -86,7 +80,6 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
 
   const go = (tab: Tab, href: string) => {
     if (returning.current || (tab === here && current === here)) return;
-    // 이웃의 책장을 보다가 둘러보기에 왔으면 독서기록부는 내 책장이다. 그때는 돌아가지 않고 새로 연다
     if (!shelf && isShelfTab(tab) && cameFromShelf.current && last.shelf === home) {
       cameFromShelf.current = false;
       returning.current = true;
@@ -128,7 +121,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
           >
             {/* 고른 화면의 바탕은 밝다 */}
             <Icon filled={tab === current} onLight={tab === current} />
-            <span className={styles.label}>{t(tab === "library" && isMine ? "nav.library" : label)}</span>
+            <span className={styles.label}>{t(label)}</span>
           </Link>
         );
       })}

@@ -12,14 +12,11 @@ import {
   type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
-import { BackFromShelf } from "@/components/BackFromShelf";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
-import type { SavedFriend } from "@/features/friends/find-friend";
-import { FriendName } from "@/features/friends/FriendName";
 import { addingKey, setAdding } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
@@ -54,12 +51,6 @@ interface StandScreenProps {
   currentYear: number;
   initial: ShelfYear;
   initialView: ShelfView;
-  /** 본인 책장인지. 남의 책장은 고칠 수 없다 */
-  isOwner: boolean;
-  /** 보는 사람이 로그인했는지. 이웃의 책장에서 뒤로 갈 곳이 달라진다 */
-  signedIn: boolean;
-  /** 뒤로 가기 버튼에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있다 */
-  friend: SavedFriend | null;
   demo: boolean;
 }
 
@@ -68,7 +59,7 @@ const PLANK = 6;
 
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
-  const { shelfId, currentYear, isOwner, signedIn, friend, demo } = props;
+  const { shelfId, currentYear, demo } = props;
   // 홈과 내 서재는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
@@ -110,10 +101,8 @@ export function StandScreen(props: StandScreenProps) {
     onError: notify,
   });
 
-  // 주인은 올해부터 가장 먼 해까지 다 고르고, 남은 책이 있는 해만 고른다. 보던 해는 책이 다 빠져도 남겨 둔다
-  const openYears = isOwner
-    ? Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i)
-    : [...new Set([...years, selected])].sort((a, b) => b - a);
+  // 책이 없어도 올해부터 가장 먼 해까지 다 고를 수 있다
+  const openYears = Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i);
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -121,6 +110,15 @@ export function StandScreen(props: StandScreenProps) {
     url.searchParams.set("view", open ? "list" : "flow");
     window.history.replaceState(null, "", url);
   };
+
+  // 목록을 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 창이 움직임 없이 떠 있지 않게 닫아 둔다.
+  // 화면을 떠난 것이 아니면(개발 모드의 두 번 그리기) 그대로 둔다
+  useLayoutEffect(
+    () => () => {
+      if (window.location.pathname !== `/s/${shelfId}`) setListing(false);
+    },
+    [shelfId],
+  );
 
   /** 내 서재에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
@@ -151,11 +149,19 @@ export function StandScreen(props: StandScreenProps) {
   const revisited = useRef(false);
   useEffect(() => {
     const follow = () => followAddress.current();
-    if (revisited.current) follow(); // 순위에 갔다가 돌아왔다
+    if (revisited.current) {
+      follow(); // 순위에 갔다가 돌아왔다
+      // 목록을 연 채로 떠났던 주소다. 목록은 떠날 때 닫았다
+      const url = new URL(window.location.href);
+      if (url.pathname === `/s/${shelfId}` && url.searchParams.get("view") === "list") {
+        url.searchParams.set("view", "flow");
+        window.history.replaceState(null, "", url);
+      }
+    }
     revisited.current = true;
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
-  }, []);
+  }, [shelfId]);
 
   const rate = async (book: ShelfBook, rating: number | null) => {
     const { year } = shelf;
@@ -248,7 +254,6 @@ export function StandScreen(props: StandScreenProps) {
   const addBooks = useAddBooks();
   const [version, setVersion] = useState(0);
   useLayoutEffect(() => {
-    if (!isOwner) return;
     const shelf = {
       years,
       year: selected,
@@ -262,7 +267,6 @@ export function StandScreen(props: StandScreenProps) {
   });
 
   const count = shelf.books.length;
-  const editing = isOwner ? { onRate: rate } : {};
 
   const picker = (
     <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
@@ -276,16 +280,15 @@ export function StandScreen(props: StandScreenProps) {
       />
     </div>
   );
-  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다.
-  // 이웃의 것은 내 것이 아니므로 "내 서재"가 아니라 "서재"다
-  const LibraryTitle = isOwner && inLibrary ? "h1" : "h2";
+  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다
+  const LibraryTitle = inLibrary ? "h1" : "h2";
   const head = (
     <div className={styles.head}>
-      {!(isOwner && inLibrary) && <h1 className="sr-only">{t(isOwner ? "nav.stand" : "shelf.public")}</h1>}
+      {!inLibrary && <h1 className="sr-only">{t("nav.stand")}</h1>}
       {picker}
       {/* 목록(Library.tsx)과 함께 떠오른다 */}
       <LibraryTitle className={cn(barTitle, inLibrary ? "animate-in duration-200 fade-in-0" : "invisible")}>
-        {t(isOwner ? "nav.library" : "nav.libraryPublic")}
+        {t("nav.library")}
       </LibraryTitle>
     </div>
   );
@@ -312,20 +315,7 @@ export function StandScreen(props: StandScreenProps) {
 
       <main className={styles.screen}>
         <div className={styles.bar}>
-          {isOwner ? (
-            head
-          ) : (
-            <div className={styles.lead}>
-              <BackFromShelf signedIn={signedIn}>
-                {friend && (
-                  <span data-friend className={styles.friend}>
-                    <FriendName {...friend} />
-                  </span>
-                )}
-              </BackFromShelf>
-              {head}
-            </div>
-          )}
+          {head}
           {inLibrary ? (
             // 정렬하기(Library.tsx)가 서는 자리
             <span className="invisible w-[48px] shrink-0" />
@@ -344,9 +334,7 @@ export function StandScreen(props: StandScreenProps) {
           )}
         </div>
         <p className="sr-only" aria-live="polite">
-          {inLibrary
-            ? t(isOwner ? "nav.library" : "nav.libraryPublic")
-            : t("shelf.summary", { year: shelf.year, count })}
+          {inLibrary ? t("nav.library") : t("shelf.summary", { year: shelf.year, count })}
         </p>
         <div
           ref={stageRef}
@@ -368,8 +356,8 @@ export function StandScreen(props: StandScreenProps) {
               visible={!inLibrary && !listing}
               focus={focus}
               handle={flowRef}
-              onPick={isOwner ? openMemo : undefined}
-              {...editing}
+              onPick={openMemo}
+              onRate={rate}
             />
           ) : (
             <div className={styles.plank} />
@@ -384,12 +372,10 @@ export function StandScreen(props: StandScreenProps) {
               )}
             >
               <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
-              {isOwner && (
-                <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                  <AddBookIcon onLight className="size-5" />
-                  {t("shelf.addFirst")}
-                </Button>
-              )}
+              <Button className="h-12 px-5" onClick={() => addBooks.open()}>
+                <AddBookIcon onLight className="size-5" />
+                {t("shelf.addFirst")}
+              </Button>
             </div>
           )}
         </div>
@@ -429,36 +415,32 @@ export function StandScreen(props: StandScreenProps) {
         waiting={waiting}
         getRevealId={() => flowRef.current?.currentId() ?? null}
         handle={listRef}
-        onRemove={isOwner ? setRemoving : undefined}
-        onReorder={isOwner ? (order) => void reorder(order) : undefined}
-        {...editing}
+        onRemove={setRemoving}
+        onReorder={(order) => void reorder(order)}
+        onRate={rate}
       >
-        {isOwner && (
-          <RemoveBookDialog
-            book={removing}
-            onClose={() => setRemoving(null)}
-            onConfirm={(book) => {
-              removedIndex.current = shelf.books.indexOf(book);
-              void remove(book);
-            }}
-            finalFocus={focusAfterRemoval}
-          />
-        )}
+        <RemoveBookDialog
+          book={removing}
+          onClose={() => setRemoving(null)}
+          onConfirm={(book) => {
+            removedIndex.current = shelf.books.indexOf(book);
+            void remove(book);
+          }}
+          finalFocus={focusAfterRemoval}
+        />
       </ShelfListDialog>
 
-      {isOwner && (
-        <MemoDialog
-          target={noting}
-          demo={demo}
-          coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
-          shelfOf={() => flowRef.current?.focusTarget() ?? null}
-          onOpen={openMemo}
-          onClose={() => setNoting(null)}
-          onSaved={({ year, book }, memo) =>
-            edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
-          }
-        />
-      )}
+      <MemoDialog
+        target={noting}
+        demo={demo}
+        coverOf={(id) => flowRef.current?.coverOf(id) ?? null}
+        shelfOf={() => flowRef.current?.focusTarget() ?? null}
+        onOpen={openMemo}
+        onClose={() => setNoting(null)}
+        onSaved={({ year, book }, memo) =>
+          edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
+        }
+      />
     </GaveUp>
   );
 }

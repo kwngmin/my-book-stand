@@ -24,8 +24,6 @@ interface AddBookDialogProps {
   year: number;
   /** 고를 수 있는 연도 */
   years: number[];
-  /** 이웃의 책장 위에 뜬 창인지. 내 책장에 꽂힌다고 적는다 */
-  visiting?: boolean;
   demo: boolean;
   onAdded: (added: AddedBooks) => void;
 }
@@ -33,7 +31,7 @@ interface AddBookDialogProps {
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
 /** 검색창 안 양 끝의 버튼 */
 const searchButton =
-  "grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground -outline-offset-4";
+  "relative grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full state-circle text-muted-foreground -outline-offset-4";
 
 /** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {
@@ -56,14 +54,7 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({
-  year: initialYear,
-  years,
-  visiting = false,
-  demo,
-  onAdded,
-  onOpenChange,
-}: AddBookDialogProps) {
+function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: AddBookDialogProps) {
   const t = useT();
   const [year, setYear] = useState(initialYear);
   const [picked, setPicked] = useState<BookSearchItem[]>([]);
@@ -125,7 +116,7 @@ function AddBookForm({
       {/* 닫기 버튼을 비켜난다 */}
       <div className="-my-1 flex shrink-0 items-center gap-3 pr-10">
         <DialogTitle>{t("add.title")}</DialogTitle>
-        {!visiting && <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>}
+        <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
         <span className="relative min-w-0">
           <select
             aria-label={t("add.year")}
@@ -149,10 +140,6 @@ function AddBookForm({
           <YearPillArrow />
         </span>
       </div>
-
-      {visiting && (
-        <DialogDescription className="-mt-1 shrink-0">{t("add.toYear", { year })}</DialogDescription>
-      )}
 
       {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 한 줄에 둔다 */}
       <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">

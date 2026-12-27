@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
 import { DemoBadge } from "@/components/DemoBadge";
+import { ForgetShelf } from "@/components/ForgetShelf";
 import { buttonVariants } from "@/components/ui/button";
 import { currentYear } from "@/features/bookshelf/limits";
 import { AwardShelf } from "@/features/intro/AwardShelf";
 import { Ending } from "@/features/intro/Ending";
-import { FriendShelves } from "@/features/intro/FriendShelves";
 import styles from "@/features/intro/hero.module.css";
 import { IntroShelf } from "@/features/intro/IntroShelf";
 import { MemoScene } from "@/features/intro/MemoScene";
@@ -52,6 +52,7 @@ async function HomeOrShelf() {
   const year = currentYear();
   return (
     <div className={cn(styles.page, "flex min-h-svh flex-col")}>
+      <ForgetShelf />
       <DemoBadge />
       <AppBar languageOnly />
       <main className="contents">
@@ -75,14 +76,13 @@ async function HomeOrShelf() {
           <YearShelves year={year} />
           <MemoScene />
           <AwardShelf year={year} />
-          <FriendShelves />
           <Ending>
             <Start />
           </Ending>
         </div>
         <footer className={styles.foot}>
           <p>
-            <T k="intro.public" />
+            <T k="intro.private" />
           </p>
           <p>
             <T k="intro.madeUp" />

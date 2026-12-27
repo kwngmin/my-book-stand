@@ -19,16 +19,13 @@ interface AddBooksProps {
   demo: boolean;
 }
 
-/** 툴바 옆의 책 꽂기. 이웃의 책장을 보고 있어도, 어디서든 내 책장에 꽂는다 */
+/** 툴바 옆의 책 꽂기. 어디서든 내 책장에 꽂는다 */
 export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) {
   const t = useT();
   const link = useAddBooks();
   const pathname = usePathname();
   const inLibrary = useSearchParams().get("view") === "library";
-  const onMyShelf = pathname === `/s/${shelfId}`;
-  const atHome = onMyShelf && !inLibrary;
-  /** 이웃의 책장을 보는 중. 어느 책장에 꽂히는지 창과 알림에 적는다 */
-  const visiting = pathname.startsWith("/s/") && !onMyShelf;
+  const atHome = pathname === `/s/${shelfId}` && !inLibrary;
 
   /** 내 책장을 아직 열지 않은 채 다른 화면에서 꽂은 연도 */
   const addedYears = useRef<number[]>([]);
@@ -62,9 +59,7 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
     else added(result);
     const skipping = skipped > 0 ? t("add.skipped", { count: skipped }) : "";
     if (!atHome || skipped > 0)
-      notify(
-        t(visiting ? "add.doneMine" : "add.done", { year: shelf.year, count: entryIds.length }) + skipping,
-      );
+      notify(t("add.done", { year: shelf.year, count: entryIds.length }) + skipping);
   };
 
   return (
@@ -85,7 +80,6 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
         onOpenChange={(next) => setTarget((prev) => ({ ...prev, open: next }))}
         year={target.year}
         years={target.years}
-        visiting={visiting}
         demo={demo}
         onAdded={onAdded}
       />

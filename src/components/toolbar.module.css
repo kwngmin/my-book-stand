@@ -89,13 +89,6 @@
   text-align: center;
   white-space: nowrap;
 }
-/* 가장 좁은 화면에서 "My Library" 가 버튼을 넘지 않게 한다 */
-@media (max-width: 300px) {
-  .label:lang(en) {
-    letter-spacing: -0.045em;
-  }
-}
-
 /* 책 꽂기 */
 .fab {
   flex: none;

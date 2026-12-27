@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import styles from "./bottom-sheet.module.css";
 import { release, startSheetDrag } from "./sheet-drag";
@@ -22,9 +22,19 @@ export const sheetClass = {
   overlay: cn(styles.overlay, "phone:bg-black/32"),
 };
 
-/** 바텀시트를 끌어내려 닫게 한다 */
+/**
+ * 바텀시트를 끌어내려 닫게 한다. visit 는 Dialog 의 key 로 쓴다.
+ * 연 채로 다른 화면에 가면 이 화면은 가려진 채 남는데, 창은 다시 보인 뒤에야 닫힌 것을 알아 한순간 떠 있다가 내려간다.
+ * 그래서 연 채로 떠날 때는 창을 닫힌 것으로 새로 만든다. 닫는 것(open)은 부르는 쪽이 한다
+ */
 export function useSheet(open: boolean, close: () => void) {
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const [visit, setVisit] = useState(0);
+  const isOpen = useRef(open);
+  useLayoutEffect(() => {
+    isOpen.current = open;
+  }, [open]);
+  useLayoutEffect(() => () => void (isOpen.current && setVisit((n) => n + 1)), []);
 
   const attach = useCallback((sheet: HTMLDivElement | null) => {
     sheetRef.current = sheet;
@@ -56,7 +66,7 @@ export function useSheet(open: boolean, close: () => void) {
     startSheetDrag(sheet, event.currentTarget, event.nativeEvent, close);
   };
 
-  return { attach, grab, reset };
+  return { visit, attach, grab, reset };
 }
 
 interface SheetHeadProps {

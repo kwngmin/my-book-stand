@@ -5,9 +5,11 @@ import type { LibraryBook } from "@/features/bookshelf/types";
 const book = (id: string, over: Partial<LibraryBook> = {}): LibraryBook => ({
   id,
   year: 2026,
+  years: [2026],
   rating: null,
   title: id,
   author: "",
+  publisher: "",
   coverUrl: null,
   color: "#000",
   ink: "#fff",

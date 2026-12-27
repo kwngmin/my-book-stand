@@ -10,23 +10,19 @@ const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/m
 /** 이름: 필요한 모양. light 는 밝은 배경에도 놓이는 것, fill 은 채운 모양도 쓰는 것 */
 const ICONS = {
   account_circle: {},
-  add: { light: true },
   add_2: { light: true },
   arrow_back: {},
+  arrow_drop_down: {},
   bookmark: {},
   chat: {},
   check: {},
   chevron_left: {},
   chevron_right: {},
   close: {},
-  content_copy: {},
   delete: {},
   download: {},
-  edit: {},
   editor_choice: { light: true, fill: true },
-  explore: { light: true, fill: true },
   group: { fill: true },
-  ios_share: {},
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},
   language: {},
@@ -39,7 +35,7 @@ const ICONS = {
   shelves: { light: true, fill: true },
   star: { fill: true },
   support_agent: {},
-  view_list: {},
+  tune: {},
 };
 
 async function pathOf(name, weight, fill) {

@@ -81,6 +81,8 @@ export interface CaptionSize {
   titleLine: number;
   meta: number;
   metaLine: number;
+  /** 지은이 줄과 별점 사이. 별점 아래의 판매처 줄과 떨어진 만큼 띄운다 */
+  starGap: number;
   star: number;
   starHit: number;
   /** 구매 버튼을 누르는 높이 */
@@ -95,10 +97,11 @@ const LARGE_CAPTION: CaptionSize = {
   titleLine: 39,
   meta: 16,
   metaLine: 24,
+  starGap: 5,
   star: 38,
   starHit: 42,
-  links: 48,
-  bookGap: 8,
+  links: 44,
+  bookGap: 7,
   above: 16,
 };
 const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34 };
@@ -107,6 +110,7 @@ const COMPACT_CAPTION: CaptionSize = {
   titleLine: 28,
   meta: 15,
   metaLine: 19,
+  starGap: 4,
   star: 34,
   starHit: 36,
   links: 40,
@@ -121,7 +125,14 @@ export const LINKS_GAP = 8;
 
 /** 제목이 lines 줄일 때 제목의 윗변부터 펼친 책의 윗변까지(px) */
 const captionHeight = (size: CaptionSize, lines: number) =>
-  size.titleLine * lines + META_GAP + size.metaLine + size.starHit + LINKS_GAP + size.links + size.bookGap;
+  size.titleLine * lines +
+  META_GAP +
+  size.metaLine +
+  size.starGap +
+  size.starHit +
+  LINKS_GAP +
+  size.links +
+  size.bookGap;
 
 export interface StageLayout {
   /** 1mm 를 몇 px 로 그릴지. 화면 크기로만 정해서, 책을 넣고 빼도 다른 책의 크기가 바뀌지 않는다 */

@@ -108,7 +108,7 @@ async function getCachedIsbnSearch(isbn13: string): Promise<BookSearchItem[]> {
 function toSearchItems(items: Yes24Item[]): BookSearchItem[] {
   const seen = new Set<string>();
   return items.flatMap((item) => {
-    // 책장은 누구에게나 공개되므로 성인 상품은 찾지도 꽂지도 못하게 한다
+    // 어워드는 누구나 보므로 성인 상품은 찾지도 꽂지도 못하게 한다
     if (item.adultYn === "Y" || !isIsbn13(item.isbn13) || seen.has(item.isbn13)) return [];
     seen.add(item.isbn13);
     return [

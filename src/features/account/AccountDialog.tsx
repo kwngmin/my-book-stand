@@ -10,17 +10,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { CopyIcon } from "@/components/icons";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatCode } from "@/features/friends/code";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { changeNickname, deleteAccount, getMyInfo, type MyInfo as Info } from "./actions";
 
-/** 내 정보: 닉네임 변경, 내 코드, 가입일, 탈퇴 */
+/** 내 정보: 닉네임 변경, 가입일, 탈퇴 */
 export function AccountDialog({
   open,
   onOpenChange,
@@ -87,11 +85,10 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
             initial={info && (info.nickname ?? "")}
             onRenamed={onRenamed}
           />
-          <MyCode code={info?.code ?? null} />
           <dl className="flex justify-between border-t pt-4">
             <dt className="text-muted-foreground">{t("account.joined")}</dt>
             <dd className="tabular-nums">
-              {info ? <Value>{info.joinedOn}</Value> : <ValueBone index={2} width="104px" />}
+              {info ? <Value>{info.joinedOn}</Value> : <ValueBone index={1} width="104px" />}
             </dd>
           </dl>
         </div>
@@ -187,44 +184,6 @@ function NicknameForm({
         {result?.message}
       </p>
     </form>
-  );
-}
-
-/** 이웃에게 알려 주는 코드. 책장 주소에 쓰는 것과 같다 */
-function MyCode({ code }: { code: string | null }) {
-  const t = useT();
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const shown = code && formatCode(code);
-  const copy = () =>
-    shown &&
-    navigator.clipboard.writeText(shown).then(
-      () => setResult({ ok: true, message: t("account.codeCopied") }),
-      () => setResult({ ok: false, message: t("account.codeFailed") }),
-    );
-  return (
-    <div className="grid gap-2 border-t pt-4">
-      <p id="my-code" className="text-muted-foreground">
-        {t("account.code")}
-      </p>
-      <div className="flex items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-labelledby="my-code"
-          data-my-code
-          className="text-lg font-semibold tracking-wider tabular-nums select-all"
-        >
-          {shown ? <Value>{shown}</Value> : <ValueBone index={1} width="128px" />}
-        </div>
-        <Button variant="tonal" className="h-10 px-3" disabled={!code} onClick={() => void copy()}>
-          <CopyIcon />
-          {t("account.copyCode")}
-        </Button>
-      </div>
-      <p className="text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">{t("account.codeHelp")}</p>
-      <p role="status" className={cn("min-h-5", result?.ok === false ? "text-destructive" : "text-gold")}>
-        {result?.message}
-      </p>
-    </div>
   );
 }
 

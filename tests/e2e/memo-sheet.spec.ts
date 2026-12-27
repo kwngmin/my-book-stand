@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 // 메모 창 · 바텀시트 · 닉네임. 책장 기록을 바꾸는 시험은 서로 다른 책을 쓴다.
-const VISITOR = "/s/dem2reader";
+const READER = "/s/dem2reader";
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 async function signIn(page: Page, query = "?year=2025") {
@@ -86,14 +86,13 @@ test("펼친 책을 누르면 메모를 쓰고, 고치고, 비워서 지운다. 
   await expect(field(page)).toHaveValue("");
 });
 
-test("메모는 방문자에게 내용도, 있다는 사실도 나가지 않는다", async ({ page, request }) => {
-  // 책장 주인(demo-reader-0)으로 쓴 뒤 방문자로 본다
+test("메모는 본인에게만 가고, 닉네임을 받지 못한 사람은 익명으로 보인다", async ({ page, request }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /시작하기/ }).click();
   await page.waitForURL(/\/s\//);
   const [cookie] = (await page.context().cookies()).filter(({ value }) => value === "demo-me");
   await page.context().addCookies([{ ...cookie!, value: "demo-reader-0" }]);
-  await page.goto(`${VISITOR}?year=2025`);
+  await page.goto(`${READER}?year=2025`);
   // 닉네임을 받지 못한 사람은 무작위 ID 대신 이렇게 보인다
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).toContainText("익명의 사용자");
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).not.toContainText(/님|dem2reader/);
@@ -112,29 +111,20 @@ test("메모는 방문자에게 내용도, 있다는 사실도 나가지 않는�
   expect(await mine.text()).toContain("비밀메모-7391");
 
   // 로그인하지 않은 사람과 다른 계정으로 로그인한 사람
-  const visitors: Record<string, string>[] = [{}, { cookie: `${cookie!.name}=demo-me` }];
-  for (const headers of visitors) {
+  const others: Record<string, string>[] = [{}, { cookie: `${cookie!.name}=demo-me` }];
+  for (const headers of others) {
     for (const url of [
-      `${VISITOR}?year=2025`,
-      `${VISITOR}?year=2025&view=list`,
+      `${READER}?year=2025`,
+      `${READER}?year=2025&view=list`,
       "/api/shelf/dem2reader/2025",
       "/api/library/dem2reader",
       "/rank?year=2025",
     ])
       for (const rsc of [false, true]) {
         const response = await request.get(url, { headers: rsc ? { ...headers, rsc: "1" } : headers });
-        expect(response.ok()).toBe(true);
         expect(await response.text(), url).not.toMatch(/비밀메모|memo\\*"/);
       }
   }
-  await page.context().clearCookies();
-  await page.goto(`${VISITOR}?year=2025`);
-  await page.waitForTimeout(1000);
-  await cover(page).click();
-  await page.getByRole("listbox").focus();
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(300);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 닫히지 않는다", async ({ browser }) => {
@@ -302,11 +292,6 @@ test("바텀시트를 끌어내려 닫을 때 옅어진 막이 다시 어두워�
 test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 바뀌면 닫힌다", async ({ browser }) => {
   const context = await browser.newContext(PHONE);
   const page = await context.newPage();
-  await page.addInitScript(() => {
-    navigator.share = async () => {
-      document.title = `공유 ${navigator.userActivation.isActive}`;
-    };
-  });
   await signIn(page);
   const touch = await touchOn(context, page);
   const profile = page.getByRole("button", { name: "프로필 메뉴" });
@@ -321,7 +306,6 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(menu.getByRole("listitem")).toHaveText([
     "내 정보",
     "내려받기 준비 중",
-    "공유하기",
     "고객센터",
     "문의하기",
     "로그아웃",
@@ -343,12 +327,6 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(profile).toBeFocused();
   await open();
   await page.touchscreen.tap(195, 200);
-  await expect(menu).toHaveCount(0);
-
-  // 공유는 누른 순간에 부른다
-  await open();
-  await menu.getByRole("button", { name: "공유하기" }).tap();
-  await expect(page).toHaveTitle("공유 true");
   await expect(menu).toHaveCount(0);
 
   // 잇달아 눌러도 내려가며 지나가는 다른 항목이 눌리지 않고, 시트가 닫힌 뒤 내 정보가 뜬다

@@ -6,17 +6,11 @@ const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const profile = (page: Page) =>
   page.getByRole("button", { name: /프로필 메뉴$|^프로필$/ }).filter({ visible: true });
-const adder = (page: Page) => page.locator("[data-add-friend]:visible");
-const back = (page: Page) => page.locator("main [data-back]:visible");
 
 test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼이 같은 자리에 그대로 있다", async ({ page }) => {
   await actAs(page, "demo-reader-2");
-  await page.goto("/friends");
-  await adder(page).click();
-  await page.locator("#friend-code").fill("dem2nanum2");
-  await page.keyboard.press("Enter");
-  await expect(page.locator("[data-friend-row]")).toHaveCount(1);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/support");
+  await expect(profile(page)).toBeVisible();
 
   await page.route("**/*", async (route) => {
     if (route.request().headers()["rsc"]) await new Promise((resolve) => setTimeout(resolve, 400));
@@ -46,23 +40,10 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   const arrived = (path: RegExp) => expect(page).toHaveURL(path);
   await tab(page, "어워드").click();
   await arrived(/\/rank/);
-  await expect(adder(page)).toHaveCount(0);
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
-  await tab(page, "둘러보기").click();
-  await arrived(/\/friends/);
-  await expect(adder(page)).toBeVisible();
-  await page.locator("[data-friend-row]").click();
-  await arrived(/\/s\/dem2nanum2/);
-  await expect(back(page)).toBeVisible();
-  await expect(page.locator("[data-back] [data-friend]:visible")).toBeVisible();
-  await expect(adder(page)).toHaveCount(0);
-  await back(page).click();
-  await arrived(/\/friends/);
-  await expect(back(page)).toHaveCount(0);
-  await expect(page.locator("[data-back] [data-friend]:visible")).toHaveCount(0);
-  await tab(page, "독서기록부").click();
-  await arrived(/\/s\/(?!dem2nanum2)/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("독서기록부");
+  await tab(page, "기록부").click();
+  await arrived(/\/s\//);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("기록부");
   await tab(page, "내 서재").click();
   await arrived(/view=library/);
   await tab(page, "어워드").click();
@@ -82,12 +63,17 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
   await expect(profile(page)).toHaveAccessibleName(/님의 프로필 메뉴$|익명.*프로필 메뉴$/);
   const before = await profile(page).textContent();
   await page.context().clearCookies();
-  await tab(page, "둘러보기").click();
-  await expect(page.getByRole("main").getByRole("link", { name: "로그인" })).toBeVisible();
+  await profile(page).click();
+  await page.getByRole("menuitem", { name: "고객센터" }).click();
+  await expect(page).toHaveURL(/\/support/);
+  await tab(page, "어워드").click();
   await expect(profile(page)).not.toHaveText(before!);
   await expect(page.getByRole("button", { name: "책 추가", exact: true })).toHaveCount(0);
 
   await actAs(page, "demo-reader-1"); // 닉네임이 "책 읽는 고양이"
+  await profile(page).click();
+  await page.getByRole("menuitem", { name: "고객센터" }).click();
+  await expect(page).toHaveURL(/\/support/);
   await tab(page, "어워드").click();
   await expect(profile(page)).toContainText("책 읽는 고양이");
 });
@@ -95,8 +81,8 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
 test("프로필 메뉴를 연 채로 뒤로 가면 메뉴가 닫힌다", async ({ page }) => {
   await actAs(page, "demo-reader-4");
   await page.goto("/rank");
-  await tab(page, "둘러보기").click();
-  await expect(adder(page)).toBeVisible();
+  await tab(page, "기록부").click();
+  await expect(page.getByRole("listbox")).toBeVisible();
   await profile(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await page.goBack();
