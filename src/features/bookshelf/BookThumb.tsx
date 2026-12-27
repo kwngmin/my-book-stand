@@ -31,6 +31,12 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
   const small = book.coverUrl && failures === 0 ? imageAt(book.coverUrl, "M") : null;
   const coverUrl = failures > (book.coverUrl && imageAt(book.coverUrl, "M") ? 1 : 0) ? null : book.coverUrl;
 
+  // hydration 전에 이미 실패한 그림은 error 를 듣지 못하므로 붙는 순간 확인한다
+  useEffect(() => {
+    const image = ref.current;
+    if (image?.complete && image.naturalWidth === 0) setFailures((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     const base = ref.current;
     if (!large || !base || !coverUrl) return;
@@ -42,7 +48,7 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
       const image = await loadSharp(base, coverUrl, signal);
       if (image && !signal.aborted) base.after((layer = image));
     };
-    if (base.complete) void sharpen();
+    if (base.complete && base.naturalWidth > 0) void sharpen();
     else base.addEventListener("load", sharpen, { once: true, signal });
     return () => {
       controller.abort();
