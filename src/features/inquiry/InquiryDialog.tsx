@@ -33,8 +33,6 @@ import { INQUIRY_MAX } from "./limits";
 
 interface InquiryDialogProps {
   open: boolean;
-  /** 로그인해서 보낸 문의는 탈퇴할 때, 아니면 1년 뒤에 지운다 */
-  signedIn: boolean;
   onClose: () => void;
   /** 닫으면 초점을 받을 곳 */
   finalFocus: RefObject<HTMLElement | null>;
@@ -46,7 +44,7 @@ const field =
   "w-full min-w-0 rounded-lg bg-field px-3 text-base outline-hidden placeholder:text-muted-foreground focus:bg-field-focus";
 
 /** 문의하기. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 로그인하지 않아도 보낼 수 있다 */
-export function InquiryDialog({ open, signedIn, onClose, finalFocus, onSent }: InquiryDialogProps) {
+export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDialogProps) {
   const t = useT();
   const phone = usePhone();
   const [wasOpen, setWasOpen] = useState(false);
@@ -190,7 +188,7 @@ export function InquiryDialog({ open, signedIn, onClose, finalFocus, onSent }: I
             </p>
           </div>
           <p className="shrink-0 text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
-            {t.rich(signedIn ? "inquiry.privacySignedIn" : "inquiry.privacy", {
+            {t.rich("inquiry.privacy", {
               // 쓰던 글이 사라지지 않게 새 창으로 연다
               policy: (
                 <Link

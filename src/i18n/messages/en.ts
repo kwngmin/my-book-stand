@@ -274,9 +274,7 @@ export const en: Messages = {
   "inquiry.optional": "(optional)",
   "inquiry.emailWhy": "Add it if you'd like a reply.",
   "inquiry.privacy":
-    "We use your email and message only to review and answer your inquiry, and delete them after one year. {policy}",
-  "inquiry.privacySignedIn":
-    "We use your email and message only to review and answer your inquiry, and delete them when you delete your account. {policy}",
+    "We use your email and message only to review and answer your inquiry, and delete them after one year, or right away if you delete your account. {policy}",
   "inquiry.send": "Send",
   "inquiry.sent": "Message sent",
   "inquiry.leaveTitle": "Close without sending?",

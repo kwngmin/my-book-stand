@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 시행일(YYYY-MM-DD). 방침이 바뀌면 이 값도 함께 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2026-12-28";
+export const PRIVACY_EFFECTIVE_DATE = "2026-12-27";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
@@ -134,7 +134,7 @@ export function PrivacyPolicy() {
               "문의할 때",
               "문의 내용, 보낸 시각, 이메일(적은 경우만), 보낸 계정(로그인한 경우만)",
               "문의 확인과 답변",
-              "로그인하지 않고 보낸 문의는 1년, 로그인해서 보낸 문의는 탈퇴할 때까지",
+              "1년. 로그인해서 보낸 문의는 탈퇴하면 바로 지웁니다",
             ],
             [
               "사이트에 접속할 때 자동으로",
@@ -151,9 +151,8 @@ export function PrivacyPolicy() {
           </li>
           <li>
             카카오에서 받은 닉네임은 로그인 서비스에만 남습니다. 화면에 쓰거나 다른 이용자에게 보여주지
-            않습니다. 새로 가입하면 &ldquo;익명의 사용자&rdquo;로 시작합니다. 다만 2026년 12월 27일 이전에
-            가입한 이용자는 카카오 닉네임이 서비스 닉네임으로 쓰이고 있을 수 있으며, 내 정보에서 바꿀 수
-            있습니다.
+            않습니다. 새로 가입하면 &ldquo;익명의 사용자&rdquo;로 시작합니다. 다만 2026년 12월 27일까지 가입한
+            이용자는 카카오 닉네임이 서비스 닉네임으로 쓰이고 있을 수 있으며, 내 정보에서 바꿀 수 있습니다.
           </li>
           <li>이메일, 전화번호, 프로필 사진은 카카오에서 받지 않습니다.</li>
         </List>
@@ -251,7 +250,7 @@ export function PrivacyPolicy() {
             전자 파일은 되살릴 수 없는 방법으로 지웁니다. 백업에 남은 사본은 백업 보관 기간이 지나면
             지워집니다.
           </li>
-          <li>로그인하지 않고 보낸 문의는 1년이 지나면 자동으로 지웁니다.</li>
+          <li>문의는 1년이 지나면 자동으로 지웁니다.</li>
         </List>
       </Section>
 

@@ -229,7 +229,6 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
       )}
       <InquiryDialog
         open={showing === "inquiry"}
-        signedIn={signedIn}
         onClose={() => setShowing(null)}
         finalFocus={buttonRef}
         onSent={() => notify(t("inquiry.sent"))}

@@ -287,7 +287,7 @@ test("문의는 로그인하지 않아도 남고, 같은 것을 다시 보내도
   await db.exec(`DELETE FROM "inquiries"`);
 });
 
-test("오래된 문의를 지울 때 1년이 안 된 것과 로그인해서 보낸 것은 남는다", async () => {
+test("오래된 문의를 지울 때 로그인 여부와 상관없이 1년이 지난 것만 지워진다", async () => {
   const me = await join();
   const now = Date.now();
   const cutoff = inquiryCutoff(new Date(now));
@@ -299,14 +299,15 @@ test("오래된 문의를 지울 때 1년이 안 된 것과 로그인해서 보�
   await at(null, "1년 넘음", new Date(cutoff.getTime() - 1));
   await at(null, "꼭 1년", cutoff);
   await at(null, "방금", new Date(now));
-  await at(me, "로그인, 3년 지남", new Date(now - 3 * 366 * 86_400_000));
+  await at(me, "로그인, 1년 넘음", new Date(cutoff.getTime() - 1));
+  await at(me, "로그인, 꼭 1년", cutoff);
   const left = async () =>
     (await db.query<{ content: string }>(`SELECT "content" FROM "inquiries"`)).rows
       .map(({ content }) => content)
       .sort();
   for (let i = 0; i < 2; i++) {
     await repository.deleteOldInquiries(cutoff);
-    expect(await left()).toEqual(["꼭 1년", "로그인, 3년 지남", "방금"]);
+    expect(await left()).toEqual(["꼭 1년", "로그인, 꼭 1년", "방금"]);
   }
   await db.exec(`DELETE FROM "inquiries"`);
 });

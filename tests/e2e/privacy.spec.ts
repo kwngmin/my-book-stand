@@ -66,27 +66,16 @@ for (const width of [320, 390, 640, 768, 1440])
   });
 
 test("문의 창은 언제 지우는지 알리고, 방침은 쓰던 글을 두고 새 창으로 연다", async ({ page, context }) => {
-  const open = async () => {
-    await page.goto("/support");
-    await page.getByRole("button", { name: /프로필 메뉴/ }).click();
-    await page.getByRole("menuitem", { name: "문의하기" }).click();
-  };
+  await page.goto("/support");
+  await page.getByRole("button", { name: "프로필 메뉴" }).click();
+  await page.getByRole("menuitem", { name: "문의하기" }).click();
   const dialog = page.getByRole("dialog", { name: "문의하기" });
-  await open();
-  await expect(dialog).toContainText("1년 뒤에 지웁니다");
+  await expect(dialog).toContainText("1년 뒤(탈퇴하면 바로) 지웁니다");
   await dialog.getByRole("textbox", { name: "내용" }).fill("쓰던 글");
   const opened = context.waitForEvent("page");
   await dialog.getByRole("link", { name: TITLES.ko }).click();
   await expect(await opened).toHaveURL(/\/privacy$/);
   await expect(dialog.getByRole("textbox", { name: "내용" })).toHaveValue("쓰던 글");
-
-  // 로그인해서 보낸 문의는 1년 뒤가 아니라 탈퇴할 때 지운다
-  await page.goto("/login");
-  await page.locator("form button").click();
-  await page.waitForURL(/\/s\//);
-  await open();
-  await expect(dialog).toContainText("탈퇴할 때 지웁니다");
-  await expect(dialog).not.toContainText("1년");
 });
 
 test("오래된 문의를 지우는 주소는 누가 불러도 빈 답만 한다", async ({ request }) => {

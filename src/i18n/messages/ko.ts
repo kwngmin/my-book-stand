@@ -266,8 +266,8 @@ export const ko = {
   "inquiry.email": "이메일",
   "inquiry.optional": "(선택)",
   "inquiry.emailWhy": "답장을 받으려면 적어 주세요.",
-  "inquiry.privacy": "이메일과 문의 내용은 문의 확인과 답변에만 쓰고 1년 뒤에 지웁니다. {policy}",
-  "inquiry.privacySignedIn": "이메일과 문의 내용은 문의 확인과 답변에만 쓰고 탈퇴할 때 지웁니다. {policy}",
+  "inquiry.privacy":
+    "이메일과 문의 내용은 문의 확인과 답변에만 쓰고 1년 뒤(탈퇴하면 바로) 지웁니다. {policy}",
   "inquiry.send": "보내기",
   "inquiry.sent": "문의를 보냈습니다",
   "inquiry.leaveTitle": "보내지 않고 닫을까요?",

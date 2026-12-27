@@ -258,7 +258,7 @@ export const demoRepository: Repository = {
   },
 
   async deleteOldInquiries(before) {
-    store.inquiries = store.inquiries.filter((q) => q.profileId !== null || q.at >= before.getTime());
+    store.inquiries = store.inquiries.filter((q) => q.at >= before.getTime());
   },
 
   listFriends: async (profileId) =>

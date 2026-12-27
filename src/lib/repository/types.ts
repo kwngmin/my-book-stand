@@ -126,7 +126,7 @@ export interface Repository {
 
   /** 문의를 남긴다. 상한에 걸려 받지 않았으면 false. 읽는 길은 두지 않는다 */
   addInquiry(inquiry: NewInquiry, limits: InquiryLimits): Promise<boolean>;
-  /** 로그인하지 않고 보낸 문의 가운데 before 보다 먼저 온 것을 지운다. 로그인해서 보낸 것은 탈퇴할 때 지운다 */
+  /** before 보다 먼저 온 문의를 모두 지운다 */
   deleteOldInquiries(before: Date): Promise<void>;
 
   /** 내 목록에 저장한 친구. 최근에 추가한 사람부터 */

@@ -200,7 +200,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     },
 
     async deleteOldInquiries(before) {
-      await prisma.inquiry.deleteMany({ where: { profileId: null, createdAt: { lt: before } } });
+      await prisma.inquiry.deleteMany({ where: { createdAt: { lt: before } } });
     },
 
     async listFriends(profileId) {

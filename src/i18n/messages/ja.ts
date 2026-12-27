@@ -264,9 +264,7 @@ export const ja: Messages = {
   "inquiry.optional": "（任意）",
   "inquiry.emailWhy": "返信をご希望の場合は入力してください。",
   "inquiry.privacy":
-    "メールアドレスとお問い合わせ内容は、確認と返信にのみ使用し、1年後に削除します。{policy}",
-  "inquiry.privacySignedIn":
-    "メールアドレスとお問い合わせ内容は、確認と返信にのみ使用し、退会時に削除します。{policy}",
+    "メールアドレスとお問い合わせ内容は、確認と返信にのみ使用し、1年後（退会した場合はすぐ）に削除します。{policy}",
   "inquiry.send": "送信",
   "inquiry.sent": "お問い合わせを送信しました",
   "inquiry.leaveTitle": "送信せずに閉じますか？",
