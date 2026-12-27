@@ -18,8 +18,8 @@ export const zhHans: Messages = {
   "language.close": "关闭语言列表",
 
   "nav.label": "页面",
-  "nav.stand": "按年份",
-  "nav.library": "全部图书",
+  "nav.stand": "读书记录",
+  "nav.library": "我的书房",
   "nav.awards": "榜单",
   "nav.friends": "逛逛",
   "nav.beta": "测试版",
@@ -103,7 +103,6 @@ export const zhHans: Messages = {
   "rating.failed": "评分保存失败",
 
   "shelf.title": "书架",
-  "shelf.mine": "我的书架",
   "shelf.public": "公开书架",
   "shelf.loading": "正在加载书架",
   "shelf.loadingYear": "正在加载{year}年的书架",
@@ -150,8 +149,8 @@ export const zhHans: Messages = {
   "writing.continue": "继续编辑",
 
   "library.all": "全部图书",
-  "library.loading": "正在加载“全部图书”",
-  "library.failed": "“全部图书”加载失败",
+  "library.loading": "正在加载全部图书",
+  "library.failed": "全部图书加载失败",
   "library.empty": "还没有添加图书",
 
   "sort.title": "排序",
@@ -200,7 +199,7 @@ export const zhHans: Messages = {
   "awards.empty": "{year}年还没有人添加图书",
   "awards.place": "第{rank}名",
   "awards.readers": "{count} 人",
-  "awards.rating": "评分 {rating}",
+  "awards.rating": "{count} 人，平均评分 {rating} 分",
   "awards.add": "添加到我的书架",
   "awards.addBook": "将 {title} 添加到我的书架",
   "awards.added": "已添加",

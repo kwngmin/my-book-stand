@@ -10,6 +10,6 @@ export async function fetchShelfYear(shelfId: string, year: number): Promise<She
 /** 그 책장의 모든 책. 실패하면 던진다 */
 export async function fetchLibrary(shelfId: string): Promise<LibraryBook[]> {
   const response = await fetch(`/api/library/${shelfId}`);
-  if (!response.ok) throw new Error(`모아보기 응답 ${response.status}`);
+  if (!response.ok) throw new Error(`내 서재 응답 ${response.status}`);
   return ((await response.json()) as { books: LibraryBook[] }).books;
 }

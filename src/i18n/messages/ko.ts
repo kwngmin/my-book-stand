@@ -20,8 +20,8 @@ export const ko = {
   "language.close": "언어 닫기",
 
   "nav.label": "화면",
-  "nav.stand": "연도별",
-  "nav.library": "모아보기",
+  "nav.stand": "독서기록부",
+  "nav.library": "내 서재",
   "nav.awards": "어워드",
   "nav.friends": "둘러보기",
   "nav.beta": "베타",
@@ -105,7 +105,6 @@ export const ko = {
   "rating.failed": "별점을 저장하지 못했습니다",
 
   "shelf.title": "책장",
-  "shelf.mine": "내 책장",
   "shelf.public": "공개 책장",
   "shelf.loading": "책장을 불러오는 중",
   "shelf.loadingYear": "{year}년 책장을 불러오는 중",
@@ -152,8 +151,8 @@ export const ko = {
   "writing.continue": "계속 쓰기",
 
   "library.all": "모든 책",
-  "library.loading": "모아보기를 불러오는 중",
-  "library.failed": "모아보기를 불러오지 못했습니다",
+  "library.loading": "모든 책을 불러오는 중",
+  "library.failed": "모든 책을 불러오지 못했습니다",
   "library.empty": "아직 추가한 책이 없습니다",
 
   "sort.title": "정렬",
@@ -203,7 +202,7 @@ export const ko = {
   "awards.empty": "아직 {year}년에 추가된 책이 없습니다",
   "awards.place": "{rank}위",
   "awards.readers": "{count}명",
-  "awards.rating": "별점 {rating}",
+  "awards.rating": "{count}명, 평균 별점 {rating}점",
   "awards.add": "내 책장에 추가",
   "awards.addBook": "{title} 내 책장에 추가",
   "awards.added": "추가했습니다",

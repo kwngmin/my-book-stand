@@ -33,7 +33,7 @@
   --center: 70%;
 }
 
-/* 화면 맨 위의 줄. 홈에서는 연도와 목록 열기, 모아보기에서는 제목과 정렬하기, 어워드에서는 연도 */
+/* 화면 맨 위의 줄. 독서기록부에서는 제목 · 연도와 목록 열기, 내 서재에서는 제목과 정렬하기, 어워드에서는 제목과 연도 */
 .bar {
   position: absolute;
   inset: 0 0 auto;
@@ -54,7 +54,7 @@
 .bar > * {
   pointer-events: auto;
 }
-/* 연도 고르기와 모아보기의 제목이 겹쳐 서는 자리. 남는 폭을 다 써서 오른쪽 버튼을 끝으로 민다.
+/* 이웃의 책장에서 연도 고르기와 모든 책의 제목이 겹쳐 서는 자리. 남는 폭을 다 써서 오른쪽 버튼을 끝으로 민다.
    폭은 둘 중 넓은 쪽에 맞춰, 두 화면을 오가도 왼쪽의 뒤로 가기가 그대로다 */
 .head {
   flex: 1 1 auto;
@@ -105,13 +105,16 @@
 }
 .years {
   height: 100%;
+}
+.years,
+.name {
   transition: opacity 160ms ease;
 }
-.years[data-hidden] {
+:is(.years, .name)[data-hidden] {
   visibility: hidden;
   opacity: 0;
 }
-/* 모아보기는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
+/* 내 서재는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
 .underBar {
   position: absolute;
   inset: var(--bar) 0 0;

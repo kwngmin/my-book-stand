@@ -10,16 +10,16 @@ const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const cover = (page: Page) => page.getByRole("listbox").filter({ visible: true });
 
-/** 이웃의 책장 안에서 연도를 바꾸고 모아보기를 오간다 */
+/** 이웃의 책장 안에서 연도를 바꾸고 내 서재를 오간다 */
 async function wander(page: Page) {
   await expect(cover(page)).toBeVisible();
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
   await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
   await expect(page).toHaveURL(/year=2025/);
-  await tab(page, "모아보기").click();
+  await tab(page, "내 서재").click();
   await page.locator("[data-library-book]").filter({ visible: true }).nth(3).click();
   await expect(cover(page)).toBeVisible();
-  await tab(page, "모아보기").click();
+  await tab(page, "내 서재").click();
   await expect(page.locator("[data-library-book]").filter({ visible: true }).first()).toBeVisible();
 }
 
@@ -39,7 +39,7 @@ for (const [name, old] of [
     expect(await page.evaluate(() => "navigation" in window)).toBe(!old);
     const ranking = page.locator("[data-ranking]");
     await ranking.evaluate((el) => el.scrollTo({ top: 260 }));
-    await tab(page, "연도별").click();
+    await tab(page, "독서기록부").click();
     await wander(page);
     await back(page).click();
     await expect(page).toHaveURL(/\/rank\?from=dem2reader$/);
@@ -72,7 +72,7 @@ for (const [name, old] of [
 test("브라우저의 뒤로 가기는 이웃의 책장 안에서도 한 걸음씩 돌아간다", async ({ page }) => {
   await actAs(page, "demo-reader-21");
   await page.goto("/rank?from=dem2reader");
-  await tab(page, "연도별").click();
+  await tab(page, "독서기록부").click();
   await wander(page);
   await page.goBack();
   await expect(cover(page)).toBeVisible();
@@ -101,8 +101,8 @@ test("링크로 바로 들어왔으면 로그인한 사람은 둘러보기로, �
   await expect(page).toHaveURL(/\/friends$/);
   await expect(page.getByRole("heading", { level: 1, name: "둘러보기" })).toBeVisible();
   // 내 책장에는 없다
-  await tab(page, "연도별").click();
-  await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
+  await tab(page, "독서기록부").click();
+  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
   await expect(back(page)).toHaveCount(0);
 });
 
@@ -159,10 +159,10 @@ test("서버가 느려도 뒤로 가기는 처음부터 제자리에서 눌리�
   // 내 책장을 불러오는 동안에는 없다
   await back(page).click();
   await expect(rows.first()).toBeVisible();
-  await tab(page, "연도별").click();
+  await tab(page, "독서기록부").click();
   await expect(loading).toBeVisible();
   await expect(back(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
   await expect(back(page)).toHaveCount(0);
 });
 
@@ -208,10 +208,10 @@ for (const [width, height] of [
     // 앱바는 다른 화면과 같다. 저장하지 않은 이웃이라 버튼에는 화살표만 있다
     await expect(page.locator("header > a")).toContainText("MyBookStand");
     await expect(back(page)).toHaveText("뒤로 가기");
-    // 모아보기에서도 같은 자리다
+    // 내 서재에서도 같은 자리다
     const place = await back(page).boundingBox();
-    await tab(page, "모아보기").click();
-    await expect(page.getByRole("heading", { level: 2, name: "모아보기" })).toBeVisible();
+    await tab(page, "내 서재").click();
+    await expect(page.getByRole("heading", { level: 2, name: "모든 책" })).toBeVisible();
     expect(await back(page).boundingBox()).toEqual(place);
   });
 
@@ -241,8 +241,8 @@ test("이웃의 책장을 보면서 꽂은 책은 내 책장에만 들어가고,
   await expect(dialog.getByRole("alert")).toHaveText("이미 2026년에 추가한 책입니다");
   await page.keyboard.press("Escape");
   await tab(page, "둘러보기").click();
-  await tab(page, "연도별").click();
-  await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
+  await tab(page, "독서기록부").click();
+  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
   await expect(page.locator("[role=listbox] ~ div h2").filter({ visible: true })).toHaveText("변신 4");
 });
 

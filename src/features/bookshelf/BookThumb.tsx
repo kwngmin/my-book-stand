@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { BookInfo } from "@/features/books/types";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { titleFont } from "@/lib/fonts";
@@ -14,10 +14,15 @@ interface BookThumbProps {
   sizes: string;
   /** 크게 보이는 표지 — 필요하면 XL 을 받아 겹친다 */
   large?: boolean;
+  /**
+   * 표지 위에 얹는 그림. 표지마다 가로세로 비율이 달라, 그림이 보이는 크기에 꼭 맞춘 상자(data-frame) 안에 둔다.
+   * 상자는 표지를 받은 뒤에 나타난다. 어느 쪽에 붙일지는 부르는 쪽이 img 와 함께 정한다
+   */
+  children?: ReactNode;
 }
 
 /** 목록 · 순위의 앞표지. 이미지가 없거나 받지 못하면 색과 제목으로 그린다 */
-export function BookThumb({ book, className, sizes, large = false }: BookThumbProps) {
+export function BookThumb({ book, className, sizes, large = false, children }: BookThumbProps) {
   const { titleOf, langOf } = useBookTitle();
   const ref = useRef<HTMLImageElement>(null);
   // 작은 크기(M)를 받지 못하면 L 로, L 도 안 되면 글자로 그린다
@@ -44,9 +49,26 @@ export function BookThumb({ book, className, sizes, large = false }: BookThumbPr
     };
   }, [large, coverUrl]);
 
-  return (
+  const framed = children !== undefined;
+  const [ratio, setRatio] = useState<number | null>(null);
+  useEffect(() => {
+    const image = ref.current;
+    if (!framed || !image || !coverUrl) return;
+    const measure = () => image.naturalWidth && setRatio(image.naturalWidth / image.naturalHeight);
+    image.addEventListener("load", measure);
+    const frame = image.complete ? requestAnimationFrame(measure) : 0;
+    return () => {
+      image.removeEventListener("load", measure);
+      cancelAnimationFrame(frame);
+    };
+  }, [framed, coverUrl]);
+
+  const face = (
     <span
-      className={cn("relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px]", className)}
+      className={cn(
+        "relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px]",
+        framed ? "w-full" : className,
+      )}
       style={coverUrl ? undefined : { background: book.color, color: book.ink }}
     >
       {coverUrl ? (
@@ -73,6 +95,22 @@ export function BookThumb({ book, className, sizes, large = false }: BookThumbPr
           {titleOf(book)}
         </span>
       )}
+    </span>
+  );
+  if (!framed) return face;
+  return (
+    <span className={cn("relative block shrink-0", className)}>
+      {face}
+      <span
+        data-frame
+        className={cn(
+          "pointer-events-none absolute aspect-(--ratio) w-[min(100%,var(--ratio)*150%)] transition-opacity duration-200",
+          coverUrl && ratio === null && "opacity-0",
+        )}
+        style={{ "--ratio": (coverUrl && ratio) || 2 / 3 } as CSSProperties}
+      >
+        {children}
+      </span>
     </span>
   );
 }

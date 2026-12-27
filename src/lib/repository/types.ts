@@ -17,7 +17,7 @@ export interface Entry {
   memo: string | null;
 }
 
-/** 모아보기의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
+/** 내 서재의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
 export interface LibraryEntry {
   /** 가장 최근 연도에 꽂은 기록 */
   id: string;

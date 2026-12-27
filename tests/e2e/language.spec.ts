@@ -2,12 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { SAMPLE_BOOKS } from "../../src/features/intro/sample-books";
 
 const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
-/** 언어마다 화면에서 찾을 이름. 책장 · 모아보기 · 어워드 · 언어 버튼 */
+/** 언어마다 화면에서 찾을 이름. 책장 · 내 서재 · 어워드 · 언어 버튼 */
 const WORDS = {
-  en: { stand: "By Year", library: "All Books", awards: "Awards", pick: "Choose language", year: "2025" },
-  "zh-Hans": { stand: "按年份", library: "全部图书", awards: "榜单", pick: "选择语言", year: "2025年" },
-  "zh-Hant": { stand: "依年份", library: "全部書籍", awards: "排行榜", pick: "選擇語言", year: "2025年" },
-  ja: { stand: "年別", library: "すべての本", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
+  en: {
+    stand: "Book Log",
+    library: "My Library",
+    awards: "Awards",
+    pick: "Choose language",
+    year: "2025",
+  },
+  "zh-Hans": { stand: "读书记录", library: "我的书房", awards: "榜单", pick: "选择语言", year: "2025年" },
+  "zh-Hant": { stand: "讀書紀錄", library: "我的書房", awards: "排行榜", pick: "選擇語言", year: "2025年" },
+  ja: { stand: "読書記録", library: "マイ書斎", awards: "アワード", pick: "言語を選ぶ", year: "2025年" },
 } as const;
 type Lang = keyof typeof WORDS;
 
@@ -128,14 +134,14 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await context.close();
 });
 
-test("넓은 화면에서 언어는 메뉴로 뜨고, 모아보기의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
+test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
   page,
 }) => {
   await signIn(page, "?year=2025");
   // 어워드와 책장을 모두 열어 둔다
   await page.getByRole("link", { name: "어워드" }).click();
   await page.waitForURL(/\/rank/);
-  await page.getByRole("link", { name: "모아보기" }).click();
+  await page.getByRole("link", { name: "내 서재" }).click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await page.getByRole("button", { name: "정렬하기" }).click();
   await page.getByRole("menuitemradio", { name: "제목순" }).click();
@@ -150,7 +156,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 모아보기의 정렬과 
   await expect(options.first()).toHaveAttribute("aria-checked", "true");
   await options.nth(4).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await expect(page.getByRole("heading", { name: "すべての本" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "マイ書斎" })).toBeVisible();
   expect(await library.evaluate((el) => el.scrollTop)).toBe(700);
   expect(await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents()).toEqual(rows);
   await page.getByRole("button", { name: "並べ替え" }).click();
@@ -162,7 +168,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 모아보기의 정렬과 
   await expect(page.getByRole("menu")).toHaveCount(0);
 
   // 가려져 있던 화면도 함께 바뀌어 있다
-  await page.getByRole("link", { name: "年別" }).click();
+  await page.getByRole("link", { name: "読書記録" }).click();
   await expect(page.getByRole("button", { name: "2025年、年を選ぶ" })).toBeVisible();
   await page.getByRole("link", { name: "アワード" }).click();
   await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
@@ -246,7 +252,7 @@ for (const [name, options] of [
     // 로그인한 뒤에도 고른 언어다
     await page.locator("form button").click();
     await page.waitForURL(/\/s\//);
-    await expect(page.getByRole("link", { name: "すべての本" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "マイ書斎" })).toBeVisible();
     await context.close();
   });
 
@@ -334,7 +340,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("연도별");
+      await check("독서기록부");
       expect(await toolbar()).toBe(korean);
       // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -416,7 +422,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
       await page.getByRole("link", { name: words.library }).click();
       await expect(page.locator("[data-library-book]").first()).toBeVisible();
-      await check("모아보기");
+      await check("내 서재");
       await page.locator("main button[aria-haspopup]").filter({ visible: true }).last().click();
       await check("정렬");
       await shut();
@@ -453,11 +459,11 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["연도별", "모아보기", "둘러보기", "어워드"],
-    en: ["By Year", "All Books", "Explore", "Awards"],
-    "zh-Hans": ["按年份", "全部图书", "逛逛", "榜单"],
-    "zh-Hant": ["依年份", "全部書籍", "逛逛", "排行榜"],
-    ja: ["年別", "すべての本", "見てまわる", "アワード"],
+    ko: ["독서기록부", "내 서재", "둘러보기", "어워드"],
+    en: ["Book Log", "My Library", "Explore", "Awards"],
+    "zh-Hans": ["读书记录", "我的书房", "逛逛", "榜单"],
+    "zh-Hant": ["讀書紀錄", "我的書房", "逛逛", "排行榜"],
+    ja: ["読書記録", "マイ書斎", "見てまわる", "アワード"],
   };
   for (const [lang, names] of Object.entries(NAMES)) {
     await speak(page, lang);
@@ -515,5 +521,44 @@ test("화면 글자는 그 언어의 기기 글꼴로, 책 제목은 한국어 �
     expect(await fontOf("body")).toContain(font);
     expect(await fontOf("[data-ranking] h2")).toBe(title);
     expect(await fontOf("[data-ranking] p[lang=ko]")).toBe(korean);
+  }
+});
+
+test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 배로 키워도 한 줄에 다 들어간다", async ({
+  page,
+}) => {
+  await signIn(page);
+  const shelf = new URL(page.url()).pathname;
+  for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
+    await speak(page, lang);
+    for (const [path, width] of [shelf, `${shelf}?view=library`, "/rank"].flatMap((path) =>
+      [280, 320, 390, 640, 1440].map((width) => [path, width] as const),
+    )) {
+      await page.setViewportSize({ width, height: 800 });
+      if (width === 280) await page.goto(path);
+      for (const size of ["100%", "200%"]) {
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+        const where = `${lang} ${path} ${width} ${size}`;
+        const h1 = page.getByRole("heading", { level: 1 }).filter({ visible: true });
+        await expect(h1, where).toHaveCount(1);
+        const parts = await page.locator("main:visible").evaluate((main) => {
+          const shown = (el: Element) => el.checkVisibility({ visibilityProperty: true });
+          const title = main.querySelector("h1")!;
+          const text = [...title.querySelectorAll("span"), title].find((el) => shown(el) && el.textContent)!;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const buttons = [...title.closest("div")!.parentElement!.querySelectorAll("button")].filter(shown);
+          return [range, ...buttons].map((each) => {
+            const { left, right, height } = each.getBoundingClientRect();
+            return { left, right, height };
+          });
+        });
+        for (const [i, part] of parts.entries()) {
+          expect(part.left, where).toBeGreaterThanOrEqual(i ? parts[i - 1]!.right - 0.5 : 0);
+          expect(part.right, where).toBeLessThanOrEqual(width);
+        }
+        expect(parts[0]!.height, where).toBeLessThan(60);
+      }
+    }
   }
 });

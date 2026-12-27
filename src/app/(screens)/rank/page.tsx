@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { KeptScroll } from "@/components/KeptScroll";
 import { SeenBy } from "@/components/ScreenBar";
+import { TitledYears } from "@/components/TitledYears";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { currentYear } from "@/features/bookshelf/limits";
 import { loadRanking } from "@/features/ranking/ranking-data";
@@ -55,16 +56,15 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   return (
     <>
       <SeenBy publicId={viewer?.publicId ?? null} />
-      {/* 위쪽 줄과 그 아래의 목록은 책장 · 모아보기와 같은 자리에 선다 */}
+      {/* 위쪽 줄과 그 아래의 목록은 책장 · 내 서재와 같은 자리에 선다 */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
-        <h1 className="sr-only">
-          <T k="nav.awards" />
-        </h1>
         <p className="sr-only" aria-live="polite">
           <T k="awards.summary" year={year} />
         </p>
         <div className={bars.bar}>
-          <RankYears years={years} year={year} from={from} />
+          <TitledYears title={<T k="nav.awards" />}>
+            <RankYears years={years} year={year} from={from} />
+          </TitledYears>
         </div>
         {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
         <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>

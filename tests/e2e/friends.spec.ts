@@ -64,12 +64,12 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await expect(page).toHaveURL(/\/s\/dem2reader$/);
   await expect(page.getByRole("option").first()).toBeVisible();
   await expect(page.locator("[data-back] [data-friend]")).toContainText(/익명의 사용자.*개똥아/);
-  // 이웃의 책장에서 둘러보기를 거쳐 연도별으로 가면 내 책장이다
+  // 이웃의 책장에서 둘러보기를 거쳐 독서기록부로 가면 내 책장이다
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await expect(rows(page)).toHaveCount(2);
-  await nav.getByRole("link", { name: "연도별" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
+  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
 
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await page.getByRole("button", { name: "개똥아 메모 고치기" }).click();
@@ -207,7 +207,7 @@ test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대�
         expect(seen.whole || !seen.memo, where).toBe(true);
         if (neighbor === CAT && width >= 320) expect(seen.whole, where).toBe(true);
         if (width === 1440) expect(seen, where).toEqual({ whole: true, memo: true });
-        // 모아보기에서도 뒤로 가기는 그대로다
+        // 내 서재에서도 뒤로 가기는 그대로다
         await page.getByRole("navigation").getByRole("link").nth(1).click();
         await expect(page.locator("[data-library-book]").first()).toBeVisible();
         expect((await boxesOf())[0], where).toEqual(boxes[0]);

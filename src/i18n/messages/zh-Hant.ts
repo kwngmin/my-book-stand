@@ -19,8 +19,8 @@ export const zhHant: Messages = {
   "language.close": "關閉語言清單",
 
   "nav.label": "頁面",
-  "nav.stand": "依年份",
-  "nav.library": "全部書籍",
+  "nav.stand": "讀書紀錄",
+  "nav.library": "我的書房",
   "nav.awards": "排行榜",
   "nav.friends": "逛逛",
   "nav.beta": "測試版",
@@ -104,7 +104,6 @@ export const zhHant: Messages = {
   "rating.failed": "無法儲存評分",
 
   "shelf.title": "書架",
-  "shelf.mine": "我的書架",
   "shelf.public": "公開書架",
   "shelf.loading": "正在載入書架",
   "shelf.loadingYear": "正在載入{year}年的書架",
@@ -151,8 +150,8 @@ export const zhHant: Messages = {
   "writing.continue": "繼續編輯",
 
   "library.all": "所有書籍",
-  "library.loading": "正在載入「全部書籍」",
-  "library.failed": "無法載入「全部書籍」",
+  "library.loading": "正在載入所有書籍",
+  "library.failed": "無法載入所有書籍",
   "library.empty": "還沒有加入書籍",
 
   "sort.title": "排序",
@@ -201,7 +200,7 @@ export const zhHant: Messages = {
   "awards.empty": "{year}年還沒有人加入書籍",
   "awards.place": "第{rank}名",
   "awards.readers": "{count} 人",
-  "awards.rating": "評分 {rating}",
+  "awards.rating": "{count} 人，平均評分 {rating} 分",
   "awards.add": "加入我的書架",
   "awards.addBook": "將 {title} 加入我的書架",
   "awards.added": "已加入",

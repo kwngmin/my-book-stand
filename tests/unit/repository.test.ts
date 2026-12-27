@@ -138,7 +138,7 @@ test("닉네임 없이 시작해 책장 ID 를 대신 넣어 두고, 바꾼 닉�
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
 });
 
-test("모아보기에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
+test("내 서재에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
   const [me, other] = [await join(), await join()];
   const add = async (i: number, year: number) => {
     const added = await addOne(me, book(i, year));
@@ -234,7 +234,7 @@ test("메모는 본인만 쓰고 지우며, 책을 빼면 함께 사라진다. 1
   expect(await repository.setMemo(me, added.id, null)).toBe(true);
   expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
   await repository.setMemo(me, added.id, "다시");
-  // 모아보기에는 담지 않는다
+  // 내 서재에는 담지 않는다
   expect(Object.keys((await repository.listLibrary(me))[0]!)).not.toContain("memo");
   await repository.removeEntry(me, added.id);
   await addOne(me, book(1));

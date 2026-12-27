@@ -4,7 +4,7 @@ import { getT } from "@/i18n/server";
 import { isPublicId } from "@/lib/public-id";
 import { getRepository } from "@/lib/repository";
 
-/** 모아보기가 받아 가는 그 책장의 모든 책. 책장처럼 누구나 볼 수 있다 */
+/** 내 서재가 받아 가는 그 책장의 모든 책. 책장처럼 누구나 볼 수 있다 */
 export async function GET(_request: Request, { params }: { params: Promise<{ shelfId: string }> }) {
   const { shelfId } = await params;
   const profile = isPublicId(shelfId) ? await (await getRepository()).findProfileByPublicId(shelfId) : null;

@@ -18,8 +18,8 @@ export const en: Messages = {
   "language.close": "Close languages",
 
   "nav.label": "Screens",
-  "nav.stand": "By Year",
-  "nav.library": "All Books",
+  "nav.stand": "Book Log",
+  "nav.library": "My Library",
   "nav.awards": "Awards",
   "nav.friends": "Explore",
   "nav.beta": "Beta",
@@ -104,7 +104,6 @@ export const en: Messages = {
   "rating.failed": "Couldn't save the rating",
 
   "shelf.title": "Shelf",
-  "shelf.mine": "My shelf",
   "shelf.public": "Public shelf",
   "shelf.loading": "Loading shelf",
   "shelf.loadingYear": "Loading the {year} shelf",
@@ -158,8 +157,8 @@ export const en: Messages = {
   "writing.continue": "Keep writing",
 
   "library.all": "All books",
-  "library.loading": "Loading All Books",
-  "library.failed": "Couldn't load All Books",
+  "library.loading": "Loading all books",
+  "library.failed": "Couldn't load all books",
   "library.empty": "No books added yet",
 
   "sort.title": "Sort",
@@ -214,7 +213,10 @@ export const en: Messages = {
   "awards.empty": "No books added to {year} yet",
   "awards.place": "#{rank}",
   "awards.readers": { one: "{count} reader", other: "{count} readers" },
-  "awards.rating": "Rating {rating}",
+  "awards.rating": {
+    one: "{count} reader, average rating {rating} out of 5",
+    other: "{count} readers, average rating {rating} out of 5",
+  },
   "awards.add": "Add to my shelf",
   "awards.addBook": "Add {title} to my shelf",
   "awards.added": "Added",

@@ -18,8 +18,8 @@ export const ja: Messages = {
   "language.close": "言語を閉じる",
 
   "nav.label": "画面",
-  "nav.stand": "年別",
-  "nav.library": "すべての本",
+  "nav.stand": "読書記録",
+  "nav.library": "マイ書斎",
   "nav.awards": "アワード",
   "nav.friends": "見てまわる",
   "nav.beta": "ベータ版",
@@ -104,7 +104,6 @@ export const ja: Messages = {
   "rating.failed": "評価を保存できませんでした",
 
   "shelf.title": "本棚",
-  "shelf.mine": "自分の本棚",
   "shelf.public": "公開本棚",
   "shelf.loading": "本棚を読み込み中",
   "shelf.loadingYear": "{year}年の本棚を読み込み中",
@@ -152,8 +151,8 @@ export const ja: Messages = {
   "writing.continue": "書き続ける",
 
   "library.all": "すべての本",
-  "library.loading": "「すべての本」を読み込み中",
-  "library.failed": "「すべての本」を読み込めませんでした",
+  "library.loading": "すべての本を読み込み中",
+  "library.failed": "すべての本を読み込めませんでした",
   "library.empty": "追加した本はまだありません",
 
   "sort.title": "並べ替え",
@@ -202,7 +201,7 @@ export const ja: Messages = {
   "awards.empty": "{year}年に追加された本はまだありません",
   "awards.place": "{rank}位",
   "awards.readers": "{count}人",
-  "awards.rating": "評価 {rating}",
+  "awards.rating": "{count}人、平均評価 {rating}点",
   "awards.add": "自分の本棚に追加",
   "awards.addBook": "{title} を自分の本棚に追加",
   "awards.added": "追加しました",
