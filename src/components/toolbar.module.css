@@ -1,4 +1,4 @@
-/* 세 화면의 툴바와 책 꽂기. Material 3 의 floating toolbar 를 따른다(가로는 높이 64, 옆의 FAB 는 56, 사이 8, 세로는 화면 끝에서 24px).
+/* 공통 틀의 툴바와 책 꽂기. Material 3 의 floating toolbar 를 따른다(가로는 높이 64, 옆의 FAB 는 56, 사이 8, 세로는 화면 끝에서 24px).
    휴대폰에서는 아래 가운데에, 넓은 화면과 가로로 든 휴대폰에서는 왼쪽에 세로로 둔다. 어느 쪽인지와 크기는 globals.css 에서 정한다.
    뒤를 흐리는 효과는 스크롤을 느리게 하므로 쓰지 않는다 */
 .dock {
@@ -24,7 +24,7 @@
   width: var(--tool-width);
   height: var(--tool-height);
   padding: 4px;
-  border-radius: 32px;
+  border-radius: var(--tool-radius);
   background: var(--secondary);
   box-shadow:
     0 0 0 1px var(--line),
@@ -41,7 +41,7 @@
   gap: 2px;
   min-width: 0;
   min-height: 0;
-  border-radius: 28px;
+  border-radius: calc(var(--tool-radius) - 4px);
   color: var(--muted-foreground);
   outline-offset: -2px;
   touch-action: manipulation;
@@ -169,6 +169,43 @@
     height: var(--app-bar);
     padding: 0;
     background: none;
+  }
+}
+
+/* 친구의 책장에서 앱바에 나오는 이름과 메모. 좁은 화면에서는 로고의 글자를 접어 자리를 내고 두 줄로 쓴다 */
+.friend {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: auto;
+  font-size: 14px;
+  line-height: 1.35;
+  animation: friend 160ms ease;
+}
+@keyframes friend {
+  from {
+    opacity: 0;
+  }
+}
+@media (width < 1024px) {
+  .friend > span {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0;
+  }
+  :global(header):has(> .friend) [data-wordmark] {
+    display: none;
+  }
+}
+/* 가운데의 출처 문구에 닿지 않는다 */
+@media (min-width: 640px), (min-width: 540px) and (max-height: 480px) {
+  .friend {
+    max-width: calc(50vw - 150px);
+  }
+}
+@media (min-width: 1024px) {
+  .friend {
+    max-width: calc(50vw - 250px);
   }
 }
 

@@ -6,6 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
+import { FRIENDS_MAX } from "@/features/friends/limits";
 import { PrismaClient } from "@/generated/prisma/client";
 import { createPrismaRepository } from "@/lib/repository/prisma";
 import type { Repository } from "@/lib/repository/types";
@@ -19,7 +20,7 @@ let repository: Repository;
 
 const isbn = (i: number) => `978${String(i).padStart(10, "0")}`;
 const book = (i: number, year = 2026) => ({ isbn13: isbn(i), itemId: i + 1, year, finishedOn: null });
-const join = async () => (await repository.ensureProfile(randomUUID(), "독자")).id;
+const join = async () => (await repository.ensureProfile(randomUUID())).id;
 
 const addOne = async (profileId: string, { year, ...entry }: ReturnType<typeof book> | DatedBook) => {
   const added = await repository.addEntries(profileId, year, [entry]);
@@ -58,6 +59,15 @@ beforeAll(async () => {
   // 문의 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
   withoutInquiries = await useEverything();
   await db.exec(migration("20261228000000_inquiries"));
+  // 프렌즈 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
+  withoutFriends = await useEverything();
+  const me = await join();
+  friendsRefused = await repository.listFriends(me).then(
+    () => false,
+    () => true,
+  );
+  await repository.deleteProfile(me);
+  await db.exec(migration("20261229000000_friends_and_notices"));
 });
 
 const snapshot = async () => {
@@ -67,10 +77,12 @@ const snapshot = async () => {
 };
 let before: unknown[][];
 let withoutInquiries: Awaited<ReturnType<typeof useEverything>>;
+let withoutFriends: Awaited<ReturnType<typeof useEverything>>;
+let friendsRefused: boolean;
 
 /** 문의 말고 화면이 부르는 것을 모두 한 번씩 부른 뒤 흔적을 지운다 */
 async function useEverything() {
-  const me = await repository.ensureProfile(randomUUID(), "독자");
+  const me = await repository.ensureProfile(randomUUID());
   const added = await repository.addEntries(me.id, 2024, [book(1, 2024), book(2, 2024)]);
   if (!added.ok) throw new Error();
   const [first, second] = added.ids as [string, string];
@@ -110,18 +122,18 @@ afterAll(async () => {
 
 test("다시 로그인해도 책장 주소가 바뀌지 않는다", async () => {
   const id = randomUUID();
-  const [a, b] = await Promise.all([repository.ensureProfile(id, "가"), repository.ensureProfile(id, "나")]);
+  const [a, b] = await Promise.all([repository.ensureProfile(id), repository.ensureProfile(id)]);
   expect(a).toEqual(b);
   expect(await repository.findProfileByPublicId(a.publicId)).toEqual(a);
 });
 
-test("닉네임을 못 받으면 책장 ID 를 쓰고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
+test("닉네임 없이 시작해 책장 ID 를 대신 넣어 두고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
   const id = randomUUID();
-  const first = await repository.ensureProfile(id, null);
+  const first = await repository.ensureProfile(id);
   expect(first.displayName).toBe(first.publicId);
   expect(first.createdAt).toBeInstanceOf(Date);
   expect(await repository.setDisplayName(id, "책벌레")).toBe(true);
-  expect(await repository.ensureProfile(id, "카카오 이름")).toMatchObject({ displayName: "책벌레" });
+  expect(await repository.ensureProfile(id)).toMatchObject({ displayName: "책벌레" });
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
 });
 
@@ -387,11 +399,102 @@ test("탈퇴하면 기록이 함께 지워진다", async () => {
   expect(await repository.listEntries(me, 2026)).toEqual([]);
 });
 
+test("프렌즈 표가 없어도 다른 것은 그대로 되고, 표를 더한 DB 에 옛 앱이 하던 일도 그대로 된다", async () => {
+  expect(withoutFriends.done).not.toContain(false);
+  expect(withoutFriends).toMatchObject({ refused: false, gone: true });
+  expect(friendsRefused).toBe(true);
+  // 옛 앱은 새 표를 부르지 않는다. 부르는 것들이 새 스키마에서도 모두 된다
+  expect(await useEverything()).toEqual(withoutFriends);
+});
+
+const joinAs = async (displayName: string) => {
+  const profile = await repository.ensureProfile(randomUUID());
+  await repository.setDisplayName(profile.id, displayName);
+  return { ...profile, displayName };
+};
+
+test("친구는 한 방향으로 저장되고, 지금 닉네임과 내 메모만 나오며, 최근에 추가한 사람이 앞이다", async () => {
+  const [me, a, b] = [await joinAs("나"), await joinAs("가"), await joinAs("나나")];
+  expect(await repository.addFriend(me.id, a.publicId)).toBe("added");
+  expect(await repository.addFriend(me.id, b.publicId)).toBe("added");
+  expect(await repository.addFriend(me.id, a.publicId)).toBe("already");
+  expect(await repository.addFriend(me.id, me.publicId)).toBe("self");
+  expect(await repository.addFriend(me.id, "zzzzzzzzzz")).toBe("missing");
+  await db.exec(
+    `UPDATE "friends" SET "created_at" = now() - interval '1 hour' WHERE "friend_id" = '${a.id}'`,
+  );
+  await repository.setDisplayName(a.id, "바뀐 이름");
+  expect(await repository.setFriendMemo(me.id, a.publicId, "📚".repeat(20))).toBe(true);
+  expect(await repository.listFriends(me.id)).toEqual([
+    { publicId: b.publicId, displayName: "나나", memo: null },
+    { publicId: a.publicId, displayName: "바뀐 이름", memo: "📚".repeat(20) },
+  ]);
+  expect(await repository.findFriend(me.id, a.id)).toMatchObject({ memo: "📚".repeat(20) });
+  // 상대에게는 아무것도 생기지 않고, 남이 붙인 메모는 읽지도 고치지도 못한다
+  expect(await repository.listFriends(a.id)).toEqual([]);
+  expect(await repository.findFriend(a.id, me.id)).toBeNull();
+  expect(await repository.findFriend(b.id, a.id)).toBeNull();
+  expect(await repository.setFriendMemo(b.id, a.publicId, "남")).toBe(false);
+  await repository.removeFriend(b.id, a.publicId);
+  expect(await repository.listFriends(me.id)).toHaveLength(2);
+  await expect(repository.setFriendMemo(me.id, a.publicId, "가".repeat(21))).rejects.toThrow();
+  await expect(repository.setFriendMemo(me.id, a.publicId, "")).rejects.toThrow();
+  await repository.setFriendMemo(me.id, a.publicId, null);
+  expect(await repository.findFriend(me.id, a.id)).toMatchObject({ memo: null });
+  await repository.removeFriend(me.id, a.publicId);
+  expect((await repository.listFriends(me.id)).map(({ publicId }) => publicId)).toEqual([b.publicId]);
+});
+
+test("탈퇴하면 내 목록이 지워지고 남의 목록에서도 사라진다", async () => {
+  const [me, gone, other] = [await joinAs("나"), await joinAs("떠날 사람"), await joinAs("남는 사람")];
+  await repository.addFriend(me.id, gone.publicId);
+  await repository.addFriend(me.id, other.publicId);
+  await repository.addFriend(gone.id, me.publicId);
+  await repository.deleteProfile(gone.id);
+  expect((await repository.listFriends(me.id)).map(({ publicId }) => publicId)).toEqual([other.publicId]);
+  const left = await db.query(`SELECT 1 FROM "friends" WHERE '${gone.id}' IN ("profile_id", "friend_id")`);
+  expect(left.rows).toEqual([]);
+});
+
+test(`친구는 동시에 넣어도 ${FRIENDS_MAX}명을 넘지 않고, 서로를 동시에 추가해도 둘 다 된다`, async () => {
+  const me = await joinAs("나");
+  await db.exec(`
+    INSERT INTO "profiles" ("id", "public_id", "display_name")
+    SELECT gen_random_uuid(), 'crowd' || lpad(i::text, 5, '0'), '친구' FROM generate_series(1, ${FRIENDS_MAX + 5}) AS i;
+    INSERT INTO "friends" ("profile_id", "friend_id")
+    SELECT '${me.id}', "id" FROM "profiles" WHERE "public_id" LIKE 'crowd%' AND "public_id" <= 'crowd${String(FRIENDS_MAX - 2).padStart(5, "0")}';
+  `);
+  const add = (i: number) =>
+    repository.addFriend(me.id, `crowd${String(FRIENDS_MAX - 1 + i).padStart(5, "0")}`);
+  const results = await Promise.all([0, 1, 2, 3, 4].map(add));
+  expect(results.toSorted()).toEqual(["added", "added", "full", "full", "full"]);
+  expect(await repository.listFriends(me.id)).toHaveLength(FRIENDS_MAX);
+  await db.exec(`DELETE FROM "profiles" WHERE "public_id" LIKE 'crowd%'`);
+  const [a, b] = [await joinAs("가"), await joinAs("나")];
+  expect(
+    await Promise.all([repository.addFriend(a.id, b.publicId), repository.addFriend(b.id, a.publicId)]),
+  ).toEqual(["added", "added"]);
+});
+
+test("공지는 제목 · 본문만 적어도 만들어지고, 공개한 글만 최근 것부터 나온다", async () => {
+  expect(await repository.listNotices()).toEqual([]);
+  await db.exec(`INSERT INTO "notices" ("title", "body") VALUES ('쓰다 만 글', '아직')`);
+  await db.exec(`INSERT INTO "notices" ("title", "body", "published", "created_at")
+    VALUES ('옛 글', '가', true, now() - interval '1 day')`);
+  await db.exec(`INSERT INTO "notices" ("title", "body", "published") VALUES ('새 글', '나', true)`);
+  const listed = await repository.listNotices();
+  expect(listed.map(({ title }) => title)).toEqual(["새 글", "옛 글"]);
+  expect(await repository.findNotice(listed[0]!.id)).toMatchObject({ title: "새 글", body: "나" });
+  const { rows } = await db.query<{ id: string }>(`SELECT "id" FROM "notices" WHERE NOT "published"`);
+  expect(rows).toHaveLength(1);
+  expect(await repository.findNotice(rows[0]!.id)).toBeNull();
+});
+
 test("모든 테이블에 RLS 가 켜져 있고 정책은 없다", async () => {
   const { rows } = await db.query(
-    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years','inquiries')",
+    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years','inquiries','friends','notices')",
   );
-  expect(rows).toHaveLength(4);
+  expect(rows).toHaveLength(6);
   expect(rows.every((r) => (r as { relrowsecurity: boolean }).relrowsecurity)).toBe(true);
   expect((await db.query("SELECT 1 FROM pg_policies")).rows).toHaveLength(0);
 });

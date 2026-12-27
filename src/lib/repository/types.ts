@@ -62,6 +62,24 @@ export interface InquiryLimits {
   perProfile: number;
 }
 
+/** 내 목록에 저장한 친구 */
+export interface Friend {
+  publicId: string;
+  /** 친구가 지금 쓰는 닉네임 */
+  displayName: string;
+  /** 내가 붙인 메모. 저장한 사람에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
+  memo: string | null;
+}
+
+export type AddFriendResult = "added" | "missing" | "self" | "already" | "full";
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: Date;
+}
+
 export interface RankedBook {
   isbn13: string;
   itemId: number;
@@ -75,12 +93,12 @@ export interface Repository {
   findProfile(id: string): Promise<Profile | null>;
   findProfileByPublicId(publicId: string): Promise<Profile | null>;
   /**
-   * 처음 로그인한 사용자의 프로필을 만든다. 닉네임을 받지 못했으면(null) publicId 를 닉네임으로 쓴다.
+   * 처음 로그인한 사용자의 프로필을 만든다. 닉네임은 정해지지 않은 상태로, 그 자리에 publicId 를 넣어 둔다.
    * 이미 있으면 그대로 돌려준다. 사용자가 바꾼 닉네임도 publicId 도 바뀌지 않는다.
    */
-  ensureProfile(id: string, nickname: string | null): Promise<Profile>;
+  ensureProfile(id: string): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
-  /** 책장 기록과 로그인해서 보낸 문의까지 함께 지운다 */
+  /** 책장 기록과 로그인해서 보낸 문의, 프렌즈 목록까지 함께 지운다. 남의 목록에서도 사라진다 */
   deleteProfile(id: string): Promise<void>;
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
@@ -108,6 +126,21 @@ export interface Repository {
 
   /** 문의를 남긴다. 상한에 걸려 받지 않았으면 false. 읽는 길은 두지 않는다 */
   addInquiry(inquiry: NewInquiry, limits: InquiryLimits): Promise<boolean>;
+
+  /** 내 목록에 저장한 친구. 최근에 추가한 사람부터 */
+  listFriends(profileId: string): Promise<Friend[]>;
+  /** friendId(프로필 id)를 내가 저장했으면 그 친구, 아니면 null */
+  findFriend(profileId: string, friendId: string): Promise<Friend | null>;
+  /** 코드(publicId)의 주인을 내 목록에 넣는다. 상대의 목록은 바뀌지 않는다 */
+  addFriend(profileId: string, publicId: string): Promise<AddFriendResult>;
+  /** null 이면 메모를 지운다. 내 목록에 없으면 false */
+  setFriendMemo(profileId: string, publicId: string, memo: string | null): Promise<boolean>;
+  removeFriend(profileId: string, publicId: string): Promise<void>;
+
+  /** 공개한 공지만. 최근 글부터 */
+  listNotices(): Promise<Omit<Notice, "body">[]>;
+  /** 공개하지 않은 글은 없는 글과 같다(null) */
+  findNotice(id: string): Promise<Notice | null>;
 
   listRankingYears(): Promise<number[]>;
   rankBooks(year: number, limit: number): Promise<RankedBook[]>;

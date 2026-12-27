@@ -39,11 +39,14 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 ## 구조
 
 - `src/features/bookshelf` — 책장. `shelf-geometry.ts`(자리 계산) → `shelf-motion.ts`(움직임 계산) → `shelf-controller.ts`(화면과 입력) → `CoverFlow.tsx`(생김새). 목록의 순서 바꾸기는 `row-drag.ts`, 휴대폰의 바텀시트(목록 창 · 프로필 메뉴)는 `src/components/BottomSheet.tsx`. 메모(`MemoDialog.tsx`)는 책장 주인에게만 내려간다. 펼친 책을 누르면 표지 한 장이 뒤집히며 메모 창(휴대폰은 전체 화면)이 되는 움직임과 그 시간 · 곡선은 `memo-opening.ts` 에 있다. 표지의 큰 이미지는 `cover-loader.ts` 가 미리 받는다. 라이브러리의 정렬 순서는 `library-sort.ts` 에 있다
-- `src/app/(screens)/layout.tsx` — 스탠드(책장) · 라이브러리 · 어워드의 공통 틀. 툴바(`Toolbar.tsx`, 휴대폰은 아래, 넓은 화면과 가로로 든 휴대폰은 왼쪽)와 책 꽂기 버튼 · 출처 문구는 화면을 오가도 그대로 남는다. 스탠드와 라이브러리는 한 주소의 두 모습(`?view=library`)이다. 책 꽂기 창(`book-search/AddBooks.tsx`)은 여기 하나만 있고, 내 책장과는 `add-books.ts` 로 이어진다. 툴바 · 위쪽 줄 · 책 꽂기 버튼의 크기와 자리는 `globals.css` 의 `--tool-*` · `--bar` · `--dock` · `--side-nav` 에서 정한다
+- `src/app/page.tsx` · `src/features/intro` — 로그인하지 않은 사람이 보는 소개 화면. 실제 커버플로우에 지어낸 책(`sample-books.ts`)을 꽂았고 서버에 묻지 않는다
+- `src/app/(screens)/layout.tsx` — 스탠드(책장) · 라이브러리 · 어워드 · 프렌즈 · 고객센터의 공통 틀. 툴바(`Toolbar.tsx`, 휴대폰은 아래, 넓은 화면과 가로로 든 휴대폰은 왼쪽)와 책 꽂기 버튼 · 출처 문구는 화면을 오가도 그대로 남는다. 스탠드와 라이브러리는 한 주소의 두 모습(`?view=library`)이다. 책 꽂기 창(`book-search/AddBooks.tsx`)은 여기 하나만 있고, 내 책장과는 `add-books.ts` 로 이어진다. 툴바 · 위쪽 줄 · 책 꽂기 버튼의 크기와 자리는 `globals.css` 의 `--tool-*` · `--bar` · `--dock` · `--side-nav` 에서 정한다
 - `src/components/icons.tsx` — 아이콘. Material Symbols Rounded(Apache License 2.0) 중 쓰는 것만 SVG 로 옮겼다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
 - `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 꽂기 · 로그인과 내 정보
 - `src/features/inquiry` — 문의하기. 로그인하지 않아도 보낼 수 있고 `inquiries` 표에 쌓인다. 읽는 화면이나 API 는 없어 DB 에서 직접 본다. 도배를 막는 상한은 `limits.ts` 에 있다
+- `src/features/friends` — 프렌즈. 초대코드(책장 주소의 `publicId`)로 남의 책장을 내 목록에 저장한다. 한 방향이고 상대에게 알리지 않는다. 닉네임은 저장한 사람에게만, 메모는 쓴 사람에게만 내려간다. 친구의 책장은 앱바의 이름과 메모(`FriendTag.tsx`)를 기다리지 않고 먼저 보인다
+- `src/features/notices` · `src/app/(screens)/support` — 고객센터의 공지사항. Supabase 의 표 편집기에서 `notices` 에 `title` · `body` 를 적고 `published` 를 true 로 바꾸면 배포 없이 보인다. 날짜는 `created_at` 이다
 - `src/i18n` — 다국어(한국어 · 영어 · 중국어 간체 · 번체 · 일본어). 문구는 `messages/` 에 언어마다 한 파일이고, 한국어에 있는 이름이 다른 언어에 빠지면 타입 오류가 난다. 화면은 `useT()` 나 `<T>`, 서버는 `getT()` 로 쓴다. 고른 언어는 쿠키(`lang`)에 남고 주소는 그대로다. 서버가 요청마다 쿠키를 읽어 그 언어로 그리므로 HTML 은 언어끼리 섞이지 않고, 브라우저에는 고른 언어의 문구만 간다. `use cache` 안에는 화면 문구를 넣지 않는다. 책 정보와 사용자가 쓴 글은 옮기지 않는다
 - `src/features/demo` — 예시 데이터
 - `public/fonts` — 책 제목 글꼴(나눔스퀘어네오를 조각으로 나누고 이름을 바꾼 것, SIL OFL 1.1). `scripts/build-title-font.py` 로 만들고 `src/lib/fonts.ts` 에서 쓴다. 본문은 기기 글꼴이다

@@ -4,39 +4,16 @@ import { z } from "zod";
 import { getBookNow, searchBooks } from "@/features/books/book-info";
 import type { BookSearchItem } from "@/features/books/types";
 import { isIsbn13 } from "@/features/books/yes24-schema";
-import { getT, issueMessage } from "@/i18n/server";
+import { getT } from "@/i18n/server";
 import { key, type Translate } from "@/i18n/translate";
-import { NotSignedInError, requireOwner } from "@/lib/auth/viewer";
+import { asOwner } from "@/lib/auth/as-owner";
 import { getRepository } from "@/lib/repository";
 import { planAdding } from "@/lib/repository/library";
-import type { Profile } from "@/lib/repository/types";
 import { currentYear, MAX_BOOKS_PER_YEAR, MIN_YEAR } from "./limits";
 import { loadShelfYear } from "./shelf-data";
 import { createThrottle } from "./throttle";
 import { tidyMemo, memoLength, MEMO_MAX } from "./memo";
 import type { ActionResult, ShelfYear } from "./types";
-
-/**
- * 책장을 바꾸는 모든 동작이 지나는 문. 본인인지 확인하고 입력을 검사한 뒤에만 handler 를 부른다.
- * 안쪽 오류의 내용은 화면으로 내보내지 않는다.
- */
-async function asOwner<I, T extends object>(
-  schema: z.ZodType<I>,
-  input: unknown,
-  handler: (owner: Profile, input: I) => Promise<ActionResult<T>>,
-): Promise<ActionResult<T>> {
-  const t = await getT();
-  try {
-    const owner = await requireOwner();
-    const parsed = schema.safeParse(input);
-    if (!parsed.success) return { ok: false, message: await issueMessage(parsed.error) };
-    return await handler(owner, parsed.data);
-  } catch (error) {
-    if (error instanceof NotSignedInError) return { ok: false, message: t("error.signedOut") };
-    console.error(error);
-    return { ok: false, message: t("error.failed") };
-  }
-}
 
 const yearSchema = z
   .int(key("add.badYear"))

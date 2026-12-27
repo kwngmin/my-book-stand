@@ -12,6 +12,7 @@ import {
   LoginIcon,
   LogoutIcon,
   ShareIcon,
+  SupportIcon,
   type IconProps,
 } from "@/components/icons";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
@@ -127,6 +128,7 @@ export function ProfileMenu({ viewer, myShelfHref, shareParam }: ProfileMenuProp
         ]
       : []),
     { Icon: ShareIcon, label: t("profile.share"), onSelect: () => void sharePage(t, notify, shareParam) },
+    { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
     // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
     { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
     ...(signedIn

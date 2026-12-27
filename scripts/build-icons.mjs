@@ -17,9 +17,12 @@ const ICONS = {
   chevron_left: {},
   chevron_right: {},
   close: {},
+  content_copy: {},
   delete: {},
   download: {},
+  edit: {},
   editor_choice: { light: true, fill: true },
+  group: { light: true, fill: true },
   home_storage: { light: true, fill: true },
   ios_share: {},
   keyboard_arrow_down: {},
@@ -34,6 +37,7 @@ const ICONS = {
   progress_activity: { light: true },
   search: {},
   star: { fill: true },
+  support_agent: {},
   tune: {},
 };
 

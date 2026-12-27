@@ -27,8 +27,8 @@ async function pickYear(page: Page, year: number) {
     .click();
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
-/** 세 화면을 오가는 툴바 */
-const tab = (page: Page, name: "스탠드" | "라이브러리" | "어워드") =>
+/** 네 화면을 오가는 툴바 */
+const tab = (page: Page, name: "스탠드" | "라이브러리" | "어워드" | "프렌즈") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록보기" }).click();
 const closeList = async (page: Page) => {
@@ -412,12 +412,13 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
   expect(await nav!.boundingBox()).toEqual(place);
 });
 
-test("남의 책장에서 순위를 보고 홈을 누르면 그 책장으로, 곧장 들어왔으면 내 책장이나 로그인으로 간다", async ({
+test("남의 책장에서 순위를 보고 홈을 누르면 그 책장으로, 곧장 들어왔으면 내 책장이나 소개 화면으로 간다", async ({
   page,
 }) => {
   await page.goto("/rank");
   await tab(page, "스탠드").click();
-  await page.waitForURL(/\/login/);
+  await expect(page.getByRole("link", { name: "로그인하고 시작하기" }).first()).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/$/);
   await signIn(page);
   const mine = new URL(page.url()).pathname;
   await page.goto(`${VISITOR}?year=2025`);
@@ -469,7 +470,7 @@ test("로그인하지 않아도 볼 수 있지만 고칠 수는 없다", async (
   for (const store of [/예스24에서 보기/, /알라딘에서 보기/])
     await expect(page.locator("main").getByRole("link", { name: store })).toBeVisible();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "문의하기"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "공유하기", "고객센터", "문의하기"]);
   const library = await (await request.get("/api/library/dem2reader")).text();
   expect(library).not.toMatch(/profileId|displayName|demo-reader|finishedOn|memo/);
   const body = await (await request.get("/api/shelf/dem2reader/2026")).text();
@@ -527,7 +528,7 @@ for (const size of [
       expect(toolbar.height).toBeGreaterThan(toolbar.width);
       expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(prev.x);
     } else expect(toolbar.y).toBeGreaterThanOrEqual(book.y + book.height);
-    // 세 버튼은 폭과 높이가 같고 이름이 잘리지 않는다
+    // 네 버튼은 폭과 높이가 같고 이름이 잘리지 않는다
     const tabs = await page
       .getByRole("navigation", { name: "화면" })
       .getByRole("link")
@@ -539,7 +540,7 @@ for (const size of [
           return { width: box.width, height: box.height, fits: text.width <= box.width + 0.5 };
         }),
       );
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(4);
     for (const each of tabs) {
       expect(Math.abs(each.width - tabs[0]!.width)).toBeLessThan(0.1);
       expect(Math.abs(each.height - tabs[0]!.height)).toBeLessThan(0.1);
@@ -565,7 +566,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드)$/;
+        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록보기|이전 연도|다음 연도|이전 책|다음 책|책 꽂기|스탠드|라이브러리|어워드|프렌즈)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];

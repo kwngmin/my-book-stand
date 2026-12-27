@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SAMPLE_BOOKS } from "../../src/features/intro/sample-books";
 
 const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
 /** 언어마다 화면에서 찾을 이름. 책장 · 라이브러리 · 어워드 · 언어 버튼 */
@@ -305,6 +306,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       };
       const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
         .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
+        .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 친구의 닉네임과 소개 화면의 예시 책
         .sort((a, b) => b.length - a.length);
       const check = async (where: string) => {
         await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
@@ -324,6 +326,12 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("로그인 실패");
       await page.goto("/login?bye=1");
       await check("탈퇴한 뒤");
+      await page.goto("/");
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await check("소개");
+      expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
+      await page.goto("/friends");
+      await check("로그인하지 않은 프렌즈");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await check("스탠드");
@@ -343,7 +351,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
         await expect(popup).toHaveCount(0);
       };
       const profile = page.locator("header button").filter({ visible: true }).nth(1);
-      const entry = (i: number) => popup.locator("[role=menuitem], li button").nth(i);
+      const entry = (i: number) => popup.locator("[role=menuitem], li > *").nth(i);
 
       await page.getByRole("button", { name: words.pick }).click();
       await check("언어");
@@ -373,7 +381,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(popup).toHaveCount(1);
       await shut();
       await profile.click();
-      await entry(3).click();
+      await entry(4).click();
       await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
       await check("문의하기");
       await page.keyboard.press("Escape");
@@ -417,6 +425,17 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("어워드");
       await page.locator("[data-ranking] li button").first().click();
       await check("어워드에서 꽂기");
+      await shut();
+      await page.goto("/friends");
+      await expect(page.locator("#friend-code")).toBeVisible();
+      await check("프렌즈");
+      await page.locator("#friend-code").fill("x");
+      await page.locator("main form button").click();
+      await expect(page.locator("#friend-code-result")).not.toBeEmpty();
+      await check("틀린 코드");
+      await page.goto("/support/nope");
+      await expect(page.locator("main a")).toBeVisible();
+      await check("없는 공지");
     });
   }
 
