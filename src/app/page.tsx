@@ -94,6 +94,9 @@ async function HomeOrShelf() {
             <Link href="/support">
               <T k="profile.support" />
             </Link>
+            <Link href="/privacy" className={styles.policy}>
+              <T k="privacy.title" />
+            </Link>
           </nav>
         </footer>
       </main>

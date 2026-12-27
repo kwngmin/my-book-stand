@@ -526,16 +526,22 @@
 }
 .foot nav {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  column-gap: 24px;
 }
 .foot a {
   display: flex;
   align-items: center;
   min-height: 48px;
-  color: var(--foreground);
   text-decoration: underline;
   text-decoration-color: rgb(241 236 228 / 0.35);
   text-underline-offset: 5px;
+}
+/* 방침은 다른 링크보다 또렷하게 보인다(로그인 화면과 같다) */
+.foot .policy {
+  font-weight: 700;
+  color: var(--foreground);
+  text-decoration-color: currentColor;
 }
 @media (hover: hover) {
   .foot a:hover {
