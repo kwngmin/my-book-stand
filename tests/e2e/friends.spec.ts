@@ -64,11 +64,11 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await expect(page).toHaveURL(/\/s\/dem2reader$/);
   await expect(page.getByRole("option").first()).toBeVisible();
   await expect(page.locator("[data-back] [data-friend]")).toContainText(/익명의 사용자.*개똥아/);
-  // 이웃의 책장에서 둘러보기를 거쳐 한해책장으로 가면 내 책장이다
+  // 이웃의 책장에서 둘러보기를 거쳐 연도별으로 가면 내 책장이다
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await expect(rows(page)).toHaveCount(2);
-  await nav.getByRole("link", { name: "한해책장" }).click();
+  await nav.getByRole("link", { name: "연도별" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
 
   await nav.getByRole("link", { name: "둘러보기" }).click();
@@ -160,7 +160,7 @@ test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대�
   await added(page);
   await expect(rows(page)).toHaveCount(2);
 
-  /** 왼쪽부터 뒤로 가기, 연도(그 옆의 버튼까지), 목록보기나 정렬하기 */
+  /** 왼쪽부터 뒤로 가기, 연도(그 옆의 버튼까지), 목록 열기나 정렬하기 */
   const boxesOf = () =>
     page
       .locator("[data-back], [data-back] + div button, main button[aria-haspopup]")
@@ -207,7 +207,7 @@ test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대�
         expect(seen.whole || !seen.memo, where).toBe(true);
         if (neighbor === CAT && width >= 320) expect(seen.whole, where).toBe(true);
         if (width === 1440) expect(seen, where).toEqual({ whole: true, memo: true });
-        // 모든책장에서도 뒤로 가기는 그대로다
+        // 모아보기에서도 뒤로 가기는 그대로다
         await page.getByRole("navigation").getByRole("link").nth(1).click();
         await expect(page.locator("[data-library-book]").first()).toBeVisible();
         expect((await boxesOf())[0], where).toEqual(boxes[0]);
@@ -249,7 +249,7 @@ test("둘러보기의 추가 버튼은 제목 줄의 오른쪽 끝에 있고, �
   expect(contrast).toBeGreaterThanOrEqual(4.5);
 });
 
-test("내 정보에서 내 코드를 복사하고, 내 코드는 추가할 수 없다", async ({ page, context }) => {
+test("내 정보에서 내 초대코드를 복사하고, 그 코드는 추가할 수 없다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-write"]);
   await openAs(page, "demo-reader-16", "/friends");
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();

@@ -43,7 +43,7 @@ export function SeenBy({ publicId }: { publicId: string | null }) {
   return null;
 }
 
-/** 한해책장 · 모든책장 · 둘러보기 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
+/** 연도별 · 모아보기 · 둘러보기 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
 export function ScreenBar({ viewer }: { viewer: (MenuViewer & { publicId: string }) | null }) {
   const pathname = usePathname();
   const params = useSearchParams();

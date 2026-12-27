@@ -31,14 +31,14 @@ const NOTICES: (Notice & { published: boolean })[] = [
   {
     id: "00000000-0000-4000-8000-0000000000a2",
     title: "둘러보기가 생겼습니다",
-    body: "내 정보에 있는 내 코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 책장을 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
+    body: "내 정보에 있는 내 초대코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 책장을 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
     createdAt: new Date("2026-12-28T03:00:00Z"),
     published: true,
   },
   {
     id: "00000000-0000-4000-8000-0000000000a1",
     title: "마이북스탠드를 엽니다",
-    body: "읽은 책을 연도별로 꽂아 보세요.",
+    body: "읽은 책을 연도별로 추가해 보세요.",
     createdAt: new Date("2026-12-23T03:00:00Z"),
     published: true,
   },

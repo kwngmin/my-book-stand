@@ -3,7 +3,6 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   Activity,
-  Suspense,
   startTransition,
   useCallback,
   useEffect,
@@ -11,7 +10,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import { flushSync } from "react-dom";
 import { BackFromShelf } from "@/components/BackFromShelf";
@@ -19,6 +17,8 @@ import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
+import type { SavedFriend } from "@/features/friends/find-friend";
+import { FriendName } from "@/features/friends/FriendName";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -55,8 +55,8 @@ interface StandScreenProps {
   isOwner: boolean;
   /** 보는 사람이 로그인했는지. 이웃의 책장에서 뒤로 갈 곳이 달라진다 */
   signedIn: boolean;
-  /** 뒤로 가기 버튼에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있고, 늦게 올 수 있다 */
-  friend?: ReactNode;
+  /** 뒤로 가기 버튼에 나오는 책장 주인의 이름과 내 메모. 내가 이웃으로 저장한 사람일 때만 있다 */
+  friend: SavedFriend | null;
   demo: boolean;
 }
 
@@ -66,7 +66,7 @@ const PLANK = 6;
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
   const { shelfId, currentYear, isOwner, signedIn, friend, demo } = props;
-  // 홈과 모든책장은 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
+  // 홈과 모아보기는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
@@ -118,7 +118,7 @@ export function StandScreen(props: StandScreenProps) {
     window.history.replaceState(null, "", url);
   };
 
-  /** 모든책장에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
+  /** 모아보기에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
   useLayoutEffect(() => {
     if (!inLibrary && focusShelf.current) flowRef.current?.focusTarget()?.focus({ preventScroll: true });
@@ -306,19 +306,16 @@ export function StandScreen(props: StandScreenProps) {
           {isOwner ? (
             head
           ) : (
-            <Suspense
-              fallback={
-                <div className={styles.lead} data-waiting>
-                  <BackFromShelf signedIn={signedIn} />
-                  <div className={styles.head} />
-                </div>
-              }
-            >
-              <div className={styles.lead}>
-                <BackFromShelf signedIn={signedIn}>{friend}</BackFromShelf>
-                {head}
-              </div>
-            </Suspense>
+            <div className={styles.lead}>
+              <BackFromShelf signedIn={signedIn}>
+                {friend && (
+                  <span data-friend className={styles.friend}>
+                    <FriendName {...friend} />
+                  </span>
+                )}
+              </BackFromShelf>
+              {head}
+            </div>
           )}
           {inLibrary ? (
             // 정렬하기(Library.tsx)가 서는 자리

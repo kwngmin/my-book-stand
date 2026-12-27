@@ -67,10 +67,35 @@ for (const [width, height, touch] of [
   });
 }
 
+test("소개 화면의 책장에서도 내 책장처럼 별점을 고치고, 주지 않은 별은 흐리게 남는다", async ({ page }) => {
+  await page.goto("/");
+  const stars = page.getByRole("group", { name: "달을 접는 순서 별점" }).getByRole("button");
+  await expect(stars).toHaveCount(5);
+  /** 첫 별과 색이 다른 별의 자리 */
+  const dim = () =>
+    stars.evaluateAll((els) => {
+      const colors = els.map((el) => getComputedStyle(el.querySelector("svg")!).color);
+      return colors.flatMap((color, i) => (color === colors[0] ? [] : [i]));
+    });
+  expect(await dim()).toEqual([]);
+  const sent: string[] = [];
+  page.on("request", (request) => request.method() !== "GET" && sent.push(request.url()));
+  await stars.nth(2).click();
+  await expect(stars.nth(2)).toHaveAttribute("aria-pressed", "true");
+  expect(await dim()).toEqual([3, 4]);
+  // 옆의 책을 보고 와도 그대로고, 서버에는 보내지 않는다
+  await page.getByRole("button", { name: "다음 책" }).click();
+  await expect(page.getByRole("group", { name: "서랍 속의 등대 별점" }).getByRole("button")).toHaveCount(5);
+  await expect(stars).toHaveCount(0);
+  await page.getByRole("button", { name: "이전 책" }).click();
+  await expect(stars.nth(2)).toHaveAttribute("aria-pressed", "true");
+  expect(sent).toEqual([]);
+});
+
 test("소개 화면의 표지는 다 보이면 한 번 펼쳐지고, 자판으로 여닫으면 초점이 따라간다", async ({ page }) => {
   await page.goto("/");
   const cover = page.getByRole("button", { name: /메모 열기$/ });
-  const close = page.getByRole("button", { name: "표지 덮기" });
+  const close = page.getByRole("button", { name: "메모 닫기" });
   const memo = page.getByText("새벽 네 시 장을 읽다가");
   await cover.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(memo).toHaveCSS("opacity", "1");
@@ -129,8 +154,10 @@ test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있
 });
 
 test("로그인한 사람은 소개 화면을 보지 않고 내 책장으로 간다", async ({ page, request }) => {
+  const headline = /<h1[^>]*>(<[^>]+>)*읽은 책을 연도별로 기록하세요/;
+  expect(await (await request.get("/")).text()).toMatch(headline);
   const html = await (await request.get("/", { headers: { Cookie: "mbs-demo-user=demo-reader-17" } })).text();
-  expect(html).not.toMatch(/<h1[^>]*>.*한.권씩/);
+  expect(html).not.toMatch(headline);
   await page
     .context()
     .addCookies([{ name: "mbs-demo-user", value: "demo-reader-17", url: "http://127.0.0.1:3113" }]);

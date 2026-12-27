@@ -60,10 +60,10 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   await arrived(/\/friends/);
   await expect(back(page)).toHaveCount(0);
   await expect(page.locator("[data-back] [data-friend]:visible")).toHaveCount(0);
-  await tab(page, "한해책장").click();
+  await tab(page, "연도별").click();
   await arrived(/\/s\/(?!dem2nanum2)/);
   await expect(page.locator("main:visible h1")).toHaveText("내 책장");
-  await tab(page, "모든책장").click();
+  await tab(page, "모아보기").click();
   await arrived(/view=library/);
   await tab(page, "어워드").click();
   await arrived(/\/rank/);
@@ -85,7 +85,7 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
   await tab(page, "둘러보기").click();
   await expect(page.getByRole("main").getByRole("link", { name: "로그인" })).toBeVisible();
   await expect(profile(page)).not.toHaveText(before!);
-  await expect(page.getByRole("button", { name: "책 꽂기", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "책 추가", exact: true })).toHaveCount(0);
 
   await actAs(page, "demo-reader-1"); // 닉네임이 "책 읽는 고양이"
   await tab(page, "어워드").click();

@@ -6,7 +6,7 @@ import { startTransition, useEffect, useOptimistic, useRef, useState } from "rea
 import { useT } from "@/i18n/client";
 import { isPublicId } from "@/lib/public-id";
 import { AwardIcon, FriendsIcon, HomeIcon, LibraryIcon } from "./icons";
-import { noteScreen } from "./leave-shelf";
+import { noteScreen, noteViewer } from "./leave-shelf";
 import styles from "./toolbar.module.css";
 
 type Tab = "home" | "library" | "rank" | "friends";
@@ -42,7 +42,7 @@ interface ToolbarProps {
   viewerShelf: string | null;
 }
 
-/** 한해책장(home) · 모든책장(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 연도별(home) · 모아보기(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const t = useT();
   const router = useRouter();
@@ -58,6 +58,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
   })();
   const search = params.toString();
   useEffect(() => noteScreen(search ? `${pathname}?${search}` : pathname), [pathname, search]);
+  useEffect(() => noteViewer(viewerShelf), [viewerShelf]);
   /** 새 화면이 오기 전에 누른 것부터 바꾼다 */
   const [current, setCurrent] = useOptimistic<Tab | null>(here);
 
@@ -83,7 +84,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
 
   const go = (tab: Tab, href: string) => {
     if (returning.current || (tab === here && current === here)) return;
-    // 이웃의 책장을 보다가 둘러보기에 왔으면 한해책장은 내 책장이다. 그때는 돌아가지 않고 새로 연다
+    // 이웃의 책장을 보다가 둘러보기에 왔으면 연도별은 내 책장이다. 그때는 돌아가지 않고 새로 연다
     if (!shelf && isShelfTab(tab) && cameFromShelf.current && last.shelf === home) {
       cameFromShelf.current = false;
       returning.current = true;
@@ -101,7 +102,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
       setCurrent(tab);
       // 다른 곳으로 가려다 되돌아왔다. 가던 것을 그만둔다
       if (tab === here) window.history.replaceState(null, "", window.location.href);
-      // 홈과 모든책장은 한 주소의 두 모습이라 서버에 묻지 않는다
+      // 홈과 모아보기는 한 주소의 두 모습이라 서버에 묻지 않는다
       else if (shelf && isShelfTab(tab)) window.history.pushState(null, "", href);
       else router.push(href);
     });

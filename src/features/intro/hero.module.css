@@ -43,7 +43,7 @@
 .words {
   z-index: 3;
   padding: 14px var(--edge) 0;
-  font-size: min(11.6vw, 7.2svh, 4.5rem);
+  font-size: min(11vw, 7.2svh, 4.5rem);
   font-weight: 850;
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -56,9 +56,9 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.words:lang(ja),
-.words:lang(zh) {
-  font-size: min(10.8vw, 7.2svh, 4.5rem);
+/* 「年ごとに記録しよう」 아홉 글자가 한 줄에 들어간다 */
+.words:lang(ja) {
+  font-size: min(10vw, 7.2svh, 4.5rem);
 }
 .shelf {
   position: relative;
@@ -165,17 +165,24 @@
   text-align: center;
 }
 .plate {
-  --star: 22px;
-  --star-hit: 28px;
+  /* 실제 책장의 이름표와 같은 비율 */
+  --star: 32px;
+  --star-hit: 38px;
   display: grid;
   justify-items: center;
   gap: 2px;
   opacity: 0;
-  transition: opacity 120ms ease;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    visibility 0s 120ms;
 }
 .plate[data-on] {
   opacity: 1;
-  transition: opacity 260ms ease;
+  visibility: visible;
+  transition:
+    opacity 260ms ease,
+    visibility 0s;
 }
 .name {
   font-size: 1.1875rem;
@@ -440,6 +447,10 @@
   .words:lang(zh) {
     font-size: min(5.4vw, 9svh);
   }
+  /* 짧은 제목이 등 쪽으로 한 줄로 뻗지 않고 첫 장면처럼 두 줄로 선다 */
+  .ending .words {
+    width: 46%;
+  }
   .counter {
     padding: var(--plank) var(--edge) 0;
   }
@@ -499,8 +510,8 @@
     padding: 2px 0 0;
   }
   .plate {
-    --star: 18px;
-    --star-hit: 20px;
+    --star: 26px;
+    --star-hit: 30px;
     gap: 0;
   }
   .name {
@@ -523,6 +534,14 @@
 }
 .foot:lang(ko) {
   word-break: keep-all;
+}
+.foot:lang(ja) {
+  word-break: auto-phrase;
+}
+/* 문장 부호 뒤에서만 줄을 바꾼다 */
+.foot:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .foot nav {
   display: flex;

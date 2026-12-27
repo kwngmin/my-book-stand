@@ -89,27 +89,6 @@
   text-align: center;
   white-space: nowrap;
 }
-/* 이름이 긴 언어. 일본어의 모든책장은 여섯 글자다. 좁은 휴대폰에서는 툴바의 폭은 그대로 두고 글자 수만큼 나눠 갖고,
-   세로 툴바에서는 글자를 조금 줄인다 */
-@media (width < 372px) {
-  .toolbar:lang(en),
-  .toolbar:lang(ja) {
-    grid-auto-columns: auto;
-  }
-}
-@media (min-width: 640px) {
-  .label:lang(ja) {
-    font-size: min(0.6875rem, 10.4px);
-  }
-}
-@media (min-width: 540px) and (max-height: 480px) {
-  .label:lang(en) {
-    font-size: min(0.6875rem, 10.5px);
-  }
-  .label:lang(ja) {
-    font-size: min(0.6875rem, 9.3px);
-  }
-}
 
 /* 책 꽂기 */
 .fab {

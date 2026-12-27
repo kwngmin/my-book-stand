@@ -20,10 +20,13 @@ import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
 import { cn } from "@/lib/utils";
 
+/** 줄바꿈을 정하려고 넣은 글자를 뺀다. 탭과 검색 결과에는 필요 없다 */
+const plain = (text: string) => text.replaceAll("\u00a0", " ").replaceAll("\u200b", "");
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    title: { absolute: `${t("app.name")} · ${t("intro.title").replaceAll("\u00a0", " ")}` },
+    title: { absolute: `${t("app.name")} · ${plain(t("intro.title"))}` },
     description: t("intro.description"),
   };
 }
