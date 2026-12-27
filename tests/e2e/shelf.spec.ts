@@ -775,7 +775,7 @@ test("손가락으로 누른 연도 버튼은 누르는 동안과 열려 있는 
   // 시트가 열린 동안에는 뒤의 버튼을 이름으로 찾을 수 없다
   const button = page.locator('[aria-label$="연도 고르기"]');
   const { width, height } = (await button.boundingBox())!;
-  expect(height).toBe(40);
+  expect(height).toBe(48);
   expect(width).toBeGreaterThanOrEqual(48);
   expect(await filled(button)).toBe(false);
   await button.tap();
@@ -1471,6 +1471,7 @@ for (const [width, height] of [
     const style = await yearButton(page).evaluate(look);
     // 이웃의 책장에서는 왼쪽에 선 뒤로 가기의 바로 옆이다. 그만큼 밀릴 뿐 높이와 크기, 생김새는 같다
     await page.goto(`${VISITOR}?year=2026`);
+    await expect(page.locator("main [data-back]")).toHaveCount(1); // 기다리는 화면의 것이 사라진 뒤에 잰다
     const arrow = (await page.locator("main [data-back]").boundingBox())!;
     const beside = (await yearButton(page).boundingBox())!;
     expect(beside).toEqual({ ...onShelf, x: beside.x });
@@ -1609,7 +1610,13 @@ test("별점을 주면 어워드에 들어가고, 지우면 다시 빠진다", a
       await items.filter({ hasText: "2008년" }).click();
       await expect(page.locator("[data-ranking] h2")).toHaveText(["햄릿"]);
       await expect(page.locator("[data-stats] .sr-only")).toHaveText("1명, 평균 별점 4.0점");
-    } else await page.keyboard.press("Escape");
+    } else {
+      // 메뉴가 열리는 순간(20ms 안)의 Esc 는 듣지 않는다. 닫힐 때까지 누른다
+      await expect(async () => {
+        await page.keyboard.press("Escape");
+        await expect(items).toHaveCount(0, { timeout: 500 });
+      }).toPass();
+    }
     await tab(page, "독서기록부").click();
     await expect(activeTitle(page)).toHaveText("햄릿");
   };

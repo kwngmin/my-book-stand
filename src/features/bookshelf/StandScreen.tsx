@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
 import type { SavedFriend } from "@/features/friends/find-friend";
 import { FriendName } from "@/features/friends/FriendName";
+import { addingKey, setAdding } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -185,6 +186,9 @@ export function StandScreen(props: StandScreenProps) {
       edit(year, (books) => (books.some((b) => b.id === book.id) ? books : books.toSpliced(index, 0, book)));
       notify(result?.message ?? t("remove.failed"));
       void refresh(year);
+    } else {
+      // 어워드에서 추가한 책이었으면 거기서 다시 추가할 수 있다
+      setAdding(addingKey(shelfId, year, book.isbn13), { state: "idle" });
     }
   };
 

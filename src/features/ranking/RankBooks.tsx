@@ -1,32 +1,29 @@
 "use client";
 
-import { createContext, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useRef, useState, type ReactNode } from "react";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { addBooks } from "@/features/bookshelf/actions";
 import { useT } from "@/i18n/client";
-import { RankBookDialog, type Adding } from "./RankBookDialog";
+import { addingKey, setAdding, useAdding } from "./adding";
+import { RankBookDialog } from "./RankBookDialog";
 import type { RankItem } from "./ranking-data";
 
 const OpenContext = createContext<(item: RankItem, card: HTMLElement) => void>(() => {});
 /** 카드를 눌러 그 책의 창을 연다 */
 export const useOpenRankBook = () => use(OpenContext);
 
-const keyOf = (year: number, { book }: RankItem) => `${year}-${book.isbn13}`;
-
-/**
- * 어워드의 카드와, 누르면 뜨는 창 하나. 추가하는 중인지와 결과는 연도와 책마다 따로 기억한다.
- * 저장하는 사이에 창을 닫고 다른 책을 열거나 연도를 바꿔도 결과가 그 책에만 붙는다
- */
+/** 어워드의 카드와, 누르면 뜨는 창 하나 */
 export function RankBooks({
   items,
   year,
-  signedIn,
+  shelfId,
   demo,
   children,
 }: {
   items: RankItem[];
   year: number;
-  signedIn: boolean;
+  /** 보는 사람의 독서기록부. 로그인하지 않았으면 null */
+  shelfId: string | null;
   demo: boolean;
   children: ReactNode;
 }) {
@@ -34,36 +31,28 @@ export function RankBooks({
   const link = useAddBooks();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<{ item: RankItem; year: number } | null>(null);
-  const [adding, setAdding] = useState<Record<string, Adding>>({});
+  const adding = useAdding();
   const cardRef = useRef<HTMLElement>(null);
 
-  // 떠난 화면은 가려진 채 남는다. 그사이 독서기록부에서 뺀 책도 돌아와 다시 추가할 수 있게 추가했다는 표시는 떠날 때 지운다
-  useLayoutEffect(
-    () => () =>
-      setAdding((prev) =>
-        Object.fromEntries(Object.entries(prev).filter(([, { state }]) => state !== "added")),
-      ),
-    [],
-  );
-
-  const tell = (key: string, state: Adding) => setAdding((prev) => ({ ...prev, [key]: state }));
+  const keyOf = (year: number, { book }: RankItem) => addingKey(shelfId, year, book.isbn13);
 
   const openBook = (item: RankItem, card: HTMLElement) => {
     cardRef.current = card;
     setPicked({ item, year });
     // 지난번에 실패한 글은 지운다
     const key = keyOf(year, item);
-    if (adding[key]?.state === "failed") tell(key, { state: "idle" });
+    if (adding[key]?.state === "failed") setAdding(key, { state: "idle" });
     setOpen(true);
   };
 
   /** 보고 있는 순위의 연도에 추가한다 */
   const add = async (item: RankItem, year: number) => {
     const key = keyOf(year, item);
-    tell(key, { state: "saving" });
+    setAdding(key, { state: "saving" });
     const result = await addBooks({ isbn13s: [item.book.isbn13], year }).catch(() => null);
-    if (!result?.ok) return tell(key, { state: "failed", message: result?.message ?? t("error.offline") });
-    tell(key, { state: "added" });
+    if (!result?.ok)
+      return setAdding(key, { state: "failed", message: result?.message ?? t("error.offline") });
+    setAdding(key, { state: "added" });
     link.added(result);
   };
 
@@ -82,7 +71,7 @@ export function RankBooks({
           item={item}
           adding={adding[keyOf(picked!.year, item)] ?? { state: "idle" }}
           onAdd={() => void add(item, picked!.year)}
-          signedIn={signedIn}
+          signedIn={shelfId !== null}
           demo={demo}
         />
       )}

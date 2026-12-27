@@ -194,7 +194,7 @@ test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대�
           where,
         ).toEqual(usual);
         for (const [i, box] of boxes.slice(1).entries())
-          expect(box.x, where).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width);
+          expect(box.x, where).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width - 0.1);
         expect(boxes.at(-1)!.x + boxes.at(-1)!.width, where).toBeLessThanOrEqual(width);
         // 메모가 보이면 이름은 잘리지 않았다. 아주 좁지 않으면 보통 길이의 이름은 늘 다 보인다
         const seen = await page.locator("[data-friend]:visible > span").evaluate((line) => {

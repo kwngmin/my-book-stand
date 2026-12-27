@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const actAs = (page: Page) =>
   page
     .context()
-    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" }]);
+    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-8", url: "http://127.0.0.1:3113" }]);
 const card = (page: Page, n: number) => page.locator("[data-rank-book]:visible").nth(n);
 const dialog = (page: Page) => page.getByRole("dialog");
 const addButton = (page: Page) => dialog(page).getByRole("button", { name: /추가$|추가했습니다$/ });
@@ -12,6 +12,12 @@ const added = (page: Page) => dialog(page).getByRole("status");
 const close = async (page: Page) => {
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
+};
+const myTitles = async (page: Page, year: number) => {
+  await page.goto("/");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  const mine = await page.request.get(`/api/shelf/${new URL(page.url()).pathname.slice(3)}/${year}`);
+  return ((await mine.json()) as { books: { title: string }[] }).books.map(({ title }) => title);
 };
 const slowActions = (page: Page, ms: number) =>
   page.route("**/*", async (route) => {
@@ -67,11 +73,17 @@ for (const [name, width, height] of [
 test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 그대로다. 저장하는 중에 다른 책을 열어도 섞이지 않는다", async ({
   page,
 }) => {
+  test.setTimeout(40_000);
   await actAs(page);
+  const have = await myTitles(page, 2024);
   await page.goto("/rank?year=2024");
   await page.waitForLoadState("networkidle");
+  const titles = await page.locator("[data-ranking] h2").allTextContents();
+  /** 순위에는 있고 내 독서기록부에는 없는 책 */
+  const mark = titles.findIndex((title) => !have.includes(title));
+  const other = mark === 0 ? 1 : 0;
   await slowActions(page, 1500);
-  await card(page, 1).click();
+  await card(page, mark).click();
   const before = await addButton(page).evaluate((el) => (el as HTMLElement).offsetHeight);
   await addButton(page).click();
   await expect(addButton(page)).toBeDisabled({ timeout: 150 });
@@ -80,7 +92,7 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   await close(page);
 
   // 저장하는 중에 연 다른 책은 아직 추가하지 않은 책이다
-  await card(page, 2).click();
+  await card(page, other).click();
   await expect(addButton(page)).toBeEnabled();
   await close(page);
   // 저장하는 중에 연도도 바꾼다
@@ -99,23 +111,47 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
   await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
   await expect(page).toHaveURL(/year=2024/);
   await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
-  await card(page, 1).click();
+  await card(page, mark).click();
   await expect(added(page)).toHaveText("추가했습니다");
   await expect(addButton(page)).toBeDisabled();
   expect(await addButton(page).evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(before);
   await close(page);
 
-  // 다른 화면에 다녀오면 서버에 다시 묻는다. 이미 있는 책은 두 번 담기지 않고, 창에 이유가 나온다
+  // 다른 화면에 다녀와도 그대로고, 독서기록부에서 빼면 다시 추가할 수 있다
   const nav = page.getByRole("navigation", { name: "화면" });
-  await nav.getByRole("link", { name: "둘러보기" }).click();
-  await expect(page).toHaveURL(/\/friends/);
-  await page.goBack();
-  await card(page, 1).click();
+  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await page.getByRole("button", { name: "목록 열기" }).click();
+  const row = page.locator("[data-row]").filter({ hasText: titles[mark]! });
+  await row.getByRole("button", { name: /독서기록부에서 빼기$/ }).click();
+  await page.getByRole("button", { name: "책 빼기" }).click();
+  await expect(row).toHaveCount(0);
+  await page.waitForTimeout(1700);
+  await close(page);
+  await nav.getByRole("link", { name: "어워드" }).click();
+  await expect(page.locator("[data-ranking]:visible")).toBeVisible();
+  await page.getByRole("button", { name: /연도 고르기$/ }).click();
+  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
+  await card(page, mark).click();
+  await expect(addButton(page)).toBeEnabled();
+});
+
+test("독서기록부에 있는 책은 두 번 담기지 않고, 창에 이유가 나온다", async ({ page }) => {
+  await actAs(page);
+  const have = await myTitles(page, 2023);
+  await page.goto("/rank?year=2023");
+  await page.waitForLoadState("networkidle");
+  const titles = await page.locator("[data-ranking] h2").allTextContents();
+  const mark = titles.findIndex((title) => have.includes(title));
+  await card(page, mark).click();
   await addButton(page).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText("이미 2024년에 추가한 책입니다");
+  await expect(dialog(page).getByRole("alert")).toHaveText("이미 2023년에 추가한 책입니다");
   await expect(addButton(page)).toBeEnabled();
   await close(page);
-  await card(page, 1).click();
+  await card(page, mark).click();
   await expect(dialog(page).getByRole("alert")).toHaveText("");
 });
 

@@ -89,6 +89,11 @@
   margin-left: 6px;
   font-size: 15px;
 }
+@media (width < 372px) {
+  .friend {
+    margin-inline: 2px -4px;
+  }
+}
 .friend > span {
   height: 24px;
   overflow: hidden;

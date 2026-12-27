@@ -82,11 +82,11 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
           // 초점 테두리는 안쪽에 그린다. 높이는 같은 줄의 아이콘 버튼과 같고, 누르는 자리는 touch-bar 가 48px 이상으로 넓힌다
           className={cn(
             yearPill,
-            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[36px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
+            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[32px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
           )}
         >
           {t("year.value", { year: selected })}
-          <YearPillArrow className="right-[8px] size-[24px]" />
+          <YearPillArrow className="right-[5px] size-[24px]" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           data-year-list

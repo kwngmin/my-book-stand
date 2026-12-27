@@ -67,7 +67,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
           <T k="awards.summary" year={year} />
         </p>
         <RankPane years={years} year={year} from={from}>
-          <RankBooks {...{ items, year }} signedIn={viewer !== null} demo={usesDemoBooks()}>
+          <RankBooks {...{ items, year }} shelfId={viewer?.publicId ?? null} demo={usesDemoBooks()}>
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
             <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
               <div className={cn(board, "animate-in duration-200 fade-in-0")}>

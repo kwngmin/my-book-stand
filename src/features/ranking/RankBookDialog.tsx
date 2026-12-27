@@ -13,10 +13,8 @@ import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
+import type { Adding } from "./adding";
 import type { RankItem } from "./ranking-data";
-
-/** 책을 내 독서기록부에 추가하는 일이 어디까지 왔는지 */
-export type Adding = { state: "idle" | "saving" | "added" } | { state: "failed"; message: string };
 
 interface RankBookDialogProps {
   open: boolean;
