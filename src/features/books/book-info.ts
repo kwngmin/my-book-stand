@@ -5,7 +5,7 @@ import { usesDemoBooks } from "@/lib/demo";
 import { plateFromIsbn } from "./color";
 import { resolveBookSize } from "./dimensions";
 import { probeCover, probeSpine, toYes24ImageUrl } from "./image-probe";
-import type { BookInfo, BookSearchItem } from "./types";
+import type { BookInfo, BookOrigin, BookSearchItem, BookSearchResult } from "./types";
 import { fetchItemByIsbn, searchItems } from "./yes24-client";
 import { isIsbn13, toYes24Link, type Yes24Item } from "./yes24-schema";
 
@@ -88,12 +88,24 @@ async function getCachedBook(isbn13: string): Promise<BookInfo | null> {
   return info;
 }
 
-async function getCachedSearch(query: string): Promise<BookSearchItem[]> {
+/** 고른 쪽만 찾는다. 인자가 그대로 캐시 키라서 국내와 외국의 결과가 섞이지 않는다 */
+async function getCachedSearch(query: string, origin: BookOrigin): Promise<BookSearchItem[]> {
   "use cache: remote";
   cacheLife("bookSearch");
-  const direct = isIsbn13(query) ? await fetchItemByIsbn(query, "user") : null;
-  let items = direct ? [direct] : await searchItems(query, "BOOK");
-  if (items.length === 0) items = await searchItems(query, "FOREIGN");
+  return toSearchItems(await searchItems(query, origin));
+}
+
+/** ISBN 은 한 권을 가리키므로 국내와 외국을 가리지 않고, 캐시도 함께 쓴다 */
+async function getCachedIsbnSearch(isbn13: string): Promise<BookSearchItem[]> {
+  "use cache: remote";
+  cacheLife("bookSearch");
+  const direct = await fetchItemByIsbn(isbn13, "user");
+  let items = direct ? [direct] : await searchItems(isbn13, "BOOK");
+  if (items.length === 0) items = await searchItems(isbn13, "FOREIGN");
+  return toSearchItems(items);
+}
+
+function toSearchItems(items: Yes24Item[]): BookSearchItem[] {
   const seen = new Set<string>();
   return items.flatMap((item) => {
     // 책장은 누구에게나 공개되므로 성인 상품은 찾지도 꽂지도 못하게 한다
@@ -114,9 +126,16 @@ async function getCachedSearch(query: string): Promise<BookSearchItem[]> {
   });
 }
 
-export async function searchBooks(query: string): Promise<BookSearchItem[]> {
-  if (usesDemoBooks()) return (await import("@/features/demo/books")).searchDemoBooks(query);
-  return getCachedSearch(query);
+export async function searchBooks(query: string, origin: BookOrigin): Promise<BookSearchResult> {
+  const anyOrigin = isIsbn13(query);
+  if (usesDemoBooks()) {
+    const { searchDemoBooks } = await import("@/features/demo/books");
+    return { items: searchDemoBooks(query, origin), anyOrigin };
+  }
+  return {
+    items: await (anyOrigin ? getCachedIsbnSearch(query) : getCachedSearch(query, origin)),
+    anyOrigin,
+  };
 }
 
 /** 꽂기 전에 확인한다. 예스24에 없거나 꽂을 수 없는 책이면 null, 예스24 오류는 그대로 던진다 */

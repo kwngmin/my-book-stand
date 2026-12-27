@@ -1009,6 +1009,180 @@ test("검색창은 Enter 와 돋보기로 찾고, X 는 글자만 지운다", as
   expect(await pill.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
 });
 
+/** 검색은 한 사람이 1분에 스무 번까지다. 다른 시험의 몫을 쓰지 않게 다른 사람으로 들어간다 */
+async function signInAs(page: Page, user: string) {
+  await page.context().addCookies([{ name: "mbs-demo-user", value: user, url: "http://127.0.0.1:3113" }]);
+  await page.goto("/");
+  await expect(page.getByRole("listbox")).toBeVisible();
+}
+/** 검색 요청만 세고, 고른 쪽에 따라 늦춘다 */
+async function watchSearches(page: Page, delay: Partial<Record<"BOOK" | "FOREIGN", number>> = {}) {
+  const asked: string[] = [];
+  await page.route("**/s/**", async (route) => {
+    const origin = /"origin":"(BOOK|FOREIGN)"/.exec(route.request().postData() ?? "")?.[1];
+    if (origin === "BOOK" || origin === "FOREIGN") {
+      asked.push(origin);
+      await new Promise((resolve) => setTimeout(resolve, delay[origin] ?? 0));
+    }
+    await route.continue();
+  });
+  return asked;
+}
+const originButton = (page: Page, name: "국내" | "외국") =>
+  page.getByRole("group", { name: "나온 곳" }).getByRole("button", { name, exact: true });
+
+test("국내와 외국 중 고른 쪽만 찾고, 이미 본 결과는 다시 묻지 않는다", async ({ page }) => {
+  await signInAs(page, "demo-reader-18");
+  await page.getByRole("button", { name: "책 꽂기", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const query = page.getByRole("searchbox");
+  const results = dialog.getByRole("list", { name: "검색 결과" }).getByRole("button");
+  const [korean, foreign] = [originButton(page, "국내"), originButton(page, "외국")];
+  const asked = await watchSearches(page);
+  await expect(korean).toHaveAttribute("aria-pressed", "true");
+  await expect(foreign).toHaveAttribute("aria-pressed", "false");
+
+  // 찾을 말이 없으면 고르기만 한다
+  await foreign.click();
+  await expect(foreign).toHaveAttribute("aria-pressed", "true");
+  await korean.click();
+  expect(asked).toEqual([]);
+
+  await query.fill("1984");
+  await page.keyboard.press("Enter");
+  await expect(results.first()).toContainText("조지 오웰");
+  const frame = await dialog.boundingBox();
+  await foreign.click();
+  await expect(results).toHaveCount(1);
+  await expect(results.first()).toContainText("Letters from the Winter of 1984");
+  expect(await dialog.boundingBox()).toEqual(frame); // 권수가 달라져도 창은 그대로다
+  await expect(query).toBeFocused();
+  await korean.click();
+  await expect(results.first()).toContainText("조지 오웰");
+  await foreign.click();
+  await expect(results.first()).toContainText("Letters from the Winter of 1984");
+  expect(asked).toEqual(["BOOK", "FOREIGN"]);
+
+  // 결과가 없으면 저절로 넘어가지 않고 다른 쪽을 권한다. 자판으로 눌러도 초점을 잃지 않는다
+  await korean.click();
+  await query.fill("Harbor");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByText("찾은 책이 없습니다")).toBeVisible();
+  await expect(results).toHaveCount(0);
+  const tryForeign = dialog.getByRole("button", { name: "외국도서에서 찾아보기" });
+  await tryForeign.focus();
+  await page.keyboard.press("Enter");
+  await expect(results.first()).toContainText("The Paper Harbor");
+  await expect(foreign).toBeFocused();
+  await expect(foreign).toHaveAttribute("aria-pressed", "true");
+  expect(asked).toEqual(["BOOK", "FOREIGN", "BOOK", "FOREIGN"]);
+  await query.fill("데미안");
+  await query.press("Enter");
+  await dialog.getByRole("button", { name: "국내도서에서 찾아보기" }).click();
+  await expect(results.first()).toContainText("헤르만 헤세");
+  await expect(korean).toHaveAttribute("aria-pressed", "true");
+
+  // ISBN 은 어느 쪽을 골랐든 나오고, 쪽을 바꿔도 다시 묻지 않는다
+  asked.length = 0;
+  await query.fill("979-0000-00120-6".replaceAll("-", " "));
+  await query.press("Enter");
+  await expect(results.first()).toContainText("The Paper Harbor");
+  await foreign.click();
+  await expect(results.first()).toContainText("The Paper Harbor");
+  expect(asked).toEqual(["BOOK"]);
+});
+
+test("국내와 외국을 빠르게 오가도 늦게 온 옛 결과가 덮지 않고, 실패하면 옛 결과를 남기지 않는다", async ({
+  page,
+}) => {
+  await signInAs(page, "demo-reader-19");
+  await page.getByRole("button", { name: "책 꽂기", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const query = page.getByRole("searchbox");
+  const results = dialog.getByRole("list", { name: "검색 결과" }).getByRole("button");
+  const [korean, foreign] = [originButton(page, "국내"), originButton(page, "외국")];
+  const asked = await watchSearches(page, { FOREIGN: 700 });
+  await query.fill("1984");
+  await page.keyboard.press("Enter");
+  await expect(results.first()).toContainText("조지 오웰");
+  await foreign.click();
+  await korean.click();
+  await expect(dialog.getByRole("button", { name: "찾기" })).toBeEnabled();
+  await page.waitForTimeout(1200);
+  await expect(results.first()).toContainText("조지 오웰");
+  // 버린 답도 기억해 두었다
+  await foreign.click();
+  await expect(results.first()).toContainText("Letters from the Winter of 1984");
+  expect(asked).toEqual(["BOOK", "FOREIGN"]);
+
+  await page.unrouteAll();
+  await page.route("**/s/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await query.fill("데미안");
+  const frame = await dialog.boundingBox();
+  await korean.click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(results).toHaveCount(0);
+  expect(await dialog.boundingBox()).toEqual(frame);
+});
+
+test("외국 책도 골라 꽂는다", async ({ page }) => {
+  await signInAs(page, "demo-reader-20");
+  await openEmpty(page, 2015);
+  await page.getByRole("button", { name: "첫 책 꽂기" }).click();
+  await originButton(page, "외국").click();
+  await page.getByRole("searchbox").fill("Harbor");
+  await page.keyboard.press("Enter");
+  await page.getByRole("list", { name: "검색 결과" }).getByRole("button").click();
+  await page.getByRole("button", { name: "2015년에 1권 꽂기" }).click();
+  await expect(activeTitle(page)).toHaveText("The Paper Harbor");
+});
+
+test("휴대폰에서 국내 · 외국을 눌러도 자판과 창이 그대로 있다", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await signInAs(page, "demo-reader-21");
+  await page.getByRole("button", { name: "책 꽂기", exact: true }).tap();
+  const query = page.getByRole("searchbox");
+  const results = page.getByRole("list", { name: "검색 결과" }).getByRole("button");
+  await query.fill("1984");
+  await page.keyboard.press("Enter");
+  await expect(results.first()).toContainText("조지 오웰");
+  await page.evaluate(() => {
+    const view = window.visualViewport!;
+    Object.defineProperty(view, "height", { value: 508 });
+    view.dispatchEvent(new Event("resize"));
+  });
+  const dialog = page.getByRole("dialog");
+  await expect.poll(async () => (await dialog.boundingBox())!.height).toBe(508);
+  // 초점이 한 번이라도 떠나면 자판이 내려갔다 올라온다
+  const blurred = await query.evaluateHandle((el) => {
+    const seen = { count: 0 };
+    el.addEventListener("blur", () => seen.count++);
+    return seen;
+  });
+  const parts = () => Promise.all([dialog, query, originButton(page, "외국")].map((p) => p.boundingBox()));
+  const before = await parts();
+  expect(before[2]!.height).toBeGreaterThanOrEqual(38);
+  await originButton(page, "외국").tap();
+  await expect(results.first()).toContainText("Letters from the Winter of 1984");
+  expect(await parts()).toEqual(before);
+  await originButton(page, "국내").tap();
+  await expect(results.first()).toContainText("조지 오웰");
+  expect(await parts()).toEqual(before);
+  await query.fill("Harbor");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "외국도서에서 찾아보기" }).tap();
+  await expect(results.first()).toContainText("The Paper Harbor");
+  expect(await blurred.evaluate((seen) => seen.count)).toBe(0);
+  await context.close();
+});
+
 test("빈 연도의 목록은 비어 있다고 알린다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);

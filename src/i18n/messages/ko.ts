@@ -152,6 +152,12 @@ export const ko = {
   "add.search": "찾기",
   "add.query": "제목, 저자, ISBN",
   "add.clear": "검색어 지우기",
+  // 한국에서 나온 책과 그 밖의 나라에서 나온 책(예스24의 국내도서 · 외국도서)
+  "add.origin": "나온 곳",
+  "add.korean": "국내",
+  "add.foreign": "외국",
+  "add.tryKorean": "국내도서에서 찾아보기",
+  "add.tryForeign": "외국도서에서 찾아보기",
   "add.nothing": "찾은 책이 없습니다. 다른 말로 찾아보세요",
   "add.results": "검색 결과",
   "add.one": "{year}년에 꽂기",

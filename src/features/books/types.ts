@@ -31,3 +31,12 @@ export interface BookSearchItem {
   coverUrl: string;
   link: string;
 }
+
+/** 어디에서 나온 책을 찾을지. 예스24의 국내도서와 외국도서 */
+export type BookOrigin = "BOOK" | "FOREIGN";
+
+export interface BookSearchResult {
+  items: BookSearchItem[];
+  /** ISBN 으로 찾아, 국내와 외국 어느 쪽을 골랐든 같은 결과인지 */
+  anyOrigin: boolean;
+}

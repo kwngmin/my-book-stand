@@ -1,6 +1,7 @@
 import "server-only";
 import { yes24ApiKey } from "@/lib/env";
 import { createRateLimiter, type Priority } from "./rate-limiter";
+import type { BookOrigin } from "./types";
 import { parseItems, yes24ResponseSchema, type Yes24Item } from "./yes24-schema";
 
 // https://developers.yes24.com/docs · https://github.com/yes24-AX/yes24-openapi-samples
@@ -47,5 +48,5 @@ async function request(
 export const fetchItemByIsbn = async (isbn13: string, priority: Priority) =>
   (await request("itemDetail", { searchType: "ISBN13", query: isbn13, detail: "Y" }, priority))[0] ?? null;
 
-export const searchItems = (query: string, category: "BOOK" | "FOREIGN") =>
+export const searchItems = (query: string, category: BookOrigin) =>
   request("itemList", { query, category, pageSize: "20" }, "user");

@@ -1,18 +1,20 @@
 "use client";
 
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { CheckIcon, CloseIcon, ProgressIcon, SearchIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { yearPill, YearPillArrow } from "@/components/YearPill";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addBooks, searchForBooks, type AddedBooks } from "@/features/bookshelf/actions";
+import { addBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { BookSearchItem } from "../books/types";
+import { OriginPicker } from "./OriginPicker";
+import { useBookSearch } from "./use-book-search";
 
 export type PickedBook = Pick<BookSearchItem, "isbn13" | "title" | "author"> & { coverUrl: string | null };
 
@@ -58,25 +60,30 @@ export function AddBookDialog(props: AddBookDialogProps) {
 function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenChange }: AddBookDialogProps) {
   const t = useT();
   const [year, setYear] = useState(initialYear);
-  const [items, setItems] = useState<BookSearchItem[] | null>(null);
   const [picked, setPicked] = useState<PickedBook[]>(preset ? [preset] : []);
   const [message, setMessage] = useState("");
-  const [searching, startSearch] = useTransition();
   const [adding, startAdd] = useTransition();
   const queryRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const originsRef = useRef<HTMLDivElement>(null);
+  const { origin, shown, searching, search, changeOrigin } = useBookSearch({
+    onMessage: setMessage,
+    onShow: () => resultsRef.current?.scrollTo(0, 0),
+  });
+  const items = shown?.items;
+  /** 찾은 책이 없을 때 권하는 쪽. ISBN 은 이미 양쪽을 다 찾았다 */
+  const other = shown?.origin === "BOOK" ? "FOREIGN" : "BOOK";
 
-  const search = (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const query = queryRef.current?.value ?? "";
-    setMessage("");
-    startSearch(async () => {
-      const result = await searchForBooks({ query }).catch(() => null);
-      if (result?.ok) {
-        setItems(result.items);
-      } else {
-        setMessage(result?.message ?? t("error.offline"));
-      }
-    });
+    search(queryRef.current?.value ?? "");
+  };
+
+  const tryOther = (event: MouseEvent<HTMLButtonElement>) => {
+    // 이 버튼은 결과가 오면 사라진다. 자판으로 눌렀으면 초점을 고른 쪽으로 옮긴다
+    if (document.activeElement === event.currentTarget)
+      originsRef.current?.querySelector<HTMLElement>(`[data-origin=${other}]`)?.focus();
+    changeOrigin(other, queryRef.current?.value ?? "");
   };
 
   /** 글자만 지운다. 찾은 책과 고른 책은 다시 찾을 때까지 남는다 */
@@ -142,49 +149,67 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
       )}
 
       {!preset && (
-        <form
-          role="search"
-          onSubmit={search}
-          // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-          className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-field px-[2px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
-        >
-          {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
-          <button
-            type="submit"
-            aria-label={t("add.search")}
-            title={t("add.search")}
-            disabled={searching}
-            className={cn(searchButton, "not-disabled:hover:text-foreground")}
+        // 가로로 든 휴대폰은 낮으므로 한 줄에 둔다
+        <div className="grid shrink-0 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-2">
+          <form
+            role="search"
+            onSubmit={submit}
+            // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
+            className="flex h-[52px] shrink-0 items-center rounded-full border border-transparent bg-field px-[2px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
           >
-            {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
-          </button>
-          <input
-            ref={queryRef}
-            type="search"
-            name="query"
-            aria-label={t("add.query")}
-            placeholder={t("add.query")}
-            required
-            maxLength={100}
-            autoFocus
-            enterKeyHint="search"
-            className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
+            <button
+              type="submit"
+              aria-label={t("add.search")}
+              title={t("add.search")}
+              disabled={searching}
+              className={cn(searchButton, "not-disabled:hover:text-foreground")}
+            >
+              {searching ? <ProgressIcon className="animate-spin" /> : <SearchIcon />}
+            </button>
+            <input
+              ref={queryRef}
+              type="search"
+              name="query"
+              aria-label={t("add.query")}
+              placeholder={t("add.query")}
+              required
+              maxLength={100}
+              autoFocus
+              enterKeyHint="search"
+              className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            />
+            <button
+              type="button"
+              aria-label={t("add.clear")}
+              title={t("add.clear")}
+              // 초점을 가져오지 않아 자판이 그대로 있다
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={clear}
+              className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
+            >
+              <CloseIcon />
+            </button>
+          </form>
+          <OriginPicker
+            ref={originsRef}
+            origin={origin}
+            onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
           />
-          <button
-            type="button"
-            aria-label={t("add.clear")}
-            title={t("add.clear")}
-            // 초점을 가져오지 않아 자판이 그대로 있다
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={clear}
-            className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
-          >
-            <CloseIcon />
-          </button>
-        </form>
+        </div>
       )}
 
-      <div className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4" aria-busy={searching}>
+      <div
+        ref={resultsRef}
+        aria-busy={searching}
+        className={cn(
+          "-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 transition-opacity",
+          // 한 번 찾은 뒤에는 권수가 달라져도 창의 높이가 그대로다(창의 max-h 까지 채운다)
+          shown && "basis-[640px]",
+          // 다른 쪽의 결과를 기다리는 동안 흐리게 둔다. 금방 오면 깜빡이지 않는다
+          searching && shown && shown.origin !== origin && "opacity-50 delay-150",
+        )}
+      >
         {preset && (
           <div className="flex items-center gap-3">
             <BookThumb book={{ ...preset, ...PLATE }} className="w-12" sizes="48px" />
@@ -199,7 +224,19 @@ function AddBookForm({ year: initialYear, years, demo, preset, onAdded, onOpenCh
           </div>
         )}
         {!preset && items?.length === 0 && (
-          <p className="py-8 text-center text-muted-foreground">{t("add.nothing")}</p>
+          <div className="flex flex-col items-center gap-4 py-8">
+            <p className="text-center text-muted-foreground">{t("add.nothing")}</p>
+            {!shown?.anyOrigin && (
+              <Button
+                variant="tonal"
+                className="h-[40px] touch-target rounded-full px-5"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={tryOther}
+              >
+                {t(other === "BOOK" ? "add.tryKorean" : "add.tryForeign")}
+              </Button>
+            )}
+          </div>
         )}
         {!preset && items && items.length > 0 && (
           <ul aria-label={t("add.results")}>
