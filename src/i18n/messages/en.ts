@@ -56,15 +56,27 @@ export const en: Messages = {
     "Arrange the books you've read by year and flick through them. Rate each one, keep private notes, and save your friends' shelves",
   "intro.sample": "Sample books · swipe left or right",
   "intro.start": "Log in to start",
-  "intro.features": "What you can do",
   "intro.years": "A shelf for each year",
   "intro.yearsBody": "Each year's books get their own shelf. Slide along the spines and the covers open.",
   "intro.notes": "Ratings and notes",
   "intro.notesBody": "Rate each book and keep a note with it. Only you can see your notes.",
+  "intro.memoHint": "Press the cover to open the note",
+  "intro.memoOpen": "Open the note for {title}",
+  "intro.memoClose": "Close the cover",
+  "intro.memoText":
+    "Laughed out loud at the chapter called “4 a.m.” Mine wakes me at exactly that hour.\n\nRead slowly from page 104. Again in winter.",
   "intro.awardsBody": "See which books were read most on MyBookStand each year.",
   "intro.friendsBody":
     "Enter a friend's code to save their shelf to your list, and put a private note next to their name.",
+  // 예시 친구의 닉네임과, 그 옆에 붙인 메모
+  "intro.friend1": "Two a.m.",
+  "intro.friendMemo1": "From college",
+  "intro.friend2": "Slow walks",
+  "intro.friendMemo2": "Next desk at work",
+  "intro.friendMemo3": "Mom",
+  "intro.end": "We saved a place for your first book",
   "intro.public": "Shelves are public. Anyone can see your books and ratings, but never your notes.",
+  "intro.madeUp": "All the books and records on this page are made-up samples.",
 
   "store.yes24": "YES24",
   "store.aladin": "Aladin",

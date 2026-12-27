@@ -58,15 +58,27 @@ export const ko = {
     "읽은 책을 연도별로 꽂아 두고 손으로 밀어 넘겨 보는 책장입니다. 별점과 나만 보는 메모를 남기고, 친구의 책장도 저장해 둘 수 있습니다",
   "intro.sample": "예시 책 · 좌우로 밀어 보세요",
   "intro.start": "로그인하고 시작하기",
-  "intro.features": "이런 일을 할 수 있습니다",
   "intro.years": "연도별 책장",
   "intro.yearsBody": "그해에 읽은 책을 연도마다 따로 꽂습니다. 책등을 밀어 넘기면 표지가 펼쳐집니다.",
   "intro.notes": "별점과 메모",
   "intro.notesBody": "책마다 별점을 주고 메모를 남깁니다. 메모는 나만 볼 수 있습니다.",
+  "intro.memoHint": "표지를 누르면 메모가 열립니다",
+  "intro.memoOpen": "{title} 메모 열기",
+  "intro.memoClose": "표지 덮기",
+  "intro.memoText":
+    "새벽 네 시 장을 읽다가 소리 내어 웃었다. 우리 집 고양이도 꼭 그 시간에 나를 깨운다.\n\n104쪽부터는 아껴 읽기. 겨울에 한 번 더.",
   "intro.awardsBody": "마이북스탠드에서 그해에 많이 읽은 책을 순위로 봅니다.",
   "intro.friendsBody":
     "초대코드를 넣으면 친구의 책장이 내 목록에 저장됩니다. 이름 옆에는 나만 보는 메모를 붙입니다.",
+  // 예시 친구의 닉네임과, 그 옆에 붙인 메모
+  "intro.friend1": "새벽 두 시",
+  "intro.friendMemo1": "대학 동기",
+  "intro.friend2": "느린 산책",
+  "intro.friendMemo2": "회사 옆자리",
+  "intro.friendMemo3": "엄마",
+  "intro.end": "첫 책의 자리를 비워 두었습니다",
   "intro.public": "책장은 누구나 볼 수 있게 공개됩니다. 꽂은 책과 별점은 보이고 메모는 보이지 않습니다.",
+  "intro.madeUp": "이 화면에 나온 책과 기록은 모두 지어낸 예시입니다.",
 
   "store.yes24": "예스24",
   "store.aladin": "알라딘",

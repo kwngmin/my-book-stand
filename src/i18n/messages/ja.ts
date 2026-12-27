@@ -56,15 +56,27 @@ export const ja: Messages = {
     "読んだ本を年ごとに並べ、手でめくって眺める本棚です。評価と自分だけのメモを残し、友だちの本棚も保存できます",
   "intro.sample": "サンプルの本 · 左右にスワイプ",
   "intro.start": "ログインして始める",
-  "intro.features": "できること",
   "intro.years": "年ごとの本棚",
   "intro.yearsBody": "その年に読んだ本を、年ごとに分けて並べます。背表紙をスライドすると表紙が開きます。",
   "intro.notes": "評価とメモ",
   "intro.notesBody": "本ごとに評価をつけ、メモを残せます。メモは自分だけが見られます。",
+  "intro.memoHint": "表紙を押すとメモが開きます",
+  "intro.memoOpen": "{title} のメモを開く",
+  "intro.memoClose": "表紙を閉じる",
+  "intro.memoText":
+    "「午前四時」の章で声を出して笑った。うちの猫も必ずその時間に起こしにくる。\n\n104ページからは、ゆっくり読む。冬にもう一度。",
   "intro.awardsBody": "MyBookStand でその年によく読まれた本をランキングで見られます。",
   "intro.friendsBody":
     "招待コードを入れると、友だちの本棚が自分のリストに保存されます。名前の横には自分だけのメモを付けられます。",
+  // 예시 친구의 닉네임과, 그 옆에 붙인 메모
+  "intro.friend1": "午前二時",
+  "intro.friendMemo1": "大学の同期",
+  "intro.friend2": "のんびり散歩",
+  "intro.friendMemo2": "会社の隣の席",
+  "intro.friendMemo3": "母",
+  "intro.end": "最初の一冊の\u200b場所を空けました",
   "intro.public": "本棚は誰でも見られるように公開されます。本と評価は表示され、メモは表示されません。",
+  "intro.madeUp": "この画面の本と記録は、すべて架空のサンプルです。",
 
   "store.yes24": "YES24",
   "store.aladin": "Aladin",

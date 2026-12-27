@@ -64,6 +64,8 @@ export interface OpeningParts {
   back: HTMLElement;
   /** 메모의 내용. data-step 이 1 · 2 · 3 인 순서로 나타난다 */
   page: HTMLElement;
+  /** 자리를 재는 기준. 없으면 화면이다. 창이 아니라 페이지 안에서 뒤집을 때 준다(함께 스크롤된다) */
+  frame?: HTMLElement;
 }
 
 /** 화면 기준의 자리와 크기(px) */
@@ -147,7 +149,7 @@ export class MemoOpening {
     if (!this.isFlipping || !this.cover || !this.goal || !this.path) return;
     const { surface, leaf, turner } = this.parts;
     const cover = this.coverNow() ?? this.cover;
-    const goal = surface.getBoundingClientRect();
+    const goal = this.boxOf(surface);
     if (isSameBox(cover, this.cover) && isSameBox(goal, this.goal)) return;
     this.cover = cover;
     this.goal = goal;
@@ -171,6 +173,12 @@ export class MemoOpening {
     }
     turner.style.transform = this.tilt(this.target);
   };
+
+  private boxOf(element: HTMLElement): Box {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const frame = this.parts.frame?.getBoundingClientRect();
+    return { left: left - (frame?.left ?? 0), top: top - (frame?.top ?? 0), width, height };
+  }
 
   /** 표지(cover 의 크기로 그려 둔 것)를 box 에 놓는다 */
   private place({ left, top, width, height }: Box) {
@@ -205,7 +213,7 @@ export class MemoOpening {
   private turnTo(target: 0 | 1) {
     const { shade, surface, leaf, turner } = this.parts;
     const cover = this.cover!;
-    const goal = (this.goal = surface.getBoundingClientRect());
+    const goal = (this.goal = this.boxOf(surface));
     this.dress(cover, goal);
     this.lift(cover.face);
     surface.style.visibility = "hidden";

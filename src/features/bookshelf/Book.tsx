@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
@@ -9,6 +9,12 @@ import { BookImage } from "./BookImage";
 import styles from "./bookshelf.module.css";
 import type { ShelfController } from "./shelf-controller";
 import type { ShelfBook } from "./types";
+
+/** 이미지와 글자 대신 그대로 그릴 두 면 */
+export interface BookFaces {
+  spine: ReactNode;
+  cover: ReactNode;
+}
 
 interface BookProps {
   book: ShelfBook;
@@ -19,12 +25,23 @@ interface BookProps {
   coverWidth: number;
   height: number;
   controller: ShelfController;
+  faces?: BookFaces;
 }
 
 export const bookElementId = (id: string) => `book-${id}`;
 
 /** 책 한 권. 자리와 도는 정도는 ShelfController 가 직접 쓰고, 여기서는 생김새만 그린다 */
-export function Book({ book, index, total, selected, thickness, coverWidth, height, controller }: BookProps) {
+export function Book({
+  book,
+  index,
+  total,
+  selected,
+  thickness,
+  coverWidth,
+  height,
+  controller,
+  faces,
+}: BookProps) {
   const [spineFailed, setSpineFailed] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
   const t = useT();
@@ -61,7 +78,8 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
       }
     >
       <div className={styles.spine} data-face="spine">
-        {!spineUrl && book.status !== "pending" && (
+        {faces?.spine}
+        {!faces && !spineUrl && book.status !== "pending" && (
           <span className={styles.spineText}>
             <span lang={langOf(book)} className={cn(styles.spineTitle, titleFont(title))}>
               {title}
@@ -73,10 +91,13 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
             )}
           </span>
         )}
-        {spineUrl && <BookImage src={spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />}
+        {!faces && spineUrl && (
+          <BookImage src={spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />
+        )}
       </div>
       <div className={styles.cover} data-face="cover">
-        {!coverUrl && (
+        {faces?.cover}
+        {!faces && !coverUrl && (
           <>
             <div>
               <div lang={langOf(book)} className={cn(styles.coverTitle, titleFont(title))}>
@@ -89,7 +110,7 @@ export function Book({ book, index, total, selected, thickness, coverWidth, heig
             </div>
           </>
         )}
-        {coverUrl && (
+        {!faces && coverUrl && (
           <BookImage
             src={coverUrl}
             hidden={!selected}

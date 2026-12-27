@@ -5,12 +5,16 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppBar } from "@/components/AppBar";
 import { DemoBadge } from "@/components/DemoBadge";
-import { AwardIcon, EditIcon, FriendsIcon, HomeIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { currentYear } from "@/features/bookshelf/limits";
-import styles from "@/features/intro/intro.module.css";
+import { AwardShelf } from "@/features/intro/AwardShelf";
+import { Ending } from "@/features/intro/Ending";
+import { FriendShelves } from "@/features/intro/FriendShelves";
+import styles from "@/features/intro/hero.module.css";
 import { IntroShelf } from "@/features/intro/IntroShelf";
+import { MemoScene } from "@/features/intro/MemoScene";
 import { TitleText } from "@/features/intro/TitleText";
+import { YearShelves } from "@/features/intro/YearShelves";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
@@ -33,13 +37,6 @@ export default function Home() {
   );
 }
 
-const FEATURES = [
-  { Icon: HomeIcon, title: "intro.years", body: "intro.yearsBody" },
-  { Icon: EditIcon, title: "intro.notes", body: "intro.notesBody" },
-  { Icon: AwardIcon, title: "nav.awards", body: "intro.awardsBody" },
-  { Icon: FriendsIcon, title: "nav.friends", body: "intro.friendsBody" },
-] as const;
-
 function Start() {
   return (
     <Link href="/login" className={cn(buttonVariants(), "h-12 px-6 text-base")}>
@@ -52,62 +49,53 @@ async function HomeOrShelf() {
   await io();
   const viewer = await getViewer();
   if (viewer) redirect(`/s/${viewer.publicId}`);
+  const year = currentYear();
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className={cn(styles.page, "flex min-h-svh flex-col")}>
       <DemoBadge />
       <AppBar languageOnly />
       <main className="contents">
         <div className={styles.hero}>
-          <div className={styles.words}>
-            <h1 className="leading-tight font-extrabold tracking-tight text-balance [&:lang(ko)]:break-keep">
-              <TitleText k="intro.title" />
-            </h1>
-            <p className="mt-1.5 text-muted-foreground [&:lang(ko)]:break-keep">
-              <T k="intro.lead" />
-            </p>
-          </div>
+          <h1 className={styles.words}>
+            <TitleText k="intro.title" />
+          </h1>
           <div className={styles.shelf}>
-            <IntroShelf year={currentYear()} />
+            <IntroShelf year={year} />
           </div>
-          <div className={styles.start}>
-            <Start />
+          <div className={styles.counter}>
+            <div className={styles.start}>
+              <Start />
+              <p className="[&:lang(ko)]:break-keep">
+                <T k="intro.lead" />
+              </p>
+            </div>
           </div>
         </div>
-        <section className="mx-auto w-full max-w-3xl px-6 pt-4 pb-16">
-          <h2 className="pb-5 text-muted-foreground">
-            <T k="intro.features" />
-          </h2>
-          <ul className="border-b">
-            {FEATURES.map(({ Icon, title, body }) => (
-              <li
-                key={title}
-                className="grid grid-cols-[2.5rem_1fr] gap-y-1.5 border-t py-6 sm:grid-cols-[2.5rem_13rem_1fr]"
-              >
-                <Icon className="mt-0.5 text-gold" />
-                <h3 className="text-xl leading-snug font-extrabold">
-                  <TitleText k={title} />
-                </h3>
-                <p className="col-start-2 leading-relaxed text-muted-foreground sm:col-start-3 [&:lang(ko)]:break-keep">
-                  <T k={body} />
-                </p>
-              </li>
-            ))}
-          </ul>
-          <div className="grid justify-items-center gap-6 pt-10 text-center">
-            <p className="text-sm text-balance text-muted-foreground [&:lang(ko)]:break-keep">
-              <T k="intro.public" />
-            </p>
+        <div className={styles.below}>
+          <YearShelves year={year} />
+          <MemoScene />
+          <AwardShelf year={year} />
+          <FriendShelves />
+          <Ending>
             <Start />
-            <nav className="flex flex-wrap justify-center gap-x-2 text-sm text-muted-foreground">
-              <Link href="/rank" className="px-3 py-3 underline underline-offset-4">
-                <T k="login.awards" />
-              </Link>
-              <Link href="/support" className="px-3 py-3 underline underline-offset-4">
-                <T k="profile.support" />
-              </Link>
-            </nav>
-          </div>
-        </section>
+          </Ending>
+        </div>
+        <footer className={styles.foot}>
+          <p>
+            <T k="intro.public" />
+          </p>
+          <p>
+            <T k="intro.madeUp" />
+          </p>
+          <nav>
+            <Link href="/rank">
+              <T k="login.awards" />
+            </Link>
+            <Link href="/support">
+              <T k="profile.support" />
+            </Link>
+          </nav>
+        </footer>
       </main>
     </div>
   );
