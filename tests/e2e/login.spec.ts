@@ -56,6 +56,12 @@ for (const [width, height] of [
     for (const { x, width: wide, height: tall } of buttons)
       expect([x, wide, tall]).toEqual([buttons[0]!.x, buttons[0]!.width, 48]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    // 이름 위에 심볼이 있고, 카카오 버튼은 스크롤하지 않아도 보인다
+    const symbol = (await page.locator("main img").boundingBox())!;
+    expect([symbol.width, symbol.height]).toEqual([64, 64]);
+    const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(symbol.y + symbol.height).toBeLessThanOrEqual(name.y);
+    expect(buttons[0]!.y + buttons[0]!.height).toBeLessThanOrEqual(height);
   });
 
 for (const [width, height] of [
@@ -85,7 +91,7 @@ for (const [width, height] of [
 
     await page.getByRole("button", { name: "목록 열기" }).click();
     await page
-      .getByRole("button", { name: /책장에서 빼기$/ })
+      .getByRole("button", { name: /독서기록부에서 빼기$/ })
       .first()
       .click();
     const asking = page.getByRole("alertdialog");

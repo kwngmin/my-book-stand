@@ -8,7 +8,7 @@ async function openAs(page: Page, user: string, path: string) {
   await page.context().addCookies([{ name: "mbs-demo-user", value: user, url: "http://127.0.0.1:3113" }]);
   await page.goto(path);
 }
-const code = (page: Page) => page.getByLabel("이웃의 초대코드나 책장 주소");
+const code = (page: Page) => page.getByLabel("이웃의 초대코드나 독서기록부 주소");
 const rows = (page: Page) => page.locator("[data-friend-row]");
 const opener = (page: Page) => page.locator("[data-add-friend]");
 const refusal = (page: Page) => page.locator("#friend-code-message");
@@ -24,15 +24,15 @@ const added = (page: Page) => expect(page.getByRole("dialog")).toHaveCount(0);
 test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 책장에 나오고, 빼면 사라진다", async ({ page }) => {
   await openAs(page, "demo-reader-12", "/friends");
   await expect(page.getByText("아직 저장한 이웃이 없습니다")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "이웃 책장" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "이웃의 독서기록부" })).toBeVisible();
   const mine = refusal(page);
   // 빈 목록에서도 바로 추가할 수 있다
-  await page.locator("section").getByRole("button", { name: "이웃 책장 추가" }).click();
+  await page.locator("section").getByRole("button", { name: "이웃의 독서기록부 추가" }).click();
   await expect(code(page)).toBeFocused();
   await add(page, "abc");
   await expect(mine).toContainText("10자리");
   await add(page, "zzzzz-zzzzz");
-  await expect(mine).toHaveText("이 코드의 책장이 없습니다");
+  await expect(mine).toHaveText("이 코드의 독서기록부가 없습니다");
   await add(page, "DEM2N ANUM2");
   await expect(rows(page)).toHaveText(["책 읽는 고양이"]);
   await added(page);
@@ -64,12 +64,12 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   await expect(page).toHaveURL(/\/s\/dem2reader$/);
   await expect(page.getByRole("option").first()).toBeVisible();
   await expect(page.locator("[data-back] [data-friend]")).toContainText(/익명의 사용자.*개똥아/);
-  // 이웃의 책장에서 둘러보기를 거쳐 연도별으로 가면 내 책장이다
+  // 이웃의 책장에서 둘러보기를 거쳐 독서기록부로 가면 내 책장이다
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await expect(rows(page)).toHaveCount(2);
-  await nav.getByRole("link", { name: "연도별" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "내 책장" })).toBeAttached();
+  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
 
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await page.getByRole("button", { name: "개똥아 메모 고치기" }).click();
@@ -207,7 +207,7 @@ test("이웃의 이름과 메모가 길어도 연도와 목록 버튼은 그대�
         expect(seen.whole || !seen.memo, where).toBe(true);
         if (neighbor === CAT && width >= 320) expect(seen.whole, where).toBe(true);
         if (width === 1440) expect(seen, where).toEqual({ whole: true, memo: true });
-        // 모아보기에서도 뒤로 가기는 그대로다
+        // 내 서재에서도 뒤로 가기는 그대로다
         await page.getByRole("navigation").getByRole("link").nth(1).click();
         await expect(page.locator("[data-library-book]").first()).toBeVisible();
         expect((await boxesOf())[0], where).toEqual(boxes[0]);
@@ -254,8 +254,9 @@ test("내 정보에서 내 초대코드를 복사하고, 그 코드는 추가할
   await openAs(page, "demo-reader-16", "/friends");
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
   await page.getByRole("menuitem", { name: "내 정보" }).click();
-  const shown = await page.locator("[data-my-code]").textContent();
-  expect(shown).toMatch(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
+  const code = page.locator("[data-my-code]");
+  await expect(code).toHaveText(/^[a-z2-9]{5}-[a-z2-9]{5}$/);
+  const shown = await code.textContent();
   await page.evaluate(() => {
     navigator.clipboard.writeText = async (text) => void Object.assign(window, { copied: text });
   });
@@ -284,7 +285,7 @@ test("추가 창은 휴대폰에서 화면을 다 덮고, 자판이 올라와도
   const page = await context.newPage();
   await openAs(page, "demo-reader-18", "/friends");
   await opener(page).tap();
-  const dialog = page.getByRole("dialog", { name: "이웃 책장 추가" });
+  const dialog = page.getByRole("dialog", { name: "이웃의 독서기록부 추가" });
   await expect(code(page)).toBeFocused();
   await expect.poll(() => dialog.boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
   await page.evaluate(() => {
@@ -320,14 +321,14 @@ test("고객센터는 누구나 보고, 공개한 공지만 글 그대로 나온
   await page.getByRole("menuitem", { name: "고객센터" }).click();
   await expect(page).toHaveURL(/\/support$/);
   const notices = page.locator("main li a").filter({ visible: true });
-  await expect(notices).toHaveText([/^둘러보기가 생겼습니다2026년 12월 28일$/, /^마이북스탠드를 엽니다/]);
+  await expect(notices).toHaveText([/^둘러보기가 생겼습니다2026년 12월 28일$/, /^마이북스탠다드를 엽니다/]);
   await expect(page.getByRole("navigation", { name: "화면" }).locator("[aria-current]")).toHaveCount(0);
   await notices.first().click();
   const article = page.locator("article");
   await expect(article.getByRole("heading", { name: "둘러보기가 생겼습니다" })).toBeVisible();
   await expect(article).toContainText("<b>이 줄은 꾸밈 없이 그대로 보입니다</b>");
   await expect(article.getByRole("link")).toHaveAttribute("href", "https://example.com/friends");
-  await expect(page).toHaveTitle("둘러보기가 생겼습니다 · 마이북스탠드");
+  await expect(page).toHaveTitle("둘러보기가 생겼습니다 · 마이북스탠다드");
   await page.getByRole("link", { name: "고객센터" }).click();
   await expect(notices).toHaveCount(2);
   const draft = "/support/00000000-0000-4000-8000-0000000000a3";

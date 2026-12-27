@@ -13,7 +13,7 @@ type Tab = "home" | "library" | "rank" | "friends";
 
 const TABS = [
   { tab: "home", label: "nav.stand", Icon: HomeIcon },
-  { tab: "library", label: "nav.library", Icon: LibraryIcon },
+  { tab: "library", label: "nav.libraryPublic", Icon: LibraryIcon },
   { tab: "friends", label: "nav.friends", Icon: FriendsIcon },
   { tab: "rank", label: "nav.awards", Icon: AwardIcon },
 ] as const;
@@ -42,7 +42,7 @@ interface ToolbarProps {
   viewerShelf: string | null;
 }
 
-/** 연도별(home) · 모아보기(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 독서기록부(home) · 내 서재(library) · 둘러보기(friends) · 어워드(rank)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Toolbar({ viewerShelf }: ToolbarProps) {
   const t = useT();
   const router = useRouter();
@@ -68,6 +68,8 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
 
   const from = params.get("from");
   const home = shelf ?? (from && isPublicId(from) ? from : viewerShelf);
+  /** 두 번째 버튼이 내 책으로 가는지. 버튼의 폭은 이름과 상관없이 같아 이름만 바뀐다 */
+  const isMine = home !== null && home === viewerShelf;
   const hrefOf = (tab: Tab) => {
     if (tab === "friends") return "/friends";
     if (tab === "rank") return home ? `/rank?from=${home}` : "/rank";
@@ -84,7 +86,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
 
   const go = (tab: Tab, href: string) => {
     if (returning.current || (tab === here && current === here)) return;
-    // 이웃의 책장을 보다가 둘러보기에 왔으면 연도별은 내 책장이다. 그때는 돌아가지 않고 새로 연다
+    // 이웃의 책장을 보다가 둘러보기에 왔으면 독서기록부는 내 책장이다. 그때는 돌아가지 않고 새로 연다
     if (!shelf && isShelfTab(tab) && cameFromShelf.current && last.shelf === home) {
       cameFromShelf.current = false;
       returning.current = true;
@@ -102,7 +104,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
       setCurrent(tab);
       // 다른 곳으로 가려다 되돌아왔다. 가던 것을 그만둔다
       if (tab === here) window.history.replaceState(null, "", window.location.href);
-      // 홈과 모아보기는 한 주소의 두 모습이라 서버에 묻지 않는다
+      // 홈과 내 서재는 한 주소의 두 모습이라 서버에 묻지 않는다
       else if (shelf && isShelfTab(tab)) window.history.pushState(null, "", href);
       else router.push(href);
     });
@@ -126,7 +128,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
           >
             {/* 고른 화면의 바탕은 밝다 */}
             <Icon filled={tab === current} onLight={tab === current} />
-            <span className={styles.label}>{t(label)}</span>
+            <span className={styles.label}>{t(tab === "library" && isMine ? "nav.library" : label)}</span>
           </Link>
         );
       })}

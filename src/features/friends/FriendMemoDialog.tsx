@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState, useTransition, type FormEvent } from "react";
-import { ProgressIcon } from "@/components/icons";
 import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -90,8 +89,7 @@ export function FriendMemoDialog({ friend, onClose }: { friend: FriendRow | null
             >
               {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
             </p>
-            <Button type="submit" className="h-12 px-5" disabled={saving || left < 0}>
-              {saving && <ProgressIcon onLight className="animate-spin" />}
+            <Button type="submit" className="h-12 px-5" busy={saving} disabled={left < 0}>
               {t("memo.save")}
             </Button>
           </div>

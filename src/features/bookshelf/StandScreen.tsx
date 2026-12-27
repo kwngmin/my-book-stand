@@ -13,7 +13,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { BackFromShelf } from "@/components/BackFromShelf";
-import { AddBookIcon, ListIcon, ProgressIcon } from "@/components/icons";
+import { AddBookIcon, ListIcon } from "@/components/icons";
+import { GaveUp, LoadingIndicator } from "@/components/Loading";
+import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
@@ -29,6 +31,7 @@ import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
 import { MIN_YEAR } from "./limits";
 import { imageAt } from "./sharp-image";
+import { shelfIndicator } from "./ShelfLoading";
 import { fitStage } from "./shelf-geometry";
 import { MemoDialog, type MemoTarget } from "./MemoDialog";
 import { RemoveBookDialog } from "./RemoveBookDialog";
@@ -66,7 +69,7 @@ const PLANK = 6;
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
   const { shelfId, currentYear, isOwner, signedIn, friend, demo } = props;
-  // 홈과 모아보기는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
+  // 홈과 내 서재는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
@@ -89,6 +92,7 @@ export function StandScreen(props: StandScreenProps) {
     selected,
     focus,
     waiting,
+    gaveUp,
     select,
     open,
     prepare,
@@ -118,7 +122,7 @@ export function StandScreen(props: StandScreenProps) {
     window.history.replaceState(null, "", url);
   };
 
-  /** 모아보기에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
+  /** 내 서재에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
   useLayoutEffect(() => {
     if (!inLibrary && focusShelf.current) flowRef.current?.focusTarget()?.focus({ preventScroll: true });
@@ -257,18 +261,40 @@ export function StandScreen(props: StandScreenProps) {
   const count = shelf.books.length;
   const editing = isOwner ? { onRate: rate } : {};
 
-  const head = (
+  const hiddenInLibrary = inLibrary ? "" : undefined;
+  const picker = (
+    <div className={styles.years} data-hidden={hiddenInLibrary}>
+      <YearPicker
+        years={openYears}
+        selected={selected}
+        counts={counts}
+        visible={!inLibrary}
+        onSelect={(year) => void select(year)}
+        onIntent={prepare}
+      />
+    </div>
+  );
+  /** 내 책장의 위쪽 줄. 두 화면의 이름은 같은 자리에서 바뀐다 */
+  const myHead = (
+    <TitledYears
+      title={
+        <>
+          <span className={styles.name} data-hidden={hiddenInLibrary}>
+            {t("nav.stand")}
+          </span>
+          <span className={cn(styles.name, "absolute left-[12px]")} data-hidden={inLibrary ? undefined : ""}>
+            {t("nav.library")}
+          </span>
+        </>
+      }
+    >
+      {picker}
+    </TitledYears>
+  );
+  /** 이웃의 책장. 뒤로 가기 옆에 연도만 둔다. 내 것이 아니므로 "내 서재"가 아니라 "서재"다 */
+  const neighborHead = (
     <div className={styles.head}>
-      <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
-        <YearPicker
-          years={openYears}
-          selected={selected}
-          counts={counts}
-          visible={!inLibrary}
-          onSelect={(year) => void select(year)}
-          onIntent={prepare}
-        />
-      </div>
+      {picker}
       {/* 목록(Library.tsx)과 함께 떠오른다 */}
       <h2
         className={cn(
@@ -276,7 +302,7 @@ export function StandScreen(props: StandScreenProps) {
           inLibrary ? "animate-in duration-200 fade-in-0" : "invisible",
         )}
       >
-        {t("nav.library")}
+        {t("nav.libraryPublic")}
       </h2>
     </div>
   );
@@ -286,7 +312,7 @@ export function StandScreen(props: StandScreenProps) {
   const firstSharp = firstCover && imageAt(firstCover, "XL");
 
   return (
-    <>
+    <GaveUp value={gaveUp}>
       {firstCover && (
         <link rel="preload" as="image" href={firstCover} referrerPolicy="no-referrer" fetchPriority="high" />
       )}
@@ -304,7 +330,7 @@ export function StandScreen(props: StandScreenProps) {
       <main className={styles.screen}>
         <div className={styles.bar}>
           {isOwner ? (
-            head
+            myHead
           ) : (
             <div className={styles.lead}>
               <BackFromShelf signedIn={signedIn}>
@@ -314,7 +340,7 @@ export function StandScreen(props: StandScreenProps) {
                   </span>
                 )}
               </BackFromShelf>
-              {head}
+              {neighborHead}
             </div>
           )}
           {inLibrary ? (
@@ -334,9 +360,11 @@ export function StandScreen(props: StandScreenProps) {
             </button>
           )}
         </div>
-        <h1 className="sr-only">{t(isOwner ? "shelf.mine" : "shelf.public")}</h1>
+        {!isOwner && <h1 className="sr-only">{t("shelf.public")}</h1>}
         <p className="sr-only" aria-live="polite">
-          {inLibrary ? t("nav.library") : t("shelf.summary", { year: shelf.year, count })}
+          {inLibrary
+            ? t(isOwner ? "nav.library" : "nav.libraryPublic")
+            : t("shelf.summary", { year: shelf.year, count })}
         </p>
         <div
           ref={stageRef}
@@ -389,6 +417,7 @@ export function StandScreen(props: StandScreenProps) {
             <Library
               shelfId={shelfId}
               version={version}
+              total={Object.values(counts).reduce((sum, n) => sum + n, 0)}
               onIntent={(book) => {
                 prepare(book.year);
                 if (book.coverUrl) flowRef.current?.preload(book.id, book.coverUrl);
@@ -399,13 +428,10 @@ export function StandScreen(props: StandScreenProps) {
         </Activity>
 
         {waiting && (
-          <p
-            role="status"
-            className="absolute inset-x-0 top-1/2 mx-auto flex w-fit items-center gap-2 rounded-lg bg-secondary px-4 py-2 text-sm"
-          >
-            <ProgressIcon className="size-5 animate-spin" />
-            {t("shelf.loadingYear", { year: selected })}
-          </p>
+          // 서재의 목록 위에서는 둥근 바탕을 깐다. 책장에서는 책이 이미 비켜났다
+          <div className={cn(styles.stage, shelfIndicator)}>
+            <LoadingIndicator now contained={inLibrary} label={t("shelf.loadingYear", { year: selected })} />
+          </div>
         )}
         {/* 목록 창이 열려 있으면 그 안에 띄운다 */}
         <Toast text={listing ? "" : toast} className="bottom-[calc(var(--dock)+16px)]" />
@@ -451,6 +477,6 @@ export function StandScreen(props: StandScreenProps) {
           }
         />
       )}
-    </>
+    </GaveUp>
   );
 }

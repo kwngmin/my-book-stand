@@ -3,7 +3,7 @@ const isEntrance = (path: string) => path === "/friends" || path === "/rank";
 const pathOf = (href: string) => new URL(href, "http://here").pathname;
 
 /**
- * 방문 기록에서 이 책장을 연 화면을 찾는다. 책장 안에서 쌓인 기록(모아보기를 오간 것)은 건너뛴다.
+ * 방문 기록에서 이 책장을 연 화면을 찾는다. 책장 안에서 쌓인 기록(내 서재를 오간 것)은 건너뛴다.
  * 링크로 바로 들어왔거나 다른 데서 왔으면 null
  */
 export function findEntrance<T extends { url: string | null }>(

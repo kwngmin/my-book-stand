@@ -12,7 +12,7 @@ interface SortPickerProps {
   onSettle: (sort: LibrarySort) => void;
 }
 
-/** 모아보기의 정렬하기 */
+/** 내 서재의 정렬하기 */
 export function SortPicker({ onSettle }: SortPickerProps) {
   const t = useT();
   const sort = useSyncExternalStore(librarySort.subscribe, librarySort.get, librarySort.initial);

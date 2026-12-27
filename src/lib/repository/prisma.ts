@@ -83,7 +83,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
     },
 
     async listEntries(profileId, year) {
-      const rows = await prisma.shelfEntry.findMany({
+      return prisma.shelfEntry.findMany({
         where: { profileId, year },
         orderBy: shelfOrder,
         take: MAX_BOOKS_PER_YEAR,
@@ -92,12 +92,10 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
           isbn13: true,
           itemId: true,
           year: true,
-          finishedOn: true,
           rating: true,
           memo: true,
         },
       });
-      return rows.map((row) => ({ ...row, finishedOn: row.finishedOn?.toISOString().slice(0, 10) ?? null }));
     },
 
     async listLibrary(profileId) {
@@ -270,20 +268,24 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
 
     // Prisma 의 distinct 는 모든 줄을 가져와 앱에서 거르므로, DB 가 묶게 한다
     async listRankingYears() {
-      const rows = await prisma.shelfEntry.groupBy({ by: ["year"], orderBy: { year: "desc" } });
+      const rows = await prisma.shelfEntry.groupBy({
+        by: ["year"],
+        where: { rating: { not: null } },
+        orderBy: { year: "desc" },
+      });
       return rows.map((row) => row.year);
     },
 
-    // (사용자, 연도, ISBN) 이 유일하므로 줄 수가 곧 사람 수다
+    // 별점이 없으면 읽을 책이라 세지 않는다. (사용자, 연도, ISBN) 이 유일하므로 줄 수가 곧 사람 수다
     rankBooks: (year, limit) => prisma.$queryRaw<RankedBook[]>`
       SELECT "isbn13",
              MAX("item_id")::int AS "itemId",
              COUNT(*)::int AS "readers",
              AVG("rating")::float8 AS "averageRating"
       FROM "shelf_entries"
-      WHERE "year" = ${year}
+      WHERE "year" = ${year} AND "rating" IS NOT NULL
       GROUP BY "isbn13"
-      ORDER BY COUNT(*) DESC, AVG("rating") DESC NULLS LAST, "isbn13" ASC
+      ORDER BY COUNT(*) DESC, AVG("rating") DESC, "isbn13" ASC
       LIMIT ${limit}
     `,
   };

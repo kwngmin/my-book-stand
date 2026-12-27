@@ -12,6 +12,7 @@ import {
 } from "react";
 import { NextIcon, PreviousIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
@@ -71,7 +72,7 @@ export interface FlowLabel {
 interface CoverFlowProps {
   shelf: ShelfYear;
   size: ElementSize;
-  /** 모아보기나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
+  /** 내 서재나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
   visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책 */
   focus: ShelfFocus | null;
@@ -253,13 +254,15 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
                     }
               }
             >
-              {titleOf(caption)}
+              <BookTitle book={caption} />
             </h2>
             <p
               lang="ko"
               className={cn(styles.captionMeta, "line-clamp-1 max-w-[672px] text-muted-foreground")}
             >
-              {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
+              <BookByline book={caption}>
+                {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
+              </BookByline>
             </p>
             <div className="max-w-full">
               <StarRating
@@ -270,7 +273,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
               />
             </div>
             <StoreLinks
-              large
               title={titleOf(caption)}
               yes24Url={caption.link}
               aladinUrl={caption.aladinUrl}

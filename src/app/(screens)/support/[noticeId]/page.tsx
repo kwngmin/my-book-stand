@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
 import { PreviousIcon } from "@/components/icons";
+import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { TitledScreen } from "@/components/TitledScreen";
 import { splitLinks } from "@/features/notices/links";
 import { NoticeDate } from "@/features/notices/NoticeDate";
@@ -27,30 +28,56 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function NoticePage({ params }: Props) {
   return (
-    <Suspense fallback={<TitledScreen title={<T k="profile.support" />} busy />}>
+    <Suspense
+      fallback={
+        <TitledScreen title={<BackToNotices />} plainTitle busy>
+          <p className="sr-only">
+            <T k="common.loading" />
+          </p>
+          <NoticeSkeleton />
+        </TitledScreen>
+      }
+    >
       <NoticeBody params={params} />
     </Suspense>
   );
 }
+
+const BackToNotices = () => (
+  <Link
+    href="/support"
+    className="-ml-[12px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
+  >
+    <PreviousIcon />
+    <T k="profile.support" />
+  </Link>
+);
+
+const NoticeSkeleton = () => (
+  <SkeletonGroup className="pt-2">
+    <Pulse index={0}>
+      <BoneLine width="70%" height={14} className="text-xl leading-snug" />
+    </Pulse>
+    <Pulse index={1} className="mt-1.5 border-b pb-4">
+      <BoneLine width="25%" height={10} className="text-[13px]" />
+    </Pulse>
+    <div className="pt-5 leading-[1.75]">
+      {["100%", "95%", "100%", "60%"].map((width, i) => (
+        <Pulse key={i} index={i + 2}>
+          <BoneLine width={width} height={12} />
+        </Pulse>
+      ))}
+    </div>
+  </SkeletonGroup>
+);
 
 async function NoticeBody({ params }: Pick<Props, "params">) {
   const notice = await loadNotice((await params).noticeId);
   if (!notice) notFound();
   return (
     <>
-      <TitledScreen
-        title={
-          <Link
-            href="/support"
-            className="-ml-[12px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
-          >
-            <PreviousIcon />
-            <T k="profile.support" />
-          </Link>
-        }
-        plainTitle
-      >
-        <article className="pt-2">
+      <TitledScreen title={<BackToNotices />} plainTitle>
+        <article className="animate-in pt-2 duration-200 fade-in-0">
           <h1 className="text-xl leading-snug font-bold wrap-anywhere">{notice.title}</h1>
           <NoticeDate
             at={notice.createdAt.toISOString()}

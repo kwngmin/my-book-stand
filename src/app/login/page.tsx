@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { BackIcon } from "@/components/icons";
@@ -8,10 +9,12 @@ import { Screen } from "@/components/Screen";
 import { Button } from "@/components/ui/button";
 import { signIn } from "@/features/account/actions";
 import { KakaoSymbol } from "@/features/account/KakaoSymbol";
+import { SigningIn } from "@/features/account/SigningIn";
 import { Lamp } from "@/features/intro/Lamp";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { isDemoMode } from "@/lib/demo";
+import symbol from "../icon.svg";
 import styles from "./login.module.css";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("login.title") });
@@ -63,6 +66,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <div className={styles.plank} />
         </div>
         <main className={styles.panel}>
+          {/* 이름이 바로 아래에 있어 그림은 읽지 않는다 */}
+          <Image src={symbol} alt="" width={64} height={64} unoptimized priority className={styles.symbol} />
           <h1 className={styles.name}>
             <T k="app.name" />
           </h1>
@@ -82,6 +87,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
                   <SignInLabel />
                 </Suspense>
               </Button>
+              <SigningIn />
             </form>
             {/* 폼 밖에 두어 무엇을 눌러도 로그인을 보내지 않는다 */}
             {SOON.map((name) => (

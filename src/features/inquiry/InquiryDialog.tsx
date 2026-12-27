@@ -10,7 +10,6 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
-import { ProgressIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import {
   AlertDialog,
@@ -216,8 +215,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
             >
               {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
             </p>
-            <Button type="submit" className="h-12 px-5" disabled={sending || length === 0 || left < 0}>
-              {sending && <ProgressIcon onLight className="animate-spin" />}
+            <Button type="submit" className="h-12 px-5" busy={sending} disabled={length === 0 || left < 0}>
               {t("inquiry.send")}
             </Button>
           </div>

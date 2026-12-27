@@ -15,9 +15,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { DeleteIcon, DragIcon } from "@/components/icons";
+import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
-import { useLocale, useT } from "@/i18n/client";
-import { monthAndDay } from "@/i18n/translate";
+import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
@@ -241,7 +241,6 @@ interface RowProps {
 
 const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }: RowProps) {
   const t = useT();
-  const locale = useLocale();
   const { titleOf, langOf } = useBookTitle();
   const title = titleOf(book);
   return (
@@ -285,16 +284,11 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           lang={langOf(book)}
           className={cn("line-clamp-2 text-base leading-snug font-semibold wrap-anywhere", titleFont(title))}
         >
-          {title}
+          <BookTitle book={book} />
         </h3>
         <p lang="ko" className="line-clamp-1 text-[13px] text-muted-foreground">
-          {[book.author, book.publisher].filter(Boolean).join(" · ")}
+          <BookByline book={book}>{[book.author, book.publisher].filter(Boolean).join(" · ")}</BookByline>
         </p>
-        {book.finishedOn && (
-          <p className="text-[13px] text-muted-foreground tabular-nums">
-            {t("list.finished", { date: monthAndDay(locale, book.finishedOn) })}
-          </p>
-        )}
         {/* 휴지통을 누르는 자리(48px)와 8px 넘게 띄운다 */}
         <div className="mt-1 max-[372px]:mr-[6px] max-[300px]:mr-[8px]">
           <StarRating

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type FormEvent, type RefObject } from "react";
+import { useEffect, useState, useTransition, type FormEvent, type ReactNode, type RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,7 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { CopyIcon, ProgressIcon } from "@/components/icons";
+import { CopyIcon } from "@/components/icons";
+import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -69,34 +70,61 @@ function MyInfo({ onRenamed }: { onRenamed: (nickname: string) => void }) {
 
   return (
     <>
-      {info ? (
-        <>
-          <NicknameForm initial={info.nickname ?? ""} onRenamed={onRenamed} />
-          <MyCode code={info.code} />
-          <dl className="flex justify-between border-t pt-4">
-            <dt className="text-muted-foreground">{t("account.joined")}</dt>
-            <dd className="tabular-nums">{info.joinedOn}</dd>
-          </dl>
-        </>
-      ) : error !== null ? (
+      {error !== null ? (
         <p role="alert" className="py-8 text-center text-destructive">
           {error || t("error.offline")}
         </p>
       ) : (
-        <p role="status" className="grid h-[246px] place-items-center text-muted-foreground">
-          <ProgressIcon className="size-5 animate-spin" />
-          <span className="sr-only">{t("common.loading")}</span>
-        </p>
+        // 이름표와 버튼은 처음부터 진짜이고 값만 나중에 온다. 창의 높이가 바뀌지 않는다
+        <div aria-busy={!info} className="grid gap-5">
+          {!info && (
+            <p role="status" className="sr-only">
+              {t("common.loading")}
+            </p>
+          )}
+          <NicknameForm
+            key={info ? "ready" : "loading"}
+            initial={info && (info.nickname ?? "")}
+            onRenamed={onRenamed}
+          />
+          <MyCode code={info?.code ?? null} />
+          <dl className="flex justify-between border-t pt-4">
+            <dt className="text-muted-foreground">{t("account.joined")}</dt>
+            <dd className="tabular-nums">
+              {info ? <Value>{info.joinedOn}</Value> : <ValueBone index={2} width="104px" />}
+            </dd>
+          </dl>
+        </div>
       )}
       <DeleteAccount />
     </>
   );
 }
 
-function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nickname: string) => void }) {
+/** 받은 값. 막대가 있던 자리에 떠오른다 */
+const Value = ({ children }: { children: ReactNode }) => (
+  <span className="animate-in duration-200 fade-in-0">{children}</span>
+);
+
+const ValueBone = ({ index, width }: { index: number; width: string }) => (
+  <SkeletonGroup>
+    <Pulse index={index}>
+      <BoneLine width={width} height={14} />
+    </Pulse>
+  </SkeletonGroup>
+);
+
+function NicknameForm({
+  initial,
+  onRenamed,
+}: {
+  /** 아직 받지 못했으면 null */
+  initial: string | null;
+  onRenamed: (nickname: string) => void;
+}) {
   const t = useT();
-  const [saved, setSaved] = useState(initial);
-  const [value, setValue] = useState(initial);
+  const [saved, setSaved] = useState(initial ?? "");
+  const [value, setValue] = useState(initial ?? "");
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [saving, start] = useTransition();
 
@@ -121,22 +149,33 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
       </label>
       <div className="flex flex-wrap gap-2">
         {/* 휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
-        <input
-          id="nickname"
-          name="nickname"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setResult(null);
-          }}
-          placeholder={t("profile.anonymous")}
-          autoComplete="nickname"
-          aria-invalid={result?.ok === false}
-          aria-describedby="nickname-result"
-          className="h-10 min-w-0 flex-1 basis-40 rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base"
-        />
-        <Button type="submit" className="h-10 px-3" disabled={saving || value === saved}>
-          {saving && <ProgressIcon onLight className="animate-spin" />}
+        <div className="relative min-w-0 flex-1 basis-40">
+          <input
+            id="nickname"
+            name="nickname"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setResult(null);
+            }}
+            placeholder={initial === null ? "" : t("profile.anonymous")}
+            // 받는 중에 초점이 가면 자판이 올라온다
+            disabled={initial === null}
+            autoComplete="nickname"
+            aria-invalid={result?.ok === false}
+            aria-describedby="nickname-result"
+            className={cn(
+              "h-10 w-full rounded-lg border border-input bg-background px-3 text-base sm:text-sm phone:text-base",
+              initial !== null && "animate-in duration-200 fade-in-0",
+            )}
+          />
+          {initial === null && (
+            <div className="absolute inset-y-0 left-3 flex w-1/2 items-center">
+              <ValueBone index={0} width="96px" />
+            </div>
+          )}
+        </div>
+        <Button type="submit" className="h-10 px-3" busy={saving} disabled={value === saved}>
           {t("account.rename")}
         </Button>
       </div>
@@ -152,11 +191,12 @@ function NicknameForm({ initial, onRenamed }: { initial: string; onRenamed: (nic
 }
 
 /** 이웃에게 알려 주는 코드. 책장 주소에 쓰는 것과 같다 */
-function MyCode({ code }: { code: string }) {
+function MyCode({ code }: { code: string | null }) {
   const t = useT();
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const shown = formatCode(code);
+  const shown = code && formatCode(code);
   const copy = () =>
+    shown &&
     navigator.clipboard.writeText(shown).then(
       () => setResult({ ok: true, message: t("account.codeCopied") }),
       () => setResult({ ok: false, message: t("account.codeFailed") }),
@@ -167,14 +207,15 @@ function MyCode({ code }: { code: string }) {
         {t("account.code")}
       </p>
       <div className="flex items-center justify-between gap-2">
-        <p
+        <div
+          role="group"
           aria-labelledby="my-code"
           data-my-code
           className="text-lg font-semibold tracking-wider tabular-nums select-all"
         >
-          {shown}
-        </p>
-        <Button variant="tonal" className="h-10 px-3" onClick={() => void copy()}>
+          {shown ? <Value>{shown}</Value> : <ValueBone index={1} width="128px" />}
+        </div>
+        <Button variant="tonal" className="h-10 px-3" disabled={!code} onClick={() => void copy()}>
           <CopyIcon />
           {t("account.copyCode")}
         </Button>
@@ -217,11 +258,14 @@ function DeleteAccount() {
             <Button
               variant="destructive"
               size="dialog"
-              disabled={pending}
+              busy={pending}
               onClick={() => start(async () => setMessage((await deleteAccount()).message))}
             >
-              {t(pending ? "account.leaving" : "account.leave")}
+              {t("account.leave")}
             </Button>
+            <span role="status" className="sr-only">
+              {pending ? t("account.leaving") : ""}
+            </span>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

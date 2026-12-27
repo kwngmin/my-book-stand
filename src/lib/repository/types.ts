@@ -10,14 +10,12 @@ export interface Entry {
   isbn13: string;
   itemId: number;
   year: number;
-  /** YYYY-MM-DD */
-  finishedOn: string | null;
   rating: number | null;
   /** 본인에게만 보인다. 남에게 보내는 응답에 담지 않는다 */
   memo: string | null;
 }
 
-/** 모아보기의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
+/** 내 서재의 한 권. 여러 해에 꽂은 책도 한 번만 나온다 */
 export interface LibraryEntry {
   /** 가장 최근 연도에 꽂은 기록 */
   id: string;
@@ -36,6 +34,7 @@ export interface StoredYear {
 export interface NewEntry {
   isbn13: string;
   itemId: number;
+  /** 읽은 날(YYYY-MM-DD). 화면에서는 더 적지도 보여 주지도 않는다. 예전에 적은 값은 DB 에 남아 책의 순서를 정한다 */
   finishedOn: string | null;
 }
 
@@ -84,8 +83,7 @@ export interface RankedBook {
   isbn13: string;
   itemId: number;
   readers: number;
-  /** 평점을 준 사람이 없으면 null */
-  averageRating: number | null;
+  averageRating: number;
 }
 
 /** 저장소. 실제(Prisma)와 예시 데이터(메모리)가 같은 규칙을 따른다. */
@@ -144,6 +142,8 @@ export interface Repository {
   /** 공개하지 않은 글은 없는 글과 같다(null) */
   findNotice(id: string): Promise<Notice | null>;
 
+  /** 별점을 준 책이 있는 연도 */
   listRankingYears(): Promise<number[]>;
+  /** 별점을 준 책만 센다. 별점이 없는 책은 아직 읽을 책이다 */
   rankBooks(year: number, limit: number): Promise<RankedBook[]>;
 }

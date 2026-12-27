@@ -2,7 +2,7 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useCallback, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { CloseIcon, ProgressIcon } from "@/components/icons";
+import { CloseIcon } from "@/components/icons";
 import { followVisibleArea } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import {
@@ -312,9 +312,9 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
               <Button
                 className="h-10 px-5 phone:h-auto phone:min-h-[40px]"
                 onClick={save}
-                disabled={saving || left < 0 || !changed}
+                busy={saving}
+                disabled={left < 0 || !changed}
               >
-                {saving && <ProgressIcon onLight className="animate-spin" />}
                 {t("memo.save")}
               </Button>
             </div>

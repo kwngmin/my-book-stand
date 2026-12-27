@@ -6,7 +6,8 @@ import { BackLink } from "@/components/BackFromShelf";
 import { SeenBy } from "@/components/ScreenBar";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { loadShelfYear, loadShelfYears } from "@/features/bookshelf/shelf-data";
-import { ShelfLoading } from "@/features/bookshelf/ShelfLoading";
+import styles from "@/features/bookshelf/bookshelf.module.css";
+import { MyShelfTitle, ShelfLoading } from "@/features/bookshelf/ShelfLoading";
 import { StandScreen } from "@/features/bookshelf/StandScreen";
 import { findSavedFriend } from "@/features/friends/find-friend";
 import { getT } from "@/i18n/server";
@@ -28,7 +29,7 @@ export default function ShelfPage(props: Props) {
       fallback={
         <ShelfLoading>
           <Suspense>
-            <BackWhileLoading params={props.params} />
+            <HeadWhileLoading {...props} />
           </Suspense>
         </ShelfLoading>
       }
@@ -38,10 +39,15 @@ export default function ShelfPage(props: Props) {
   );
 }
 
-/** 보는 사람은 책장보다 먼저 알 수 있다. 이웃의 책장이면 뒤로 가기부터 보낸다 */
-async function BackWhileLoading({ params }: Pick<Props, "params">) {
-  const [{ shelfId }, viewer] = await Promise.all([params, getViewer()]);
-  return viewer?.publicId === shelfId ? null : <BackLink signedIn={viewer !== null} />;
+/** 보는 사람은 책장보다 먼저 알 수 있다. 내 책장이면 화면 이름을, 이웃의 책장이면 뒤로 가기를 먼저 보낸다 */
+async function HeadWhileLoading({ params, searchParams }: Props) {
+  const [{ shelfId }, { view }, viewer] = await Promise.all([params, searchParams, getViewer()]);
+  if (viewer?.publicId === shelfId) return <MyShelfTitle library={view === "library"} />;
+  return (
+    <div className={styles.lead}>
+      <BackLink signedIn={viewer !== null} />
+    </div>
+  );
 }
 
 async function Shelf({ params, searchParams }: Props) {

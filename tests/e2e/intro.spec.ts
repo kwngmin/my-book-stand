@@ -27,6 +27,9 @@ for (const [width, height, touch] of [
     await expect(chosen).toHaveAttribute("aria-posinset", "16");
     const box = (await button.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(height);
+    // 낮은 화면에서도 무슨 서비스인지 첫 화면에서 알 수 있다
+    const lead = (await page.getByText("읽은 책을 연도별로 기록하는 나의 독서기록부").boundingBox())!;
+    expect(lead.y + lead.height).toBeLessThanOrEqual(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator("main").getByRole("link", { name: /예스24|알라딘/ })).toHaveCount(0);
     await page.waitForTimeout(700);
@@ -60,7 +63,7 @@ for (const [width, height, touch] of [
     expect(await chosen.getAttribute("aria-posinset")).toBe(before);
     // 책 정보도 이미지도 밖에서 받지 않는다
     expect(asked.filter((url) => /demo-image|yes24|\/api\//.test(url))).toEqual([]);
-    await expect(page.getByText("책장은 누구나 볼 수 있게 공개됩니다")).toBeAttached();
+    await expect(page.getByText("독서기록부와 서재는 누구나 볼 수 있게 공개됩니다")).toBeAttached();
     await button.click();
     await expect(page).toHaveURL(/\/login$/);
     await context.close();
@@ -154,7 +157,7 @@ test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있
 });
 
 test("로그인한 사람은 소개 화면을 보지 않고 내 책장으로 간다", async ({ page, request }) => {
-  const headline = /<h1[^>]*>(<[^>]+>)*읽은 책을 연도별로 기록하세요/;
+  const headline = /<h1[^>]*>(<[^>]+>)*당신의 인생\u00a0책은 몇\u00a0권인가요/;
   expect(await (await request.get("/")).text()).toMatch(headline);
   const html = await (await request.get("/", { headers: { Cookie: "mbs-demo-user=demo-reader-17" } })).text();
   expect(html).not.toMatch(headline);

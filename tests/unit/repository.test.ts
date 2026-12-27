@@ -90,6 +90,7 @@ async function useEverything() {
   const done = [
     await repository.setDisplayName(me.id, "새 이름"),
     await repository.setRating(me.id, first, 5),
+    await repository.setRating(me.id, second, 4),
     await repository.setMemo(me.id, first, "메모"),
     (await repository.reorderEntries(me.id, 2024, [second, first]))?.length === 2,
     (await repository.listEntries(me.id, 2024)).length === 2,
@@ -138,7 +139,7 @@ test("닉네임 없이 시작해 책장 ID 를 대신 넣어 두고, 바꾼 닉�
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
 });
 
-test("모아보기에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
+test("내 서재에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {
   const [me, other] = [await join(), await join()];
   const add = async (i: number, year: number) => {
     const added = await addOne(me, book(i, year));
@@ -234,7 +235,7 @@ test("메모는 본인만 쓰고 지우며, 책을 빼면 함께 사라진다. 1
   expect(await repository.setMemo(me, added.id, null)).toBe(true);
   expect(await repository.listEntries(me, 2026)).toMatchObject([{ memo: null }]);
   await repository.setMemo(me, added.id, "다시");
-  // 모아보기에는 담지 않는다
+  // 내 서재에는 담지 않는다
   expect(Object.keys((await repository.listLibrary(me))[0]!)).not.toContain("memo");
   await repository.removeEntry(me, added.id);
   await addOne(me, book(1));
@@ -248,12 +249,16 @@ test("최근에 읽은 책이 앞에 오고, 날짜 없는 책은 나중에 꽂�
   await addOne(me, book(3));
   await addOne(me, book(4));
   const entries = await repository.listEntries(me, 2026);
-  expect(entries.map((e) => [e.itemId, e.finishedOn])).toEqual([
-    [5, null],
-    [4, null],
-    [3, "2026-09-10"],
-    [2, "2026-03-01"],
-  ]);
+  expect(entries.map((e) => e.itemId)).toEqual([5, 4, 3, 2]);
+  // 읽은 날은 화면에 보내지 않지만, 별점과 메모를 고쳐도 기록은 남아 있다
+  expect(entries.some((e) => "finishedOn" in e)).toBe(false);
+  const dated = entries[2]!.id;
+  await repository.setRating(me, dated, 4);
+  await repository.setMemo(me, dated, "메모");
+  const { rows } = await pool.query(
+    `SELECT "finished_on"::text AS "day" FROM "shelf_entries" WHERE "id" = '${dated}'`,
+  );
+  expect(rows).toEqual([{ day: "2026-09-10" }]);
 });
 
 test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더해도 옛 기록은 한 글자도 바뀌지 않는다", async () => {
@@ -398,7 +403,7 @@ test("전에 추가해 둔 빈 연도도, 마지막 책을 뺀 연도도 남는�
   expect(await repository.listYears(me)).toEqual([]);
 });
 
-test("순위: 사람 수, 같으면 평균 별점", async () => {
+test("순위: 별점을 준 사람 수, 같으면 평균 별점. 별점이 없는 책은 읽을 책이라 세지 않는다", async () => {
   const readers = await Promise.all([join(), join(), join()]);
   const add = async (reader: string, i: number, rating: number | null) => {
     const added = await addOne(reader, book(i, 1999));
@@ -407,14 +412,34 @@ test("순위: 사람 수, 같으면 평균 별점", async () => {
   for (const reader of readers) await add(reader, 10, 2);
   for (const reader of readers.slice(0, 2)) await add(reader, 11, 3);
   for (const reader of readers.slice(1)) await add(reader, 12, 5);
-  await add(readers[0]!, 13, null);
+  await add(readers[0]!, 13, 1);
+  // 꽂은 사람은 많아도 별점을 준 사람만 센다
+  for (const reader of readers.slice(1)) await add(reader, 13, null);
+  for (const reader of readers) await add(reader, 14, null);
   expect(await repository.rankBooks(1999, 3)).toEqual([
     { isbn13: isbn(10), itemId: 11, readers: 3, averageRating: 2 },
     { isbn13: isbn(12), itemId: 13, readers: 2, averageRating: 5 },
     { isbn13: isbn(11), itemId: 12, readers: 2, averageRating: 3 },
   ]);
-  expect(await repository.rankBooks(1999, 10)).toHaveLength(4);
+  const all = await repository.rankBooks(1999, 10);
+  expect(all).toHaveLength(4);
+  expect(all[3]).toEqual({ isbn13: isbn(13), itemId: 14, readers: 1, averageRating: 1 });
   expect(await repository.listRankingYears()).toContain(1999);
+
+  // 별점을 주면 들어오고, 지우면 빠진다. 별점이 하나도 없는 해는 순위에 없다
+  const me = readers[0]!;
+  const added = await addOne(me, book(15, 1998));
+  if (!added.ok) throw new Error();
+  expect(await repository.rankBooks(1998, 10)).toEqual([]);
+  expect(await repository.listRankingYears()).not.toContain(1998);
+  await repository.setRating(me, added.id, 4);
+  expect(await repository.rankBooks(1998, 10)).toEqual([
+    { isbn13: isbn(15), itemId: 16, readers: 1, averageRating: 4 },
+  ]);
+  expect(await repository.listRankingYears()).toContain(1998);
+  await repository.setRating(me, added.id, null);
+  expect(await repository.rankBooks(1998, 10)).toEqual([]);
+  expect(await repository.listRankingYears()).not.toContain(1998);
 });
 
 test("탈퇴하면 기록이 함께 지워진다", async () => {
@@ -534,6 +559,9 @@ test("순위의 연도: 겹치지 않게 최근부터, 기록이 없으면 비�
   await repository.addEntries(me, 2026, [book(1), book(3)]);
   await repository.addEntries(other, 2025, [book(1, 2025)]);
   await repository.addEntries(other, 2024, [book(1, 2024)]);
+  for (const id of [me, other])
+    for (const year of [2024, 2025, 2026])
+      for (const entry of await repository.listEntries(id, year)) await repository.setRating(id, entry.id, 3);
   const query = vi.spyOn(pool, "query");
   expect(await repository.listRankingYears()).toEqual([2026, 2025, 2024]);
   expect(JSON.stringify(query.mock.calls)).toMatch(/GROUP BY/);

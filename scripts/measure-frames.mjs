@@ -330,8 +330,8 @@ const SCENARIOS = {
       await wait(page, 700);
     }
   },
-  "모아보기 열고 닫기": async (page) => {
-    const library = page.getByRole("link", { name: "모아보기" });
+  "내 서재 열고 닫기": async (page) => {
+    const library = page.getByRole("link", { name: "내 서재" });
     for (let i = 0; i < 3; i++) {
       await library.click();
       await wait(page, 500);
@@ -366,13 +366,13 @@ const SCENARIOS = {
   "화면 오가기": async (page) => {
     for (const name of [
       /어워드/,
-      "연도별",
-      "모아보기",
-      "연도별",
-      "모아보기",
+      "독서기록부",
+      "내 서재",
+      "독서기록부",
+      "내 서재",
       /어워드/,
-      "모아보기",
-      "연도별",
+      "내 서재",
+      "독서기록부",
     ]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 650);
@@ -387,11 +387,11 @@ const SCENARIOS = {
       await wait(page, 1400);
       await nav.getByRole("link", { name: "둘러보기" }).click();
       await wait(page, 650);
-      await nav.getByRole("link", { name: "연도별" }).click();
+      await nav.getByRole("link", { name: "독서기록부" }).click();
       await wait(page, 900);
     }
     // 연달아 누르기
-    for (const name of ["모아보기", "연도별", /어워드/, "모아보기", /어워드/, "연도별"]) {
+    for (const name of ["내 서재", "독서기록부", /어워드/, "내 서재", /어워드/, "독서기록부"]) {
       await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
       await wait(page, 90);
     }
@@ -411,7 +411,7 @@ const SCENARIOS = {
         await wait(page, 250);
       }
       if (i % 2) {
-        await nav.getByRole("link", { name: "모아보기" }).click();
+        await nav.getByRole("link", { name: "내 서재" }).click();
         await wait(page, 500);
         await page.getByRole("button", { name: "책 추가", exact: true }).click();
         await wait(page, 450);
@@ -422,7 +422,41 @@ const SCENARIOS = {
       await page.locator("[data-friend-row]").first().waitFor();
       await wait(page, 650);
     }
-    await nav.getByRole("link", { name: "연도별" }).click();
+    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await wait(page, 900);
+  },
+  // 응답을 1.5초씩 늦춘다. 표시가 나타나고, 도는 동안과, 내용으로 바뀌는 순간
+  "기다리는 표시": async (page) => {
+    const late = async (route) => {
+      const headers = route.request().headers();
+      if (("rsc" in headers && !("next-router-prefetch" in headers)) || /\/api\//.test(route.request().url()))
+        await wait(page, 1500);
+      await route.continue().catch(() => {});
+    };
+    await page.route("**/*", late);
+    const nav = page.getByRole("navigation", { name: "화면" });
+    for (const name of [/어워드/, "둘러보기", "독서기록부", "내 서재"]) {
+      await nav.getByRole("link", { name }).click();
+      await wait(page, 2400);
+    }
+    await page.unroute("**/*", late);
+    await nav.getByRole("link", { name: "독서기록부" }).click();
+    await wait(page, 900);
+  },
+  "어워드 연도 바꾸기": async (page) => {
+    const nav = page.getByRole("navigation", { name: "화면" });
+    await nav.getByRole("link", { name: /어워드/ }).click();
+    await wait(page, 900);
+    for (const name of [/^2025년/, /^2024년/, /^2026년/]) {
+      await page.getByRole("button", { name: /연도 고르기$/ }).click();
+      await wait(page, 500);
+      await page
+        .getByRole("menuitemradio", { name })
+        .or(page.getByRole("dialog").getByRole("button", { name }))
+        .click();
+      await wait(page, 1100);
+    }
+    await nav.getByRole("link", { name: "독서기록부" }).click();
     await wait(page, 900);
   },
   "이웃 추가 창 여닫기": async (page) => {
@@ -435,7 +469,7 @@ const SCENARIOS = {
       await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
       await wait(page, 450);
     }
-    await nav.getByRole("link", { name: "연도별" }).click();
+    await nav.getByRole("link", { name: "독서기록부" }).click();
     await wait(page, 900);
   },
   "100권 목록에서 끌어 옮기기": async (page, touch) => {
@@ -465,7 +499,7 @@ const SCENARIOS = {
     for (let i = 0; i < 6; i++) {
       await page
         .locator("[data-row]")
-        .getByRole("button", { name: /책장에서 빼기$/ })
+        .getByRole("button", { name: /독서기록부에서 빼기$/ })
         .first()
         .click();
       await page.getByRole("button", { name: "책 빼기" }).click();
@@ -552,7 +586,7 @@ const saveNeighbor = async (page) => {
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").waitFor({ state: "detached" });
   }
-  await nav.getByRole("link", { name: "연도별" }).click();
+  await nav.getByRole("link", { name: "독서기록부" }).click();
   await page.getByRole("listbox").waitFor();
   await wait(page, 800);
 };
@@ -572,7 +606,7 @@ const PREPARE = {
       });
       await route.fulfill({ response, json: { books: many } });
     });
-    await page.getByRole("link", { name: "모아보기" }).click();
+    await page.getByRole("link", { name: "내 서재" }).click();
     await page.locator("[data-library-book]").first().waitFor();
     await drawWholeLibrary(page);
   },
@@ -627,7 +661,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
     for (const [name, run] of Object.entries(scenarios)) {
       if (process.env.ONLY && !process.env.ONLY.split(",").some((part) => name.includes(part))) continue;
       await PREPARE[name]?.(page);
-      // 모아보기에서 재는 것도 있다
+      // 내 서재에서 재는 것도 있다
       if (await page.getByRole("listbox").isVisible()) await page.getByRole("listbox").focus();
       await wait(page, 200);
       await browser.startTracing(page, { categories: ["cc", "benchmark", "viz"] });
@@ -644,7 +678,7 @@ for (const [device, options] of Object.entries(DEVICES)) {
       if (PREPARE[name]) await page.cdp.send("Network.disable");
       if (name.startsWith("정렬")) {
         await page.unroute("**/api/library/*");
-        await page.getByRole("link", { name: "연도별" }).click();
+        await page.getByRole("link", { name: "독서기록부" }).click();
         await page.getByRole("listbox").waitFor();
       }
     }

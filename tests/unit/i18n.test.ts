@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import ts from "typescript";
 import { expect, test } from "vitest";
-import { isLocale, LOCALES, type Locale } from "@/i18n/locales";
+import { isLocale, type Locale } from "@/i18n/locales";
 import { en } from "@/i18n/messages/en";
 import { ja } from "@/i18n/messages/ja";
 import { ko } from "@/i18n/messages/ko";
 import { zhHans } from "@/i18n/messages/zh-Hans";
 import { zhHant } from "@/i18n/messages/zh-Hant";
-import { createTranslate, monthAndDay, type MessageKey, type Messages } from "@/i18n/translate";
+import { createTranslate, type MessageKey, type Messages } from "@/i18n/translate";
 
 const TRANSLATIONS: Record<Exclude<Locale, "ko">, Messages> = {
   en,
@@ -79,13 +79,13 @@ test.each(Object.entries(TRANSLATIONS))(
   },
 );
 
-/** 책은 책장에 추가하고 책장에서 뺀다. 실제로 꽂는 듯한 말과 옛 화면 이름, "평점"은 쓰지 않는다 */
+/** 책은 독서기록부에 추가하고 뺀다. 책장과 선반, 실제로 꽂는 듯한 말, 옛 화면 이름과 옛 서비스 이름, "평점"은 쓰지 않는다 */
 const OLD_WORDS: Record<Locale, RegExp> = {
-  ko: /꽂|한해책장|모든책장|평점/,
-  en: /\bshelv(e|ed|ing)\b|\bput\b.*\bshel(f|ves)\b|year shelf|full shelf/i,
-  "zh-Hans": /摆|插|上架|放[进到上]书架|年度书架|全部书架/,
-  "zh-Hant": /擺|插|上架|放[進到上]書架|年度書架|全部書架/,
-  ja: /挿|差し込|並べ(?!替え)|^年の本棚$|すべての本棚/,
+  ko: /꽂|책장|선반|모아보기|평점|스탠드|MyBookStand(?!ard)/,
+  en: /shel(f|v)|^by year$|MyBookStand(?!ard)/i,
+  "zh-Hans": /摆|插|上架|书架|书柜|按年份$|MyBookStand(?!ard)/,
+  "zh-Hant": /擺|插|上架|書架|書櫃|依年份$|MyBookStand(?!ard)/,
+  ja: /挿|差し込|並べ(?!替え)|本棚|書棚|年別|MyBookStand(?!ard)/,
 };
 
 test("옛 화면 이름과 책을 실제로 꽂는 듯한 말이 화면의 글에 없다", () => {
@@ -102,19 +102,12 @@ test("옛 화면 이름과 책을 실제로 꽂는 듯한 말이 화면의 글�
   expect(elsewhere.filter((text) => OLD_WORDS.ko.test(text))).toEqual([]);
 });
 
-test("수와 날짜를 그 언어의 법대로 적는다", () => {
+test("수와 연도를 그 언어의 법대로 적는다", () => {
   const [korean, english] = [createTranslate(ko), createTranslate(en)];
   expect(korean("add.many", { year: 2026, count: 1 })).toBe("2026년에 1권 추가");
   expect(english("add.many", { year: 2026, count: 1 })).toBe("Add 1 book to 2026");
   expect(english("add.many", { year: 2026, count: 3 })).toBe("Add 3 books to 2026");
   expect(english("year.books", { count: 0 })).toBe("0 books");
-  expect(LOCALES.map(({ value }) => monthAndDay(value, "2026-12-20"))).toEqual([
-    "12월 20일",
-    "December 20",
-    "12月20日",
-    "12月20日",
-    "12月20日",
-  ]);
   const years = [ko, en, zhHans, zhHant, ja].map((each) =>
     createTranslate(each)("year.value", { year: 2026 }),
   );

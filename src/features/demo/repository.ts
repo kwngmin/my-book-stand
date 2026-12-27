@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { FRIENDS_MAX } from "@/features/friends/limits";
+import { SERVICE_NAME } from "@/i18n/messages/service-name";
 import { demoIsbnFile } from "@/lib/demo";
 import { createPublicId } from "@/lib/public-id";
 import { planAdding, sortByIds, uniqueBooks } from "@/lib/repository/library";
@@ -11,6 +12,7 @@ import { DEMO_BOOKS } from "./books";
 
 interface StoredEntry extends Entry {
   profileId: string;
+  finishedOn: string | null;
   createdAt: number;
   position: number | null;
 }
@@ -31,13 +33,13 @@ const NOTICES: (Notice & { published: boolean })[] = [
   {
     id: "00000000-0000-4000-8000-0000000000a2",
     title: "둘러보기가 생겼습니다",
-    body: "내 정보에 있는 내 초대코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 책장을 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
+    body: "내 정보에 있는 내 초대코드를 이웃에게 알려 주세요.\n\n코드를 받은 이웃은 내 독서기록부를 목록에 저장할 수 있습니다.\n궁금한 점은 https://example.com/friends 에서 볼 수 있습니다.\n\n<b>이 줄은 꾸밈 없이 그대로 보입니다</b>",
     createdAt: new Date("2026-12-28T03:00:00Z"),
     published: true,
   },
   {
     id: "00000000-0000-4000-8000-0000000000a1",
-    title: "마이북스탠드를 엽니다",
+    title: `${SERVICE_NAME}를 엽니다`,
     body: "읽은 책을 연도별로 추가해 보세요.",
     createdAt: new Date("2026-12-23T03:00:00Z"),
     published: true,
@@ -184,12 +186,11 @@ export const demoRepository: Repository = {
   },
 
   listEntries: async (profileId, year) =>
-    shelfOf(profileId, year).map(({ id, isbn13, itemId, finishedOn, rating, memo }) => ({
+    shelfOf(profileId, year).map(({ id, isbn13, itemId, rating, memo }) => ({
       id,
       isbn13,
       itemId,
       year,
-      finishedOn,
       rating,
       memo,
     })),
@@ -305,28 +306,26 @@ export const demoRepository: Repository = {
     return notice ? { id, title: notice.title, body: notice.body, createdAt: notice.createdAt } : null;
   },
 
-  listRankingYears: async () => years(store.entries),
+  listRankingYears: async () => years(store.entries.filter((e) => e.rating !== null)),
 
   async rankBooks(year, limit) {
-    const groups = new Map<string, StoredEntry[]>();
+    const groups = new Map<string, { itemId: number; ratings: number[] }>();
     for (const e of store.entries) {
-      if (e.year === year) groups.set(e.isbn13, [...(groups.get(e.isbn13) ?? []), e]);
+      if (e.year !== year || e.rating === null) continue;
+      const group = groups.get(e.isbn13) ?? { itemId: e.itemId, ratings: [] };
+      group.ratings.push(e.rating);
+      groups.set(e.isbn13, group);
     }
     return [...groups.entries()]
-      .map(([isbn13, group]) => {
-        const rated = group.flatMap((e) => (e.rating === null ? [] : [e.rating]));
-        return {
-          isbn13,
-          itemId: group[0]!.itemId,
-          readers: group.length,
-          averageRating: rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null,
-        };
-      })
+      .map(([isbn13, { itemId, ratings }]) => ({
+        isbn13,
+        itemId,
+        readers: ratings.length,
+        averageRating: ratings.reduce((a, b) => a + b, 0) / ratings.length,
+      }))
       .sort(
         (a, b) =>
-          b.readers - a.readers ||
-          (b.averageRating ?? 0) - (a.averageRating ?? 0) ||
-          a.isbn13.localeCompare(b.isbn13),
+          b.readers - a.readers || b.averageRating - a.averageRating || a.isbn13.localeCompare(b.isbn13),
       )
       .slice(0, limit);
   },

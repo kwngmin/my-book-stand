@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
+import { PendingCover } from "@/components/Loading";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
@@ -56,6 +57,21 @@ export function Book({
   const coverUrl = coverFailed ? null : book.coverUrl;
   const rating = book.rating ? `, ${t("rating.of", { rating: book.rating })}` : "";
 
+  /** 이미지가 없을 때 글자로 그린 표지 */
+  const written = (
+    <>
+      <div>
+        <div lang={langOf(book)} className={cn(styles.coverTitle, titleFont(title))}>
+          {title}
+        </div>
+        <div className={styles.coverRule} />
+      </div>
+      <div lang="ko" className={styles.coverAuthor}>
+        {book.author}
+      </div>
+    </>
+  );
+
   return (
     <div
       ref={ref}
@@ -97,19 +113,9 @@ export function Book({
       </div>
       <div className={styles.cover} data-face="cover">
         {faces?.cover}
-        {!faces && !coverUrl && (
-          <>
-            <div>
-              <div lang={langOf(book)} className={cn(styles.coverTitle, titleFont(title))}>
-                {title}
-              </div>
-              <div className={styles.coverRule} />
-            </div>
-            <div lang="ko" className={styles.coverAuthor}>
-              {book.author}
-            </div>
-          </>
-        )}
+        {!faces &&
+          !coverUrl &&
+          (book.status === "pending" ? <PendingCover>{written}</PendingCover> : written)}
         {!faces && coverUrl && (
           <BookImage
             src={coverUrl}

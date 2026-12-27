@@ -4,8 +4,6 @@ export interface ShelfBook extends BookInfo {
   /** 책장 기록의 id */
   id: string;
   rating: number | null;
-  /** 다 읽은 날(YYYY-MM-DD). 본인에게만 내려간다 */
-  finishedOn: string | null;
   aladinUrl: string;
   /** 메모(없으면 null). 책장 주인에게만 내려간다. 남의 책장이면 이 이름조차 응답에 없다 */
   memo?: string | null;
@@ -24,7 +22,7 @@ export interface ShelfFocus {
   isNew: boolean;
 }
 
-/** 모아보기의 한 권. 언제 읽었는지는 화면에 적지 않고, 누르면 갈 곳을 찾는 데만 쓴다 */
+/** 내 서재의 한 권. 언제 읽었는지는 화면에 적지 않고, 누르면 갈 곳을 찾는 데만 쓴다 */
 export type LibraryBook = Pick<BookInfo, "title" | "author" | "coverUrl" | "color" | "ink" | "status"> & {
   /** 가장 최근 연도의 책장 기록 */
   id: string;
