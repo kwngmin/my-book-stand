@@ -24,6 +24,7 @@ export const ko = {
   "nav.library": "모든책장",
   "nav.awards": "어워드",
   "nav.friends": "둘러보기",
+  "nav.beta": "베타",
 
   "year.title": "연도",
   "year.value": "{year}년",
@@ -92,7 +93,7 @@ export const ko = {
 
   "rating.name": "평점",
   "rating.for": "{title} 평점",
-  "rating.none": "평점 없음",
+  "rating.none": "평가 없음",
   "rating.outOf": "5점 만점에 {rating}점",
   "rating.of": "평점 {rating}점",
   "rating.give": "{rating}점",

@@ -5,7 +5,7 @@ const NEIGHBOR = "/s/dem2reader";
 const actAs = (page: Page, user: string) =>
   page.context().addCookies([{ name: "mbs-demo-user", value: user, url: "http://127.0.0.1:3113" }]);
 const back = (page: Page) =>
-  page.locator("header").getByRole("button", { name: "뒤로 가기" }).filter({ visible: true });
+  page.locator("main").getByRole("button", { name: "뒤로 가기" }).filter({ visible: true });
 const tab = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const cover = (page: Page) => page.getByRole("listbox").filter({ visible: true });
@@ -48,7 +48,7 @@ for (const [name, old] of [
 
     await tab(page, "둘러보기").click();
     for (const code of ["dem2reader", "dem2nanum2"]) {
-      await page.locator("header").getByRole("button", { name: "이웃 책장 추가" }).click();
+      await page.locator("[data-add-friend]").click();
       await page.locator("#friend-code").fill(code);
       await page.keyboard.press("Enter");
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -138,12 +138,21 @@ for (const [width, height] of [
     });
     expect(reach).toEqual(Array(5).fill(true));
     const boxes = await page
-      .locator("header > *")
+      .locator("[data-back], main [aria-label$='연도 고르기'], main [aria-label='목록보기']")
       .filter({ visible: true })
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    expect(boxes).toHaveLength(3);
     for (const [i, box] of boxes.slice(1).entries())
       expect(box.x).toBeGreaterThanOrEqual(boxes[i]!.x + boxes[i]!.width);
     expect(boxes.at(-1)!.x + boxes.at(-1)!.width).toBeLessThanOrEqual(width);
+    // 앱바는 다른 화면과 같다. 저장하지 않은 이웃이라 버튼에는 화살표만 있다
+    await expect(page.locator("header > a")).toContainText("MyBookStand");
+    await expect(back(page)).toHaveText("뒤로 가기");
+    // 모든책장에서도 같은 자리다
+    const place = await back(page).boundingBox();
+    await tab(page, "모든책장").click();
+    await expect(page.getByRole("heading", { level: 2, name: "모든책장" })).toBeVisible();
+    expect(await back(page).boundingBox()).toEqual(place);
   });
 
 test("이웃의 책장을 보면서 꽂은 책은 내 책장에만 들어가고, 보던 자리에 머문다", async ({ page, request }) => {

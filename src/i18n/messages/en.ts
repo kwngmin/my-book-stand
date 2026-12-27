@@ -22,6 +22,7 @@ export const en: Messages = {
   "nav.library": "Full Shelf",
   "nav.awards": "Awards",
   "nav.friends": "Explore",
+  "nav.beta": "Beta",
 
   "year.title": "Year",
   "year.value": "{year}",

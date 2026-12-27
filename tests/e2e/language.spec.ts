@@ -427,8 +427,8 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("어워드에서 꽂기");
       await shut();
       await page.goto("/friends");
-      const adder = page.locator("header button").filter({ visible: true }).first();
-      await expect(page.locator("main button")).toBeVisible();
+      const adder = page.locator("[data-add-friend]:visible");
+      await expect(page.locator("section button")).toBeVisible();
       await check("둘러보기");
       await adder.click();
       await page.locator("#friend-code").fill("x");
@@ -440,7 +440,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("틀린 코드");
       await shut();
       await page.goto("/s/dem2reader");
-      await expect(page.locator("header [data-back]")).toBeVisible();
+      await expect(page.locator("main [data-back]")).toBeVisible();
       await check("이웃의 책장");
       await add.click();
       await check("이웃의 책장에서 책 꽂기");

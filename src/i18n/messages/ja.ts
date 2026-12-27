@@ -22,6 +22,7 @@ export const ja: Messages = {
   "nav.library": "すべての本棚",
   "nav.awards": "アワード",
   "nav.friends": "見てまわる",
+  "nav.beta": "ベータ版",
 
   "year.title": "年",
   "year.value": "{year}年",

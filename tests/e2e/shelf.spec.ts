@@ -467,6 +467,59 @@ test("주지 않은 별도 준 별과 같은 채운 모양이고, 색만 흐린 
   expect(stars.map(({ color }) => color)).toEqual([gold, gold, grey, grey, grey]);
 });
 
+test("남의 책장에서는 준 별만 보이고, 평가가 없으면 글로 알린다. 책을 넘겨도 아래가 움직이지 않는다", async ({
+  page,
+}) => {
+  const ratings = [4, null, 1, 5];
+  await fakeBooks(
+    page,
+    ratings.map((rating) => ({ title: "같은 제목", rating })),
+  );
+  await page.goto(VISITOR);
+  await pickYear(page, 2025);
+  const name = (rating: number) => `5점 만점에 ${rating}점`;
+  await expect(page.getByRole("img", { name: name(4) })).toBeVisible();
+  await page.getByRole("listbox").focus();
+  const places: number[] = [];
+  for (const [i, rating] of ratings.entries()) {
+    if (i) await page.keyboard.press("ArrowRight");
+    await expect(selected(page)).toHaveAttribute("aria-posinset", String(i + 1));
+    const caption = page.locator("[role=listbox] ~ div:has(> h2)");
+    const shown = rating ? caption.getByRole("img", { name: name(rating) }) : caption.getByText("평가 없음");
+    await expect(shown).toBeVisible();
+    await expect(shown.locator("svg")).toHaveCount(rating ?? 0);
+    const off = await shown.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const [inner, outer] = [range, el.closest("div:has(> h2)")!].map((x) => x.getBoundingClientRect());
+      return Math.abs(inner!.x + inner!.width / 2 - outer!.x - outer!.width / 2);
+    });
+    expect(off).toBeLessThanOrEqual(1);
+    places.push((await caption.getByRole("link").first().boundingBox())!.y);
+  }
+  expect(new Set(places).size).toBe(1);
+
+  await openList(page);
+  const rows = page.locator("[data-row]");
+  const heights: number[] = [];
+  for (const [i, rating] of ratings.entries()) {
+    const row = rows.nth(i);
+    const shown = rating ? row.getByRole("img", { name: name(rating) }) : row.getByText("평가 없음");
+    await expect(shown.locator("svg")).toHaveCount(rating ?? 0);
+    const left = await shown.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector("path") ?? el);
+      const first = el.querySelector("path") ?? range;
+      return (
+        first.getBoundingClientRect().x - el.closest("li")!.querySelector("h3")!.getBoundingClientRect().x
+      );
+    });
+    expect(Math.abs(left)).toBeLessThanOrEqual(1.5);
+    heights.push(await shown.evaluate((el: HTMLElement) => el.offsetHeight)); // 창이 커지는 중에도 같다
+  }
+  expect(new Set(heights).size).toBe(1);
+});
+
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: "책 꽂기" }).click();

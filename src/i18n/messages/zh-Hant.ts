@@ -23,6 +23,7 @@ export const zhHant: Messages = {
   "nav.library": "全部書架",
   "nav.awards": "排行榜",
   "nav.friends": "逛逛",
+  "nav.beta": "測試版",
 
   "year.title": "年份",
   "year.value": "{year}年",

@@ -44,6 +44,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-gold: var(--gold);
+  --color-brown: var(--brown);
   --color-star-off: var(--star-off);
   --color-floor: var(--floor);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -89,6 +90,8 @@
   --foreground: #f1ece4;
   --muted-foreground: #b9ad9c;
   --gold: #e9c46a;
+  /* 로고의 갈색 책. 둘러보기의 베타 딱지도 이 색이다. 위에 얹는 글자는 검은색만 4.5:1 을 넘는다(4.8:1) */
+  --brown: #c8553d;
   /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
   --star-off: #707070;
   --floor: #1f1c19;

@@ -22,6 +22,7 @@ export const zhHans: Messages = {
   "nav.library": "全部书架",
   "nav.awards": "榜单",
   "nav.friends": "逛逛",
+  "nav.beta": "测试版",
 
   "year.title": "年份",
   "year.value": "{year}年",

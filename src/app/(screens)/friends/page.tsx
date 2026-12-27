@@ -7,6 +7,7 @@ import { TitledScreen } from "@/components/TitledScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { nicknameOf } from "@/features/account/nickname";
 import { Explore } from "@/features/friends/Explore";
+import { ExploreTitle } from "@/features/friends/ExploreTitle";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getViewer } from "@/lib/auth/viewer";
@@ -17,7 +18,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({ title: (await 
 
 export default function FriendsPage() {
   return (
-    <Suspense fallback={<TitledScreen title={<T k="nav.friends" />} busy />}>
+    <Suspense fallback={<TitledScreen title={<ExploreTitle />} busy />}>
       <MyFriends />
     </Suspense>
   );
@@ -44,7 +45,7 @@ async function MyFriends() {
   return (
     <>
       <SeenBy publicId={null} />
-      <TitledScreen title={<T k="nav.friends" />}>
+      <TitledScreen title={<ExploreTitle />}>
         <div className="grid justify-items-center gap-5 py-20 text-center text-balance [&:lang(ko)]:break-keep">
           <p className="text-muted-foreground">
             <T k="friends.signedOut" />

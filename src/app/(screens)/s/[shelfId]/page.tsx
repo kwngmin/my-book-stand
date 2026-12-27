@@ -66,13 +66,8 @@ async function Shelf({ params, searchParams }: Props) {
         initial={await loadShelfYear(owner.id, year, isOwner)}
         initialView={query.view === "list" || query.view === "library" ? query.view : "flow"}
         isOwner={isOwner}
-        friend={
-          friend && (
-            <Suspense>
-              <FriendTag friend={friend} />
-            </Suspense>
-          )
-        }
+        signedIn={viewer !== null}
+        friend={friend && <FriendTag friend={friend} />}
         demo={usesDemoBooks()}
       />
     </>

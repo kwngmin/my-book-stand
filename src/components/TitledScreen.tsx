@@ -8,12 +8,15 @@ export function TitledScreen({
   title,
   busy,
   plainTitle = false,
+  action,
   children,
 }: {
   title: ReactNode;
   /** 위의 줄이 화면의 제목이 아닐 때(돌아가는 링크) */
   plainTitle?: boolean;
   busy?: boolean;
+  /** 제목 줄의 오른쪽 끝에 두는 버튼 */
+  action?: ReactNode;
   children?: ReactNode;
 }) {
   const Title = plainTitle ? "p" : "h1";
@@ -21,6 +24,7 @@ export function TitledScreen({
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy={busy}>
       <div className={bars.bar}>
         <Title className="min-w-0 flex-1 truncate pl-[12px] text-lg font-bold">{title}</Title>
+        {action}
       </div>
       <KeptScroll className={cn(bars.underBar, "overflow-y-auto overscroll-contain")}>
         <div className="mx-auto max-w-2xl px-4 pb-8">{children}</div>

@@ -1,6 +1,6 @@
 import "server-only";
 import { nicknameOf } from "@/features/account/nickname";
-import styles from "@/components/toolbar.module.css";
+import styles from "@/features/bookshelf/bookshelf.module.css";
 import { getRepository } from "@/lib/repository";
 import type { Friend } from "@/lib/repository/types";
 import { FriendName } from "./FriendName";
@@ -15,13 +15,13 @@ export const findFriendOf = async (viewerId: string, ownerId: string): Promise<F
   }
 };
 
-/** 이웃의 책장에서 앱바에 나오는 이름과 메모. 저장한 사람의 화면에만 그린다. 책장은 이것을 기다리지 않는다 */
+/** 이웃의 책장에서 뒤로 가기 버튼 안에 나오는 이름과 메모. 저장한 사람의 화면에만 그린다. 책은 이것을 기다리지 않는다 */
 export async function FriendTag({ friend }: { friend: Promise<Friend | null> }) {
   const found = await friend;
   if (!found) return null;
   return (
-    <div data-friend className={styles.friend}>
+    <span data-friend className={styles.friend}>
       <FriendName nickname={nicknameOf(found)} memo={found.memo} />
-    </div>
+    </span>
   );
 }

@@ -29,6 +29,7 @@ const ICONS = {
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},
   language: {},
+  list: {},
   list_arrow: {},
   login: {},
   logout: {},
@@ -40,7 +41,6 @@ const ICONS = {
   shelves: { light: true, fill: true },
   star: { fill: true },
   support_agent: {},
-  tune: {},
 };
 
 async function pathOf(name, weight, fill) {
