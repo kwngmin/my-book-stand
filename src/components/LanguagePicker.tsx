@@ -79,7 +79,7 @@ export function LanguagePicker() {
         onMoving={setMoving}
         names={{ button: t("language.choose"), title: t("language.title"), close: t("language.close") }}
         // 보이는 높이는 프로필 버튼과 같은 40px, 누르는 자리는 48px. 이웃한 누르는 자리와 겹치지 않게 띄운다
-        className="touch-target mx-1 grid size-[40px] shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent"
+        className="touch-target mx-1 grid size-[40px] shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
       >
         <LanguageIcon />
       </ChoicePicker>

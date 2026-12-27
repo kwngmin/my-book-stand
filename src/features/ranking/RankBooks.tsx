@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { addBooks } from "@/features/bookshelf/actions";
 import { useT } from "@/i18n/client";
@@ -17,14 +17,12 @@ export function RankBooks({
   items,
   year,
   shelfId,
-  demo,
   children,
 }: {
   items: RankItem[];
   year: number;
   /** 보는 사람의 독서기록부. 로그인하지 않았으면 null */
   shelfId: string | null;
-  demo: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -33,6 +31,8 @@ export function RankBooks({
   const [picked, setPicked] = useState<{ item: RankItem; year: number } | null>(null);
   const adding = useAdding();
   const cardRef = useRef<HTMLElement>(null);
+  // 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 창이 움직임 없이 떠 있지 않게 닫아 둔다
+  useLayoutEffect(() => () => setOpen(false), []);
 
   const keyOf = (year: number, { book }: RankItem) => addingKey(shelfId, year, book.isbn13);
 
@@ -58,24 +58,22 @@ export function RankBooks({
 
   // 받는 중이던 책의 정보가 창을 연 뒤에 오면 창에도 보인다
   const latest = picked?.year === year && items.find(({ book }) => book.isbn13 === picked.item.book.isbn13);
-  const item = latest || picked?.item;
+  const item = latest || picked?.item || null;
+  const shownYear = picked?.year ?? year;
 
   return (
     <OpenContext value={openBook}>
       {children}
-      {item && (
-        <RankBookDialog
-          open={open}
-          onOpenChange={setOpen}
-          opener={cardRef}
-          item={item}
-          year={picked!.year}
-          adding={adding[keyOf(picked!.year, item)] ?? { state: "idle" }}
-          onAdd={() => void add(item, picked!.year)}
-          signedIn={shelfId !== null}
-          demo={demo}
-        />
-      )}
+      <RankBookDialog
+        open={open}
+        onOpenChange={setOpen}
+        opener={cardRef}
+        item={item}
+        year={shownYear}
+        adding={(item && adding[keyOf(shownYear, item)]) ?? { state: "idle" }}
+        onAdd={() => item && void add(item, shownYear)}
+        signedIn={shelfId !== null}
+      />
     </OpenContext>
   );
 }

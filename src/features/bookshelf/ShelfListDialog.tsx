@@ -1,6 +1,14 @@
 "use client";
 
-import { Activity, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import {
+  Activity,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { SourceNote } from "@/components/SourceNote";
 import { Toast } from "@/components/Toast";
@@ -31,11 +39,14 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
   /** 닫히는 움직임이 끝날 때까지는 목록을 그대로 보여 준다 */
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
+  // 연 채로 떠나면 다 닫혔다는 소식이 오지 않는다
+  useLayoutEffect(() => () => setShown(false), []);
 
-  const { attach, grab, reset } = useSheet(open, () => onOpenChange(false));
+  const { visit, attach, grab, reset } = useSheet(open, () => onOpenChange(false));
 
   return (
     <Dialog
+      key={visit}
       open={open}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(opened) => {

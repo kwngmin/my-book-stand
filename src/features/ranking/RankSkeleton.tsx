@@ -25,6 +25,7 @@ export const RankSkeleton = () => (
           <Pulse index={i} className={cn(topCard(first), "bg-transparent")}>
             <Bone className={`aspect-[2/3] shrink-0 rounded-[3px]! ${topCover(first)}`} />
             <div className={topText}>
+              <BoneLine width="30px" height={12} className="text-xs leading-5" />
               <div className={topTitle(first)}>
                 <BoneLine width="70%" height={14} />
               </div>

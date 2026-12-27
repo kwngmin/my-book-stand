@@ -28,7 +28,7 @@ async function pickYear(page: Page, year: number) {
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
 /** 네 화면을 오가는 툴바 */
-const tab = (page: Page, name: "독서기록부" | "내 서재" | "서재" | "어워드" | "둘러보기") =>
+const tab = (page: Page, name: "기록부" | "내 서재" | "서재" | "어워드" | "둘러보기") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록 열기" }).click();
 const closeList = async (page: Page) => {
@@ -159,7 +159,10 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   await expect(rows.first()).toBeVisible();
   const titles = await rows.locator("span.min-w-0 > span:first-child").allTextContents();
   expect(new Set(titles).size).toBe(titles.length);
-  await expect(page.locator("[data-library]")).not.toContainText(/20\d\d|읽음/);
+  // 여러 해에 추가한 책도 한 줄이고, 연도를 최근 것부터 모두 적는다
+  const years = page.locator("[data-library] li", { hasText: "월든" }).first().locator("[data-years]");
+  await expect(years.locator("[aria-hidden]")).toHaveText(/^#2026( #20\d\d)*$/);
+  await expect(years.locator(".sr-only")).toHaveText(/^2026년(, 20\d\d년)*에 추가$/);
   const book = page.locator("[data-library] li", { hasText: "월든" }).first();
   // 행 전체가 책을 여는 버튼이다. 예스24 링크는 펼쳐진 책에 있다
   await expect(page.locator("[data-library]").getByRole("link")).toHaveCount(0);
@@ -176,7 +179,7 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   await expect(library).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-library]")).toBeVisible();
   await page.goBack();
-  await expect(tab(page, "독서기록부")).toHaveAttribute("aria-current", "page");
+  await expect(tab(page, "기록부")).toHaveAttribute("aria-current", "page");
   await expect(yearButton(page)).toHaveText("2024년");
   await page.goForward();
   await expect(page.locator("[data-library]")).toBeVisible();
@@ -245,7 +248,7 @@ for (const [who, width, height] of [
   });
 }
 
-/** 내 서재에 보이는 [제목, 저자] */
+/** 내 서재에 보이는 [제목, 저자 · 출판사, 연도] */
 const libraryRows = (page: Page) =>
   page
     .locator("[data-library-book] span.min-w-0")
@@ -403,7 +406,7 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await route.continue();
   });
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await expect(page.getByRole("listbox")).toBeVisible({ timeout: 1500 });
   await expect(activeTitle(page)).toHaveText(book!);
   await expect(yearButton(page)).toHaveText("2025년");
@@ -417,7 +420,7 @@ test("남의 책장에서 순위를 보고 홈을 누르면 그 책장으로, �
   page,
 }) => {
   await page.goto("/rank");
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await expect(page.getByRole("link", { name: "로그인하고 시작하기" }).first()).toBeVisible();
   await expect(page).toHaveURL(/:\d+\/$/);
   await signIn(page);
@@ -425,7 +428,7 @@ test("남의 책장에서 순위를 보고 홈을 누르면 그 책장으로, �
   await page.goto(`${VISITOR}?year=2025`);
   await tab(page, "어워드").click();
   await page.waitForURL(/\/rank\?from=dem2reader/);
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await expect(page).toHaveURL(/\/s\/dem2reader\?year=2025/);
   await page.goto("/rank");
   await tab(page, "내 서재").click();
@@ -645,7 +648,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|독서기록부|내 서재|어워드|둘러보기)$/;
+        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드|둘러보기)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];
@@ -761,7 +764,7 @@ test("연도 버튼은 평소 배경이 없고, 올리거나 누르거나 열려
   await select.hover();
   expect(await filled(select)).toBe(true);
   await page.mouse.move(5, 5);
-  expect(await filled(select)).toBe(false);
+  await expect.poll(() => filled(select)).toBe(false);
 });
 
 test("손가락으로 누른 연도 버튼은 누르는 동안과 열려 있는 동안에만 배경이 있다", async ({ browser }) => {
@@ -1461,7 +1464,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await signInAs(page, "demo-reader-10");
     const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true });
-    await expect(heading).toHaveAccessibleName("독서기록부");
+    await expect(heading).toHaveAccessibleName("기록부");
     expect((await heading.boundingBox())!.width).toBe(1); // 이름은 낭독기에만 들린다
     const onShelf = (await yearButton(page).boundingBox())!;
     const look = (el: Element) => {
@@ -1568,7 +1571,7 @@ test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", a
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("추가했습니다");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await pickYear(page, 2023);
   await expect(count(page, "2023년 1권")).toHaveCount(1);
 });
@@ -1617,7 +1620,7 @@ test("별점을 주면 어워드에 들어가고, 지우면 다시 빠진다", a
         await expect(items).toHaveCount(0, { timeout: 500 });
       }).toPass();
     }
-    await tab(page, "독서기록부").click();
+    await tab(page, "기록부").click();
     await expect(activeTitle(page)).toHaveText("햄릿");
   };
 
@@ -1657,7 +1660,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2026");
   await page.keyboard.press("Escape");
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
 
   await page.getByRole("button", { name: "첫 책 추가" }).click();
   await page.getByRole("searchbox").fill("햄릿");
@@ -1903,7 +1906,7 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await expect(tab(page, "어워드")).toHaveAttribute("aria-current", "page");
 
   // 홈의 책장에 바로 들어와 있다
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await expect(yearButton(page)).toHaveText("2010년");
   await expect(count(page, "2010년 4권")).toHaveCount(1);
 });

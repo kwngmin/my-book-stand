@@ -35,7 +35,7 @@ export function ChoicePicker<V extends string>(props: ChoicePickerProps<V>) {
   const { value: chosen, options, onPick, onMoving, names, className, children } = props;
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   const close = () => setOpen(false);
-  const { attach, grab } = useSheet(open && phone, close);
+  const { visit, attach, grab } = useSheet(open && phone, close);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
 
@@ -81,7 +81,7 @@ export function ChoicePicker<V extends string>(props: ChoicePickerProps<V>) {
         </DropdownMenuContent>
       </DropdownMenu>
       {phone && (
-        <Dialog open={open} onOpenChange={setOpen} onOpenChangeComplete={onOpenChangeComplete}>
+        <Dialog key={visit} open={open} onOpenChange={setOpen} onOpenChangeComplete={onOpenChangeComplete}>
           <DialogContent
             ref={attach}
             initialFocus={selectedRef}

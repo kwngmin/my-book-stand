@@ -72,7 +72,11 @@ test.each(Object.entries(TRANSLATIONS))(
         expect(names(text), key).toEqual(names(ko[key]));
         expect(text, key).not.toMatch(HANGUL);
         if (key !== "profile.suffix") expect(text.trim(), key).not.toBe("");
-        expect(text, key).toBe(key === "common.listJoin" || key === "add.skipped" ? text : text.trim());
+        expect(text, key).toBe(
+          key === "common.listJoin" || key === "library.yearJoin" || key === "add.skipped"
+            ? text
+            : text.trim(),
+        );
       }
       if (typeof messages[key] !== "string") expect(names(ko[key]), key).toContain("count");
     }

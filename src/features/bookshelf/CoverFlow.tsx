@@ -264,7 +264,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
                 {[caption.author, caption.publisher].filter(Boolean).join(" · ")}
               </BookByline>
             </p>
-            <div className="max-w-full">
+            <div className="max-w-full" style={{ marginTop: stage.caption.starGap }}>
               <StarRating
                 key={caption.id}
                 title={titleOf(caption)}

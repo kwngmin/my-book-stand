@@ -22,6 +22,8 @@ export interface LibraryEntry {
   isbn13: string;
   itemId: number;
   year: number;
+  /** 꽂은 연도 모두. 최근 연도부터 */
+  years: number[];
   rating: number | null;
 }
 

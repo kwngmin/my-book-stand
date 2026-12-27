@@ -305,7 +305,7 @@ const Row = memo(function Row({ book, index, onRate, onRemove, onGrab, onNudge }
           data-remove
           onClick={() => onRemove(book)}
           aria-label={t("remove.button", { title })}
-          className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="touch-target -mr-3 grid self-center size-(--icon-button) max-[372px]:mx-0 shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
         >
           <DeleteIcon />
         </button>

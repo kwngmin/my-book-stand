@@ -122,6 +122,15 @@ export function StandScreen(props: StandScreenProps) {
     window.history.replaceState(null, "", url);
   };
 
+  // 목록을 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 창이 움직임 없이 떠 있지 않게 닫아 둔다.
+  // 화면을 떠난 것이 아니면(개발 모드의 두 번 그리기) 그대로 둔다
+  useLayoutEffect(
+    () => () => {
+      if (window.location.pathname !== `/s/${shelfId}`) setListing(false);
+    },
+    [shelfId],
+  );
+
   /** 내 서재에서 책을 골라 홈으로 갈 때. 누른 버튼이 사라지므로 초점을 책장으로 옮긴다 */
   const focusShelf = useRef(false);
   useLayoutEffect(() => {
@@ -151,11 +160,19 @@ export function StandScreen(props: StandScreenProps) {
   const revisited = useRef(false);
   useEffect(() => {
     const follow = () => followAddress.current();
-    if (revisited.current) follow(); // 순위에 갔다가 돌아왔다
+    if (revisited.current) {
+      follow(); // 순위에 갔다가 돌아왔다
+      // 목록을 연 채로 떠났던 주소다. 목록은 떠날 때 닫았다
+      const url = new URL(window.location.href);
+      if (url.pathname === `/s/${shelfId}` && url.searchParams.get("view") === "list") {
+        url.searchParams.set("view", "flow");
+        window.history.replaceState(null, "", url);
+      }
+    }
     revisited.current = true;
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
-  }, []);
+  }, [shelfId]);
 
   const rate = async (book: ShelfBook, rating: number | null) => {
     const { year } = shelf;

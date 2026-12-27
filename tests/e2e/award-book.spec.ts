@@ -46,9 +46,9 @@ for (const [name, width, height] of [
       if (name === "바텀시트") expect(box.y + box.height).toBeCloseTo(height, 0);
       else expect(box.y + box.height / 2).toBeCloseTo(height / 2, 0);
       expect(box.x + box.width / 2).toBeCloseTo(width / 2, 0);
-      // 예스24는 그 책의 상품 페이지다. 둘 다 새 창에서 열리고 나란히 선다
+      // 예스24는 그 책의 상품 페이지다. 둘 다 새 창에서 열리고, 책 정보 아래에 기록부의 펼친 책과 같은 모양으로 나란히 선다
       const [yes24, aladin] = ["예스24", "알라딘"].map((store) =>
-        dialog(page).getByRole("link", { name: `${store}에서 보기(새 창)` }),
+        dialog(page).getByRole("link", { name: `${title} — ${store}에서 보기(새 창)` }),
       );
       await expect(yes24!).toHaveAttribute("href", /^https:\/\/www\.yes24\.com\/.*\d/);
       await expect(aladin!).toHaveAttribute("href", /^https:\/\/www\.aladin\.co\.kr\//);
@@ -58,13 +58,14 @@ for (const [name, width, height] of [
         rects.push((await each.boundingBox())!);
       }
       expect(rects[0]!.y).toBe(rects[1]!.y);
-      expect(rects[0]!.width).toBeCloseTo(rects[1]!.width, 0);
+      expect(rects[1]!.x - rects[0]!.x - rects[0]!.width).toBeGreaterThanOrEqual(7.9);
       const add = (await addButton(page).boundingBox())!;
       for (const { height } of [add, ...rects]) expect(height).toBeGreaterThanOrEqual(48);
-      expect(add.y + add.height).toBeLessThanOrEqual(rects[0]!.y);
-      // 출처 문구는 창 안에도 있고, 모두 화면 안에 있다
-      const note = (await dialog(page).getByText("예시 책 정보").boundingBox())!;
-      expect(note.y + note.height).toBeLessThanOrEqual(height);
+      expect(rects[0]!.y + rects[0]!.height).toBeLessThanOrEqual(add.y);
+      expect(add.y + add.height).toBeLessThanOrEqual(height);
+      // 출처 문구는 화면에만 있다
+      await expect(dialog(page).getByText("예시 책 정보")).toHaveCount(0);
+      await expect(page.getByRole("contentinfo", { includeHidden: true })).toContainText("예시 책 정보");
       await close(page);
       await expect(card(page, n)).toBeFocused();
     }
@@ -119,7 +120,7 @@ test("추가하면 버튼이 추가했습니다로 바뀌고 다시 열어도 �
 
   // 다른 화면에 다녀와도 그대로고, 독서기록부에서 빼면 다시 추가할 수 있다
   const nav = page.getByRole("navigation", { name: "화면" });
-  await nav.getByRole("link", { name: "독서기록부" }).click();
+  await nav.getByRole("link", { name: "기록부" }).click();
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
   await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
@@ -171,7 +172,7 @@ test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ p
 test("로그인하지 않은 사람이 추가를 누르면 로그인 화면으로 간다", async ({ page }) => {
   await page.goto("/rank?year=2025");
   await card(page, 0).click();
-  await dialog(page).getByRole("link", { name: "2025년에 추가", exact: true }).click();
+  await dialog(page).getByRole("link", { name: "2025년 기록부에 추가", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(dialog(page)).toHaveCount(0);
 });
@@ -208,7 +209,7 @@ for (const [width, height] of [
     for (const [path, each] of Object.entries(seen)) expect(each, path).toEqual(seen[shelf]);
     expect(seen[shelf]).toMatchObject({
       x: width === 844 ? expect.any(Number) : 16,
-      fontSize: "22px",
+      fontSize: "19px",
       lineHeight: "28px",
       fontWeight: "700",
     });
@@ -227,7 +228,7 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
     return route.abort();
   });
   const nav = page.getByRole("navigation", { name: "화면" });
-  const button = dialog(page).getByRole("button", { name: /^\d{4}년에 추가$/ });
+  const button = dialog(page).getByRole("button", { name: /^\d{4}년 기록부에 추가$/ });
   /** 열려 있지 않으면 첫 책을 열고, 버튼에 적힌 연도와 보낸 연도를 견준다 */
   const check = async (year?: number) => {
     await page.waitForTimeout(500);

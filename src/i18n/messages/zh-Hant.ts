@@ -155,6 +155,8 @@ export const zhHant: Messages = {
   "library.loading": "正在載入書房",
   "library.failed": "無法載入書房",
   "library.empty": "還沒有加入書籍",
+  "library.years": "{years}加入",
+  "library.yearJoin": "、",
 
   "sort.title": "排序",
   "sort.choose": "排序",
@@ -178,7 +180,6 @@ export const zhHant: Messages = {
   "add.tryForeign": "搜尋韓國以外出版的書籍",
   "add.nothing": "找不到書籍，換個搜尋字詞試試",
   "add.results": "搜尋結果",
-  "add.one": "加入{year}年",
   "add.many": "將 {count} 本加入{year}年",
   "add.done": "已將 {count} 本加入{year}年",
   "add.doneMine": "已將 {count} 本加入我的讀書紀錄（{year}年）",
@@ -202,6 +203,7 @@ export const zhHant: Messages = {
   "awards.empty": "{year}年還沒有排行榜",
   "awards.place": "第{rank}名",
   "awards.rating": "{count} 人，平均評分 {rating} 分",
+  "awards.add": "加入{year}年讀書紀錄",
   "awards.added": "已加入",
 
   "friends.shelves": "鄰居的讀書紀錄",

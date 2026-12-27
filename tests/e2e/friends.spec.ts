@@ -68,8 +68,8 @@ test("코드로 이웃을 저장하고 메모를 붙이면 목록과 이웃의 �
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await expect(rows(page)).toHaveCount(2);
-  await nav.getByRole("link", { name: "독서기록부" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "독서기록부" })).toBeVisible();
+  await nav.getByRole("link", { name: "기록부" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "기록부" })).toBeVisible();
 
   await nav.getByRole("link", { name: "둘러보기" }).click();
   await page.getByRole("button", { name: "개똥아 메모 고치기" }).click();

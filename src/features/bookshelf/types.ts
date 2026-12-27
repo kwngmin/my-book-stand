@@ -22,11 +22,16 @@ export interface ShelfFocus {
   isNew: boolean;
 }
 
-/** 내 서재의 한 권. 언제 읽었는지는 화면에 적지 않고, 누르면 갈 곳을 찾는 데만 쓴다 */
-export type LibraryBook = Pick<BookInfo, "title" | "author" | "coverUrl" | "color" | "ink" | "status"> & {
+/** 내 서재의 한 권. 여러 해에 꽂은 책도 한 줄이다. 누르면 가장 최근 연도의 것이 열린다 */
+export type LibraryBook = Pick<
+  BookInfo,
+  "title" | "author" | "publisher" | "coverUrl" | "color" | "ink" | "status"
+> & {
   /** 가장 최근 연도의 책장 기록 */
   id: string;
   year: number;
+  /** 꽂은 연도 모두. 최근 연도부터 */
+  years: number[];
   /** 그 기록의 별점. 책장에서도 누구에게나 보이는 값이다 */
   rating: number | null;
 };

@@ -39,7 +39,7 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
           onClick={() => year !== undefined && onSelect(year)}
           onPointerEnter={() => year !== undefined && onIntent(year)}
           onFocus={() => year !== undefined && onIntent(year)}
-          className="touch-bar grid size-(--icon-button) shrink-0 phone:hidden touch-manipulation place-items-center rounded-full text-muted-foreground select-none [&>svg]:size-[28px] not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
+          className="touch-bar grid size-(--icon-button) shrink-0 phone:hidden touch-manipulation place-items-center rounded-full state-circle text-muted-foreground select-none not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
         >
           <Icon />
         </button>

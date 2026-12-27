@@ -22,7 +22,7 @@ export const ko = {
   "language.close": "언어 닫기",
 
   "nav.label": "화면",
-  "nav.stand": "독서기록부",
+  "nav.stand": "기록부",
   "nav.library": "내 서재",
   // 남의 책을 보는 중일 때. 내 것이 아니므로 "내"를 붙이지 않는다
   "nav.libraryPublic": "서재",
@@ -110,7 +110,7 @@ export const ko = {
   "rating.clear": "{rating}점, 다시 누르면 지움",
   "rating.failed": "별점을 저장하지 못했습니다",
 
-  "shelf.title": "독서기록부",
+  "shelf.title": "기록부",
   "shelf.public": "공개 독서기록부",
   "shelf.loading": "독서기록부를 불러오는 중",
   "shelf.loadingYear": "{year}년 독서기록부를 불러오는 중",
@@ -158,6 +158,8 @@ export const ko = {
   "library.loading": "서재를 불러오는 중",
   "library.failed": "서재를 불러오지 못했습니다",
   "library.empty": "아직 추가한 책이 없습니다",
+  "library.years": "{years}에 추가",
+  "library.yearJoin": ", ",
 
   "sort.title": "정렬",
   "sort.choose": "정렬하기",
@@ -182,7 +184,6 @@ export const ko = {
   "add.tryForeign": "외국도서에서 찾아보기",
   "add.nothing": "찾은 책이 없습니다. 다른 검색어로 찾아보세요",
   "add.results": "검색 결과",
-  "add.one": "{year}년에 추가",
   "add.many": "{year}년에 {count}권 추가",
   "add.done": "{year}년에 {count}권을 추가했습니다",
   "add.doneMine": "내 독서기록부 {year}년에 {count}권을 추가했습니다",
@@ -206,6 +207,7 @@ export const ko = {
   "awards.empty": "아직 {year}년 순위가 없습니다",
   "awards.place": "{rank}위",
   "awards.rating": "{count}명, 평균 별점 {rating}점",
+  "awards.add": "{year}년 기록부에 추가",
   "awards.added": "추가했습니다",
 
   "friends.shelves": "이웃의 독서기록부",

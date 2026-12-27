@@ -33,7 +33,7 @@ interface AddBookDialogProps {
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
 /** 검색창 안 양 끝의 버튼 */
 const searchButton =
-  "grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full text-muted-foreground -outline-offset-4";
+  "relative grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full state-circle text-muted-foreground -outline-offset-4";
 
 /** 검색해서 여러 권을 고르고, 정해진 연도에 한꺼번에 꽂는다 */
 export function AddBookDialog(props: AddBookDialogProps) {

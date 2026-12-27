@@ -41,7 +41,7 @@ test("고르지 않으면 브라우저의 언어와 상관없이 한국어다. �
     if (lang) await speak(page, lang);
     await page.goto("/s/dem2reader");
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-    await expect(page).toHaveTitle("독서기록부 · 마이북스탠다드");
+    await expect(page).toHaveTitle("기록부 · 마이북스탠다드");
   }
   await context.close();
 });
@@ -344,7 +344,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await check("로그인하지 않은 둘러보기");
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("독서기록부");
+      await check("기록부");
       expect(await toolbar()).toBe(korean);
       // 로고 · 언어 · 프로필은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -463,7 +463,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["독서기록부", "내 서재", "둘러보기", "어워드", "서재"],
+    ko: ["기록부", "내 서재", "둘러보기", "어워드", "서재"],
     en: ["Book Log", "My Library", "Explore", "Awards", "Library"],
     "zh-Hans": ["读书记录", "我的书房", "逛逛", "榜单", "书房"],
     "zh-Hant": ["讀書紀錄", "我的書房", "逛逛", "排行榜", "書房"],

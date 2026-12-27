@@ -154,6 +154,8 @@ export const zhHans: Messages = {
   "library.loading": "正在加载书房",
   "library.failed": "书房加载失败",
   "library.empty": "还没有添加图书",
+  "library.years": "{years}添加",
+  "library.yearJoin": "、",
 
   "sort.title": "排序",
   "sort.choose": "排序",
@@ -177,7 +179,6 @@ export const zhHans: Messages = {
   "add.tryForeign": "查找韩国以外出版的图书",
   "add.nothing": "没有找到图书，换个搜索词试试",
   "add.results": "搜索结果",
-  "add.one": "添加到{year}年",
   "add.many": "添加 {count} 本到{year}年",
   "add.done": "已添加 {count} 本到{year}年",
   "add.doneMine": "已添加 {count} 本到我的读书记录（{year}年）",
@@ -201,6 +202,7 @@ export const zhHans: Messages = {
   "awards.empty": "{year}年还没有榜单",
   "awards.place": "第{rank}名",
   "awards.rating": "{count} 人，平均评分 {rating} 分",
+  "awards.add": "添加到{year}年读书记录",
   "awards.added": "已添加",
 
   "friends.shelves": "邻居的读书记录",

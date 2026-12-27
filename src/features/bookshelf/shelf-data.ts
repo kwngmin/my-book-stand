@@ -50,8 +50,8 @@ export async function loadShelfYears(
 export async function loadLibrary(profileId: string): Promise<LibraryBook[]> {
   const entries = await (await getRepository()).listLibrary(profileId);
   const books = await getBooks(entries);
-  return entries.map(({ id, year, rating }, i) => {
-    const { title, author, coverUrl, color, ink, status } = books[i]!;
-    return { id, year, rating, title, author, coverUrl, color, ink, status };
+  return entries.map(({ id, year, years, rating }, i) => {
+    const { title, author, publisher, coverUrl, color, ink, status } = books[i]!;
+    return { id, year, years, rating, title, author, publisher, coverUrl, color, ink, status };
   });
 }

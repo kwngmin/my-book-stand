@@ -55,9 +55,19 @@ function Stats({ item, className }: { item: RankItem; className?: string }) {
   );
 }
 
+/** 제목 위의 순위. 카드마다 바탕색이 달라 글자색을 옅게 얹는다 */
+function Place({ id, rank }: { id: string; rank: number }) {
+  const t = useT();
+  return (
+    <p id={id} className="w-fit rounded bg-foreground/10 px-1.5 py-0.5 text-xs font-bold tabular-nums">
+      {t("awards.place", { rank })}
+    </p>
+  );
+}
+
 /**
  * 카드 전체를 덮는 버튼. 누르면 그 책의 창이 뜬다. 이름은 순위와 제목이고, 통계는 버튼 밖의 글로 읽힌다.
- * 올리거나 누르면 Material 3 의 state layer 처럼 글자색을 옅게 얹는다
+ * 올리거나 누르면 글자색을 옅게 얹는다(state-layer)
  */
 function OpenCard({
   item,
@@ -76,10 +86,7 @@ function OpenCard({
       aria-haspopup="dialog"
       aria-labelledby={labelledBy}
       onClick={(event) => open(item, event.currentTarget)}
-      className={cn(
-        "absolute touch-manipulation transition-colors duration-150 [-webkit-tap-highlight-color:transparent] hover:bg-foreground/8 active:bg-foreground/12",
-        className,
-      )}
+      className={cn("absolute touch-manipulation state-layer", className)}
     />
   );
 }
@@ -88,7 +95,6 @@ function OpenCard({
 export function TopCard({ item }: { item: RankItem }) {
   const id = useId();
   const first = item.rank === 1;
-  const t = useT();
   const { titleOf, langOf } = useBookTitle();
   return (
     <li className={topCard(first)}>
@@ -109,9 +115,7 @@ export function TopCard({ item }: { item: RankItem }) {
         </BookThumb>
       </span>
       <div className={topText}>
-        <p id={`${id}-place`} className="sr-only">
-          {t("awards.place", { rank: item.rank })}
-        </p>
+        <Place id={`${id}-place`} rank={item.rank} />
         <h2
           id={`${id}-title`}
           lang={langOf(item.book)}
@@ -132,7 +136,6 @@ export function TopCard({ item }: { item: RankItem }) {
 /** 4위부터 한 줄에 두 권 */
 export function SmallCard({ item }: { item: RankItem }) {
   const id = useId();
-  const t = useT();
   const { titleOf, langOf } = useBookTitle();
   return (
     <li className={smallCard}>
@@ -140,12 +143,7 @@ export function SmallCard({ item }: { item: RankItem }) {
         <BookThumb book={item.book} className={smallCoverSize} sizes="56px" />
       </span>
       <div className={smallText}>
-        <p
-          id={`${id}-place`}
-          className="w-fit rounded bg-secondary px-1.5 py-0.5 text-xs font-bold tabular-nums"
-        >
-          {t("awards.place", { rank: item.rank })}
-        </p>
+        <Place id={`${id}-place`} rank={item.rank} />
         <h2
           id={`${id}-title`}
           lang={langOf(item.book)}

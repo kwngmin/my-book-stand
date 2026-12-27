@@ -161,21 +161,32 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
             onClick={() => onOpen(book)}
             onPointerDown={() => onIntent(book)}
             onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-            className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 hover:bg-accent/50"
+            className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 state-layer"
           >
             {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
             <span aria-hidden className="shrink-0">
-              <BookThumb book={book} className="w-8" sizes="32px" />
+              <BookThumb book={book} className="w-11" sizes="44px" />
             </span>
             <span className="min-w-0">
               <span
                 lang={langOf(book)}
-                className={cn("block truncate text-[15px] font-medium", titleFont(titleOf(book)))}
+                className={cn("block truncate text-base font-medium", titleFont(titleOf(book)))}
               >
                 <BookTitle book={book} />
               </span>
-              <span lang="ko" className="block truncate text-xs text-muted-foreground">
-                <BookByline book={book}>{book.author}</BookByline>
+              <span lang="ko" className="block truncate text-sm text-muted-foreground">
+                <BookByline book={book}>
+                  {[book.author, book.publisher].filter(Boolean).join(" · ")}
+                </BookByline>
+              </span>
+              <span data-years className="block text-[13px] leading-[18px] text-[#a09585] tabular-nums">
+                {/* 낭독기는 샵 대신 글로 읽는다 */}
+                <span aria-hidden>{book.years.map((year) => `#${year}`).join(" ")}</span>
+                <span className="sr-only">
+                  {t("library.years", {
+                    years: book.years.map((year) => t("year.value", { year })).join(t("library.yearJoin")),
+                  })}
+                </span>
               </span>
             </span>
           </button>

@@ -42,7 +42,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <Link
             href="/"
             prefetch={false}
-            className="grid size-[48px] touch-manipulation place-items-center rounded-full hover:bg-accent"
+            className="relative grid size-[48px] touch-manipulation place-items-center rounded-full state-circle"
           >
             <BackIcon />
             <span className="sr-only">

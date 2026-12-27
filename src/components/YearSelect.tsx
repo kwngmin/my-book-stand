@@ -56,7 +56,7 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   if (open && !visible) setOpen(false);
   const close = () => setOpen(false);
-  const { attach, grab } = useSheet(open && phone, close);
+  const { visit, attach, grab } = useSheet(open && phone, close);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const selectedRef = useRef<HTMLButtonElement>(null);
 
@@ -82,7 +82,7 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
           // 초점 테두리는 안쪽에 그린다. 높이는 같은 줄의 아이콘 버튼과 같고, 누르는 자리는 touch-bar 가 48px 이상으로 넓힌다
           className={cn(
             yearPill,
-            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[32px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
+            "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[28px] pl-[14px] bar-title -outline-offset-2 touch-manipulation select-none",
           )}
         >
           {t("year.value", { year: selected })}
@@ -112,7 +112,7 @@ export function YearSelect({ years, selected, counts, visible = true, onSelect }
         </DropdownMenuContent>
       </DropdownMenu>
       {phone && (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog key={visit} open={open} onOpenChange={setOpen}>
           <DialogContent
             ref={attach}
             initialFocus={selectedRef}

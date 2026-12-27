@@ -12,7 +12,7 @@ export function TitledYears({ title, children }: { title: ReactNode; children?: 
       {children ?? (
         <SkeletonGroup className="pl-[12px]">
           <Pulse index={0}>
-            <BoneLine width="3.3em" height={18} className="bar-title" />
+            <BoneLine width="3.3em" height={14} className="bar-title" />
           </Pulse>
         </SkeletonGroup>
       )}

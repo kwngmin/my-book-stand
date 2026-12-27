@@ -60,9 +60,9 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   await arrived(/\/friends/);
   await expect(back(page)).toHaveCount(0);
   await expect(page.locator("[data-back] [data-friend]:visible")).toHaveCount(0);
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await arrived(/\/s\/(?!dem2nanum2)/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("독서기록부");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("기록부");
   await tab(page, "내 서재").click();
   await arrived(/view=library/);
   await tab(page, "어워드").click();

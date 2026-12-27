@@ -44,7 +44,7 @@ const seen = (page: Page) =>
 for (const [name, mark] of [
   ["둘러보기", "[data-skeleton]"],
   ["어워드", "[data-skeleton]"],
-  ["독서기록부", "[data-loading-indicator]"],
+  ["기록부", "[data-loading-indicator]"],
 ] as const) {
   const from = name === "어워드" ? "/friends" : "/rank";
   const loading = (page: Page) => page.locator("main[aria-busy=true]").filter({ visible: true });
@@ -194,7 +194,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
   await expect(page.locator("main [data-skeleton]")).toHaveCSS("opacity", "1");
   expect(await moving()).toEqual([]);
   await expect(page.locator("main [data-skeleton]")).toHaveCount(0);
-  await tab(page, "독서기록부").click();
+  await tab(page, "기록부").click();
   await expect(page.locator("[data-loading-indicator]")).toHaveCSS("opacity", "1");
   // 모양 하나만 천천히 옅어진다
   expect(await moving()).toHaveLength(1);

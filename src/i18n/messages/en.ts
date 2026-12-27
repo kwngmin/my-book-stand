@@ -163,6 +163,8 @@ export const en: Messages = {
   "library.loading": "Loading library",
   "library.failed": "Couldn't load library",
   "library.empty": "No books added yet",
+  "library.years": "Added in {years}",
+  "library.yearJoin": ", ",
 
   "sort.title": "Sort",
   "sort.choose": "Sort",
@@ -186,7 +188,6 @@ export const en: Messages = {
   "add.tryForeign": "Search foreign editions",
   "add.nothing": "No books found. Try another search",
   "add.results": "Search results",
-  "add.one": "Add to {year}",
   "add.many": { one: "Add {count} book to {year}", other: "Add {count} books to {year}" },
   "add.done": { one: "Added {count} book to {year}", other: "Added {count} books to {year}" },
   "add.doneMine": {
@@ -219,6 +220,7 @@ export const en: Messages = {
     one: "{count} reader, average rating {rating} out of 5",
     other: "{count} readers, average rating {rating} out of 5",
   },
+  "awards.add": "Add to {year} Book Log",
   "awards.added": "Added",
 
   "friends.shelves": "Neighbors' book logs",

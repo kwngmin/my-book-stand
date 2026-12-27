@@ -28,7 +28,8 @@ const buttonVariants = cva(
         lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         // 확인 창의 버튼. 글자를 크게 하거나 말이 길면 줄을 바꾼다
         dialog: "min-h-[48px] gap-2 px-[24px] py-2 text-base whitespace-normal",
-        icon: "size-12 rounded-full [&_svg:not([class*='size-'])]:size-6",
+        // 누르는 자리는 48px, 반응하는 바탕은 가운데의 40px 이다(Material 3 의 icon button)
+        icon: "relative size-12 rounded-full state-circle hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent [&_svg:not([class*='size-'])]:size-6",
       },
     },
     defaultVariants: {

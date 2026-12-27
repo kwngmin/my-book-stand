@@ -13,6 +13,7 @@ const ICONS = {
   add: { light: true },
   add_2: { light: true },
   arrow_back: {},
+  arrow_drop_down: {},
   bookmark: {},
   chat: {},
   check: {},
@@ -39,7 +40,7 @@ const ICONS = {
   shelves: { light: true, fill: true },
   star: { fill: true },
   support_agent: {},
-  view_list: {},
+  tune: {},
 };
 
 async function pathOf(name, weight, fill) {
