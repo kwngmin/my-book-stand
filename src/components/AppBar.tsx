@@ -24,7 +24,7 @@ function BetaBadge() {
   return (
     <span
       data-beta
-      className="shrink-0 rounded-full border border-gold/50 px-1.5 text-[11px] leading-4 font-semibold whitespace-nowrap text-gold max-[372px]:absolute max-[372px]:-top-px max-[372px]:right-0 max-[372px]:px-1 max-[372px]:text-[10px] max-[372px]:leading-[10px]"
+      className="shrink-0 rounded-full border border-gold/50 px-1.5 text-[12px] leading-4 font-semibold whitespace-nowrap text-gold max-[372px]:absolute max-[372px]:top-0 max-[372px]:right-0 max-[390px]:px-1 max-[372px]:leading-[11px]"
     >
       {t("app.beta")}
     </span>
@@ -47,7 +47,7 @@ export function AppBar({
         href="/"
         prefetch={false}
         aria-label={t("app.home")}
-        className="relative flex min-w-6 shrink-0 items-center gap-1.5 rounded-sm py-[8px] max-[372px]:py-[10px]"
+        className="relative flex min-w-6 shrink-0 items-center gap-1.5 rounded-sm py-[8px] max-[372px]:py-[12px]"
       >
         <Logo />
         <BetaBadge />
