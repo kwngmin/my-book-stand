@@ -3,10 +3,15 @@
 import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
-import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
+import {
+  followVisibleArea,
+  phoneFullScreen,
+  phoneStill,
+  phoneSurface,
+  usePhone,
+} from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
-import { yearPill } from "@/components/YearPill";
-import { YearSelect } from "@/components/YearSelect";
+import { addHalf, YearSplitButton } from "@/components/YearSplitButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, type AddedBooks } from "@/features/bookshelf/actions";
@@ -31,15 +36,6 @@ interface AddBookDialogProps {
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
-/** 연도 버튼. 글자는 제목과 같은 16px 에서 시작한다 */
-const YEAR_LOOK = {
-  button: cn(
-    yearPill,
-    "touch-target -ml-[11px] h-[40px] shrink-0 pr-[34px] pl-[14px] text-base font-semibold focus-inset",
-  ),
-  arrow: "right-[9px] size-[20px]",
-  align: 15,
-};
 /** 검색창 안 양 끝의 버튼 */
 const searchButton =
   "relative grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full state-circle text-muted-foreground -outline-offset-4";
@@ -56,8 +52,12 @@ export function AddBookDialog(props: AddBookDialogProps) {
     >
       <DialogContent
         ref={followVisibleArea}
-        overlayClassName={phoneSurface}
-        className={cn("flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg", phoneFullScreen)}
+        overlayClassName={cn(phoneSurface, phoneStill.overlay)}
+        className={cn(
+          "flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg",
+          phoneFullScreen,
+          phoneStill.popup,
+        )}
       >
         <AddBookForm {...props} />
       </DialogContent>
@@ -124,75 +124,63 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
   return (
     <>
-      {/* 닫기 버튼을 비켜난다 */}
-      <div className="flex min-h-6 shrink-0 items-center pr-10">
-        <DialogTitle>{t("add.title")}</DialogTitle>
+      {/*
+        닫기 버튼을 비켜난다. 줄의 가운데는 닫기 버튼과 같고, 40px 인 국내/외국은 위로 8px 넘어간다.
+        가장 좁은 휴대폰에서도 다섯 언어가 한 줄에 들어가게 제목은 폭을 따라 작아진다
+      */}
+      <div className="-mt-2 flex h-[40px] shrink-0 items-center gap-[12px] pr-9 max-[359px]:gap-[8px]">
+        <DialogTitle className="min-w-0 truncate text-[length:min(1.125rem,24px,5.4vw)] leading-[calc(24/18)] font-bold">
+          {t("add.title")}
+        </DialogTitle>
         <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
+        <OriginPicker
+          ref={originsRef}
+          origin={origin}
+          onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
+        />
       </div>
 
-      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
-      <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        {/* 연도는 왼쪽 끝, 국내/외국은 검색창과 같은 오른쪽 끝에 선다 */}
-        <div className="flex min-w-0 items-center justify-between gap-1">
-          <YearSelect
-            years={openYears(currentYear(), counts, initialYear)}
-            selected={year}
-            counts={counts}
-            disabled={adding}
-            stacked
-            look={YEAR_LOOK}
-            onSelect={(next) => {
-              setYear(next);
-              setMessage("");
-            }}
-          />
-          <OriginPicker
-            ref={originsRef}
-            origin={origin}
-            onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
-          />
-        </div>
-        <form
-          role="search"
-          onSubmit={submit}
-          // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-          className="flex h-[48px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다 */}
+      <form
+        role="search"
+        onSubmit={submit}
+        // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
+        className="-mx-1 flex h-[48px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+      >
+        {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
+        <button
+          type="submit"
+          aria-label={t("add.search")}
+          title={t("add.search")}
+          disabled={searching}
+          className={cn(searchButton, "not-disabled:hover:text-foreground")}
         >
-          {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
-          <button
-            type="submit"
-            aria-label={t("add.search")}
-            title={t("add.search")}
-            disabled={searching}
-            className={cn(searchButton, "not-disabled:hover:text-foreground")}
-          >
-            <SearchIcon />
-          </button>
-          <input
-            ref={queryRef}
-            type="search"
-            name="query"
-            aria-label={t("add.query")}
-            placeholder={t("add.query")}
-            required
-            maxLength={100}
-            autoFocus
-            enterKeyHint="search"
-            className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-          />
-          <button
-            type="button"
-            aria-label={t("add.clear")}
-            title={t("add.clear")}
-            // 초점을 가져오지 않아 자판이 그대로 있다
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={clear}
-            className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
-          >
-            <ClearIcon filled />
-          </button>
-        </form>
-      </div>
+          <SearchIcon />
+        </button>
+        <input
+          ref={queryRef}
+          type="search"
+          name="query"
+          aria-label={t("add.query")}
+          placeholder={t("add.query")}
+          required
+          maxLength={100}
+          autoFocus
+          enterKeyHint="search"
+          className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        />
+        <button
+          type="button"
+          aria-label={t("add.clear")}
+          title={t("add.clear")}
+          // 초점을 가져오지 않아 자판이 그대로 있다
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={clear}
+          className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
+        >
+          <ClearIcon filled />
+        </button>
+      </form>
 
       <div
         className={cn(
@@ -208,6 +196,7 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
           className={cn(
             // 고른 줄의 배경은 끝에서 8px, 표지는 제목과 같은 16px 에서 시작한다
             "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 transition-opacity",
+            phoneStill.list,
             // 새 결과를 기다리는 동안 옛 결과를 흐리게 둔다. 금방 오면 깜빡이지 않는다
             searching && items && "opacity-50 delay-200",
           )}
@@ -286,13 +275,22 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       {picked.length > 0 && (
         <div className="border-t pt-4">
-          <Button
-            className="h-auto min-h-[48px] w-full py-2 text-base whitespace-normal"
-            onClick={add}
+          {/* 고른 책을 모두 빼면 사라지지만 고른 연도는 창을 닫을 때까지 남는다 */}
+          <YearSplitButton
+            label={t("add.many", { year, count: picked.length })}
+            years={openYears(currentYear(), counts, initialYear)}
+            selected={year}
+            counts={counts}
             busy={adding}
+            onSelect={(next) => {
+              setYear(next);
+              setMessage("");
+            }}
           >
-            {t("add.many", { year, count: picked.length })}
-          </Button>
+            <Button className={addHalf} onClick={add} busy={adding}>
+              {t("add.count", { count: picked.length })}
+            </Button>
+          </YearSplitButton>
         </div>
       )}
       <SourceNote demo={demo} />

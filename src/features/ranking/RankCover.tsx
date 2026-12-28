@@ -7,6 +7,7 @@ import { BookImage } from "@/features/bookshelf/BookImage";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
 import shelf from "@/features/bookshelf/bookshelf.module.css";
 import { imageAt } from "@/features/bookshelf/sharp-image";
+import { spineTextStyle } from "@/features/bookshelf/spine-text";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { topStand } from "./rank-layout";
@@ -80,7 +81,7 @@ export function StandingCover({ book }: { book: BookInfo }) {
             <BookImage src={book.spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />
           ) : (
             book.status !== "pending" && (
-              <span className={shelf.spineText}>
+              <span className={shelf.spineText} style={spineTextStyle(h(0.72), title)}>
                 <span lang={langOf(book)} className={cn(shelf.spineTitle, titleFont(title))}>
                   {title}
                 </span>

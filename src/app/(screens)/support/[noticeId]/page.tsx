@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
-import { PreviousIcon } from "@/components/icons";
+import { BackIcon } from "@/components/icons";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { TitledScreen } from "@/components/TitledScreen";
 import { splitLinks } from "@/features/notices/links";
@@ -46,9 +46,9 @@ export default function NoticePage({ params }: Props) {
 const BackToNotices = () => (
   <Link
     href="/support"
-    className="-ml-[12px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
+    className="-ml-[8px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
   >
-    <PreviousIcon />
+    <BackIcon />
     <T k="profile.support" />
   </Link>
 );

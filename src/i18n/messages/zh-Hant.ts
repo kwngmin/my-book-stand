@@ -165,6 +165,7 @@ export const zhHant: Messages = {
   "add.tryForeign": "搜尋韓國以外出版的書籍",
   "add.nothing": "找不到書籍，換個搜尋字詞試試",
   "add.results": "搜尋結果",
+  "add.count": "加入 {count} 本",
   "add.many": "將 {count} 本加入{year}年",
   "add.done": "已將 {count} 本加入{year}年",
   "add.skipped": "，略過了 {count} 本",

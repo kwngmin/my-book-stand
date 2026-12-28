@@ -40,6 +40,26 @@ export const phoneFullScreen = [
 export const phoneSurface = "phone:bg-popover";
 
 /**
+ * 자판이 올라온 동안 창을 끌어도 화면이 밀리지 않게 한다. iOS Safari 는 자판이 보이는 영역만 줄이면 body 가
+ * overflow: hidden 이어도 그만큼 페이지를 밀 수 있게 풀고(WebKit 버그 240860 · 332417), 자리를 따라가는 창은 한 박자 늦어 흔들린다.
+ * 그래서 스크롤할 것이 없는 자리에서는 세로로 끄는 것을 브라우저가 맡지 않게 한다. 가로 스크롤과 확대는 그대로 되고,
+ * 확대한 동안(data-zoomed)에는 화면을 옮겨 볼 수 있게 푼다
+ */
+export const phoneStill = {
+  overlay: "phone:not-[:has(~[data-zoomed])]:[touch-action:pan-x_pinch-zoom]",
+  /**
+   * 투명도 0 에서 나타나면 그사이 초점을 받은 입력칸 때문에, 자판을 한 번 내릴 때까지 창 안의 목록이 구르지 않고 페이지가 밀린다
+   * (iOS 27.2 에서 0 · 0.01 은 그렇고 0.1 부터는 괜찮았다)
+   */
+  popup: "phone:not-data-zoomed:[touch-action:pan-x_pinch-zoom] phone:data-open:fade-in-20",
+  /** 창 안에서 구르는 목록. 내용이 짧아도 1px 은 구르게 해서, 끌면 페이지가 아니라 목록이 받아 제자리에 머문다 */
+  list: [
+    "phone:relative phone:after:pointer-events-none phone:after:absolute phone:after:top-0 phone:after:left-0",
+    "phone:after:h-[calc(100%+1px)] phone:after:w-px phone:in-data-zoomed:after:hidden",
+  ],
+};
+
+/**
  * 휴대폰에서 화면 위쪽에 뜨는 창(DialogContent 의 className). 글을 쓰는 창이 자판에 밀려 움직이지 않는다.
  * 자판까지 올라와 자리가 모자라면 창 안에서 스크롤된다. 버튼만 있는 확인 창(AlertDialog)은 가운데에 둔다
  */
@@ -57,7 +77,9 @@ export function followVisibleArea(popup: HTMLDivElement | null) {
   const view = window.visualViewport;
   if (!popup || !view) return;
   const fit = () => {
-    if (view.scale > 1.01) return; // 손가락으로 확대한 것은 자판이 아니다
+    const zoomed = view.scale > 1.01;
+    popup.toggleAttribute("data-zoomed", zoomed);
+    if (zoomed) return; // 손가락으로 확대한 것은 자판이 아니다
     popup.style.setProperty("--view-top", `${view.offsetTop}px`);
     popup.style.setProperty("--view-height", `${view.height}px`);
     // 자판이 홈 막대를 덮고 있으면 비울 필요가 없다

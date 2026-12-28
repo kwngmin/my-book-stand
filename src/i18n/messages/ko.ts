@@ -169,6 +169,7 @@ export const ko = {
   "add.tryForeign": "외국도서에서 찾아보기",
   "add.nothing": "찾은 책이 없습니다. 다른 검색어로 찾아보세요",
   "add.results": "검색 결과",
+  "add.count": "{count}권 추가",
   "add.many": "{year}년에 {count}권 추가",
   "add.done": "{year}년에 {count}권을 추가했습니다",
   "add.skipped": ". {count}권은 건너뛰었습니다",

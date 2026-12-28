@@ -188,10 +188,22 @@
   writing-mode: vertical-rl;
   white-space: nowrap;
   line-height: 1;
+  /* 글자는 12px 부터다. 그러면 제목이나 지은이가 잘리는 얇거나 낮은 책만 제목 10px · 지은이 9px 까지 줄인다(--fits 는 1px 또는 0px) */
+  --words: calc(var(--spine) - 26px);
+  --fits: clamp(
+    0px,
+    1px + 999 *
+      min(
+        var(--words) - clamp(12px, var(--t) * 0.5, 16px) * var(--title) - 12px *
+          (var(--author) + min(1, var(--author))),
+        var(--words) * 0.34 - 12px * var(--author)
+      ),
+    1px
+  );
 }
 .spineTitle {
   overflow: hidden;
-  font-size: clamp(10px, calc(var(--t) * 0.5), 16px);
+  font-size: clamp(10px + 2 * var(--fits), calc(var(--t) * 0.5), 16px);
   font-weight: 650;
   letter-spacing: 0.04em;
 }
@@ -199,7 +211,7 @@
   flex: none;
   max-height: 34%;
   overflow: hidden;
-  font-size: clamp(9px, calc(var(--t) * 0.32), 11px);
+  font-size: max(12 * var(--fits), clamp(9px, var(--t) * 0.32, 11px));
   opacity: 0.85;
 }
 
@@ -226,7 +238,7 @@
 .coverTitle {
   display: -webkit-box;
   overflow: hidden;
-  font-size: calc(var(--w) * 0.105);
+  font-size: max(12px, calc(var(--w) * 0.105));
   font-weight: 700;
   line-height: 1.3;
   -webkit-box-orient: vertical;
@@ -240,7 +252,7 @@
   opacity: 0.7;
 }
 .coverAuthor {
-  font-size: calc(var(--w) * 0.06);
+  font-size: max(12px, calc(var(--w) * 0.06));
   opacity: 0.9;
 }
 

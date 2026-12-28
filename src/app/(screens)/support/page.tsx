@@ -4,10 +4,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { TitledScreen } from "@/components/TitledScreen";
+import { buttonVariants } from "@/components/ui/button";
 import { NoticeDate } from "@/features/notices/NoticeDate";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 import { getRepository } from "@/lib/repository";
+import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getT())("profile.support"),
@@ -18,10 +20,11 @@ export default function SupportPage() {
   return (
     <Suspense
       fallback={
-        <TitledScreen title={<T k="profile.support" />} action={<PolicyLink />} busy>
+        <TitledScreen title={<T k="profile.support" />} busy>
           <p className="sr-only">
             <T k="common.loading" />
           </p>
+          <PolicyLink />
           <Head />
           <NoticesSkeleton />
         </TitledScreen>
@@ -38,14 +41,11 @@ const Head = () => (
   </h2>
 );
 
-/**
- * 공지를 내려 봐도 늘 보이게 제목 줄에 둔다. 글자의 오른쪽 끝은 다른 화면의 아이콘 버튼처럼 화면 끝에서 16px 이고,
- * 글자를 크게 해도 제목을 밀어내지 않는다
- */
+/** 공지사항 묶음의 위. 본문의 폭을 다 쓰는 외곽선 버튼이다 */
 const PolicyLink = () => (
   <Link
     href="/privacy"
-    className="touch-bar flex h-(--icon-button) shrink-0 touch-manipulation items-center rounded-md pr-[calc(12px-(48px-var(--icon-button))/2)] pl-[12px] text-[length:min(0.875rem,18px,4.6vw)] font-bold whitespace-nowrap underline underline-offset-4 -outline-offset-2"
+    className={cn(buttonVariants({ variant: "outline", size: "dialog" }), "mt-2 flex w-full text-center")}
   >
     <T k="privacy.title" />
   </Link>
@@ -70,7 +70,8 @@ async function Support() {
   const notices = await (await getRepository()).listNotices();
   return (
     <>
-      <TitledScreen title={<T k="profile.support" />} action={<PolicyLink />}>
+      <TitledScreen title={<T k="profile.support" />}>
+        <PolicyLink />
         <Head />
         {notices.length === 0 ? (
           <p className="py-20 text-center text-muted-foreground">

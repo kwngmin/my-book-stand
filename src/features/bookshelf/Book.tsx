@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { BookImage } from "./BookImage";
 import styles from "./bookshelf.module.css";
 import type { ShelfController } from "./shelf-controller";
+import { spineTextStyle } from "./spine-text";
 import type { ShelfBook } from "./types";
 
 /** 이미지와 글자 대신 그대로 그릴 두 면 */
@@ -96,7 +97,10 @@ export function Book({
       <div className={styles.spine} data-face="spine">
         {faces?.spine}
         {!faces && !spineUrl && book.status !== "pending" && (
-          <span className={styles.spineText}>
+          <span
+            className={styles.spineText}
+            style={spineTextStyle(`${height}px`, title, thickness >= 22 ? book.author : "")}
+          >
             <span lang={langOf(book)} className={cn(styles.spineTitle, titleFont(title))}>
               {title}
             </span>

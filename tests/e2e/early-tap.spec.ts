@@ -120,8 +120,7 @@ for (const phone of [false, true])
       await expect(dialog).toHaveCount(0);
       release();
       await expect(dialog).toBeVisible();
-      if (year) await expect(dialog.getByRole("button", { name: /연도 고르기$/ })).toHaveText(`${year}년`);
-      else await expect(page).toHaveURL(/view=list/);
+      if (!year) await expect(page).toHaveURL(/view=list/);
       await page.waitForTimeout(700);
       expect(await timesShown(page)).toBe(1);
       expect(await page.evaluate(() => history.length)).toBe(visits);
@@ -133,6 +132,13 @@ for (const phone of [false, true])
       await press();
       await expect(dialog).toBeVisible();
       expect(await timesShown(page)).toBe(2);
+      // 연도는 책을 골라야 보인다. 검색 횟수에 걸리지 않게 한쪽에서만 본다
+      if (year && !phone) {
+        await dialog.getByRole("searchbox").fill("1984");
+        await page.keyboard.press("Enter");
+        await dialog.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
+        await expect(dialog.getByRole("button", { name: /연도 고르기$/ })).toHaveText(`${year}년`);
+      }
       await context.close();
     });
 

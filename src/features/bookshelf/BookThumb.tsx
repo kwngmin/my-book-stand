@@ -97,7 +97,7 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
     <span
       lang={langOf(book)}
       className={cn(
-        "line-clamp-4 p-1.5 text-[10px] leading-tight font-bold break-keep",
+        "line-clamp-3 p-1.5 text-[12px] leading-tight font-bold break-keep @min-[48px]:line-clamp-4",
         titleFont(titleOf(book)),
       )}
     >
@@ -108,6 +108,7 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
     <span
       className={cn(
         "book-edge relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px] data-arriving:bg-(--bone) [&[data-arriving]>img]:opacity-0",
+        !coverUrl && "@container",
         framed ? "w-full" : className,
       )}
       style={coverUrl ? undefined : { background: book.color, color: book.ink }}

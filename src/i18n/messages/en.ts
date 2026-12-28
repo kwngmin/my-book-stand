@@ -173,6 +173,7 @@ export const en: Messages = {
   "add.tryForeign": "Search foreign editions",
   "add.nothing": "No books found. Try another search",
   "add.results": "Search results",
+  "add.count": { one: "Add {count} book", other: "Add {count} books" },
   "add.many": { one: "Add {count} book to {year}", other: "Add {count} books to {year}" },
   "add.done": { one: "Added {count} book to {year}", other: "Added {count} books to {year}" },
   "add.skipped": { one: ". Skipped {count} book", other: ". Skipped {count} books" },

@@ -7,14 +7,11 @@ import { KeptScroll } from "./KeptScroll";
 /** 제목 한 줄과 그 아래에서 스크롤되는 내용(고객센터). 자리는 내 서재와 같다 */
 export function TitledScreen({
   title,
-  action,
   busy,
   plainTitle = false,
   children,
 }: {
   title: ReactNode;
-  /** 같은 줄의 오른쪽 끝에 서는 것 */
-  action?: ReactNode;
   /** 위의 줄이 화면의 제목이 아닐 때(돌아가는 링크) */
   plainTitle?: boolean;
   busy?: boolean;
@@ -25,7 +22,6 @@ export function TitledScreen({
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy={busy}>
       <div className={bars.bar}>
         <Title className={cn(barTitle, "flex-1")}>{title}</Title>
-        {action}
       </div>
       <KeptScroll className={cn(bars.underBar, "overflow-y-auto overscroll-contain")}>
         <div className="mx-auto max-w-2xl px-4 pb-8">{children}</div>

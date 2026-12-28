@@ -166,7 +166,9 @@ for (const [name, width, height] of [
   });
 
 for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
-  test(`${lang} 책 추가 창은 제목과 닫기, 연도와 구분, 검색의 세 줄이고 넘치지 않는다`, async ({ page }) => {
+  test(`${lang} 책 추가 창은 제목 · 구분 · 닫기와 검색의 두 줄이고, 책을 고르면 아래에 연도와 추가가 나란히 선다`, async ({
+    page,
+  }) => {
     await actAs(page, "demo-reader-16", lang);
     for (const [width, height] of [
       [280, 653],
@@ -191,7 +193,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
           dialog: edges(el),
           title: edges(el.querySelector("h2")!),
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
-          year: edges(el.querySelector("[aria-haspopup]")!),
+          titleFits: el.querySelector("h2")!.scrollWidth <= el.querySelector("h2")!.clientWidth,
           origins: origins.map(edges),
           fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight === 40),
           search: edges(search),
@@ -201,37 +203,53 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
             el.querySelector("[data-slot=dialog-close] path")!.getAttribute("d"),
         };
       });
-      const { dialog, title, close, year, origins, search, clear } = seen;
-      expect(title.right).toBeLessThanOrEqual(close.left);
-      expect((title.top + title.bottom) / 2).toBeCloseTo((close.top + close.bottom) / 2, 0);
-      expect(close.bottom).toBeLessThanOrEqual(year.top);
-      // 연도의 글자는 제목과 같은 자리에서 시작하고, 구분은 검색창과 오른쪽 끝이 같다
-      expect(year.left + 15).toBeCloseTo(title.left, 0);
-      expect(origins[1]!.right).toBeCloseTo(search.right, 0);
-      expect(origins[0]!.left - year.right).toBeGreaterThanOrEqual(4);
+      const { dialog, title, close, origins, search, clear } = seen;
+      // 제목 바로 옆에 구분이, 오른쪽 끝에 닫기가 한 줄로 선다. 아무것도 잘리지 않는다
+      const middle = ({ top, bottom }: { top: number; bottom: number }) => (top + bottom) / 2;
+      expect(seen.titleFits).toBe(true);
+      expect(origins[0]!.left - title.right).toBeGreaterThanOrEqual(8);
+      expect(origins[0]!.left - title.right).toBeLessThanOrEqual(12);
+      expect(origins[1]!.right).toBeLessThanOrEqual(close.left);
+      for (const part of [title, origins[0]!]) expect(middle(part)).toBeCloseTo(middle(close), 0);
+      expect(search.top - origins[0]!.bottom).toBeGreaterThanOrEqual(12);
       expect(search.right).toBeLessThanOrEqual(dialog.right);
-      expect((year.top + year.bottom) / 2).toBeCloseTo((origins[0]!.top + origins[0]!.bottom) / 2, 0);
-      expect(year.bottom).toBeLessThanOrEqual(search.top);
       expect(seen.fits).toBe(true);
       expect(clear.right - clear.left).toBeGreaterThanOrEqual(48);
       expect(clear.bottom - clear.top).toBeGreaterThanOrEqual(48);
       expect(seen.sameIcon).toBe(false);
-      if (width !== 280) continue;
-      // 키보드로도 보이는 순서대로 간다
-      await page.locator("[role=dialog] [aria-haspopup]").focus();
-      for (const origin of ["first", "last"] as const) {
-        await page.keyboard.press("Tab");
-        await expect(page.locator("[data-origin]")[origin]()).toBeFocused();
-      }
-      // 연도를 바꿔도 국내/외국은 제자리다
+      // 구분을 바꿔도 제자리다. 검색 횟수에 걸리지 않게 말은 지워 둔다
+      await page.getByRole("searchbox").fill("");
       const groups = page.getByRole("dialog").locator("[data-origin]");
-      const boxes = () => Promise.all([groups.first().boundingBox(), groups.last().boundingBox()]);
-      const before = await boxes();
-      await page.locator("[role=dialog] [aria-haspopup]").click();
+      const lefts = () => groups.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().left));
+      const before = await lefts();
+      await groups.last().click();
+      await groups.first().click();
+      expect(await lefts()).toEqual(before);
+      if (width !== 280) continue;
+
+      await page.getByRole("searchbox").fill("1984");
+      await page.keyboard.press("Enter");
+      await page.getByRole("dialog").getByRole("list").getByRole("button").first().click();
+      const year = page.locator("[role=dialog] [aria-haspopup]");
+      const halves = await year.evaluate((el) => {
+        const both = [...el.parentElement!.children] as HTMLElement[];
+        return both.map((half) => ({
+          ...(half.getBoundingClientRect().toJSON() as DOMRect),
+          fits: half.scrollWidth <= half.clientWidth,
+        }));
+      });
+      expect(halves).toHaveLength(2);
+      expect(halves[1]!.left - halves[0]!.right).toBeCloseTo(2, 0);
+      expect(halves[1]!.right).toBeLessThanOrEqual(width);
+      for (const half of halves) {
+        expect(half.fits).toBe(true);
+        expect(half.height).toBeGreaterThanOrEqual(48);
+        expect(half.top).toBe(halves[0]!.top);
+      }
+      await year.click();
       await page.locator("[data-year-list] button", { hasText: "2024" }).click();
       await expect(page.locator("[data-year-list]")).toHaveCount(0);
-      await expect(page.locator("[role=dialog] [aria-haspopup]")).toContainText("2024");
-      expect(await boxes()).toEqual(before);
+      await expect(year).toContainText("2024");
     }
   });
 
@@ -280,7 +298,7 @@ for (const [name, width, height] of [
     await page.getByRole("searchbox").fill("햄릿");
     await page.keyboard.press("Enter");
     await shown.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
-    await page.getByRole("button", { name: "1987년에 1권 추가" }).click();
+    await page.getByRole("group", { name: "1987년에 1권 추가" }).getByRole("button").last().click();
     await expect(page.getByRole("option")).toHaveCount(1);
     await expect(shown).toHaveCount(0);
     const all = [2026, 2025, 2024, 2023, 1987];
@@ -293,6 +311,9 @@ for (const [name, width, height] of [
     await expect(rows).toHaveCount(0);
     // 책 추가 창
     await page.getByRole("button", { name: "책 추가", exact: true }).click();
+    await shown.getByRole("searchbox").fill("1984");
+    await page.keyboard.press("Enter");
+    await shown.getByRole("list").getByRole("button").first().click();
     await shown.getByRole("button", { name: "2026년, 연도 고르기" }).click();
     await listed(all);
     await closeYears();
