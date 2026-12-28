@@ -3,7 +3,13 @@
 import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
-import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
+import {
+  followVisibleArea,
+  phoneFullScreen,
+  phoneStill,
+  phoneSurface,
+  usePhone,
+} from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { addHalf, YearSplitButton } from "@/components/YearSplitButton";
 import { Button } from "@/components/ui/button";
@@ -46,8 +52,12 @@ export function AddBookDialog(props: AddBookDialogProps) {
     >
       <DialogContent
         ref={followVisibleArea}
-        overlayClassName={phoneSurface}
-        className={cn("flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg", phoneFullScreen)}
+        overlayClassName={cn(phoneSurface, phoneStill.overlay)}
+        className={cn(
+          "flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg",
+          phoneFullScreen,
+          phoneStill.popup,
+        )}
       >
         <AddBookForm {...props} />
       </DialogContent>
@@ -186,6 +196,7 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
           className={cn(
             // 고른 줄의 배경은 끝에서 8px, 표지는 제목과 같은 16px 에서 시작한다
             "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 transition-opacity",
+            phoneStill.list,
             // 새 결과를 기다리는 동안 옛 결과를 흐리게 둔다. 금방 오면 깜빡이지 않는다
             searching && items && "opacity-50 delay-200",
           )}
