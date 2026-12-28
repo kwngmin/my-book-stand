@@ -36,6 +36,8 @@ export interface CoverFlowHandle {
   reveal: (id: string) => void;
   /** 이 책까지 책장을 민다 */
   goTo: (id: string) => void;
+  /** 옆의 책으로 넘긴다 */
+  step: (by: 1 | -1) => void;
   /** 곧 펼칠 책의 표지를 미리 받는다 */
   preload: (id: string, coverUrl: string) => void;
   /** 움직임이 멎을 때까지 기다린다 */
@@ -143,6 +145,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
       show: () => controller.showRow(),
       reveal: (id) => controller.reveal(id),
       goTo: (id) => controller.goTo(id),
+      step: (by) => controller.stepBy(by),
       preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
       currentId: () => controller.currentId,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { EarlyPress } from "@/components/EarlyPress";
 import { CloseIcon } from "@/components/icons";
 import { MemoOpening } from "@/features/bookshelf/memo-opening";
 import { StarRating } from "@/features/bookshelf/StarRating";
@@ -76,6 +77,17 @@ export function MemoScene() {
     if (focus) requestAnimationFrame(() => (next ? closer : cover).current?.focus({ preventScroll: true }));
   };
 
+  /** 스크립트가 붙기 전에 누른 별. 마지막에 누른 점수가 남고, 이미 준 점수만 눌렀으면 지운다 */
+  const rateEarly = (pressed: string[]) => {
+    const last = Number(pressed.at(-1));
+    if (last) setRating(pressed.every((each) => Number(each) === rating) ? null : last);
+  };
+
+  /** 스크립트가 붙기 전에 누른 표지. 그사이 저절로 펼쳐졌으면 그대로 둔다 */
+  const openEarly = () => {
+    if (!touched.current) turn(true, document.activeElement === cover.current);
+  };
+
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -107,26 +119,32 @@ export function MemoScene() {
       className={styles.notes}
       aside={
         <div className={styles.rate}>
-          <StarRating title={NOTED.title} value={rating} onRate={setRating} />
+          <EarlyPress opensNothing onEarlyPress={rateEarly}>
+            {(type) => <StarRating title={NOTED.title} value={rating} onRate={setRating} type={type} />}
+          </EarlyPress>
         </div>
       }
     >
       <div className={flip.place}>
         <div ref={frame} className={flip.frame}>
           <div ref={shade} className={flip.glow} style={{ opacity: 0 }} />
-          <button
-            ref={cover}
-            type="button"
-            className={flip.cover}
-            style={{ "--c": NOTED.color } as CSSProperties}
-            aria-label={t("intro.memoOpen", { title: NOTED.title })}
-            inert={open}
-            onClick={(event) => turn(true, event.detail === 0)}
-          >
-            <span ref={face} className={flip.face}>
-              <SampleCover sample={NOTED} at="memo" />
-            </span>
-          </button>
+          <EarlyPress onEarlyPress={openEarly}>
+            {(type) => (
+              <button
+                ref={cover}
+                type={type}
+                className={flip.cover}
+                style={{ "--c": NOTED.color } as CSSProperties}
+                aria-label={t("intro.memoOpen", { title: NOTED.title })}
+                inert={open}
+                onClick={(event) => turn(true, event.detail === 0)}
+              >
+                <span ref={face} className={flip.face}>
+                  <SampleCover sample={NOTED} at="memo" />
+                </span>
+              </button>
+            )}
+          </EarlyPress>
           {/* 다 뒤집힌 뒤에 MemoOpening 이 드러낸다 */}
           <div ref={surface} className={flip.surface} style={{ visibility: "hidden" }} />
           <div ref={leaf} className={flip.leaf} style={{ visibility: "hidden" }} aria-hidden>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { EarlyPress } from "@/components/EarlyPress";
 import { NextIcon, PreviousIcon } from "@/components/icons";
 import {
   CoverFlow,
@@ -68,26 +69,44 @@ export function IntroShelf({ year }: { year: number }) {
   useEffect(() => {
     if (ready) flowRef.current?.goTo(OPENED_ID);
   }, [ready]);
+  /** 스크립트가 붙기 전에 누른 것. 몇 번을 눌렀든 처음 펼칠 책에서 마지막에 누른 쪽으로 한 권만 넘긴다 */
+  const stepEarly = (pressed: string[]) => {
+    const by = Number(pressed.at(-1));
+    if (by) flowRef.current?.step(by < 0 ? -1 : 1);
+  };
   return (
     <div ref={stageRef} className={styles.stage}>
       <div ref={rulerRef} className={styles.ruler} aria-hidden />
       <div className={styles.wall} />
       <div className={styles.beam} />
-      {size && scene ? (
-        <CoverFlow shelf={{ year, books }} size={size} visible focus={FOCUS} handle={flowRef} scene={scene} />
-      ) : (
-        <>
-          <StillRow />
-          <Label
-            book={OPENED_BOOK}
-            settled={false}
-            atStart={false}
-            atEnd={false}
-            step={() => {}}
-            onRate={rate}
-          />
-        </>
-      )}
+      {/* 이름표는 커버플로우가 서면서 새로 그려진다. 누른 것을 잃지 않게 폼은 그 바깥에 둔다 */}
+      <EarlyPress opensNothing onEarlyPress={stepEarly}>
+        {(type) =>
+          size && scene ? (
+            <CoverFlow
+              shelf={{ year, books }}
+              size={size}
+              visible
+              focus={FOCUS}
+              handle={flowRef}
+              scene={scene}
+            />
+          ) : (
+            <>
+              <StillRow />
+              <Label
+                book={OPENED_BOOK}
+                settled={false}
+                atStart={false}
+                atEnd={false}
+                step={() => {}}
+                onRate={rate}
+                type={type}
+              />
+            </>
+          )
+        }
+      </EarlyPress>
       <div className={styles.shade} />
       <Lamp className={styles.lamp} />
     </div>
@@ -104,13 +123,21 @@ const StillRow = () => (
 
 type Rate = (id: string, rating: number | null) => void;
 
+interface LabelProps extends FlowLabel {
+  onRate: Rate;
+  /** EarlyPress 에서 받은 것. 커버플로우와 함께 그려질 때는 이미 붙어 있다 */
+  type?: "button" | "submit";
+}
+
 /** 선반 앞의 이름표. 펼친 책의 제목과 별점, 옆의 책으로 넘기는 화살표 */
-function Label({ book, settled, atStart, atEnd, step, onRate }: FlowLabel & { onRate: Rate }) {
+function Label({ book, settled, atStart, atEnd, step, onRate, type = "button" }: LabelProps) {
   const t = useT();
   const on = settled ? "" : undefined;
   const arrow = (by: 1 | -1, atEdge: boolean) => (
     <button
-      type="button"
+      type={type}
+      name="press"
+      value={by}
       aria-label={t(by < 0 ? "shelf.previous" : "shelf.next")}
       // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
       aria-disabled={atEdge}

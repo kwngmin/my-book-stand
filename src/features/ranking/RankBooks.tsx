@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { EarlyPress } from "@/components/EarlyPress";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { addBooks } from "@/features/bookshelf/actions";
 import { openYears } from "@/features/bookshelf/limits";
@@ -70,6 +71,14 @@ export function RankBooks({ items, year, thisYear, shelfId, own: coming, childre
     setOpen(true);
   };
 
+  /** 스크립트가 붙기 전에 누른 카드. 여러 장이면 마지막 것만 연다 */
+  const openEarly = (pressed: string[]) => {
+    const isbn13 = pressed.at(-1);
+    const item = items.find(({ book }) => book.isbn13 === isbn13);
+    const card = document.querySelector<HTMLElement>(`[data-rank-book][value="${item?.book.isbn13}"]`);
+    if (item && card) openBook(item, card);
+  };
+
   /** 누른 때의 연도에 추가한다 */
   const add = async ({ book }: RankItem, year: number) => {
     const key = addingKey(shelfId, year, book.isbn13);
@@ -93,7 +102,8 @@ export function RankBooks({ items, year, thisYear, shelfId, own: coming, childre
 
   return (
     <OpenContext value={openBook}>
-      {children}
+      {/* 카드가 많아 폼 하나로 모두 감싼다 */}
+      <EarlyPress onEarlyPress={openEarly}>{() => children}</EarlyPress>
       <RankBookDialog
         open={open}
         onOpenChange={setOpen}

@@ -1,5 +1,6 @@
 "use client";
 
+import { EarlyPress } from "@/components/EarlyPress";
 import { NewerIcon, OlderIcon } from "@/components/icons";
 import { YearSelect } from "@/components/YearSelect";
 import { useT } from "@/i18n/client";
@@ -25,25 +26,37 @@ export function YearPicker({ years, selected, counts, visible, onSelect, onInten
     { label: t("year.newer"), Icon: NewerIcon, year: years.findLast((year) => year > selected) },
   ];
 
+  /** 스크립트가 붙기 전에 누른 것. 몇 번을 눌렀든 마지막에 누른 쪽으로 한 해만 옮긴다 */
+  const stepEarly = (pressed: string[]) => {
+    const year = Number(pressed.at(-1));
+    if (year) onSelect(year);
+  };
+
   return (
     <div role="group" aria-label={t("year.title")} className="flex h-full items-center">
       <YearSelect {...{ years, selected, counts, visible, onSelect }} />
-      {steps.map(({ label, Icon, year }) => (
-        <button
-          key={label}
-          type="button"
-          aria-label={label}
-          title={label}
-          // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
-          aria-disabled={year === undefined}
-          onClick={() => year !== undefined && onSelect(year)}
-          onPointerEnter={() => year !== undefined && onIntent(year)}
-          onFocus={() => year !== undefined && onIntent(year)}
-          className="touch-bar grid size-(--icon-button) shrink-0 phone:hidden touch-manipulation place-items-center rounded-full state-circle text-muted-foreground select-none not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
-        >
-          <Icon />
-        </button>
-      ))}
+      <EarlyPress opensNothing onEarlyPress={stepEarly}>
+        {(type) =>
+          steps.map(({ label, Icon, year }) => (
+            <button
+              key={label}
+              type={type}
+              name="press"
+              value={year ?? ""}
+              aria-label={label}
+              title={label}
+              // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
+              aria-disabled={year === undefined}
+              onClick={() => year !== undefined && onSelect(year)}
+              onPointerEnter={() => year !== undefined && onIntent(year)}
+              onFocus={() => year !== undefined && onIntent(year)}
+              className="touch-bar grid size-(--icon-button) shrink-0 phone:hidden touch-manipulation place-items-center rounded-full state-circle text-muted-foreground select-none not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-35"
+            >
+              <Icon />
+            </button>
+          ))
+        }
+      </EarlyPress>
     </div>
   );
 }

@@ -20,10 +20,12 @@ interface StarRatingProps {
   onRate: (rating: number | null) => void;
   /** 목록보기의 별(30px). 아니면 둘레에서 정한 --star · --star-hit 크기로 그린다 */
   compact?: boolean;
+  /** EarlyPress 로 감쌌을 때 거기서 받은 것 */
+  type?: "button" | "submit";
 }
 
 /** 1점 단위 5점 만점. 같은 점수를 다시 누르면 지운다 */
-export function StarRating({ title, value, onRate, compact = false }: StarRatingProps) {
+export function StarRating({ title, value, onRate, compact = false, type = "button" }: StarRatingProps) {
   const t = useT();
   /** 방금 준 점수. 효과가 끝나면 null */
   const [burst, setBurst] = useState<{ rating: number; id: number } | null>(null);
@@ -54,7 +56,9 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
       {STARS.map((n) => (
         <button
           key={n}
-          type="button"
+          type={type}
+          name="press"
+          value={n}
           aria-pressed={value === n}
           aria-label={t(value === n ? "rating.clear" : "rating.give", { rating: n })}
           onClick={() => rate(n)}
