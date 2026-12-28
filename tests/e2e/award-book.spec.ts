@@ -155,6 +155,15 @@ test("독서기록부에 있는 책은 추가됨으로 보이고 누를 수 없�
   await expect(addButton(page)).toHaveText("추가됨");
   await expect(addButton(page)).toBeDisabled();
   await expect(yearHalf(page)).toHaveText("2023년");
+  // 꺼진 색은 글자색의 10%와 38%다. 버튼 전체를 흐리게 하지 않고, 켜져 있는 연도 쪽은 그대로다
+  const look = (half: ReturnType<typeof addButton>) =>
+    half.evaluate((el) => {
+      const { color, backgroundColor, opacity } = getComputedStyle(el);
+      const alpha = (value: string) => Number(/\/ ([\d.]+)\)$/.exec(value)?.[1] ?? 1);
+      return { ink: alpha(color), back: alpha(backgroundColor), opacity };
+    });
+  expect(await look(addButton(page))).toEqual({ ink: 0.38, back: 0.1, opacity: "1" });
+  expect(await look(yearHalf(page))).toEqual({ ink: 1, back: 1, opacity: "1" });
 });
 
 /** 이 연도의 순위에서 아직 추가하지 않은 첫 책을 연다 */

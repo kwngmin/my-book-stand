@@ -35,9 +35,9 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
             // 초점을 가져오지 않아 자판이 그대로 있다
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChange(value)}
-            // 글자는 label large(14px, 500), 좌우 여백은 16px. 누르는 자리는 48px. 가장 좁은 휴대폰에서만 여백을 줄여 한 줄에 둔다
+            // 글자는 label large(14px, 500), 좌우 여백은 16px. 누르는 자리는 48px. 좁은 휴대폰에서는 여백을 줄여 제목과 한 줄에 둔다
             className={cn(
-              "flex h-[40px] touch-target touch-manipulation items-center justify-center rounded-[20px] px-[16px] text-[14px] leading-[20px] font-medium tracking-[0.1px] whitespace-nowrap max-[319px]:px-[12px] select-none focus-visible:z-10",
+              "flex h-[40px] min-w-[48px] touch-target touch-manipulation items-center justify-center rounded-[20px] px-[16px] text-[14px] leading-[20px] font-medium tracking-[0.1px] whitespace-nowrap max-[359px]:px-[12px] max-[319px]:px-[6px] select-none focus-visible:z-10",
               // 모서리와 색만 바뀌어 옆의 것을 밀지 않는다
               "transition-[border-radius,background-color,color] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
               i === 0

@@ -114,65 +114,63 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
   return (
     <>
-      {/* 닫기 버튼을 비켜난다 */}
-      <div className="flex min-h-6 shrink-0 items-center pr-10">
-        <DialogTitle className="text-[length:min(1.125rem,24px,5.6vw)] leading-[calc(24/18)] font-bold">
+      {/*
+        닫기 버튼을 비켜난다. 줄의 가운데는 닫기 버튼과 같고, 40px 인 국내/외국은 위로 8px 넘어간다.
+        가장 좁은 휴대폰에서도 다섯 언어가 한 줄에 들어가게 제목은 폭을 따라 작아진다
+      */}
+      <div className="-mt-2 flex h-[40px] shrink-0 items-center gap-[12px] pr-9 max-[359px]:gap-[8px]">
+        <DialogTitle className="min-w-0 truncate text-[length:min(1.125rem,24px,5.4vw)] leading-[calc(24/18)] font-bold">
           {t("add.title")}
         </DialogTitle>
         <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
+        <OriginPicker
+          ref={originsRef}
+          origin={origin}
+          onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
+        />
       </div>
 
-      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
-      <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        {/* 국내/외국은 검색창과 같은 오른쪽 끝에 선다 */}
-        <div className="flex min-w-0 items-center justify-end">
-          <OriginPicker
-            ref={originsRef}
-            origin={origin}
-            onChange={(next) => changeOrigin(next, queryRef.current?.value ?? "")}
-          />
-        </div>
-        <form
-          role="search"
-          onSubmit={submit}
-          // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-          className="flex h-[48px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+      {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다 */}
+      <form
+        role="search"
+        onSubmit={submit}
+        // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
+        className="-mx-1 flex h-[48px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+      >
+        {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
+        <button
+          type="submit"
+          aria-label={t("add.search")}
+          title={t("add.search")}
+          disabled={searching}
+          className={cn(searchButton, "not-disabled:hover:text-foreground")}
         >
-          {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
-          <button
-            type="submit"
-            aria-label={t("add.search")}
-            title={t("add.search")}
-            disabled={searching}
-            className={cn(searchButton, "not-disabled:hover:text-foreground")}
-          >
-            <SearchIcon />
-          </button>
-          <input
-            ref={queryRef}
-            type="search"
-            name="query"
-            aria-label={t("add.query")}
-            placeholder={t("add.query")}
-            required
-            maxLength={100}
-            autoFocus
-            enterKeyHint="search"
-            className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-          />
-          <button
-            type="button"
-            aria-label={t("add.clear")}
-            title={t("add.clear")}
-            // 초점을 가져오지 않아 자판이 그대로 있다
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={clear}
-            className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
-          >
-            <ClearIcon filled />
-          </button>
-        </form>
-      </div>
+          <SearchIcon />
+        </button>
+        <input
+          ref={queryRef}
+          type="search"
+          name="query"
+          aria-label={t("add.query")}
+          placeholder={t("add.query")}
+          required
+          maxLength={100}
+          autoFocus
+          enterKeyHint="search"
+          className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        />
+        <button
+          type="button"
+          aria-label={t("add.clear")}
+          title={t("add.clear")}
+          // 초점을 가져오지 않아 자판이 그대로 있다
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={clear}
+          className={cn(searchButton, "hover:text-foreground peer-placeholder-shown:hidden")}
+        >
+          <ClearIcon filled />
+        </button>
+      </form>
 
       <div
         className={cn(
