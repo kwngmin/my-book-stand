@@ -16,6 +16,7 @@ import { noteChanged } from "@/components/fresh-screens";
 import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
+import { endSplash } from "@/components/entry";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
@@ -257,14 +258,27 @@ export function StandScreen(props: StandScreenProps) {
     [shelf],
   );
 
-  const rehearsal = useMemoRehearsal(() => {
-    if (inLibrary || listing || noting) return null;
-    for (const book of shelf.books) {
-      const cover = flowRef.current?.coverOf(book.id);
-      if (cover) return { target: { year: shelf.year, book }, cover };
-    }
-    return null;
-  });
+  // 새로 들어와 로고가 떠 있으면(components/entry.ts) 첫 화면의 그림까지 준비된 뒤에 걷는다. 펼칠 책이 없으면 바로 걷는다
+  const prepared = async () => {
+    await flowRef.current?.prepareImages();
+    endSplash();
+  };
+  const isEmpty = shelf.books.length === 0;
+  useEffect(() => {
+    if (isEmpty) endSplash();
+  }, [isEmpty]);
+
+  const rehearsal = useMemoRehearsal(
+    () => {
+      if (inLibrary || listing || noting) return null;
+      for (const book of shelf.books) {
+        const cover = flowRef.current?.coverOf(book.id);
+        if (cover) return { target: { year: shelf.year, book }, cover };
+      }
+      return null;
+    },
+    () => void prepared(),
+  );
 
   // 책 꽂기 창은 공통 틀에 있다. 순위에 가 있는 동안에도 꽂은 책을 받을 수 있게 떠날 때 지우지 않는다
   const addBooks = useAddBooks();

@@ -1,0 +1,24 @@
+/* 첫 HTML 에 담겨 있고, html 의 data-splash 를 entry.ts 의 스크립트가 적을 때만 보인다 */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: none;
+  place-items: center;
+  background: var(--background);
+  /* 걷힐 때 아래 화면을 다시 그리지 않고 이 층만 옅어진다 */
+  will-change: opacity;
+}
+:global(html[data-splash]) .splash {
+  display: grid;
+}
+:global(html[data-splash="off"]) .splash {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-splash="off"]) .splash {
+    transition: none;
+  }
+}

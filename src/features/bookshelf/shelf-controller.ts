@@ -27,6 +27,8 @@ const BROWSE_REST_MS = 120;
 const CAPTION_AT = 0.3;
 /** 메모가 다 닫히고 이만큼(ms) 지나야 미뤄 둔 그림을 끼운다. 닫히는 마지막 프레임이나 곧바로 다시 누른 것과 겹치지 않는다 */
 const RELEASE_MS = 250;
+/** 첫 화면을 준비할 때 옆 책들의 그림을 이만큼(ms)까지 기다린다 */
+const NEIGHBORS_MS = 400;
 
 export interface ShelfView {
   window: ShelfWindow;
@@ -287,6 +289,18 @@ export class ShelfController {
         this.sharpener.hold(false);
         this.settle();
       }, RELEASE_MS);
+  }
+
+  /** 펼친 책의 그림을 받아 해독해 둔다. 옆 책들의 표지 · 책등은 그 뒤로 NEIGHBORS_MS 까지만 기다린다 */
+  async prepareImages() {
+    const decode = (root: HTMLElement | null | undefined) =>
+      Promise.allSettled([...(root?.querySelectorAll("img") ?? [])].map((image) => image.decode()));
+    await this.sharpener.loaded(false);
+    await decode(this.nodes.get(this.motion.openId ?? "")?.cover);
+    await Promise.race([
+      this.sharpener.loaded(true).then(() => decode(this.track)),
+      new Promise((resolve) => setTimeout(resolve, NEIGHBORS_MS)),
+    ]);
   }
 
   whenIdle() {

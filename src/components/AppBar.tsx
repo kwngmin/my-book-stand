@@ -5,15 +5,7 @@ import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { LanguagePicker } from "./LanguagePicker";
-
-/** 글자만 있는 로고. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘에만 둔다 */
-function Logo() {
-  return (
-    <span className="flex h-[20px] items-center text-[17px] leading-none font-extrabold tracking-[-0.03em]">
-      My<span className="text-gold">Book</span>Standard
-    </span>
-  );
-}
+import { Logo } from "./Logo";
 
 /**
  * 아직 다듬는 중인 서비스임을 알린다. 아주 좁은 화면에서는 로고의 오른쪽 어깨에 얹는다.
