@@ -5,7 +5,8 @@ import { SERVICE_NAME_LATIN } from "./service-name";
 export const zhHant: Messages = {
   "app.name": SERVICE_NAME_LATIN,
   "app.description": "依年份記下讀過的書，你的線上讀書紀錄",
-  "app.home": `${SERVICE_NAME_LATIN} 首頁`,
+  "app.beta": "測試版",
+  "app.home": `${SERVICE_NAME_LATIN} 測試版 首頁`,
   "app.demo": "這是範例資料。書籍圖片、紀錄和排名皆為虛構",
   "app.demoRealBooks": "這是範例讀書紀錄。書籍為 YES24 的真實資訊，紀錄為虛構",
   "common.close": "關閉",

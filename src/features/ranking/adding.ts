@@ -11,7 +11,6 @@ export type AddStatus = Adding | { state: "added" | "full" };
 
 /** 어워드를 그릴 때 읽은 내 독서기록부. 본인의 화면에만 온다 */
 export interface OwnBooks {
-  years: number[];
   /** 책이 있는 연도의 권수 */
   counts: Readonly<Record<number, number>>;
   /** 순위에 있는 책을 추가한 연도들. 열쇠는 isbn13 */
@@ -66,20 +65,6 @@ export function noteRemoved(shelfId: string, { year, books: before }: ShelfYear,
   const key = shelfKey(shelfId, year);
   const left = (all.shelves[key] ?? isbnsOf(before)).filter((each) => each !== isbn13);
   update({ shelves: { ...all.shelves, [key]: left } });
-}
-
-/** 고를 수 있는 연도. 순위가 있는 연도와 내 독서기록부에 있는 연도이고, 최근 연도부터다 */
-export function yearChoices(
-  { shelves }: Store,
-  shelfId: string | null,
-  own: OwnBooks | null,
-  years: readonly number[],
-) {
-  const mine = Object.keys(shelves).flatMap((key) => {
-    const [owner, year] = key.split("/");
-    return owner === shelfId ? [Number(year)] : [];
-  });
-  return [...new Set([...years, ...(own?.years ?? []), ...mine])].sort((a, b) => b - a);
 }
 
 /** 그 연도에 이 책을 추가할 수 있는지. 아직 내 독서기록부를 받지 못했으면 추가할 수 있다고 본다(서버가 다시 확인한다) */

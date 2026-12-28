@@ -214,3 +214,61 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       expect(seen.sameIcon).toBe(false);
     }
   });
+
+for (const [name, width, height] of [
+  ["시트", 390, 844],
+  ["메뉴", 1440, 900],
+] as const)
+  test(`${name}에는 올해부터 1950년까지 다 있고, 기록부에 없던 해에 추가하면 그 해가 생긴다`, async ({
+    page,
+  }) => {
+    test.setTimeout(40_000);
+    await page.setViewportSize({ width, height });
+    // 가려진 기록부에도 창이 남아 있다
+    const shown = page.locator("[data-slot=dialog-content]:visible").first();
+    const part = shown.getByRole("group", { includeHidden: true }).locator("> *");
+    const rows = page.locator("[data-year-list]").last().locator("[role=menuitemradio], li button");
+    const all = Array.from({ length: 2026 - 1950 + 1 }, (_, i) => 2026 - i);
+    const choice = (value: number) => rows.filter({ hasText: new RegExp(`^${value}년`) });
+    const seen = (value: number) =>
+      choice(value).evaluate((el) => {
+        const [row, list] = [el, el.closest("[data-year-list]")!].map((each) => each.getBoundingClientRect());
+        return row!.top >= list!.top - 0.5 && row!.bottom <= list!.bottom + 0.5;
+      });
+    // 로그인하지 않아도 같다
+    for (const user of [null, name === "시트" ? "demo-reader-22" : "demo-reader-23"]) {
+      if (user) await actAs(page, user);
+      if (user) await page.goto("/");
+      if (user) await page.getByRole("link", { name: "어워드" }).click();
+      else await page.goto("/rank");
+      await expect(page.locator("[data-rank-book]:visible").first()).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await page.locator("[data-rank-book]:visible").first().click();
+      await page.waitForTimeout(400);
+      await part.first().click();
+      await expect(rows).toHaveCount(all.length);
+      expect((await rows.allTextContents()).map((text) => parseInt(text))).toEqual(all);
+      expect(await seen(2026)).toBe(true);
+      await choice(1987).click();
+      await expect(part.first()).toHaveText("1987년");
+      // 멀리 있는 해를 골랐으면 그 해가 보이게 연다
+      await part.first().click();
+      await expect(choice(1987)).toBeFocused();
+      expect(await seen(1987)).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(rows).toHaveCount(0);
+    }
+    await part.last().click();
+    await expect(part.last()).toHaveText("추가됨");
+    await part.first().click();
+    await expect(choice(1987)).toContainText("추가됨");
+    await page.keyboard.press("Escape");
+    await expect(rows).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(shown).toHaveCount(0);
+    await page.getByRole("link", { name: "기록부" }).click();
+    await page.getByRole("button", { name: "2026년, 연도 고르기" }).click();
+    await expect(choice(1987)).toContainText("1권");
+    await choice(1987).click();
+    await expect(page.getByRole("option")).toHaveCount(1);
+  });

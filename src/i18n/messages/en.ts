@@ -4,7 +4,8 @@ import { SERVICE_NAME_LATIN } from "./service-name";
 export const en: Messages = {
   "app.name": SERVICE_NAME_LATIN,
   "app.description": "An online book log for the books you read, year by year",
-  "app.home": `${SERVICE_NAME_LATIN} home`,
+  "app.beta": "Beta",
+  "app.home": `${SERVICE_NAME_LATIN} Beta home`,
   "app.demo": "Sample data. Book images, records and rankings are made up",
   "app.demoRealBooks": "Sample book log. Book details are real, from YES24; the records are made up",
   "common.close": "Close",

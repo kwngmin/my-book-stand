@@ -89,3 +89,50 @@ test("프로필 메뉴를 연 채로 뒤로 가면 메뉴가 닫힌다", async (
   await expect(page).toHaveURL(/\/rank/);
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
+
+test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼, 출처 문구와 겹치지 않는다", async ({ page }) => {
+  test.setTimeout(40_000);
+  const BETA = {
+    ko: ["베타", "마이북스탠다드 베타 처음으로"],
+    en: ["Beta", "MyBookStandard Beta home"],
+    "zh-Hans": ["测试版", "MyBookStandard 测试版 首页"],
+    "zh-Hant": ["測試版", "MyBookStandard 測試版 首頁"],
+    ja: ["ベータ", "MyBookStandard ベータ ホーム"],
+  };
+  await actAs(page, "demo-reader-1");
+  for (const [lang, [word, name]] of Object.entries(BETA)) {
+    await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+    await page.goto("/support");
+    await expect(page.getByRole("link", { name, exact: true })).toContainText(word!);
+    await expect(page.locator("header button")).toHaveCount(2);
+    for (const [width, height] of [
+      [280, 653],
+      [320, 568],
+      [372, 740],
+      [390, 844],
+      [540, 400],
+      [640, 800],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const seen = await page.evaluate(() => {
+        document.querySelector("header button .truncate")!.textContent = "가나다라마바사아자차카타";
+        const box = (el: Element) => el.getBoundingClientRect();
+        const [language, profile] = [...document.querySelectorAll("header button")].map(box);
+        const beta = box(document.querySelector("[data-beta]")!);
+        const bar = box(document.querySelector("header")!);
+        const note = box(document.querySelector("footer p")!);
+        return {
+          clear:
+            beta.right <= language!.left && language!.right <= profile!.left && profile!.right <= innerWidth,
+          inside: beta.top >= bar.top && beta.bottom <= bar.bottom,
+          note: note.top >= bar.bottom || (beta.right <= note.left && note.right <= language!.left),
+          name: document.querySelector("header button .truncate")!.clientWidth,
+        };
+      });
+      const where = `${lang} ${width}`;
+      expect(seen, where).toMatchObject({ clear: true, inside: true, note: true });
+      if (width >= 320) expect(seen.name, where).toBeGreaterThanOrEqual(40);
+    }
+  }
+});

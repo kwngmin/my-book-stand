@@ -39,13 +39,13 @@ export async function loadOwnBooks(
 ): Promise<OwnBooks | null> {
   try {
     const repository = await getRepository();
-    const [{ years, counts }, library] = await Promise.all([
+    const [{ counts }, library] = await Promise.all([
       loadShelfYears(viewer),
       repository.listLibrary(viewer.id),
     ]);
     const ranked = new Set(items.map(({ book }) => book.isbn13));
     const mine = library.filter(({ isbn13 }) => ranked.has(isbn13));
-    return { years, counts, yearsOf: Object.fromEntries(mine.map(({ isbn13, years }) => [isbn13, years])) };
+    return { counts, yearsOf: Object.fromEntries(mine.map(({ isbn13, years }) => [isbn13, years])) };
   } catch (error) {
     console.error(error);
     return null;

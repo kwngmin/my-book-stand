@@ -1,14 +1,17 @@
 import { expect, test } from "vitest";
-import { statusOf, yearChoices, type OwnBooks } from "@/features/ranking/adding";
+import { currentYear, MIN_YEAR, openYears } from "@/features/bookshelf/limits";
+import { statusOf, type OwnBooks } from "@/features/ranking/adding";
 
-const own: OwnBooks = { years: [2026, 2019], counts: { 2026: 100, 2019: 1 }, yearsOf: { a: [2019] } };
+const own: OwnBooks = { counts: { 2026: 100, 2019: 1 }, yearsOf: { a: [2019] } };
 const none = { adding: {}, shelves: {} };
 const filled = Array.from({ length: 100 }, (_, i) => `book${i}`);
 
-test("고를 수 있는 연도는 순위의 연도와 내 독서기록부의 연도다. 남의 기록은 섞이지 않는다", () => {
-  expect(yearChoices(none, null, null, [2026, 2025])).toEqual([2026, 2025]);
-  const store = { adding: {}, shelves: { "me/2011": ["a"], "other/2010": ["a"] } };
-  expect(yearChoices(store, "me", own, [2026, 2025])).toEqual([2026, 2025, 2019, 2011]);
+test("책을 추가할 수 있는 연도는 한국 시간으로 올해부터 1950년까지 빠짐없다", () => {
+  const years = openYears(currentYear(new Date("2026-12-31T14:59:59Z")));
+  expect(years).toHaveLength(2026 - MIN_YEAR + 1);
+  expect([years[0], years[1], years.at(-1)]).toEqual([2026, 2025, MIN_YEAR]);
+  // 서울은 자정을 넘겼다
+  expect(openYears(currentYear(new Date("2026-12-31T15:00:00Z")))[0]).toBe(2027);
 });
 
 test("연도마다 추가할 수 있는지, 이미 추가했는지, 가득 찼는지를 가린다", () => {

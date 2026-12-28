@@ -1,4 +1,4 @@
-import { SERVICE_NAME, SERVICE_NAME_LATIN } from "./service-name";
+import { SERVICE_NAME } from "./service-name";
 
 /**
  * 화면과 낭독기의 글. 이 파일이 기준이고, 다른 언어는 같은 키를 모두 갖는다(빠지면 타입 오류가 난다).
@@ -7,7 +7,8 @@ import { SERVICE_NAME, SERVICE_NAME_LATIN } from "./service-name";
 export const ko = {
   "app.name": SERVICE_NAME,
   "app.description": "읽은 책을 연도별로 기록하는 온라인 독서기록부",
-  "app.home": `${SERVICE_NAME_LATIN} 처음으로`,
+  "app.beta": "베타",
+  "app.home": `${SERVICE_NAME} 베타 처음으로`,
   "app.demo": "예시 데이터입니다. 책 이미지 · 기록 · 순위는 지어낸 값입니다",
   "app.demoRealBooks": "예시 독서기록부입니다. 책은 예스24의 실제 정보이고 기록은 지어낸 값입니다",
   "common.close": "닫기",

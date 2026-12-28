@@ -4,7 +4,8 @@ import { SERVICE_NAME_LATIN } from "./service-name";
 export const zhHans: Messages = {
   "app.name": SERVICE_NAME_LATIN,
   "app.description": "按年份记下读过的书，你的在线读书记录",
-  "app.home": `${SERVICE_NAME_LATIN} 首页`,
+  "app.beta": "测试版",
+  "app.home": `${SERVICE_NAME_LATIN} 测试版 首页`,
   "app.demo": "这是示例数据。图书图片、记录和排名均为虚构",
   "app.demoRealBooks": "这是示例读书记录。图书为 YES24 的真实信息，记录为虚构",
   "common.close": "关闭",
