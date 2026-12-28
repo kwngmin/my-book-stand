@@ -175,7 +175,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
     ] as const) {
       await page.setViewportSize({ width, height });
       await page.goto("/rank?year=2025");
-      await page.locator("nav + button").click();
+      await page.locator("nav + form button").click();
       await page.getByRole("searchbox").fill("a");
       await page.waitForTimeout(300);
       const seen = await page.getByRole("dialog").evaluate((el) => {

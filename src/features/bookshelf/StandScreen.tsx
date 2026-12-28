@@ -12,6 +12,7 @@ import {
   type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
+import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { Toast } from "@/components/Toast";
@@ -320,17 +321,21 @@ export function StandScreen(props: StandScreenProps) {
             // 정렬하기(Library.tsx)가 서는 자리
             <span className="invisible w-[48px] shrink-0" />
           ) : (
-            <button
-              ref={listButtonRef}
-              type="button"
-              aria-label={t("list.open")}
-              aria-haspopup="dialog"
-              title={t("list.open")}
-              onClick={() => showList(true)}
-              className={barButton}
-            >
-              <ListIcon />
-            </button>
+            <EarlyPress onEarlyPress={() => showList(true)}>
+              {(type) => (
+                <button
+                  ref={listButtonRef}
+                  type={type}
+                  aria-label={t("list.open")}
+                  aria-haspopup="dialog"
+                  title={t("list.open")}
+                  onClick={() => showList(true)}
+                  className={barButton}
+                >
+                  <ListIcon />
+                </button>
+              )}
+            </EarlyPress>
           )}
         </div>
         <p className="sr-only" aria-live="polite">
@@ -370,10 +375,14 @@ export function StandScreen(props: StandScreenProps) {
               )}
             >
               <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
-              <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                <AddBookIcon ground="inverse" className="size-5" />
-                {t("shelf.addFirst")}
-              </Button>
+              <EarlyPress onEarlyPress={addBooks.open}>
+                {(type) => (
+                  <Button type={type} className="h-12 px-5" onClick={addBooks.open}>
+                    <AddBookIcon ground="inverse" className="size-5" />
+                    {t("shelf.addFirst")}
+                  </Button>
+                )}
+              </EarlyPress>
             </div>
           )}
         </div>
