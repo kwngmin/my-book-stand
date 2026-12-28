@@ -189,9 +189,11 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
         const origins = [...el.querySelectorAll<HTMLElement>("[data-origin]")];
         const search = el.querySelector("form")!;
         const clear = search.querySelector("button[type=button]")!;
+        const words = document.createRange();
+        words.selectNodeContents(el.querySelector("h2")!);
         return {
           dialog: edges(el),
-          title: edges(el.querySelector("h2")!),
+          title: { ...edges(el.querySelector("h2")!), right: words.getBoundingClientRect().right },
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
           titleFits: el.querySelector("h2")!.scrollWidth <= el.querySelector("h2")!.clientWidth,
           origins: origins.map(edges),
@@ -204,11 +206,15 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
         };
       });
       const { dialog, title, close, origins, search, clear } = seen;
-      // 제목 바로 옆에 구분이, 오른쪽 끝에 닫기가 한 줄로 선다. 아무것도 잘리지 않는다
+      // 왼쪽에 제목, 창의 정가운데에 구분, 오른쪽 끝에 닫기가 한 줄로 선다. 아무것도 잘리지 않는다.
+      // 제목이 길어 가운데에 설 수 없을 때만 제목 옆까지 비켜난다
       const middle = ({ top, bottom }: { top: number; bottom: number }) => (top + bottom) / 2;
       expect(seen.titleFits).toBe(true);
       expect(origins[0]!.left - title.right).toBeGreaterThanOrEqual(8);
-      expect(origins[0]!.left - title.right).toBeLessThanOrEqual(12);
+      const off = (origins[0]!.left + origins[1]!.right - dialog.left - dialog.right) / 2;
+      if (origins[0]!.left - title.right > 8.5) expect(Math.abs(off)).toBeLessThan(0.6);
+      else expect(off).toBeGreaterThan(-0.6);
+      if (lang === "ko" || width === 1440) expect(Math.abs(off)).toBeLessThan(0.6);
       expect(origins[1]!.right).toBeLessThanOrEqual(close.left);
       for (const part of [title, origins[0]!]) expect(middle(part)).toBeCloseTo(middle(close), 0);
       expect(search.top - origins[0]!.bottom).toBeGreaterThanOrEqual(12);
