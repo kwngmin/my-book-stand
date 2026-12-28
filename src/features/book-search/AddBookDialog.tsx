@@ -132,7 +132,8 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
       <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-2">
+        {/* 연도의 배경은 눌러야 보인다. 화살표에서 국내/외국까지는 20px 쯤으로 보인다 */}
+        <div className="flex min-w-0 items-center gap-1">
           <YearSelect
             years={openYears(currentYear())}
             selected={year}

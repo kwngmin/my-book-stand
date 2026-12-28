@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { EarlyPress } from "@/components/EarlyPress";
-import { AddBookIcon } from "@/components/icons";
+import { AddBookFabIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import styles from "@/components/toolbar.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
@@ -93,7 +93,7 @@ export function AddBooks({
             className={styles.fab}
             onClick={open}
           >
-            <AddBookIcon />
+            <AddBookFabIcon />
           </button>
         )}
       </EarlyPress>

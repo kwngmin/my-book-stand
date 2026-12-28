@@ -1159,7 +1159,7 @@ test("휴대폰에서 국내 · 외국을 눌러도 자판과 창이 그대로 �
   });
   const parts = () => Promise.all([dialog, query, originButton(page, "외국")].map((p) => p.boundingBox()));
   const before = await parts();
-  // 보이는 높이는 32px 이어도 누르는 자리는 48px 이다
+  // 보이는 높이는 40px 이어도 누르는 자리는 48px 이다
   const touch = await originButton(page, "외국").evaluate((el) => {
     const { width, height } = getComputedStyle(el, "::after");
     return [parseFloat(width), parseFloat(height)];

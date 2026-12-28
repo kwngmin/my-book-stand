@@ -169,6 +169,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
   test(`${lang} 책 추가 창은 제목과 닫기, 연도와 구분, 검색의 세 줄이고 넘치지 않는다`, async ({ page }) => {
     await actAs(page, "demo-reader-16", lang);
     for (const [width, height] of [
+      [280, 653],
       [320, 568],
       [390, 844],
       [1440, 900],
@@ -192,7 +193,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
           year: edges(el.querySelector("[aria-haspopup]")!),
           origins: origins.map(edges),
-          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight <= 34),
+          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight === 40),
           search: edges(search),
           clear: edges(clear),
           sameIcon:
@@ -204,16 +205,26 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       expect(title.right).toBeLessThanOrEqual(close.left);
       expect((title.top + title.bottom) / 2).toBeCloseTo((close.top + close.bottom) / 2, 0);
       expect(close.bottom).toBeLessThanOrEqual(year.top);
-      expect(year.right).toBeLessThanOrEqual(origins[0]!.left);
+      // 연도 바로 옆에 선다
+      expect(origins[0]!.left - year.right).toBeCloseTo(4, 0);
       expect(origins[1]!.right).toBeLessThanOrEqual(dialog.right);
       expect((year.top + year.bottom) / 2).toBeCloseTo((origins[0]!.top + origins[0]!.bottom) / 2, 0);
       expect(year.bottom).toBeLessThanOrEqual(search.top);
-      // 줄의 오른쪽 끝에 맞춘다
-      expect(Math.abs(origins[1]!.right - search.right)).toBeLessThanOrEqual(1);
+      expect(origins[1]!.right).toBeLessThanOrEqual(search.right);
       expect(seen.fits).toBe(true);
       expect(clear.right - clear.left).toBeGreaterThanOrEqual(48);
       expect(clear.bottom - clear.top).toBeGreaterThanOrEqual(48);
       expect(seen.sameIcon).toBe(false);
+      if (width !== 280) continue;
+      // 연도를 바꿔도 국내/외국은 제자리다
+      const groups = page.getByRole("dialog").locator("[data-origin]");
+      const boxes = () => Promise.all([groups.first().boundingBox(), groups.last().boundingBox()]);
+      const before = await boxes();
+      await page.locator("[role=dialog] [aria-haspopup]").click();
+      await page.locator("[data-year-list] button", { hasText: "2024" }).click();
+      await expect(page.locator("[data-year-list]")).toHaveCount(0);
+      await expect(page.locator("[role=dialog] [aria-haspopup]")).toContainText("2024");
+      expect(await boxes()).toEqual(before);
     }
   });
 
