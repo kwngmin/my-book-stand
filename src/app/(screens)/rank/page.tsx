@@ -64,7 +64,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         </p>
         <RankPane years={years} year={year}>
           <RankBooks
-            {...{ items, year, years }}
+            {...{ items, year, thisYear }}
             shelfId={viewer?.publicId ?? null}
             // 기다리지 않는다. 순위가 먼저 보이고 뒤따라 간다
             own={viewer && loadOwnBooks(viewer, items)}

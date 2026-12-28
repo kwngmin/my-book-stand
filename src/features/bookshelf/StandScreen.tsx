@@ -26,7 +26,7 @@ import { barButton, barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
-import { MIN_YEAR } from "./limits";
+import { openYears } from "./limits";
 import { imageAt } from "./sharp-image";
 import { shelfIndicator } from "./ShelfLoading";
 import { fitStage } from "./shelf-geometry";
@@ -102,7 +102,7 @@ export function StandScreen(props: StandScreenProps) {
   });
 
   // 책이 없어도 올해부터 가장 먼 해까지 다 고를 수 있다
-  const openYears = Array.from({ length: currentYear - MIN_YEAR + 1 }, (_, i) => currentYear - i);
+  const choices = openYears(currentYear);
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -143,7 +143,7 @@ export function StandScreen(props: StandScreenProps) {
     followAddress.current = () => {
       if (window.location.pathname !== `/s/${shelfId}`) return;
       const year = Number(new URLSearchParams(window.location.search).get("year")) || props.initial.year;
-      if (openYears.includes(year)) void select(year);
+      if (choices.includes(year)) void select(year);
     };
   });
   const revisited = useRef(false);
@@ -271,7 +271,7 @@ export function StandScreen(props: StandScreenProps) {
   const picker = (
     <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
       <YearPicker
-        years={openYears}
+        years={choices}
         selected={selected}
         counts={counts}
         visible={!inLibrary}

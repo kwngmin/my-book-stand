@@ -4,7 +4,8 @@ import { SERVICE_NAME_LATIN } from "./service-name";
 export const ja: Messages = {
   "app.name": SERVICE_NAME_LATIN,
   "app.description": "読んだ本を年ごとに残す、オンラインの読書記録",
-  "app.home": `${SERVICE_NAME_LATIN} ホーム`,
+  "app.beta": "ベータ",
+  "app.home": `${SERVICE_NAME_LATIN} ベータ ホーム`,
   "app.demo": "サンプルデータです。画像・記録・ランキングは架空のものです",
   "app.demoRealBooks": "サンプルの読書記録です。本は YES24 の実際の情報で、記録は架空のものです",
   "common.close": "閉じる",

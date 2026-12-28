@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { CheckIcon } from "@/components/icons";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
@@ -33,6 +33,48 @@ interface YearSelectProps {
   /** 버튼의 생김새. 없으면 화면 맨 위의 제목 모양이다 */
   look?: { button: string; arrow: string; align: number };
   onSelect: (year: number) => void;
+}
+
+/** 고른 연도 아래로 처음에 만드는 줄. 고른 연도를 가운데에 두어도 목록의 끝까지 찬다 */
+const ROWS_BELOW = 9;
+/** 다 열린 뒤 한 번에 더 만드는 줄 */
+const ROWS_MORE = 6;
+/** 메뉴(100ms)와 시트(300ms)가 다 열린 때 */
+const OPENED_MS = 320;
+
+/**
+ * 만들어 둘 줄의 수. 77줄을 여는 순간에 다 만들면 느린 기기에서 첫 프레임이 밀리므로, 보이는 데까지만 먼저 만들고
+ * 다 열린 뒤에 조금씩 잇는다. 메뉴는 틀과 줄을 한 프레임에 만들기도 버거워, 아직 투명한 첫 프레임에는 틀만 만든다(late).
+ * 위로는 늘리지 않는다. 메뉴가 방향키의 자리를 순서로 기억하기 때문이다
+ */
+function useGrowingRows(open: boolean, start: number, total: number, late: boolean) {
+  const [rows, setRows] = useState(start);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setRows(late ? 0 : start);
+  }
+  const empty = open && rows === 0;
+  useEffect(() => {
+    if (!empty) return;
+    const frame = requestAnimationFrame(() => setRows(start));
+    return () => cancelAnimationFrame(frame);
+  }, [empty, start]);
+  const more = open && rows > 0 && rows < total;
+  useEffect(() => {
+    if (!more) return;
+    let frame = 0;
+    const grow = () => {
+      setRows((now) => now + ROWS_MORE);
+      frame = requestAnimationFrame(grow);
+    };
+    const timer = setTimeout(grow, OPENED_MS);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [more]);
+  return Math.min(rows, total);
 }
 
 /** 여는 순간 고른 연도가 목록의 가운데에 보이게 한다. 화면에 그려지기 전에 불린다 */
@@ -109,6 +151,11 @@ export function YearSelect({
     centerSelected(item);
   };
 
+  const rows = useGrowingRows(open, years.indexOf(selected) + 1 + ROWS_BELOW, years.length, !phone);
+  const shown = years.slice(0, rows);
+  /** 아직 만들지 않은 줄의 자리. 스크롤 막대와 고른 연도의 자리가 처음부터 맞는다 */
+  const left = years.length - rows;
+
   const noteOf = (year: number) => {
     const note = notes?.[year] ?? (counts?.[year] ? t("year.books", { count: counts[year] }) : "");
     return note && <span className="text-[13px] font-normal text-muted-foreground">{note}</span>;
@@ -136,7 +183,7 @@ export function YearSelect({
           className="max-h-[min(var(--available-height),22rem)] w-44 overscroll-contain"
         >
           <DropdownMenuRadioGroup value={selected} onValueChange={(year: number) => onSelect(year)}>
-            {years.map((year) => (
+            {shown.map((year) => (
               <DropdownMenuRadioItem
                 key={year}
                 ref={year === selected ? startInMenu : undefined}
@@ -148,6 +195,7 @@ export function YearSelect({
                 {noteOf(year)}
               </DropdownMenuRadioItem>
             ))}
+            {left > 0 && <div aria-hidden style={{ height: `${left * 2.75}rem` }} />}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -174,7 +222,7 @@ export function YearSelect({
               data-year-list
               className="max-h-[min(60dvh,26rem)] min-h-0 overflow-y-auto overscroll-contain in-data-closed:pointer-events-none"
             >
-              {years.map((year) => {
+              {shown.map((year) => {
                 const current = year === selected;
                 return (
                   <li key={year}>
@@ -198,6 +246,7 @@ export function YearSelect({
                   </li>
                 );
               })}
+              {left > 0 && <li aria-hidden style={{ height: `${left * 3}rem` }} />}
             </ul>
           </DialogContent>
         </Dialog>

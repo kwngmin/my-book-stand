@@ -3,6 +3,7 @@
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { addBooks } from "@/features/bookshelf/actions";
+import { openYears } from "@/features/bookshelf/limits";
 import { useT } from "@/i18n/client";
 import {
   addingKey,
@@ -10,7 +11,6 @@ import {
   setAdding,
   statusOf,
   useAdding,
-  yearChoices,
   type AddStatus,
   type OwnBooks,
 } from "./adding";
@@ -25,8 +25,8 @@ interface RankBooksProps {
   items: RankItem[];
   /** 보고 있는 순위의 연도 */
   year: number;
-  /** 순위가 있는 연도 */
-  years: number[];
+  /** 한국 시간 기준 올해. 책은 올해까지 추가할 수 있다 */
+  thisYear: number;
   /** 보는 사람의 독서기록부. 로그인하지 않았으면 null */
   shelfId: string | null;
   /** 그 독서기록부의 책. 순위를 기다리게 하지 않으려고 나중에 받는다 */
@@ -35,7 +35,7 @@ interface RankBooksProps {
 }
 
 /** 어워드의 카드와, 누르면 뜨는 창 하나 */
-export function RankBooks({ items, year, years, shelfId, own: coming, children }: RankBooksProps) {
+export function RankBooks({ items, year, thisYear, shelfId, own: coming, children }: RankBooksProps) {
   const t = useT();
   const link = useAddBooks();
   const [open, setOpen] = useState(false);
@@ -86,7 +86,7 @@ export function RankBooks({ items, year, years, shelfId, own: coming, children }
   const latest = picked?.year === year && items.find(({ book }) => book.isbn13 === picked.item.book.isbn13);
   const item = latest || picked?.item || null;
   const target = picked?.target ?? year;
-  const choices = yearChoices(store, shelfId, own, years);
+  const choices = openYears(thisYear);
   const statuses: Record<number, AddStatus> = item
     ? Object.fromEntries(choices.map((each) => [each, statusOf(store, shelfId, own, each, item.book.isbn13)]))
     : {};
