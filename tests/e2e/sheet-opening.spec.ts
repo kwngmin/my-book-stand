@@ -139,3 +139,56 @@ test("아이콘 버튼, 연도 버튼, 어워드의 카드는 손가락을 댄 �
   await tab(page, "어워드");
   await press("[data-rank-book]");
 });
+
+test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리기 전의 줄과 그린 뒤의 높이가 같다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-me");
+  // 제목이 두 줄이 되는 책도 있게 좁힌다
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.getByRole("listbox").focus();
+  await page.keyboard.press("End");
+  // 줄마다 처음 높이와, 다 그린 뒤의 높이를 견준다. 처음 높이는 목록이 드러난 첫 프레임을 그린 바로 뒤에 잰다
+  await page.evaluate(() => {
+    const list = document.querySelector("[data-row]")!.parentElement!.parentElement!;
+    const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
+    const measure = () => rows.map((row) => row.getBoundingClientRect().height);
+    Object.assign(window, { measure });
+    const channel = new MessageChannel();
+    const watch = () => {
+      if (list.clientHeight === 0) requestAnimationFrame(watch);
+      else channel.port2.postMessage(null);
+    };
+    channel.port1.onmessage = () => {
+      const left = rows.filter((row) => row.dataset.drawn === undefined).length;
+      Object.assign(window, { before: { heights: measure(), left } });
+    };
+    requestAnimationFrame(watch);
+  });
+  await page.getByRole("button", { name: "목록 열기" }).tap();
+  await expect(page.locator("[data-row]").last()).toBeInViewport();
+  // 화면 밖의 줄도 스크롤해 다가가기 전에 미리 그려진다
+  const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
+  const ready = () =>
+    list.evaluate((el) => {
+      const { top, bottom, height } = el.getBoundingClientRect();
+      return [...el.querySelectorAll<HTMLElement>("[data-row]")]
+        .filter((row) => row.getBoundingClientRect().bottom > top - height)
+        .filter((row) => row.getBoundingClientRect().top < bottom + height)
+        .every((row) => row.dataset.drawn !== undefined);
+    });
+  await expect.poll(ready).toBe(true);
+  await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight / 2 }));
+  await expect.poll(ready).toBe(true);
+  await page.addStyleTag({ content: "[data-row] { content-visibility: visible !important }" });
+  const { before, after } = await page.evaluate(() => {
+    const w = window as unknown as { before: { heights: number[]; left: number }; measure: () => number[] };
+    return { before: w.before, after: w.measure() };
+  });
+  expect(before.left).toBeGreaterThan(50);
+  expect(after).toHaveLength(100);
+  // 제목이 한 줄인 책과 두 줄인 책이 다 있어야 뜻이 있다
+  expect(new Set(after.map(Math.round)).size).toBeGreaterThan(1);
+  before.heights.forEach((height, i) => expect(Math.abs(height - after[i]!)).toBeLessThan(0.1));
+});

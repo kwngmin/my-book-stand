@@ -2,6 +2,7 @@
 
 import {
   Activity,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -13,8 +14,10 @@ import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { SourceNote } from "@/components/SourceNote";
 import { Toast } from "@/components/Toast";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { warmRowHeights } from "./row-drawing";
 import { ShelfList } from "./ShelfList";
 
 interface ShelfListDialogProps extends Omit<ComponentProps<typeof ShelfList>, "scrollRef"> {
@@ -41,6 +44,18 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
   if (open && !shown) setShown(true);
   // 연 채로 떠나면 다 닫혔다는 소식이 오지 않는다
   useLayoutEffect(() => () => setShown(false), []);
+
+  const { titleOf } = useBookTitle();
+  const titles = list.shelf.books.map(titleOf).join("\n");
+  useEffect(() => (open ? undefined : warmRowHeights(titles.split("\n"))), [open, titles]);
+
+  // 닫히기 시작할 때 초점을 놓는다. 목록 안에 둔 채로 닫히면 Base UI 가 초점을 돌려주면서 모든 줄의 버튼(900개)을
+  // 하나씩 고치느라, 닫힌 순간과 다음에 여는 순간이 멈칫한다. 초점은 다 닫힌 뒤 여는 버튼으로 간다
+  useLayoutEffect(() => {
+    if (open) return;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && scrollRef.current?.contains(focused)) focused.blur();
+  }, [open]);
 
   const { visit, attach, grab, reset } = useSheet(open, () => onOpenChange(false));
 

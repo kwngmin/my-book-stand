@@ -1873,6 +1873,8 @@ test("목록에서 끌어 바꾼 순서가 저장되고 커버플로우에도 �
   await page.route("**/s/**", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
+  // 여는 첫 프레임에는 창의 틀만 있다(row-drawing.ts)
+  await expect(page.locator("[data-row]").first()).toHaveAttribute("data-drawn");
   await grips.first().focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");

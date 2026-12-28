@@ -4,6 +4,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
 import { startRowDrag } from "./row-drag";
+import { drawRows, eraseRows, fitRowHeights } from "./row-drawing";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfYear } from "./types";
 
@@ -81,6 +83,15 @@ export function ShelfList(props: ShelfListProps) {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [scrollRef, shelf.year]);
 
+  /** 목록이 드러나 있으면 줄을 그리기를 그만두는 함수 */
+  const stopDrawing = useRef<(() => void) | null>(null);
+  const draw = useEffectEvent(() => {
+    if (!scrollRef.current) return;
+    stopDrawing.current?.();
+    stopDrawing.current = drawRows(scrollRef.current, rows());
+  });
+  const fit = useEffectEvent(() => fitRowHeights(rows(), shelf.books.map(titleOf)));
+
   // 열릴 때마다 커버플로우에서 보던 책이 보이는 곳에서 시작한다.
   // 창이 드러나 크기가 생긴 뒤에야 자리를 잴 수 있다. 화면에 그려지기 전에 불린다
   useLayoutEffect(() => {
@@ -89,11 +100,18 @@ export function ShelfList(props: ShelfListProps) {
     const observer = new ResizeObserver(() => {
       if (scroller.clientHeight === 0) return;
       observer.disconnect();
+      fit();
       const row = scroller.querySelector<HTMLElement>(`[data-row="${getRevealId()}"]`);
       if (row) scroller.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+      draw();
     });
     observer.observe(scroller);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      stopDrawing.current?.();
+      stopDrawing.current = null;
+      eraseRows(scroller, rowsIn(scroller));
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 나타나는 순간에만 맞춘다
   }, []);
 
@@ -120,6 +138,13 @@ export function ShelfList(props: ShelfListProps) {
       }
     }
   }, [scrollRef, ids]);
+
+  // 열려 있는 동안 새로 들어온 줄도 그린다
+  useLayoutEffect(() => {
+    if (!stopDrawing.current) return;
+    fit();
+    draw();
+  }, [ids]);
 
   // 끄는 동안 목록이 바뀌거나 화면을 떠나면 그만둔다
   useEffect(() => () => cancelDrag.current?.(), [ids, waiting]);
