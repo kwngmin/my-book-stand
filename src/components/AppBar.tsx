@@ -6,11 +6,11 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { LanguagePicker } from "./LanguagePicker";
 
-/** 글자만 있는 로고. 라이트에서 Book 은 책 추가 버튼의 바탕과 같은 색이다. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘에만 둔다 */
+/** 글자만 있는 로고. 본문 글꼴로 쓴다. 그림(app/icon.svg)은 파비콘에만 둔다 */
 function Logo() {
   return (
     <span className="flex h-[20px] items-center text-[17px] leading-none font-extrabold tracking-[-0.03em]">
-      My<span className="text-gold light:text-primary-container">Book</span>Standard
+      My<span className="text-gold">Book</span>Standard
     </span>
   );
 }
