@@ -257,6 +257,7 @@ export function StandScreen(props: StandScreenProps) {
   useLayoutEffect(() => {
     const shelf = {
       years,
+      counts,
       year: selected,
       show: ({ entryIds, shelf: next }: AddedBooks) => accept(next, entryIds[0]!),
       keep: ({ shelf: next }: AddedBooks) => {
@@ -378,7 +379,7 @@ export function StandScreen(props: StandScreenProps) {
               <EarlyPress onEarlyPress={addBooks.open}>
                 {(type) => (
                   <Button type={type} className="h-12 px-5" onClick={addBooks.open}>
-                    <AddBookIcon ground="inverse" className="size-5" />
+                    <AddBookIcon className="size-5" />
                     {t("shelf.addFirst")}
                   </Button>
                 )}

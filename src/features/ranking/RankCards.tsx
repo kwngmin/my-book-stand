@@ -17,6 +17,7 @@ import {
   smallText,
   smallTitle,
   topCard,
+  topPlace,
   topText,
   topTitle,
 } from "./rank-layout";
@@ -108,7 +109,11 @@ export function TopCard({ item }: { item: RankItem }) {
         <Place
           id={`${id}-place`}
           rank={item.rank}
-          className={cn("bg-foreground/10", first && "light:bg-primary light:text-primary-foreground")}
+          className={cn(
+            "bg-foreground/10",
+            topPlace,
+            first && "light:bg-primary light:text-primary-foreground",
+          )}
         />
         <h2
           id={`${id}-title`}

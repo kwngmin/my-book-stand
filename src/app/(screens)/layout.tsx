@@ -55,6 +55,7 @@ async function Fixtures() {
             key={viewer.publicId}
             shelfId={viewer.publicId}
             years={shelf.years}
+            counts={shelf.counts}
             first={shelf.first}
             demo={demo}
           />

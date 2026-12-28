@@ -11,6 +11,7 @@ import {
   topCard,
   topList,
   topMedal,
+  topPlace,
   topStand,
   topText,
   topTitle,
@@ -26,7 +27,7 @@ export const RankSkeleton = () => (
             <Bone className={cn(topStand, "rounded-[3px]! rounded-b-none!")} />
             <Bone className={cn(topMedal(first), "rounded-full!")} />
             <div className={topText}>
-              <BoneLine width="30px" height={12} className="text-xs leading-5" />
+              <BoneLine width="30px" height={12} className={cn("text-xs leading-5", topPlace)} />
               <BoneLine width="70%" height={14} className={topTitle(first)} />
               <BoneLine width="45%" height={10} className={byline} />
               <BoneLine width="55%" height={12} className={byline} />

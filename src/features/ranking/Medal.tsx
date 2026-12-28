@@ -30,7 +30,7 @@ export function Medal({ rank }: { rank: number }) {
         />
         <circle cx="24" cy="24" r="16" fill="none" stroke={line} strokeWidth="1.5" />
         {/* 숫자 대신 돋을새김한 별. 960 짜리 그림을 26 으로 줄여 가운데에 둔다 */}
-        <path d={star.dark.filled} transform="translate(11 37) scale(0.02708)" fill={line} />
+        <path d={star.filled} transform="translate(11 37) scale(0.02708)" fill={line} />
       </svg>
     </span>
   );

@@ -5,11 +5,13 @@ import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
-import { yearPill, YearPillArrow } from "@/components/YearPill";
+import { yearPill } from "@/components/YearPill";
+import { YearSelect } from "@/components/YearSelect";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, type AddedBooks } from "@/features/bookshelf/actions";
 import { BookThumb } from "@/features/bookshelf/BookThumb";
+import { currentYear, openYears } from "@/features/bookshelf/limits";
 import { useT } from "@/i18n/client";
 import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -22,13 +24,22 @@ interface AddBookDialogProps {
   onOpenChange: (open: boolean) => void;
   /** 이 연도의 책장에 꽂는다 */
   year: number;
-  /** 고를 수 있는 연도 */
-  years: number[];
+  /** 연도마다 꽂은 권수. 없으면 0 */
+  counts: Readonly<Record<number, number>>;
   demo: boolean;
   onAdded: (added: AddedBooks) => void;
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
+/** 연도 버튼. 글자는 제목과 같은 16px 에서 시작한다 */
+const YEAR_LOOK = {
+  button: cn(
+    yearPill,
+    "touch-target -ml-[11px] h-[40px] shrink-0 pr-[34px] pl-[14px] text-base font-semibold focus-inset",
+  ),
+  arrow: "right-[9px] size-[20px]",
+  align: 15,
+};
 /** 검색창 안 양 끝의 버튼 */
 const searchButton =
   "relative grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full state-circle text-muted-foreground -outline-offset-4";
@@ -54,7 +65,7 @@ export function AddBookDialog(props: AddBookDialogProps) {
   );
 }
 
-function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: AddBookDialogProps) {
+function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }: AddBookDialogProps) {
   const t = useT();
   const [year, setYear] = useState(initialYear);
   const [picked, setPicked] = useState<BookSearchItem[]>([]);
@@ -121,30 +132,19 @@ function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: 
 
       {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
       <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        {/* 연도의 글자는 제목과 같은 16px 에서 시작한다 */}
         <div className="flex min-w-0 items-center gap-2">
-          <span className="relative -ml-[11px] shrink-0">
-            <select
-              aria-label={t("add.year")}
-              value={year}
-              disabled={adding}
-              onChange={(event) => {
-                setYear(Number(event.target.value));
-                setMessage("");
-              }}
-              className={cn(
-                yearPill,
-                "h-[40px] max-w-full appearance-none pr-[34px] pl-[14px] text-base font-semibold",
-              )}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {t("year.value", { year: y })}
-                </option>
-              ))}
-            </select>
-            <YearPillArrow />
-          </span>
+          <YearSelect
+            years={openYears(currentYear())}
+            selected={year}
+            counts={counts}
+            disabled={adding}
+            stacked
+            look={YEAR_LOOK}
+            onSelect={(next) => {
+              setYear(next);
+              setMessage("");
+            }}
+          />
           <OriginPicker
             ref={originsRef}
             origin={origin}
