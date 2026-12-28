@@ -26,14 +26,14 @@ test("고객센터는 누구나 보고, 공개한 공지만 글 그대로 나온
     expect(await (await request.get(path)).text()).not.toMatch(/쓰다 만 공지|아직 공개하지/);
 });
 
-test("개인정보처리방침은 제목 줄의 오른쪽 끝에 있고, 다섯 언어 모두 제목과 겹치거나 잘리지 않는다", async ({
+test("개인정보처리방침은 공지사항 위에서 본문의 폭을 채우고, 다섯 언어 모두 잘리지 않는다", async ({
   page,
 }) => {
   test.setTimeout(40_000);
   for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
     for (const [width, height] of [
-      [320, 568],
+      [280, 653],
       [390, 844],
       [844, 390],
       [1440, 900],
@@ -46,32 +46,27 @@ test("개인정보처리방침은 제목 줄의 오른쪽 끝에 있고, 다섯 
           document.documentElement.style.fontSize = size;
           const shown = (selector: string) =>
             [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.checkVisibility())!;
-          const [title, link] = [shown("main h1"), shown('main a[href="/privacy"]')];
-          const text = (el: Element) => {
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            return range.getBoundingClientRect();
-          };
+          const link = shown('main a[href="/privacy"]');
+          const box = (el: Element) => el.getBoundingClientRect().toJSON() as DOMRect;
+          const range = document.createRange();
+          range.selectNodeContents(link);
           return {
-            title: text(title).right,
-            cut: title.scrollWidth > title.clientWidth,
-            left: text(link).left,
-            right: innerWidth - text(link).right,
-            touch: parseFloat(getComputedStyle(link, "::after").height),
-            middle: Math.abs(
-              link.getBoundingClientRect().top +
-                link.offsetHeight / 2 -
-                title.getBoundingClientRect().top -
-                title.offsetHeight / 2,
-            ),
+            bar: box(shown("main h1")),
+            link: box(link),
+            text: box({ getBoundingClientRect: () => range.getBoundingClientRect() } as Element),
+            head: box(shown("main h2")),
+            list: box(shown("main ul")),
+            cut: link.scrollWidth > link.clientWidth || link.scrollHeight > link.clientHeight,
           };
         }, size);
+        const { link, text, list } = seen;
         const where = `${lang} ${width} ${size}`;
         expect(seen.cut, where).toBe(false);
-        expect(seen.left - seen.title, where).toBeGreaterThanOrEqual(12);
-        expect(seen.right, where).toBeCloseTo(16, 0);
-        expect(seen.touch, where).toBeGreaterThanOrEqual(48);
-        expect(seen.middle, where).toBeLessThanOrEqual(1);
+        expect(link.height, where).toBeGreaterThanOrEqual(48);
+        expect([link.left, link.right], where).toEqual([list.left, list.right]);
+        expect((text.left + text.right) / 2, where).toBeCloseTo((link.left + link.right) / 2, 0);
+        expect(link.top, where).toBeGreaterThanOrEqual(seen.bar.bottom);
+        expect(link.bottom, where).toBeLessThanOrEqual(seen.head.top);
       }
     }
   }
