@@ -62,7 +62,7 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
   );
   return (
     <>
-      <div className="grid gap-2">
+      <div className="grid gap-4">
         <NicknameForm shelfId={viewer.publicId} saved={viewer.nickname ?? ""} onRenamed={onRenamed} />
         {/* 이름표 칸은 가장 긴 이름표만큼이라, 값은 모두 같은 세로선에서 시작한다 */}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
@@ -88,10 +88,10 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
   );
 }
 
-/** 로그인 버튼과 같은 노랑 바탕에 검은 말풍선. 글자 한 줄보다 낮아 줄의 높이가 바뀌지 않는다 */
+/** 로그인 버튼과 같은 노랑 바탕에 검은 말풍선. 높이가 글자 한 줄과 같아 줄의 높이가 바뀌지 않는다 */
 const KakaoMark = () => (
-  <span aria-hidden className="grid size-[1.3em] shrink-0 place-items-center rounded-[5px] bg-[#FEE500]">
-    <KakaoSymbol className="h-[0.8em]!" />
+  <span aria-hidden className="grid size-[1lh] shrink-0 place-items-center rounded-[6px] bg-[#FEE500]">
+    <KakaoSymbol className="h-[0.65lh]!" />
   </span>
 );
 
@@ -112,11 +112,14 @@ function NicknameForm({
   const examples = NICKNAME_EXAMPLES[locale];
   const [value, setValue] = useState(saved);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  /** 마지막 결과. 자리가 접히는 동안에도 글이 남아 있어야 높이가 한 번에 줄지 않는다 */
+  const [last, setLast] = useState(result);
+  if (result && result !== last) setLast(result);
   const [saving, start] = useTransition();
 
+  // 앞의 결과는 새 답이 올 때까지 둔다. 지웠다가 같은 글이 다시 나오면 창이 접혔다 펴진다
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setResult(null);
     start(async () => {
       const answer = await changeNickname(shelfId, value).catch(() => null);
       if (answer?.ok) {
@@ -132,46 +135,58 @@ function NicknameForm({
       <label htmlFor="nickname" className="text-muted-foreground">
         {t("account.nickname")}
       </label>
-      <div className="flex flex-wrap gap-2">
-        {/* 휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
-        <div className="min-w-0 flex-1 basis-40">
-          <input
-            id="nickname"
-            name="nickname"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-              setResult(null);
-            }}
-            placeholder={examples[Math.floor(pick * examples.length)]}
-            autoComplete="nickname"
-            aria-invalid={result?.ok === false}
-            aria-describedby="nickname-result"
-            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-base placeholder:text-muted-foreground sm:text-sm phone:text-base"
-          />
+      <div>
+        <div className="flex flex-wrap gap-2">
+          {/* 휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
+          <div className="min-w-0 flex-1 basis-40">
+            <input
+              id="nickname"
+              name="nickname"
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setResult(null);
+              }}
+              placeholder={examples[Math.floor(pick * examples.length)]}
+              autoComplete="nickname"
+              aria-invalid={result?.ok === false}
+              aria-describedby={result ? "nickname-result" : undefined}
+              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-base placeholder:text-muted-foreground sm:text-sm phone:text-base"
+            />
+          </div>
+          {/* 낭독기에는 무엇을 바꾸는지까지 읽힌다 */}
+          <Button
+            type="submit"
+            aria-label={t("account.rename")}
+            className="h-10 px-3"
+            busy={saving}
+            disabled={value === saved}
+          >
+            {t("account.change")}
+          </Button>
         </div>
-        {/* 낭독기에는 무엇을 바꾸는지까지 읽힌다 */}
-        <Button
-          type="submit"
-          aria-label={t("account.rename")}
-          className="h-10 px-3"
-          busy={saving}
-          disabled={value === saved}
+        {/* 결과가 있을 때만 자리가 열린다. 글이 두 줄이어도 그만큼 열린다 */}
+        <div
+          role="status"
+          className={cn(
+            "grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none",
+            result ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
         >
-          {t("account.change")}
-        </Button>
+          <div className="min-h-0 overflow-hidden">
+            <p
+              id="nickname-result"
+              className={cn(
+                "pt-2 transition-[opacity,visibility] duration-200 max-[371px]:text-xs max-[371px]:leading-5 motion-reduce:transition-none",
+                last?.ok === false ? "text-destructive" : "text-tertiary",
+                !result && "invisible opacity-0",
+              )}
+            >
+              {last?.message}
+            </p>
+          </div>
+        </div>
       </div>
-      <p
-        id="nickname-result"
-        role="status"
-        // 좁은 화면에서도 한 줄에 들어가 창의 높이가 바뀌지 않는다
-        className={cn(
-          "min-h-5 max-[371px]:text-xs max-[371px]:leading-5",
-          result?.ok === false ? "text-destructive" : "text-tertiary",
-        )}
-      >
-        {result?.message}
-      </p>
     </form>
   );
 }

@@ -315,3 +315,81 @@ test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언�
     }
   }
 });
+
+for (const motion of ["no-preference", "reduce"] as const)
+  test(`닉네임의 결과 글은 자리를 열며 나타나고, 두 줄이어도 겹치거나 잘리지 않는다 (동작 줄이기 ${motion})`, async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
+      for (const [width, size] of [
+        [280, "100%"],
+        [280, "200%"],
+        [1440, "100%"],
+      ] as const) {
+        const where = `${lang} ${width} ${size}`;
+        await actAs(page, "demo-reader-1");
+        await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/support");
+        await page.waitForLoadState("networkidle");
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+        await page.locator("header button").nth(1).click();
+        await page.locator("[role=dialog] li button, [role=menuitem]").first().click();
+        const input = page.locator("#nickname");
+        await expect(input).toBeVisible();
+        await page.waitForTimeout(300);
+        const look = () =>
+          page.evaluate(() => {
+            const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+            const dialog = document
+              .querySelector<HTMLElement>("#nickname")!
+              .closest<HTMLElement>("[role=dialog]")!;
+            const note = document.querySelector("#nickname-result")!;
+            // 버튼이 아랫줄로 내려가면 버튼 아래부터 잰다
+            const bottom = Math.max(box("#nickname").bottom, box("form button[type=submit]").bottom);
+            const clip = note.parentElement!.getBoundingClientRect();
+            return {
+              gap: box("dl").top - bottom,
+              clip: clip.height,
+              text: note.getBoundingClientRect().height,
+              wide: note.scrollWidth > note.clientWidth,
+            };
+          });
+        const closed = await look();
+        expect(closed.gap, where).toBeCloseTo(size === "100%" ? 16 : 32, 0);
+
+        // 로그인이 풀렸다는 가장 긴 글을 받는다
+        await input.fill("새 이름");
+        await page.context().clearCookies({ name: "mbs-demo-user" });
+        await page.evaluate(() => {
+          // 큰 글자에서는 창이 화면을 다 써 안에서 구르므로, 창이 아니라 열리는 자리의 높이를 적는다
+          const heights: number[] = [];
+          Object.assign(window, { heights });
+          const slot = document.querySelector("#nickname-result")!.parentElement!;
+          const frame = () => {
+            const { height } = slot.getBoundingClientRect();
+            if (heights.at(-1) !== height) heights.push(height);
+            requestAnimationFrame(frame);
+          };
+          frame();
+        });
+        await page.keyboard.press("Enter");
+        await expect(page.locator("#nickname-result")).toBeVisible();
+        await page.waitForTimeout(350);
+        const opened = await look();
+        expect(opened.clip, where).toBeCloseTo(opened.text, 0);
+        expect(opened.wide, where).toBe(false);
+        expect(opened.gap, where).toBeCloseTo(closed.gap + opened.text, 0);
+        const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
+        expect(heights, where).toEqual(heights.toSorted((a, b) => a - b));
+        if (motion === "reduce") expect(heights.length, where).toBe(2);
+        else expect(heights.length, where).toBeGreaterThan(4);
+
+        await input.fill("다른 이름");
+        await expect(page.locator("#nickname-result")).toBeHidden();
+        await expect.poll(async () => (await look()).gap, where).toBeCloseTo(closed.gap, 0);
+      }
+    }
+  });
