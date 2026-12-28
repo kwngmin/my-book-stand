@@ -1,3 +1,10 @@
+/* 라이트에서는 주지 않은 별의 속을 비운다. 준 별에도 같은 선을 둘러 크기를 맞춘다. 도형은 하나 그대로다 */
+.star {
+  stroke: var(--star-line);
+  stroke-width: 64px;
+  stroke-linejoin: round;
+}
+
 /* 별점을 누를 때의 효과. transform 과 opacity 만 써서 책장이 움직이는 중에도 자리를 다시 재지 않는다 */
 .burst {
   position: absolute;
@@ -15,7 +22,7 @@
 }
 .ring {
   inset: -30px;
-  border: 2px solid var(--gold);
+  border: 2px solid var(--star-on);
   animation: ring 520ms cubic-bezier(0.15, 0.8, 0.3, 1);
 }
 .dot {

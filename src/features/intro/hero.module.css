@@ -142,7 +142,7 @@
   width: calc(var(--k) * 128);
   height: calc(var(--k) * 170);
   margin-left: calc(var(--k) * -64);
-  box-shadow: 0 26px 46px 22px var(--shade-62);
+  box-shadow: 0 26px 46px 22px var(--book-shadow);
   background: var(--book-cast);
 }
 .shadow[data-on] {

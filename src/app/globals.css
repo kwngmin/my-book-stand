@@ -128,6 +128,8 @@
   --star-on: var(--gold);
   /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
   --star-off: #707070;
+  /* 별에 두르는 선. 라이트에서만 있다 */
+  --star-line: none;
   --floor: #1f1c19;
   --deep: #0e0c0a;
   --glow: #2b2622;
@@ -184,6 +186,7 @@
   --dusk-80: #0c0907cc;
   --dusk-93: #0c0907ed;
   --book-cast: #00000099;
+  --book-shadow: #0000009e;
   --under-shelf: #0b0807;
   --under-shelf-55: #0b08078c;
   --shelf-pool: #96683a6b;
@@ -236,7 +239,11 @@
     --muted-foreground: #65573f;
     --faint: #6a5c48;
     --gold: #8a5a00;
-    --star-off: #8d8577;
+    /* 별만 --gold 보다 밝다. 노란 바탕(어워드 1위, 마우스를 올린 자리)에서도 3:1 을 지키는 가장 밝은 금색 */
+    --star-on: #ad7600;
+    /* 주지 않은 별은 속을 비우고 테두리만 그린다(star-rating.module.css) */
+    --star-off: #7d725f;
+    --star-line: currentColor;
     --floor: #fcf7ed;
     --deep: #e9ddc9;
     --glow: #fbf5ea;
@@ -260,7 +267,7 @@
     --plank-edge: #dcc6a3;
     --plank-top: #c9ab7f;
     --plank-end: #b8976a;
-    --arrow-back: #fcf7eeb3;
+    --arrow-back: #f4ecdf99;
     --winner: #f6e6bf;
     --loading: #f0d48c;
     --loading-ink: #6b4704;
@@ -279,7 +286,8 @@
     --dusk-50: #f0e4d080;
     --dusk-80: #f0e4d0cc;
     --dusk-93: #f0e4d0ed;
-    --book-cast: #543a1a40;
+    --book-cast: #543a1a2e;
+    --book-shadow: #543a1a36;
     --under-shelf: #e2d1b5;
     --under-shelf-55: #e2d1b58c;
     --shelf-pool: #fff0d099;

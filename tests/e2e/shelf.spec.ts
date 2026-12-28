@@ -1550,7 +1550,8 @@ test("별점을 주면 어워드에 들어가고, 지우면 다시 빠진다", a
       // 메뉴가 열리는 순간(20ms 안)의 Esc 는 듣지 않는다. 닫힐 때까지 누른다
       await expect(async () => {
         await page.keyboard.press("Escape");
-        await expect(items).toHaveCount(0, { timeout: 500 });
+        // 여는 첫 프레임에는 틀만 있고 줄이 없다. 줄이 아니라 메뉴가 없어졌는지 본다
+        await expect(page.getByRole("menu")).toHaveCount(0, { timeout: 500 });
       }).toPass();
     }
     await tab(page, "기록부").click();

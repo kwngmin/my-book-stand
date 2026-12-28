@@ -19,7 +19,12 @@ const recordFrames = (page: Page) =>
     };
     note();
   });
-const seenColors = (page: Page) => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
+const seenColors = async (page: Page) => {
+  const seen = () => page.evaluate(() => (window as unknown as { __seen: string[] }).__seen);
+  // 첫 프레임이 그려지기 전에 읽으면 비어 있다
+  await expect.poll(seen).not.toEqual([]);
+  return seen();
+};
 const background = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 /** 지금 기기에서 쓰이는 막대 색과 color-scheme */
 const chrome = (page: Page) =>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import styles from "./star-rating.module.css";
 
 const STARS = [1, 2, 3, 4, 5] as const;
-const DOT_COLORS = ["var(--gold)", "var(--spark)", "#e07a5f"];
+const DOT_COLORS = ["var(--star-on)", "var(--spark)", "#e07a5f"];
 const DOTS = Array.from({ length: 10 }, (_, i) => ({
   "--angle": `${i * 36}deg`,
   "--reach": `${i % 2 ? -32 : -44}px`,
@@ -31,8 +31,9 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <StarIcon
       filled
       className={cn(
+        styles.star,
         compact ? "h-auto w-[30px] max-w-full" : "size-(--star)",
-        n <= (value ?? 0) ? "text-star" : "text-star-off",
+        n <= (value ?? 0) ? "text-star" : "text-star-off light:fill-none",
       )}
     />
   );
