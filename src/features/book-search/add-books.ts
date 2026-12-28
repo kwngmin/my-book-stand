@@ -6,6 +6,8 @@ import type { AddedBooks } from "@/features/bookshelf/actions";
 /** 내 책장 화면이 책 꽂기 창에 알려 주는 것. 순위에 가 있는 동안에는 가려진 채 남아 있다 */
 export interface MyShelf {
   years: number[];
+  /** 연도마다 꽂은 권수 */
+  counts: Readonly<Record<number, number>>;
   /** 보고 있는 연도 */
   year: number;
   /** 꽂은 연도로 옮겨 가서 그 책을 펼친다 */

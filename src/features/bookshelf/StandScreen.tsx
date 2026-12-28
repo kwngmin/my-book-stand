@@ -257,6 +257,7 @@ export function StandScreen(props: StandScreenProps) {
   useLayoutEffect(() => {
     const shelf = {
       years,
+      counts,
       year: selected,
       show: ({ entryIds, shelf: next }: AddedBooks) => accept(next, entryIds[0]!),
       keep: ({ shelf: next }: AddedBooks) => {
