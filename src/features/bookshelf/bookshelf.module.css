@@ -377,9 +377,9 @@
    (Safari 는 밀린 만큼 되돌려 주지 않는다). 표지와, 제목 · 지은이 · 별을 쌓은 것 가운데 높은 쪽이다 */
 .listItem {
   --title-lines: 1;
+  --row-height: max(5.25rem, calc(var(--title-lines) * 1.375rem + 13px * 1.25 / 0.875 + 0.25rem + 40px));
   content-visibility: hidden;
-  contain-intrinsic-height: auto
-    max(5.25rem, calc(var(--title-lines) * 1.375rem + 13px * 1.25 / 0.875 + 0.25rem + 40px));
+  contain-intrinsic-height: auto var(--row-height);
 }
 .listItem[data-two-lines] {
   --title-lines: 2;
@@ -387,6 +387,11 @@
 /* 첫 프레임이 지나면 브라우저도 필요한 줄(보이거나 초점을 받거나 찾은 줄)을 그 자리에서 그린다 */
 [data-awake] .listItem {
   content-visibility: auto;
+}
+/* 예상 높이가 바뀐 줄. 브라우저가 기억하는 옛 높이를 잊게 한다. auto 가 하나라도 있으면 잊지 않는다 */
+[data-awake] .listItem[data-stale] {
+  content-visibility: hidden;
+  contain-intrinsic-height: var(--row-height);
 }
 /* 보이는 곳 가까이에 그려 둔 줄. 가두는 것은 그대로라 한 줄이 바뀌어도 다른 줄을 다시 재지 않는다 */
 .listItem.listItem[data-drawn] {

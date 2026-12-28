@@ -14,18 +14,22 @@ const WARM_GAP = 60;
 
 const isLeft = (row: HTMLElement) => row.dataset.drawn === undefined;
 
-/** 목록이 닫혀 있는 동안 제목의 폭을 조금씩 미리 재어 둔다. 여는 순간에 100개를 한꺼번에 재면 멈칫한다 */
-export function warmRowHeights(titles: readonly string[]) {
+/**
+ * 제목의 폭을 조금씩 미리 재어 둔다. 여는 순간이나 스크롤하는 동안에 100개를 한꺼번에 재면 멈칫한다.
+ * 다 잴 때마다 done 을 부른다. now 가 false 면 글꼴이 새로 왔을 때만 잰다
+ */
+export function warmRowHeights(titles: readonly string[], now = true, done?: () => void) {
   let timer: ReturnType<typeof setTimeout>;
   const warm = (from: number) => {
     countTitleLines(titles.slice(from, from + WARM_TITLES), titleSize(), 0, TITLE_WEIGHT);
     if (from + WARM_TITLES < titles.length) timer = setTimeout(warm, WARM_GAP, from + WARM_TITLES);
+    else done?.();
   };
   const start = () => {
     clearTimeout(timer);
     timer = setTimeout(warm, WARM_GAP, 0);
   };
-  start();
+  if (now) start();
   // 제목 글꼴은 조각마다 늦게 온다. 온 뒤에 잰 것만 남는다
   document.fonts.addEventListener("loadingdone", start);
   return () => {
@@ -42,7 +46,18 @@ export function fitRowHeights(rows: readonly HTMLElement[], titles: readonly str
   const heading = rows[0]?.querySelector("h3");
   if (!heading || !rows.some(isLeft)) return;
   const lines = countTitleLines(titles, titleSize(), heading.clientWidth, TITLE_WEIGHT);
-  rows.forEach((row, i) => row.toggleAttribute("data-two-lines", lines[i] === 2));
+  const stale = rows.filter((row, i) => {
+    if (row.hasAttribute("data-two-lines") === (lines[i] === 2)) return false;
+    row.toggleAttribute("data-two-lines");
+    return isLeft(row) && !row.matches(":focus-within");
+  });
+  // 한 번 그렸다가 지운 줄은 브라우저가 옛 높이를 기억하고 있다. 한 프레임을 숨겨 지나가면 잊는다
+  for (const row of stale) row.dataset.stale = "";
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      for (const row of stale) delete row.dataset.stale;
+    }),
+  );
 }
 
 /**

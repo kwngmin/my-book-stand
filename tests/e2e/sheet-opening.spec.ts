@@ -149,6 +149,7 @@ test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리
   await page.goto("/");
   await page.getByRole("listbox").focus();
   await page.keyboard.press("End");
+  await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });
   // 줄마다 처음 높이와, 다 그린 뒤의 높이를 견준다. 처음 높이는 목록이 드러난 첫 프레임을 그린 바로 뒤에 잰다
   await page.evaluate(() => {
     const list = document.querySelector("[data-row]")!.parentElement!.parentElement!;
@@ -191,4 +192,111 @@ test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리
   // 제목이 한 줄인 책과 두 줄인 책이 다 있어야 뜻이 있다
   expect(new Set(after.map(Math.round)).size).toBeGreaterThan(1);
   before.heights.forEach((height, i) => expect(Math.abs(height - after[i]!)).toBeLessThan(0.1));
+});
+
+test("목록을 연 뒤에 제목이 와도 보던 줄이 움직이지 않고, 굴리는 중에는 스크롤 자리를 고치지 않는다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-me");
+  await page.setViewportSize({ width: 320, height: 700 });
+  // 처음에는 제목이 하나도 없고, 다시 물을 때마다 앞 50권, 100권의 제목이 온다. 두 번째부터는 보내라고 할 때 온다
+  const go: (() => void)[] = [];
+  const gates = [0, 1].map(() => new Promise<void>((resolve) => go.push(resolve)));
+  let asked = 0;
+  await page.route("**/api/shelf/*/2026", async (route) => {
+    const turn = asked++;
+    if (turn > 0) await gates[turn - 1];
+    const response = await route.fetch();
+    const body = (await response.json()) as { books: object[] };
+    const unknown = {
+      status: "pending",
+      title: "",
+      author: "",
+      publisher: "",
+      coverUrl: null,
+      spineUrl: null,
+    };
+    const books = body.books.map((book, i) => (i < turn * 50 ? book : { ...book, ...unknown }));
+    await route.fulfill({ response, json: { ...body, books } });
+  });
+  await page.goto("/");
+  await page.waitForURL(/\/s\//);
+  await page.goto(`${new URL(page.url()).pathname}?year=2025`);
+  await page.getByRole("button", { name: /연도 고르기$/ }).tap();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^2026년/ })
+    .tap();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });
+  await page.getByRole("button", { name: "목록 열기" }).tap();
+  const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
+  // 보던 책으로 옮기고 그리기 시작한 뒤라야 굴린 자리가 남는다
+  await expect(list).toHaveAttribute("data-awake", "");
+
+  // 위쪽 줄이 모두 바뀌도록 끝 가까이로 간다
+  await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight * 0.9 }));
+  await page.waitForTimeout(500);
+  /** 화면에 다 들어온 첫 줄의 자리와 스크롤 자리 */
+  const look = () =>
+    list.evaluate((el) => {
+      const view = el.getBoundingClientRect().top;
+      const rows = [...el.querySelectorAll<HTMLElement>("[data-row]")];
+      const i = rows.findIndex((row) => row.getBoundingClientRect().top >= view);
+      return {
+        i,
+        at: rows[i]!.getBoundingClientRect().top - view,
+        top: el.scrollTop,
+        height: el.scrollHeight,
+      };
+    });
+  /** 예상 높이가 다 그린 높이와 다른 줄 수 */
+  const wrong = () =>
+    list.evaluate((el) => {
+      const rows = [...el.querySelectorAll<HTMLElement>("[data-row]")];
+      const heights = () => rows.map((row) => row.getBoundingClientRect().height);
+      const before = heights();
+      const all = document.createElement("style");
+      all.textContent = "[data-row] { content-visibility: visible !important }";
+      document.head.append(all);
+      const after = heights();
+      all.remove();
+      return before.filter((height, i) => Math.abs(height - after[i]!) > 0.1).length;
+    });
+  const near = (a: { i: number; at: number }, b: { i: number; at: number }) => {
+    expect(a.i).toBe(b.i);
+    expect(Math.abs(a.at - b.at)).toBeLessThan(1.5);
+  };
+
+  // 멎어 있을 때
+  const start = await look();
+  expect(start.i).toBeGreaterThan(50);
+  go[0]!();
+  await expect(page.locator("[data-row] h3").first()).not.toHaveText(/불러오는/);
+  await expect.poll(async () => (await look()).height).toBeGreaterThan(start.height + 20);
+  await expect.poll(wrong).toBe(0);
+  const still = await look();
+  near(still, start);
+  expect(still.top).toBeGreaterThan(start.top + 20);
+
+  // 손가락이 닿아 있을 때. 손을 떼고 멎은 뒤에 스크롤 자리를 고친다
+  const touch = (type: string, touching: boolean) =>
+    list.evaluate(
+      (el, [type, touching]) => {
+        const at = new Touch({ identifier: 1, target: el });
+        el.dispatchEvent(new TouchEvent(type, { touches: touching ? [at] : [], bubbles: true }));
+      },
+      [type, touching] as const,
+    );
+  await touch("touchstart", true);
+  go[1]!();
+  await expect(page.locator("[data-row] h3").last()).not.toHaveText(/불러오는/);
+  await expect.poll(wrong).toBe(0);
+  const moving = await look();
+  near(moving, start);
+  expect(moving.top).toBe(still.top);
+  await touch("touchend", false);
+  await expect.poll(async () => (await look()).top).toBeGreaterThan(still.top + 20);
+  near(await look(), start);
+  expect(await list.locator("ul").evaluate((ul) => ul.style.marginTop)).toBe("");
 });
