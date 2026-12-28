@@ -15,7 +15,10 @@ export async function fetchShelfYear(shelfId: string, year: number): Promise<She
 }
 
 /** 그 책장의 모든 책. 실패하면 던진다 */
-export async function fetchLibrary(shelfId: string): Promise<LibraryBook[]> {
-  const response = await askOwn(`/api/library/${shelfId}`);
+export async function fetchLibrary(
+  shelfId: string,
+  ask: (url: string) => Promise<Response> = askOwn,
+): Promise<LibraryBook[]> {
+  const response = await ask(`/api/library/${shelfId}`);
   return ((await response.json()) as { books: LibraryBook[] }).books;
 }

@@ -25,7 +25,7 @@ export interface ShelfFocus {
 /** 내 서재의 한 권. 여러 해에 꽂은 책도 한 줄이다. 누르면 가장 최근 연도의 것이 열린다 */
 export type LibraryBook = Pick<
   BookInfo,
-  "title" | "author" | "publisher" | "coverUrl" | "color" | "ink" | "status"
+  "isbn13" | "title" | "author" | "publisher" | "coverUrl" | "color" | "ink" | "status"
 > & {
   /** 가장 최근 연도의 책장 기록 */
   id: string;

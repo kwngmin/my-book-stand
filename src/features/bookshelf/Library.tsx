@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
 import { LibrarySkeleton } from "./LibrarySkeleton";
+import { keptLibrary, loadLibrary, watchLibrary } from "./library-memory";
 import { librarySort, sortLibrary, type LibrarySort } from "./library-sort";
-import { fetchLibrary } from "./shelf-client";
 import { SortPicker } from "./SortPicker";
 import type { LibraryBook } from "./types";
 
@@ -34,11 +34,12 @@ interface LibraryProps {
 
 /**
  * 연도 구분 없이 모든 책. 예스24 상품 링크는 행을 누르면 펼쳐지는 책장의 책에 있다(출처 문구는 화면의 공통 틀에).
- * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록을 보여 준다
+ * 화면에 나타날 때마다 새로 물어보고, 그동안은 전에 받은 목록(library-memory.ts)을 보여 준다
  */
 export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryProps) {
   const t = useT();
   const [books, setBooks] = useState<LibraryBook[] | null>(null);
+  const mounted = useRef(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [gaveUp, setGaveUp] = useState(false);
@@ -55,16 +56,25 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
     scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [order]);
 
+  // 가려져 있는 동안 고친 것도 드러나기 전에 들어와 있어야 한다. 그래서 그리기 직전(layout)에 맞춘다
+  useLayoutEffect(() => {
+    const read = () => setBooks(keptLibrary(shelfId));
+    // 처음에는 책장과 한꺼번에 그리지 않고 다음 프레임으로 나눈다. 그 사이의 스켈레톤은 200ms 뒤에야 보이므로 나오지 않는다
+    if (mounted.current) read();
+    else startTransition(read);
+    mounted.current = true;
+    return watchLibrary(() => startTransition(read));
+  }, [shelfId]);
+
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = PENDING_RETRIES;
     const load = async () => {
-      const next = await fetchLibrary(shelfId).catch(() => null);
+      const next = await loadLibrary(shelfId).catch(() => null);
       if (!live) return;
       setFailed(next === null);
       if (next === null) return;
-      startTransition(() => setBooks(next));
       const pending = next.some((book) => book.status === "pending");
       if (pending && left-- > 0) timer = setTimeout(load, PENDING_RETRY_MS);
       else setGaveUp(pending);

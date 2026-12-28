@@ -1,9 +1,11 @@
 import "server-only";
+import { cacheLife, io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { providerOf } from "@/features/account/provider";
 import { DEMO_COOKIE, DEMO_PROVIDER } from "@/features/demo/session";
 import { isDemoMode } from "@/lib/demo";
+import { isDevelopment } from "@/lib/env";
 import { getRepository } from "@/lib/repository";
 import type { Profile } from "@/lib/repository/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -31,6 +33,20 @@ export const getViewer = cache(async (): Promise<Profile | null> => {
   if (!id) return null;
   return (await getRepository()).findProfile(id);
 });
+
+async function readViewer() {
+  await io();
+  return getViewer();
+}
+
+async function readViewerAhead() {
+  "use cache: private";
+  cacheLife("screen");
+  return readViewer();
+}
+
+/** 화면을 그릴 때의 보는 사람. 틀과 화면이 한 요청에서 한 번만 읽는다. 동작과 API 는 늘 getViewer 로 새로 읽는다 */
+export const getScreenViewer = isDevelopment ? readViewer : readViewerAhead;
 
 export class NotSignedInError extends Error {}
 

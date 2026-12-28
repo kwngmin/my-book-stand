@@ -9,3 +9,24 @@ export const noteViewer = (shelf: string | null) => {
   if (mine && mine !== shelf) window.location.reload();
   else mine = shelf;
 };
+
+let asking = false;
+/**
+ * 지금 로그인한 사람이 화면을 받을 때의 그 사람인지 서버에 묻는다. 로그아웃했거나 계정을 바꿨으면 문서를 새로 받아
+ * 받아 둔 화면을 모두 버리고, 로그인하지 않았다가 했으면 onSignedIn 을 부른다. 연결이 끊겼으면 그대로 둔다
+ */
+export async function askViewer(onSignedIn: () => void) {
+  if (asking || mine === undefined) return;
+  asking = true;
+  try {
+    const response = await fetch("/api/viewer");
+    if (!response.ok) return;
+    const { shelf } = (await response.json()) as { shelf: string | null };
+    if (mine === null && shelf) onSignedIn();
+    else noteViewer(shelf);
+  } catch {
+    // 연결이 끊겼다
+  } finally {
+    asking = false;
+  }
+}

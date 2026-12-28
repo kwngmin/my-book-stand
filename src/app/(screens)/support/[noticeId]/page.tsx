@@ -1,25 +1,17 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
-import { z } from "zod";
+import { Suspense } from "react";
 import { BackIcon } from "@/components/icons";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { TitledScreen } from "@/components/TitledScreen";
+import { loadNotice } from "@/features/notices/notice-data";
 import { splitLinks } from "@/features/notices/links";
 import { NoticeDate } from "@/features/notices/NoticeDate";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
-import { getRepository } from "@/lib/repository";
 
 type Props = PageProps<"/support/[noticeId]">;
-
-/** 공개한 공지. 공개하지 않은 글과 없는 글은 똑같이 null */
-const loadNotice = cache(async (id: string) => {
-  await io();
-  return z.uuid().safeParse(id).success ? (await getRepository()).findNotice(id) : null;
-});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const notice = await loadNotice((await params).noticeId);

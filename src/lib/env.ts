@@ -16,3 +16,9 @@ export const siteUrl = () =>
     .url({ error: "환경 변수 SITE_URL 이 올바른 주소가 아닙니다" })
     .transform((url) => new URL(url).origin)
     .parse(process.env.SITE_URL);
+
+/**
+ * 개발 서버는 'use cache: private' 의 결과를 서버에 두고 옛것부터 보여 준다. 고친 것이 한 번 늦게 보이므로
+ * 개발할 때는 그 캐시를 거치지 않는다
+ */
+export const isDevelopment = process.env.NODE_ENV === "development";

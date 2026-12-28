@@ -154,7 +154,7 @@ async function getBook(isbn13: string): Promise<BookInfo | null> {
 }
 
 /** 여러 권을 한꺼번에. 한 권이 실패하거나 늦어도 나머지는 그대로 보인다 */
-export async function getBooks(keys: BookKey[]): Promise<BookInfo[]> {
+export async function getBooks(keys: readonly BookKey[]): Promise<BookInfo[]> {
   const loads = keys.map(async (key) => {
     try {
       return (await getBook(key.isbn13)) ?? placeholder(key, "missing");

@@ -219,6 +219,8 @@ test("다른 탭에서 로그아웃하고 고객센터에 다녀오면 남아 �
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
   await page.getByRole("menuitem", { name: "고객센터" }).click();
   await expect(page).toHaveURL(/\/support/);
+  // 알아채고 문서를 새로 받는 중에 뒤로 가면 그 요청이 끊긴다. 다 받은 뒤에 간다
+  await expect(page.getByRole("button", { name: /프로필 메뉴$/ })).toHaveText("메뉴");
   await page.goBack();
   await expect(page).toHaveURL(/\/login$/);
   await expect(shelfBox(page)).toHaveCount(0);
