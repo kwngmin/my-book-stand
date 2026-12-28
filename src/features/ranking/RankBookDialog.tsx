@@ -129,13 +129,13 @@ function RankBook({
           notes={Object.fromEntries(years.map((each) => [each, settledIn(statuses[each])]))}
           visible={open}
           // 저장하는 동안에는 바꾸지 않는다. 실패하면 그 연도에서 알린다
-          disabled={saving}
+          busy={saving}
           onSelect={onYear}
         >
           {signedIn ? (
             <Button
               variant={variant}
-              className={cn(addHalf, tint, "aria-disabled:pointer-events-none", saving && "opacity-50")}
+              className={addHalf}
               // 꺼진 동안에도 초점을 잃지 않는다
               focusableWhenDisabled
               disabled={done !== ""}
@@ -143,7 +143,7 @@ function RankBook({
               onClick={onAdd}
             >
               <span className="flex items-center justify-center gap-2">
-                {status.state === "added" && <CheckIcon className="text-tertiary" />}
+                {status.state === "added" && <CheckIcon />}
                 {done || t("awards.addHere")}
               </span>
             </Button>

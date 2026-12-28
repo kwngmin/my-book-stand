@@ -270,7 +270,7 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
             years={openYears(currentYear(), counts, initialYear)}
             selected={year}
             counts={counts}
-            disabled={adding}
+            busy={adding}
             onSelect={(next) => {
               setYear(next);
               setMessage("");

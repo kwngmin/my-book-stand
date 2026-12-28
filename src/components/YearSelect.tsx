@@ -28,6 +28,8 @@ interface YearSelectProps {
   /** 화면에 보이는 중인지. 가려지면 열어 둔 것을 닫는다 */
   visible?: boolean;
   disabled?: boolean;
+  /** 고른 연도에 저장하는 중. 바꿀 수 없지만 깜빡이지 않게 켜진 모습 그대로다 */
+  busy?: boolean;
   /** 다른 창 안에서 연다. 시트가 그 창 위에 뜨고, 뒤로 가기는 시트만 닫는다 */
   stacked?: boolean;
   /** 버튼의 생김새. 없으면 화면 맨 위의 제목 모양이다 */
@@ -124,6 +126,7 @@ export function YearSelect({
   notes,
   visible = true,
   disabled = false,
+  busy = false,
   stacked = false,
   look = TITLE_LOOK,
   onSelect,
@@ -173,7 +176,8 @@ export function YearSelect({
           {...trigger}
           aria-label={t("year.chooseFrom", { year: selected })}
           title={t("year.choose")}
-          disabled={disabled}
+          disabled={disabled || busy}
+          aria-busy={busy || undefined}
           className={cn("touch-manipulation select-none", look.button)}
         >
           {t("year.value", { year: selected })}

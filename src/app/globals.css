@@ -27,6 +27,8 @@
     }
   }
 }
+/* 꺼진 버튼. 누른 일을 기다리는 동안(aria-busy)에는 눌리지 않아도 켜진 모습 그대로다 */
+@custom-variant off (&:is(:disabled, [data-disabled], [aria-disabled="true"]):not([aria-busy="true"]));
 /* 휴대폰. 가로로 들면 넓어지지만 자판이 올라올 자리가 없으므로 함께 본다 */
 @custom-variant phone {
   @media (width < 640px), (max-height: 480px) {
@@ -50,6 +52,8 @@
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
   --color-tonal: var(--tonal);
   --color-tonal-active: var(--tonal-active);
   --color-field: var(--field);
@@ -244,6 +248,9 @@
    */
   --tonal: var(--accent);
   --tonal-active: color-mix(in oklab, var(--tonal), var(--foreground) 8%);
+  /* 꺼진 버튼의 바탕과 글자 · 아이콘. Material 3 의 disabled(on-surface 의 10% 와 38%) */
+  --disabled: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --disabled-foreground: color-mix(in srgb, var(--foreground) 38%, transparent);
   /*
    * 글자를 쓰는 칸(책 검색창 · 메모 · 문의하기). Material 3 의 어두운 테마처럼 놓인 창보다 밝다.
    * 창(--popover)은 surface-container-high, 칸은 surface-container-highest 의 몫이고, 초점이 있으면 조금 더 밝힌다
