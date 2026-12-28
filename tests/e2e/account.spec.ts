@@ -395,12 +395,12 @@ for (const motion of ["no-preference", "reduce"] as const)
     }
   });
 
-test("프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 순서이고 다섯 언어 모두 다 보인다", async ({
-  page,
-}) => {
-  await actAs(page, "demo-reader-1");
-  for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
+for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
+  test(`${lang} 프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 순서이고 다 보인다`, async ({ page }) => {
+    await actAs(page, "demo-reader-1");
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+    await page.goto("/support");
+    await page.waitForLoadState("networkidle");
     for (const [width, size] of [
       [280, "100%"],
       [280, "200%"],
@@ -409,8 +409,6 @@ test("프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 �
     ] as const) {
       const where = `${lang} ${width} ${size}`;
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/support");
-      await page.waitForLoadState("networkidle");
       await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
       await page.locator("header button").nth(1).click();
       const entries = page.locator("[role=dialog] li > *, [role=menuitem]");
@@ -450,6 +448,7 @@ test("프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 �
       // 구분선이 있는 곳만 벌어진다
       const gaps = seen.slice(1).map(({ top }, i) => Math.round(top - seen[i]!.bottom));
       expect(gaps, where).toEqual([size === "100%" ? 9 : 17, 0, 0, 0, 0]);
+      await page.keyboard.press("Escape");
+      await expect(entries).toHaveCount(0);
     }
-  }
-});
+  });

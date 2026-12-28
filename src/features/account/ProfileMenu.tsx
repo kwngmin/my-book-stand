@@ -183,7 +183,12 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
             t("profile.short")
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} finalFocus={focusAfterMenu} className="min-w-52">
+        <DropdownMenuContent
+          align="end"
+          sideOffset={6}
+          finalFocus={focusAfterMenu}
+          className="w-max max-w-(--available-width) min-w-52"
+        >
           {entries.map((entry) => (
             <Fragment key={entry.label}>
               <DropdownMenuItem
