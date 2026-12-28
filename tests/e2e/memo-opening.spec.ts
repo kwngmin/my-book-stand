@@ -312,3 +312,65 @@ test("뒤집히는 중에 자판이 올라와 화면이 낮아져도 튀거나 �
       expect(Math.abs(last[side] - place[side]), side).toBeLessThan(8);
   }
 });
+
+test("Safari 처럼 베낀 그림을 다시 받아야 해도, 뒤집히는 표지에는 처음부터 그림이 있다", async ({ page }) => {
+  await page.route(/\/XL$/, (route) => route.abort());
+  await signIn(page);
+  await page.evaluate(() => {
+    // 화면에 붙어 있지 않은 그림은 아직 오지 않은 것으로 친다
+    const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete")!.get!;
+    Object.defineProperty(HTMLImageElement.prototype, "complete", {
+      get(this: HTMLImageElement) {
+        return this.isConnected && (complete.call(this) as boolean);
+      },
+    });
+  });
+  await cover(page).click();
+  const drawn = await memo(page)
+    .locator(`${leaf} canvas`)
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const { width, height } = canvas;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, width, height);
+      return { height, filled: data.every((value, i) => i % 4 !== 3 || value === 255) };
+    });
+  expect(drawn).toEqual({ height: 400, filled: true });
+  await expect(memo(page).locator(`${leaf} img`)).toHaveCount(0);
+});
+
+test("메모가 여닫히는 동안에는 늦게 온 큰 그림을 책장에 끼우지 않고, 다 닫힌 뒤에 끼운다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...PHONE, deviceScaleFactor: 3 });
+  const page = await context.newPage();
+  // 큰 그림은 표지가 뒤집히기 시작한 뒤에 온다
+  let release = () => {};
+  const turning = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/XL$/, async (route) => {
+    await turning;
+    await route.continue();
+  });
+  await signIn(page);
+  await page.evaluate(() => {
+    const added = { during: 0, after: 0 };
+    Object.assign(window, { added });
+    new MutationObserver((records) => {
+      const open = document.querySelector("[data-leaf]") !== null;
+      for (const { target, addedNodes } of records)
+        for (const node of addedNodes)
+          if (node instanceof HTMLImageElement && (target as Element).closest("[role=option]"))
+            added[open ? "during" : "after"]++;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const added = () =>
+    page.evaluate(() => (window as unknown as { added: { during: number; after: number } }).added);
+  await cover(page).tap();
+  release();
+  await opened(page);
+  await page.waitForTimeout(600);
+  await memo(page).getByRole("button", { name: "닫기" }).tap();
+  await expect(memo(page)).toHaveCount(0);
+  expect((await added()).during).toBe(0);
+  await expect.poll(async () => (await added()).after).toBeGreaterThan(1);
+  expect((await added()).during).toBe(0);
+  await context.close();
+});

@@ -37,8 +37,18 @@ export class ShelfSharpener {
   private waiting: (() => HTMLElement[]) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private run: AbortController | null = null;
+  private held = false;
 
   constructor(private readonly host: Host) {}
+
+  /** 책장 위에서 다른 것이 움직이는 동안 붙들어 둔다. 그림을 받아 끼우지 않고, 놓으면 이어서 한다 */
+  hold(held: boolean) {
+    if (held === this.held) return;
+    this.held = held;
+    if (held) this.pause();
+    this.covers.hold(held);
+    this.update();
+  }
 
   // ── 표지 ──
 
@@ -55,6 +65,7 @@ export class ShelfSharpener {
 
   /** 다 받은 표지를 겹치고, 필요 없어진 표지를 걷는다 */
   update() {
+    if (this.held) return;
     for (const [id, { url, image }] of this.layers) {
       if (this.host.openness(id) > 0 || this.covers.has(url)) continue;
       image.remove();
@@ -92,6 +103,7 @@ export class ShelfSharpener {
   /** 책장이 멎었다. 받을 책등은 정말 받기 시작할 때 묻는다(중요한 것부터) */
   settle(spines: () => HTMLElement[]) {
     this.pause();
+    if (this.held) return;
     this.timer = setTimeout(() => {
       this.waiting = spines;
       this.update();

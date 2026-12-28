@@ -49,6 +49,7 @@ export class CoverLoader {
   >();
   private wanted: readonly string[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private held = false;
 
   constructor(private readonly onChange: () => void) {}
 
@@ -65,6 +66,12 @@ export class CoverLoader {
     else this.pump();
   }
 
+  /** 붙들고 있는 동안에는 새로 받지 않는다. 받던 것은 마저 받는다 */
+  hold(held: boolean) {
+    this.held = held;
+    this.pump();
+  }
+
   get(url: string) {
     return this.entries.get(url)?.image ?? null;
   }
@@ -79,7 +86,7 @@ export class CoverLoader {
 
   private pump = () => {
     const [first] = this.wanted;
-    if (first === undefined) return;
+    if (first === undefined || this.held) return;
     if (!this.entries.has(first)) this.load(first, "high");
     // 지금 펼칠 표지가 다 올 때까지 다른 표지가 통신을 나눠 쓰지 않는다
     if (!this.entries.get(first)!.done) return;

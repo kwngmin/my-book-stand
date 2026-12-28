@@ -25,6 +25,8 @@ const MIN_WHEEL_TURN = 4;
 const BROWSE_REST_MS = 120;
 /** 이만큼 펼쳐지면 책 이름을 보여 준다 */
 const CAPTION_AT = 0.3;
+/** 메모가 다 닫히고 이만큼(ms) 지나야 미뤄 둔 그림을 끼운다. 닫히는 마지막 프레임이나 곧바로 다시 누른 것과 겹치지 않는다 */
+const RELEASE_MS = 250;
 
 export interface ShelfView {
   window: ShelfWindow;
@@ -100,6 +102,7 @@ export class ShelfController {
   private aimed = 0;
   private direction = 1;
   private browsing = false;
+  private release: ReturnType<typeof setTimeout> | undefined;
   /** 커버플로우가 보이는 중인지. 목록을 보는 동안에는 큰 이미지를 받지 않는다 */
   private visible = true;
 
@@ -158,6 +161,8 @@ export class ShelfController {
     return () => {
       controller.abort();
       this.sharpener.dispose();
+      clearTimeout(this.release);
+      this.sharpener.hold(false);
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       this.track = null;
@@ -271,6 +276,17 @@ export class ShelfController {
     this.visible = visible;
     if (visible) this.aim();
     this.settle();
+  }
+
+  /** 책 위로 메모가 여닫히는 동안에는 책장에 그림을 끼우지 않는다. 다시 그리느라 그 움직임이 끊긴다 */
+  holdImages(held: boolean) {
+    clearTimeout(this.release);
+    if (held) this.sharpener.hold(true);
+    else
+      this.release = setTimeout(() => {
+        this.sharpener.hold(false);
+        this.settle();
+      }, RELEASE_MS);
   }
 
   whenIdle() {

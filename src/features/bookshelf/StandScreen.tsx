@@ -445,6 +445,7 @@ export function StandScreen(props: StandScreenProps) {
         shelfOf={() => flowRef.current?.focusTarget() ?? null}
         onOpen={openMemo}
         onClose={() => setNoting(null)}
+        onMounted={(mounted) => flowRef.current?.holdImages(mounted)}
         onSaved={({ year, book }, memo) =>
           edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, memo } : b)))
         }

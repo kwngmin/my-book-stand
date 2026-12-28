@@ -89,6 +89,37 @@ const isSameBox = (a: Box, b: Box) =>
   (["left", "top", "width", "height"] as const).every((side) => Math.abs(a[side] - b[side]) < 0.5);
 const progressOf = ({ animations }: Running) => animations[0]?.effect?.getComputedTiming().progress ?? 1;
 
+/**
+ * 표지 면을 그대로 베낀다. 그림은 첫 프레임부터 다 그려져 있어야 한다. 뒤집히는 도중에 오면 빈 표지가 보이다가 갑자기 차고,
+ * 움직이던 면을 통째로 다시 그린다. 겹친 그림은 맨 위의 것이 아래를 다 덮으므로 그것만 옮긴다
+ */
+function copyFace(face: HTMLElement) {
+  // 화면에 딸리지 않은 문서로 베끼면 그림을 새로 받지 않는다
+  const copy = document.implementation.createHTMLDocument("").importNode(face, true);
+  copy.removeAttribute("style"); // 감춘 것도 함께 지워진다
+  copy.removeAttribute("data-face");
+  const [first, ...rest] = copy.querySelectorAll("img");
+  const shown = [...face.querySelectorAll("img")].findLast((image) => image.complete && image.naturalHeight);
+  for (const image of rest) image.remove();
+  if (shown) first!.replaceWith(copyImage(shown));
+  else first?.remove();
+  return copy;
+}
+
+/** 이미 화면에 나온 그림을 베낀다. Safari 는 같은 주소라도 다시 받을 때가 있다. 그때는 받아 둔 그림을 옮겨 그린다 */
+function copyImage(image: HTMLImageElement) {
+  const copy = image.cloneNode() as HTMLImageElement;
+  copy.decoding = "sync"; // 나중에 해독하면 첫 프레임이 빈다
+  if (copy.complete) return copy;
+  copy.removeAttribute("src");
+  const canvas = document.createElement("canvas");
+  canvas.className = image.className;
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  canvas.getContext("2d")?.drawImage(image, 0, 0);
+  return canvas;
+}
+
 export class MemoOpening {
   private readonly at: Record<Channel | "fade", number> = {
     grow: 0,
@@ -336,11 +367,6 @@ export class MemoOpening {
     front.style.setProperty("--w", size[0]);
     front.style.setProperty("--c", color);
     front.style.setProperty("--ink", ink);
-    const copy = face.cloneNode(true) as HTMLElement;
-    copy.removeAttribute("style"); // 감춘 것도 함께 지워진다
-    copy.removeAttribute("data-face");
-    // 나중에 해독하면 첫 프레임이 빈다
-    for (const image of copy.querySelectorAll("img")) image.decoding = "sync";
-    front.replaceChildren(copy);
+    front.replaceChildren(copyFace(face));
   }
 }
