@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
+import { EarlyPress } from "@/components/EarlyPress";
 import { CheckIcon, NextIcon } from "@/components/icons";
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -13,37 +14,15 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
-const never = () => () => {};
-/** 서버가 그린 것에 스크립트가 붙기 전이면 false */
-const useHydrated = () =>
-  React.useSyncExternalStore(
-    never,
-    () => true,
-    () => false,
-  );
-
-/**
- * onEarlyPress 를 주면 스크립트가 붙기 전에 누른 것도 잃지 않는다. React 는 붙기 전의 클릭을 버리지만, 함수를 action 으로
- * 받은 폼의 제출은 모아 두었다가 붙은 뒤에 그 함수를 부른다. 그래서 서버가 그린 버튼만 폼으로 감싸 제출 버튼으로 두고,
- * 붙으면 보통 버튼으로 바꾼다. 여러 번 눌러도 여러 번 불리므로, 다시 불려도 괜찮은 일(열기)만 넘긴다
- */
+/** onEarlyPress 를 주면 스크립트가 붙기 전에 누른 것도 붙은 뒤에 그것을 부른다 */
 function DropdownMenuTrigger({
   onEarlyPress,
   ...props
 }: MenuPrimitive.Trigger.Props & { onEarlyPress?: () => void }) {
-  const hydrated = useHydrated();
-  // 붙은 뒤에도 폼을 걷어내지 않는다. 걷어내면 버튼이 새로 만들어져 초점을 잃는다
-  const [fromServer] = React.useState(!hydrated);
-  if (!fromServer || !onEarlyPress)
-    return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
   return (
-    <form action={onEarlyPress} className="contents">
-      <MenuPrimitive.Trigger
-        data-slot="dropdown-menu-trigger"
-        {...props}
-        type={hydrated ? "button" : "submit"}
-      />
-    </form>
+    <EarlyPress onEarlyPress={onEarlyPress}>
+      {(type) => <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} type={type} />}
+    </EarlyPress>
   );
 }
 

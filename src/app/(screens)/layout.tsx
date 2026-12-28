@@ -44,16 +44,18 @@ async function Fixtures() {
   await io(); // 빌드한 때가 아니라 요청받은 때의 설정을 읽는다
   const viewer = await getViewer();
   const demo = usesDemoBooks();
+  const shelf = viewer && (await loadShelfYears(viewer));
   return (
     <>
       <PageNote demo={demo} />
       <div className={styles.dock}>
         <Toolbar viewerShelf={viewer?.publicId ?? null} />
-        {viewer && (
+        {viewer && shelf && (
           <AddBooks
             key={viewer.publicId}
             shelfId={viewer.publicId}
-            years={(await loadShelfYears(viewer)).years}
+            years={shelf.years}
+            first={shelf.first}
             demo={demo}
           />
         )}

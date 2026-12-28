@@ -2,10 +2,12 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
+import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
 import styles from "@/components/toolbar.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
+import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { useToast } from "@/features/bookshelf/use-toast";
 import { noteAdded } from "@/features/ranking/adding";
 import { useT } from "@/i18n/client";
@@ -17,15 +19,18 @@ interface AddBooksProps {
   shelfId: string;
   /** 이 틀을 처음 그렸을 때 내 책장에 있던 연도 */
   years: number[];
+  /** 주소에 연도가 없을 때 책장이 처음 여는 연도 */
+  first: number;
   demo: boolean;
 }
 
 /** 툴바 옆의 책 꽂기. 어디서든 내 책장에 꽂는다 */
-export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) {
+export function AddBooks({ shelfId, years: initialYears, first, demo }: AddBooksProps) {
   const t = useT();
   const link = useAddBooks();
   const pathname = usePathname();
-  const inLibrary = useSearchParams().get("view") === "library";
+  const params = useSearchParams();
+  const inLibrary = params.get("view") === "library";
   const atHome = pathname === `/s/${shelfId}` && !inLibrary;
 
   /** 내 책장을 아직 열지 않은 채 다른 화면에서 꽂은 연도 */
@@ -37,8 +42,11 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
     const shelf = link.myShelf();
     const years = [...new Set([...(shelf?.years ?? initialYears), ...addedYears.current])];
     years.sort((a, b) => b - a);
-    // 홈에서는 보고 있는 연도(책이 없어도), 아니면 책장에서 가장 최근 연도
-    const year = atHome && shelf ? shelf.year : years[0]!;
+    // 홈에서는 보고 있는 연도(책이 없어도), 아니면 책장에서 가장 최근 연도.
+    // 책장보다 이 버튼이 먼저 붙었으면 책장이 열 연도를 주소에서 읽는다(page.tsx 와 같은 규칙)
+    const asked = Number(params.get("year"));
+    const opening = Number.isInteger(asked) && asked >= MIN_YEAR && asked <= currentYear() ? asked : first;
+    const year = atHome ? (shelf?.year ?? opening) : years[0]!;
     if (!years.includes(year)) years.push(year);
     years.sort((a, b) => b - a);
     setTarget({ open: true, years, year });
@@ -66,16 +74,20 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={t("add.title")}
-        aria-haspopup="dialog"
-        title={t("add.title")}
-        className={styles.fab}
-        onClick={open}
-      >
-        <AddBookIcon ground="bright" />
-      </button>
+      <EarlyPress onEarlyPress={open}>
+        {(type) => (
+          <button
+            type={type}
+            aria-label={t("add.title")}
+            aria-haspopup="dialog"
+            title={t("add.title")}
+            className={styles.fab}
+            onClick={open}
+          >
+            <AddBookIcon ground="bright" />
+          </button>
+        )}
+      </EarlyPress>
       <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
       <AddBookDialog
         open={target.open}

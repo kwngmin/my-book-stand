@@ -23,9 +23,16 @@ interface Links {
 
 /** 책 꽂기 창(AddBooks)과 화면을 잇는다. 창은 세 화면의 공통 틀에 하나만 있다. 값이 바뀌어도 다시 그리지 않는다 */
 export function createLink() {
-  const links: Links = { shelf: null, open: () => {}, added: () => {} };
+  /** 창이 이어지기 전에 열려고 했는지. "첫 책 추가"는 창보다 먼저 붙을 수 있다. 이어지면 연다 */
+  let wanted = false;
+  const links: Links = { shelf: null, open: () => void (wanted = true), added: () => {} };
   return {
-    connect: (part: Partial<Links>) => void Object.assign(links, part),
+    connect: (part: Partial<Links>) => {
+      Object.assign(links, part);
+      if (!part.open || !wanted) return;
+      wanted = false;
+      part.open();
+    },
     myShelf: () => links.shelf,
     open: () => links.open(),
     added: (added: AddedBooks) => links.added(added),

@@ -410,7 +410,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await popup.last().getByRole("button").last().click();
       await expect(popup).toHaveCount(0);
 
-      const add = page.locator("nav + button");
+      const add = page.locator("nav + form button");
       await add.click();
       // 검색은 한 사람이 1분에 스무 번까지다. 한 크기에서만 찾아본다
       if (width === 390) {
