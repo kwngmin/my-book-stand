@@ -179,7 +179,7 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
                   {[book.author, book.publisher].filter(Boolean).join(" · ")}
                 </BookByline>
               </span>
-              <span data-years className="block text-[13px] leading-[18px] text-[#a09585] tabular-nums">
+              <span data-years className="block text-[13px] leading-[18px] text-faint tabular-nums">
                 {/* 낭독기는 샵 대신 글로 읽는다 */}
                 <span aria-hidden>{book.years.map((year) => `#${year}`).join(" ")}</span>
                 <span className="sr-only">

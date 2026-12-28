@@ -11,6 +11,7 @@ test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼
   await expect(page.getByRole("menuitem")).toHaveText([
     "내 정보",
     "내려받기",
+    "화면 모드",
     "고객센터",
     "문의하기",
     "로그아웃",

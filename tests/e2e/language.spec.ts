@@ -392,7 +392,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(popup).toHaveCount(1);
       await shut();
       await profile.click();
-      await entry(3).click();
+      await entry(4).click();
       await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
       await check("문의하기");
       await page.keyboard.press("Escape");

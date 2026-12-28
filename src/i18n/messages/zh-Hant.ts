@@ -209,9 +209,15 @@ export const zhHant: Messages = {
   "profile.myShelf": "我的讀書紀錄",
   "profile.info": "我的資訊",
   "profile.export": "下載",
+  "profile.theme": "顯示模式",
   "profile.support": "服務中心",
   "profile.inquiry": "聯絡我們",
   "profile.logout": "登出",
+
+  "theme.system": "跟隨系統",
+  "theme.dark": "深色",
+  "theme.light": "淺色",
+  "theme.save": "儲存",
 
   "export.about": "將書房和各年份的紀錄匯出為一個 Excel 檔案，包含書名、評分和筆記",
   "export.button": "下載 Excel 檔案",

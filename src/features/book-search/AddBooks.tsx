@@ -74,7 +74,7 @@ export function AddBooks({ shelfId, years: initialYears, demo }: AddBooksProps) 
         className={styles.fab}
         onClick={open}
       >
-        <AddBookIcon onLight />
+        <AddBookIcon ground="foil" />
       </button>
       <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
       <AddBookDialog

@@ -1,7 +1,8 @@
 "use client";
 
+import type { Menu } from "@base-ui/react/menu";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useState, type SyntheticEvent } from "react";
+import { useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { usePhone } from "./phone-dialog";
 
 type MenuEvent = SyntheticEvent & { preventBaseUIHandler: () => void };
@@ -28,8 +29,17 @@ export function useMenuOrSheet(onOpenSheet?: () => void) {
     setWasAt(pathname);
     setOpen(false);
   }
-  // 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다
-  useLayoutEffect(() => () => setOpen(false), []);
+  // 연 채로 뒤로 가면 이 화면은 가려진 채 남는다. 다시 왔을 때 열려 있지 않게 한다. 열려 있거나 닫히던 메뉴는 다시 보인
+  // 뒤에야 마저 닫히며 한순간 나타나 초점을 가져가므로, 떠날 때 바로 치운다(시트는 useSheet 가 한다).
+  // key 로 새로 만들면 안 된다. 가려진 화면에서는 옛 버튼이 지워지지 않고 둘이 된다
+  const actionsRef = useRef<Menu.Root.Actions | null>(null);
+  useLayoutEffect(
+    () => () => {
+      setOpen(false);
+      actionsRef.current?.unmount();
+    },
+    [],
+  );
 
   const trigger = phone && {
     "aria-haspopup": "dialog" as const,
@@ -44,6 +54,6 @@ export function useMenuOrSheet(onOpenSheet?: () => void) {
       setOpen(true);
     },
   };
-  const menu = { open: open && !phone, onOpenChange: (next: boolean) => !phone && setOpen(next) };
+  const menu = { actionsRef, open: open && !phone, onOpenChange: (next: boolean) => !phone && setOpen(next) };
   return { phone, open, setOpen, trigger, menu };
 }

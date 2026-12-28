@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 시행일(YYYY-MM-DD). 방침이 바뀌면 이 값도 함께 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2026-12-27";
+export const PRIVACY_EFFECTIVE_DATE = "2026-12-28";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
@@ -276,6 +276,7 @@ export function PrivacyPolicy() {
               "로그아웃하거나 만료될 때까지(길어도 마지막으로 이용한 뒤 400일)",
             ],
             ["lang", "고른 언어 기억", "1년"],
+            ["theme", "고른 화면 모드 기억", "1년"],
           ]}
         />
         <p>

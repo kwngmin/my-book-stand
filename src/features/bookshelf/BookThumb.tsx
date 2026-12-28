@@ -74,9 +74,16 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
   useLayoutEffect(() => {
     const image = ref.current;
     const cover = image?.parentElement;
-    if (!image || !cover || image.complete) return;
+    if (!image || !cover) return;
+    // 가장자리 선(book-edge)을 그림이 보이는 크기에 맞춘다
+    const fit = () =>
+      image.naturalWidth && cover.style.setProperty("--ratio", `${image.naturalWidth / image.naturalHeight}`);
+    if (image.complete) return void fit();
     cover.toggleAttribute("data-arriving", true);
-    const arrive = () => cover.removeAttribute("data-arriving");
+    const arrive = () => {
+      fit();
+      cover.removeAttribute("data-arriving");
+    };
     image.addEventListener("load", arrive);
     return () => {
       arrive();
@@ -100,7 +107,7 @@ export function BookThumb({ book, className, sizes, large = false, children }: B
   const face = (
     <span
       className={cn(
-        "relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px] data-arriving:bg-(--bone) [&[data-arriving]>img]:opacity-0",
+        "book-edge relative block aspect-[2/3] shrink-0 overflow-hidden rounded-[3px] data-arriving:bg-(--bone) [&[data-arriving]>img]:opacity-0",
         framed ? "w-full" : className,
       )}
       style={coverUrl ? undefined : { background: book.color, color: book.ink }}

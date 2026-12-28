@@ -1,5 +1,6 @@
 // 100권 책장의 프레임을 잰다. 서버를 먼저 띄운다: pnpm demo:build && pnpm demo:start -p 3112
 //   BASE=http://127.0.0.1:3112 node scripts/measure-frames.mjs
+// 라이트에서 재려면 SCHEME=light 를 붙인다
 // 두 가지를 함께 잰다.
 //  - rAF 간격: 메인 스레드가 막혀 늦어진 프레임(설계 문서와 같은 34ms 기준)
 //  - 화면 프레임(PipelineReporter): 브라우저가 실제로 버린 프레임. 그리기 · 합성이 밀린 것까지 잡힌다
@@ -619,7 +620,11 @@ const browser = await chromium.launch({ channel: "chrome" });
 console.log(`Chrome ${browser.version()} · CPU ${THROTTLE}배 감속 · ${BASE}`);
 for (const [device, options] of Object.entries(DEVICES)) {
   if (process.env.DEVICE && process.env.DEVICE !== device) continue;
-  const context = await browser.newContext({ ...options, locale: "ko-KR" });
+  const context = await browser.newContext({
+    ...options,
+    locale: "ko-KR",
+    colorScheme: process.env.SCHEME ?? "dark",
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.addInitScript(recorder);

@@ -223,9 +223,15 @@ export const en: Messages = {
   "profile.myShelf": "My book log",
   "profile.info": "My info",
   "profile.export": "Download",
+  "profile.theme": "Appearance",
   "profile.support": "Help center",
   "profile.inquiry": "Contact us",
   "profile.logout": "Log out",
+
+  "theme.system": "System",
+  "theme.dark": "Dark",
+  "theme.light": "Light",
+  "theme.save": "Save",
 
   "export.about":
     "Puts your library and yearly records in one Excel file, with book titles, ratings and notes",

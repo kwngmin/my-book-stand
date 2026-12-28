@@ -33,7 +33,7 @@ export function StoreLinks({ title, yes24Url, aladinUrl, className, style }: Sto
           rel="noopener noreferrer"
           aria-label={`${title} — ${t("store.view", { store: name })}`}
           className={cn(
-            "group/store relative inline-flex h-full items-start text-[min(0.75rem,18px)] whitespace-nowrap text-[#a09585] hover:text-foreground",
+            "group/store relative inline-flex h-full items-start text-[min(0.75rem,18px)] whitespace-nowrap text-faint hover:text-foreground",
             i > 0 && "before:absolute before:top-[7px] before:-left-1 before:h-3 before:w-px before:bg-input",
           )}
         >

@@ -373,7 +373,7 @@ export function StandScreen(props: StandScreenProps) {
             >
               <p className="text-lg font-bold">{t("shelf.empty", { year: shelf.year })}</p>
               <Button className="h-12 px-5" onClick={() => addBooks.open()}>
-                <AddBookIcon onLight className="size-5" />
+                <AddBookIcon ground="inverse" className="size-5" />
                 {t("shelf.addFirst")}
               </Button>
             </div>

@@ -32,6 +32,8 @@ export function FilledCover({ book, frame, sizes }: { book: BookInfo; frame: num
         className={cn(
           "absolute inset-0 aspect-auto size-full rounded-none [&>[lang]]:text-[13px]",
           fills ? "[&_img]:object-cover [&_img]:object-center" : "[&_img]:object-center",
+          // 칸을 다 채우므로 가장자리 선도 칸에 그린다
+          "light:after:top-0! light:after:h-full! light:after:w-full!",
         )}
         sizes={sizes}
         large
@@ -86,7 +88,7 @@ export function StandingCover({ book }: { book: BookInfo }) {
             )
           )}
           {/* 빛을 등진 면 */}
-          <span className="absolute inset-0 bg-black/25" />
+          <span className="absolute inset-0 bg-black/25 [box-shadow:var(--book-edge)]" />
         </span>
         <span
           data-front

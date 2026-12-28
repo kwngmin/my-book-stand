@@ -28,7 +28,7 @@
   background: var(--secondary);
   box-shadow:
     0 0 0 1px var(--line),
-    0 4px 14px rgb(0 0 0 / 0.5);
+    0 4px 14px var(--shade-50);
   pointer-events: auto;
 }
 .item {
@@ -97,9 +97,9 @@
   width: var(--fab);
   height: var(--fab);
   border-radius: 16px;
-  background: var(--gold);
-  color: var(--background);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.5);
+  background: var(--foil);
+  color: var(--foil-ink);
+  box-shadow: 0 4px 14px var(--shade-50);
   pointer-events: auto;
   touch-action: manipulation;
 }

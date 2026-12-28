@@ -176,6 +176,7 @@
     rgb(255 255 255 / 0) 45%,
     rgb(0 0 0 / 0.26) 100%
   );
+  box-shadow: var(--book-edge);
 }
 .spineText {
   display: flex;
@@ -219,6 +220,7 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, rgb(255 255 255 / 0.14) 0, rgb(0 0 0 / 0.2) 3%, rgb(0 0 0 / 0) 7%);
+  box-shadow: var(--book-edge);
 }
 .coverTitle {
   display: -webkit-box;
@@ -268,7 +270,7 @@
   width: 48px;
   height: 64px;
   transform: translateY(50%);
-  background: rgb(23 20 17 / 0.6);
+  background: var(--arrow-back);
   color: var(--foreground);
   opacity: 0.85;
   touch-action: manipulation;
@@ -306,8 +308,8 @@
   position: absolute;
   inset: auto 0 var(--below);
   height: var(--plank);
-  border-top: 2px solid #4a4038;
-  background: linear-gradient(#322b25, var(--floor));
+  border-top: 2px solid var(--plank-edge);
+  background: linear-gradient(var(--plank-top), var(--plank-end));
 }
 
 /* 책장의 맨 위에 고정한다. 자리(top)와 글자 크기는 shelf-geometry.ts 에서 정하고, 펼친 책이 바로 아래까지 올라온다 */
@@ -396,7 +398,7 @@
   z-index: 1;
   content-visibility: visible;
   background: var(--secondary);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+  box-shadow: 0 6px 20px var(--shade-50);
 }
 .listItem[data-dragging] {
   will-change: transform;

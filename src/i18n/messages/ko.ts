@@ -214,9 +214,15 @@ export const ko = {
   "profile.myShelf": "내 기록부",
   "profile.info": "내 정보",
   "profile.export": "내려받기",
+  "profile.theme": "화면 모드",
   "profile.support": "고객센터",
   "profile.inquiry": "문의하기",
   "profile.logout": "로그아웃",
+
+  "theme.system": "시스템",
+  "theme.dark": "다크",
+  "theme.light": "라이트",
+  "theme.save": "저장",
 
   "export.about": "내 서재와 연도별 기록을 엑셀 파일 하나로 만듭니다. 책 이름, 별점, 메모가 들어갑니다",
   "export.button": "엑셀 파일 내려받기",

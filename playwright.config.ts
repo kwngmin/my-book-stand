@@ -6,7 +6,7 @@ export default defineConfig({
   timeout: 20_000,
   workers: 4,
   fullyParallel: true,
-  use: { baseURL: "http://127.0.0.1:3113", channel: "chrome", locale: "ko-KR" },
+  use: { baseURL: "http://127.0.0.1:3113", channel: "chrome", locale: "ko-KR", colorScheme: "dark" },
   webServer: {
     command: "pnpm demo:start -p 3113",
     url: "http://127.0.0.1:3113/login",
