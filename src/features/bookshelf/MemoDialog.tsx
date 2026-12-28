@@ -45,6 +45,8 @@ interface MemoDialogProps {
   /** 닫히는 중에 책을 다시 눌렀다 */
   onOpen: (id: string) => void;
   onClose: () => void;
+  /** 창이 생기고(뒤집히기 직전) 없어질 때(다 닫힌 뒤) */
+  onMounted: (mounted: boolean) => void;
   onSaved: (target: MemoTarget, memo: string | null) => void;
 }
 
@@ -121,7 +123,16 @@ function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: Fl
 }
 
 /** 펼친 책의 메모. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 가운데의 창이다. 책장 주인만 쓰고 본다 */
-export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, onSaved }: MemoDialogProps) {
+export function MemoDialog({
+  target,
+  demo,
+  coverOf,
+  shelfOf,
+  onOpen,
+  onClose,
+  onMounted,
+  onSaved,
+}: MemoDialogProps) {
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
@@ -177,6 +188,16 @@ export function MemoDialog({ target, demo, coverOf, shelfOf, onOpen, onClose, on
     },
     [],
   );
+
+  const tell = useRef(onMounted);
+  useLayoutEffect(() => {
+    tell.current = onMounted;
+  });
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    tell.current(true);
+    return () => tell.current(false);
+  }, [mounted]);
 
   const left = MEMO_MAX - memoLength(tidyMemo(text));
   const changed = tidyMemo(text) !== (book?.memo ?? "");
