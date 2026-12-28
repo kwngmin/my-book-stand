@@ -1,4 +1,13 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+/** 세로로 끈 것을 페이지 대신 창이 받는지. 창은 1px 은 구르고, 막은 세로로 끄는 것을 맡지 않는다 */
+const holdsDrag = (dialog: Locator) =>
+  dialog.evaluate((el) => ({
+    room: el.scrollHeight - el.clientHeight,
+    edge: getComputedStyle(el).overscrollBehaviorY,
+    overlay: getComputedStyle(el.parentElement!.querySelector("[data-slot=dialog-overlay]")!).touchAction,
+  }));
+const HOLDS = { room: 1, edge: "none", overlay: "pan-x pinch-zoom" };
 
 // 예시 계정을 지우므로 다른 시험과 섞이지 않게 따로 띄운 서버가 필요하다. 탈퇴는 확인 창까지만 본다.
 test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼 수 없다", async ({ page }) => {
@@ -93,6 +102,7 @@ for (const [width, height, keyboard] of [
     await input.tap();
     const top = async () => (await dialog.boundingBox())!.y;
     await expect.poll(top).toBe(16);
+    expect(await holdsDrag(dialog)).toMatchObject(HOLDS);
     await page.evaluate((value) => {
       const view = window.visualViewport!;
       Object.defineProperty(view, "height", { value, configurable: true });

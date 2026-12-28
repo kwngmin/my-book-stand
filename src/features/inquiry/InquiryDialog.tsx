@@ -11,7 +11,13 @@ import {
   type RefObject,
 } from "react";
 import { CloseIcon } from "@/components/icons";
-import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
+import {
+  followVisibleArea,
+  phoneFullScreen,
+  phoneStill,
+  phoneSurface,
+  usePhone,
+} from "@/components/phone-dialog";
 import { playSteps } from "@/components/steps";
 import {
   AlertDialog,
@@ -169,8 +175,12 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
         }}
         initialFocus={contentRef}
         finalFocus={finalFocus}
-        overlayClassName={phoneSurface}
-        className={cn("flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-md", phoneFullScreen)}
+        overlayClassName={cn(phoneSurface, phoneStill.overlay)}
+        className={cn(
+          "flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-md",
+          phoneFullScreen,
+          phoneStill.scroller,
+        )}
       >
         <DialogTitle data-step="1" className="shrink-0 pr-10 pb-2 opacity-0">
           {t("profile.inquiry")}

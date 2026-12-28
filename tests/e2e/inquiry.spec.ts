@@ -1,4 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/** 세로로 끈 것을 페이지 대신 창이 받는지. 창은 1px 은 구르고, 막은 세로로 끄는 것을 맡지 않는다 */
+const holdsDrag = (dialog: Locator) =>
+  dialog.evaluate((el) => ({
+    room: el.scrollHeight - el.clientHeight,
+    edge: getComputedStyle(el).overscrollBehaviorY,
+    overlay: getComputedStyle(el.parentElement!.querySelector("[data-slot=dialog-overlay]")!).touchAction,
+  }));
+const HOLDS = { room: 1, edge: "none", overlay: "pan-x pinch-zoom" };
 
 // 문의 창. 서버의 메모리에만 남는다.
 const inquiry = (page: Page) => page.getByRole("dialog", { name: "문의하기" });
@@ -170,6 +179,7 @@ test("휴대폰에서는 화면을 다 쓰고, 자판이 올라와도 보내기�
         return y >= 0 && y + height <= 400;
       })
       .toBe(true);
+  expect(await holdsDrag(inquiry(page))).toEqual(HOLDS);
   // 자판 뒤까지 창과 같은 색이 화면을 덮고, 그 자리를 눌러도 닫히지 않는다
   await expect.poll(async () => (await inquiry(page).boundingBox())!.height).toBe(400);
   const [surface, color] = await page

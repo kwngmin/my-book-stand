@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
-import { followVisibleArea, phoneTop } from "@/components/phone-dialog";
+import { followVisibleArea, phoneStill, phoneTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useT } from "@/i18n/client";
@@ -34,7 +34,12 @@ export function AccountDialog({
   const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent ref={followVisibleArea} finalFocus={finalFocus} className={cn("gap-5 p-5", phoneTop)}>
+      <DialogContent
+        ref={followVisibleArea}
+        finalFocus={finalFocus}
+        overlayClassName={phoneStill.overlay}
+        className={cn("gap-5 p-5", phoneTop, phoneStill.scroller)}
+      >
         <DialogHeader>
           <DialogTitle>{t("profile.info")}</DialogTitle>
           <DialogDescription className="[&:lang(ko)]:break-keep">{t("account.private")}</DialogDescription>
