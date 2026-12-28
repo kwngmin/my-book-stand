@@ -107,7 +107,7 @@ export function ChoicePicker<V extends string>(props: ChoicePickerProps<V>) {
                         onPick(value);
                       }}
                       className={cn(
-                        "flex h-12 w-full touch-manipulation items-center gap-[12px] px-[20px] text-base whitespace-nowrap -outline-offset-2 active:bg-accent",
+                        "flex h-12 w-full touch-manipulation items-center gap-[12px] px-[20px] text-base whitespace-nowrap focus-inset active:bg-accent",
                         current && "bg-secondary-container font-semibold text-secondary-container-foreground",
                       )}
                     >

@@ -107,7 +107,7 @@ function startInMenu(item: HTMLElement | null) {
 const TITLE_LOOK = {
   button: cn(
     yearPill,
-    "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[28px] pl-[14px] bar-title -outline-offset-2",
+    "touch-bar -ml-[3px] h-(--icon-button) shrink-0 pr-[28px] pl-[14px] bar-title focus-inset",
   ),
   arrow: "right-[5px] size-[24px]",
   align: 15,
@@ -235,7 +235,7 @@ export function YearSelect({
                         onSelect(year);
                       }}
                       className={cn(
-                        "flex h-12 w-full touch-manipulation items-center gap-[12px] px-[20px] text-base whitespace-nowrap tabular-nums -outline-offset-2 active:bg-accent",
+                        "flex h-12 w-full touch-manipulation items-center gap-[12px] px-[20px] text-base whitespace-nowrap tabular-nums focus-inset active:bg-accent",
                         current && "bg-secondary-container font-semibold text-secondary-container-foreground",
                       )}
                     >

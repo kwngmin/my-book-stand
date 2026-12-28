@@ -508,6 +508,13 @@ header:has(~ main[data-dead-end]:not([style*="display: none"])) {
     }
   }
 }
+/*
+ * 화면 끝에 닿아 있는 것(연도 · 정렬 버튼, 시트의 줄)의 초점 테두리. 요소의 3px 안쪽에 그려 화면 끝에 붙지 않는다.
+ * 테두리는 라이트에서 더 두꺼우므로 그 두께만큼 더 들인다
+ */
+@utility focus-inset {
+  outline-offset: calc(-3px - var(--focus-width));
+}
 /* 요소의 모양 그대로 얹는다(연도 버튼, 목록의 줄, 어워드의 카드) */
 @utility state-layer {
   @apply state-colors;
