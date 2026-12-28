@@ -4,6 +4,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -22,7 +23,9 @@ import { titleFont } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import { BookThumb } from "./BookThumb";
 import styles from "./bookshelf.module.css";
+import { keepPlace } from "./keep-place";
 import { startRowDrag } from "./row-drag";
+import { drawRows, eraseRows, fitRowHeights, warmRowHeights } from "./row-drawing";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfYear } from "./types";
 
@@ -81,6 +84,23 @@ export function ShelfList(props: ShelfListProps) {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [scrollRef, shelf.year]);
 
+  /** 목록이 드러나 있으면 줄을 그리기를 그만두는 함수 */
+  const stopDrawing = useRef<(() => void) | null>(null);
+  const draw = useEffectEvent(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    stopDrawing.current?.();
+    const list = scroller.querySelector("ul");
+    const stopKeeping = list && keepPlace(scroller, list, rows());
+    const stopRows = drawRows(scroller, rows());
+    stopDrawing.current = () => {
+      stopRows();
+      stopKeeping?.();
+    };
+  });
+  const titles = shelf.books.map(titleOf).join("\n");
+  const fit = useEffectEvent(() => fitRowHeights(rows(), titles.split("\n")));
+
   // 열릴 때마다 커버플로우에서 보던 책이 보이는 곳에서 시작한다.
   // 창이 드러나 크기가 생긴 뒤에야 자리를 잴 수 있다. 화면에 그려지기 전에 불린다
   useLayoutEffect(() => {
@@ -89,11 +109,18 @@ export function ShelfList(props: ShelfListProps) {
     const observer = new ResizeObserver(() => {
       if (scroller.clientHeight === 0) return;
       observer.disconnect();
+      fit();
       const row = scroller.querySelector<HTMLElement>(`[data-row="${getRevealId()}"]`);
       if (row) scroller.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
+      draw();
     });
     observer.observe(scroller);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      stopDrawing.current?.();
+      stopDrawing.current = null;
+      eraseRows(scroller, rowsIn(scroller));
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 나타나는 순간에만 맞춘다
   }, []);
 
@@ -120,6 +147,16 @@ export function ShelfList(props: ShelfListProps) {
       }
     }
   }, [scrollRef, ids]);
+
+  // 열려 있는 동안 새로 들어온 줄도 그린다
+  useLayoutEffect(() => {
+    if (!stopDrawing.current) return;
+    fit();
+    draw();
+  }, [ids]);
+
+  // 열려 있는 동안 제목이나 제목 글꼴이 오면 아직 그리지 않은 줄의 높이를 다시 맞춘다. 여는 순간의 것은 위에서 맞췄다
+  useEffect(() => warmRowHeights(titles.split("\n"), stopDrawing.current !== null, () => fit()), [titles]);
 
   // 끄는 동안 목록이 바뀌거나 화면을 떠나면 그만둔다
   useEffect(() => () => cancelDrag.current?.(), [ids, waiting]);

@@ -127,6 +127,8 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
   await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
   await page.getByRole("button", { name: "목록 열기" }).click();
+  // 연도가 바뀌기 전에 누르면 보던 해의 같은 책이 빠진다
+  await expect(dialog(page)).toHaveAccessibleName("2024년");
   const row = page.locator("[data-row]").filter({ hasText: titles[mark]! });
   await row.getByRole("button", { name: /독서기록부에서 빼기$/ }).click();
   await page.getByRole("button", { name: "책 빼기" }).click();
