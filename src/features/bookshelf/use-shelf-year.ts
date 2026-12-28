@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { cameWithDocument } from "@/components/my-shelf";
 import { useT } from "@/i18n/client";
 import type { CoverFlowHandle } from "./CoverFlow";
 import { syncLibrary } from "./library-memory";
@@ -236,8 +237,9 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh 는 ref 로만 최신 값을 읽는다
   }, [pending, retries, shelf.year]);
 
-  // 순위(어워드)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
-  const revisited = useRef(known !== null);
+  // 순위(어워드)에 갔다가 돌아오면 이 화면은 그대로 남아 있고, 처음 열 때도 미리 받아 둔 것일 수 있다.
+  // 그사이 다른 기기에서 바꾼 것이 있는지 확인한다
+  const revisited = useRef(known !== null || !cameWithDocument(`/s/${shelfId}`));
   useEffect(() => {
     if (revisited.current) {
       cache.current = new Map([[shown.current.year, shown.current]]);

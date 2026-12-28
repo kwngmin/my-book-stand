@@ -49,6 +49,8 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   await tab(page, "어워드").click();
   await arrived(/\/rank/);
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
+  // 화면은 기다리지 않고 뜬다. 뒤늦게 오는 답까지 지켜본다
+  await page.waitForTimeout(1000);
 
   const seen = await page.evaluate(
     () => (window as unknown as { seen: { frames: number; broken: string[] } }).seen,

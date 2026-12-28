@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { askViewer } from "./my-shelf";
+import { askViewer, onOtherViewer } from "./my-shelf";
 
 /** 잇달아 고치면(별점을 여러 권에) 마지막으로 고친 뒤 이만큼(ms) 지나 한 번만 다시 받는다 */
 const SETTLE_MS = 700;
@@ -88,6 +88,9 @@ export function useFreshScreens(ahead: readonly string[]) {
       document.removeEventListener("visibilitychange", back);
     };
   }, [hrefs, router]);
+
+  // 다른 탭에서 바꿨다는 말을 들으면 이 탭으로 돌아오기 전에 확인한다. 말만 믿고 버리면 쓰던 메모를 잃을 수 있다
+  useEffect(() => onOtherViewer(() => askViewer(router.refresh)), [router]);
 
   // 받아 둔 화면은 서버를 거치지 않고 뜬다. 보는 사람이 그대로인지는 옮길 때마다 따로 묻는다
   const from = useRef(pathname);
