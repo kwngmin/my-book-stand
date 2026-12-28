@@ -190,7 +190,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
           dialog: edges(el),
           title: edges(el.querySelector("h2")!),
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
-          year: edges(el.querySelector("select")!),
+          year: edges(el.querySelector("[aria-haspopup]")!),
           origins: origins.map(edges),
           fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight <= 34),
           search: edges(search),

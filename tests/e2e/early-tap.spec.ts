@@ -120,7 +120,7 @@ for (const phone of [false, true])
       await expect(dialog).toHaveCount(0);
       release();
       await expect(dialog).toBeVisible();
-      if (year) await expect(dialog.getByRole("combobox", { name: "연도" })).toHaveValue(year);
+      if (year) await expect(dialog.getByRole("button", { name: /연도 고르기$/ })).toHaveText(`${year}년`);
       else await expect(page).toHaveURL(/view=list/);
       await page.waitForTimeout(700);
       expect(await timesShown(page)).toBe(1);

@@ -15,6 +15,8 @@ const activeTitle = (page: Page) => page.locator("[role=listbox] ~ div h2");
 const count = (page: Page, text: string) => page.locator("main > [aria-live]", { hasText: text });
 /** 책장과 어워드 위 왼쪽의 연도. 누르면 데스크톱은 메뉴, 휴대폰은 바텀시트가 뜬다 */
 const yearButton = (page: Page) => page.getByRole("button", { name: /연도 고르기$/ });
+/** 책 추가 창의 연도 */
+const addYear = (page: Page) => page.getByRole("dialog").getByRole("button", { name: /연도 고르기$/ });
 const newer = (page: Page) => page.getByRole("button", { name: "다음 연도" });
 const older = (page: Page) => page.getByRole("button", { name: "이전 연도" });
 async function pickYear(page: Page, year: number) {
@@ -97,7 +99,7 @@ test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ pa
   await page.getByRole("searchbox").fill(title!);
   await page.keyboard.press("Enter");
   await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
-  await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2024");
+  await expect(addYear(page)).toHaveText("2024년");
   await page.getByRole("button", { name: "2024년에 1권 추가" }).click();
   await expect(count(page, "2024년 4권")).toHaveCount(1);
   await expect(activeTitle(page)).toHaveText(title!);
@@ -659,7 +661,7 @@ test("연도 버튼은 평소 배경이 없고, 올리거나 누르거나 열려
   await expect.poll(() => filled(button)).toBe(false);
 
   await page.getByRole("button", { name: "책 추가" }).click();
-  const select = page.getByRole("combobox", { name: "연도" });
+  const select = addYear(page);
   expect(await filled(select)).toBe(false);
   await select.hover();
   expect(await filled(select)).toBe(true);
@@ -1594,12 +1596,12 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
 
   // 툴바의 책 추가도 보고 있는 연도로 열린다. 다른 화면에서는 책장에 있는 최근 연도다
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2011");
+  await expect(addYear(page)).toHaveText("2011년");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tab(page, "내 서재").click();
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2026");
+  await expect(addYear(page)).toHaveText("2026년");
   await page.keyboard.press("Escape");
   await tab(page, "기록부").click();
 
@@ -1610,6 +1612,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await page.getByRole("button", { name: "2011년에 1권 추가" }).click();
   await expect(count(page, "2011년 1권")).toHaveCount(1);
   expect(await yearsOf()).toContain(2011);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await yearButton(page).click();
   await expect(page.getByRole("menuitemradio", { name: /^2011년/ })).toHaveText("2011년1권");
   await expect(page.getByRole("menuitemradio", { name: /^2009년/ })).toHaveText("2009년");
@@ -1759,9 +1762,9 @@ test("연도를 바꾸는 중에 창을 열어도 고른 연도에 꽂는다", a
   });
   await pickYear(page, 2024);
   await page.getByRole("button", { name: "책 추가" }).click();
-  await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2024");
+  await expect(addYear(page)).toHaveText("2024년");
   await expect(count(page, "2024년")).toHaveCount(1);
-  await expect(page.getByRole("combobox", { name: "연도" })).toHaveValue("2024");
+  await expect(addYear(page)).toHaveText("2024년");
 });
 
 test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮겨 가고, 내 서재와 순위는 그대로 있는다", async ({
@@ -1769,7 +1772,7 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
 }) => {
   await signIn(page);
   const add = page.getByRole("button", { name: "책 추가", exact: true });
-  const year = page.getByRole("combobox", { name: "연도" });
+  const year = addYear(page);
   const dialog = page.getByRole("dialog");
   const pick = async (title: string) => {
     await page.getByRole("searchbox").fill(title);
@@ -1780,7 +1783,6 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
       .first()
       .click();
   };
-  // 책이 있는 해라야 다른 화면에서도 고를 수 있다
   await openEmpty(page, 2010);
   await page.getByRole("button", { name: "첫 책 추가" }).click();
   await pick("페스트");
@@ -1789,10 +1791,10 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await pickYear(page, 2025);
   // 홈에서는 보고 있는 연도가 골라져 있고, 바꿔도 고른 책은 남는다
   await add.click();
-  await expect(year).toHaveValue("2025");
+  await expect(year).toHaveText("2025년");
   await pick("햄릿");
   await expect(dialog.getByRole("button", { name: "2025년에 1권 추가" })).toBeVisible();
-  await year.selectOption("2010");
+  await pickYear(page, 2010);
   await dialog.getByRole("button", { name: "2010년에 1권 추가" }).click();
   await expect(yearButton(page)).toHaveText("2010년");
   await expect(count(page, "2010년 2권")).toHaveCount(1);
@@ -1802,8 +1804,8 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await tab(page, "내 서재").click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await add.click();
-  await expect(year).toHaveValue("2026");
-  await year.selectOption("2010");
+  await expect(year).toHaveText("2026년");
+  await pickYear(page, 2010);
   await pick("변신");
   await dialog.getByRole("button", { name: "2010년에 1권 추가" }).click();
   await expect(page.getByText("2010년에 1권을 추가했습니다")).toBeVisible();
@@ -1812,8 +1814,8 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await tab(page, "어워드").click();
   await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
   await add.click();
-  await expect(year).toHaveValue("2026");
-  await year.selectOption("2010");
+  await expect(year).toHaveText("2026년");
+  await pickYear(page, 2010);
   await pick("월든");
   await dialog.getByRole("button", { name: "2010년에 1권 추가" }).click();
   await expect(page.getByText("2010년에 1권을 추가했습니다")).toBeVisible();
