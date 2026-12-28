@@ -76,9 +76,9 @@ test("어워드의 연도를 늦게 바꾸면 스켈레톤이 순위를 덮고, 
   await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
   const skeleton = page.locator("main [data-skeleton]");
   await expect(skeleton).toHaveCSS("opacity", "1");
-  await expect(page.locator("[data-ranking]").locator("..")).toHaveCSS("opacity", "0");
+  await expect(page.locator("[data-ranking]").locator("xpath=ancestor::div[1]")).toHaveCSS("opacity", "0");
   await expect(skeleton).toHaveCount(0);
-  await expect(page.locator("[data-ranking]").locator("..")).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-ranking]").locator("xpath=ancestor::div[1]")).toHaveCSS("opacity", "1");
   await expect(page).toHaveURL(/year=2024/);
 });
 

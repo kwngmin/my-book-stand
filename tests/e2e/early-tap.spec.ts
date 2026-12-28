@@ -144,3 +144,146 @@ test("로그인하지 않으면 스크립트가 붙기 전에도 뒤에도 책 �
   await expect.poll(() => page.evaluate(() => "next" in window)).toBe(true);
   await expect(add).toHaveCount(0);
 });
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+for (const phone of [false, true])
+  test(`${phone ? "휴대폰에서 " : ""}스크립트가 붙기 전에 누른 어워드 책 카드는 마지막 것만 한 번 열린다`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext(phone ? PHONE : {});
+    const page = await context.newPage();
+    const { release } = await openWithoutScripts(page);
+    const cards = page.locator("[data-rank-book]");
+    const dialog = page.getByRole("dialog");
+    const titleOf = (n: number) => page.locator("li:has([data-rank-book]) h2").nth(n).innerText();
+    const press = (n: number) => (phone ? cards.nth(n).tap() : cards.nth(n).click());
+    const place = await cards.nth(3).boundingBox();
+    // 1~3위의 카드를 누르고, 4위의 카드를 두 번 누른다
+    for (const n of [1, 3, 3]) await press(n);
+    await expect(dialog).toHaveCount(0);
+    release();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("heading")).toHaveText(await titleOf(3));
+    await page.waitForTimeout(700);
+    expect(await timesShown(page)).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(cards.nth(3)).toBeFocused();
+    expect(await cards.nth(3).boundingBox()).toEqual(place);
+    // 그 뒤로는 보통 버튼이다
+    await press(0);
+    await expect(dialog.getByRole("heading")).toHaveText(await titleOf(0));
+    await page.waitForTimeout(700);
+    expect(await timesShown(page)).toBe(2);
+    await context.close();
+  });
+
+test("스크립트가 붙기 전에 프로필 버튼과 책 카드를 눌렀으면 겹쳐 뜨지 않고 마지막 것만 열린다", async ({
+  page,
+}) => {
+  const { button, release } = await openWithoutScripts(page);
+  await button.click();
+  await page.locator("[data-rank-book]").first().click();
+  release();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.waitForTimeout(700);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const { presses, from, to } of [
+  { presses: ["이전 연도", "이전 연도", "이전 연도"], from: 2024, to: 2023 },
+  { presses: ["이전 연도", "다음 연도"], from: 2024, to: 2025 },
+  // 올해가 끝이다. 더 갈 곳이 없다
+  { presses: ["다음 연도"], from: 2026, to: 2026 },
+])
+  test(`스크립트가 붙기 전에 ${from}년에서 누른 ${presses.join(", ")}는 마지막 쪽으로 한 해만 옮긴다`, async ({
+    page,
+  }) => {
+    // 지나가는 연도도 적어 둔다
+    await page.addInitScript(() => {
+      const years: string[] = [];
+      Object.assign(window, { years });
+      new MutationObserver(() => {
+        const year = /\d{4}/.exec(document.querySelector("[title='연도 고르기']")?.textContent ?? "")?.[0];
+        if (year && year !== years.at(-1)) years.push(year);
+      }).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    const { release } = await openWithoutScripts(page, {
+      path: `${SHELF}?year=${from}`,
+      user: "demo-me",
+      name: "이전 연도",
+    });
+    // aria-disabled 인 버튼도 사람은 누를 수 있다
+    for (const name of presses) await page.getByRole("button", { name }).click({ force: true });
+    release();
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`year=${to}`));
+    await page.waitForTimeout(900);
+    await expect(page).toHaveURL(new RegExp(`year=${to}`));
+    const years = await page.evaluate(() => (window as unknown as { years: string[] }).years);
+    expect(years).toEqual([...new Set([from, to])].map(String));
+    // 그 뒤로는 누른 만큼 옮긴다
+    const older = page.getByRole("button", { name: "이전 연도" });
+    for (let i = 0; i < 2; i++) await older.click();
+    await expect(page).toHaveURL(new RegExp(`year=${to - 2}`));
+  });
+
+for (const { presses, to } of [
+  { presses: ["다음 책", "다음 책"], to: 17 },
+  { presses: ["다음 책", "이전 책"], to: 15 },
+])
+  test(`스크립트가 붙기 전에 누른 소개 화면의 ${presses.join(", ")}은 마지막 쪽으로 한 권만 넘긴다`, async ({
+    page,
+  }) => {
+    const { release } = await openWithoutScripts(page, { path: "/", user: "", name: "다음 책" });
+    for (const name of presses) await page.getByRole("button", { name }).click();
+    release();
+    const chosen = page.locator("[role=option][aria-selected=true]");
+    await expect(chosen).toHaveAttribute("aria-posinset", String(to));
+    await page.waitForTimeout(900);
+    await expect(chosen).toHaveAttribute("aria-posinset", String(to));
+    await page.getByRole("button", { name: "다음 책" }).click();
+    await expect(chosen).toHaveAttribute("aria-posinset", String(to + 1));
+  });
+
+// 처음 점수는 4점이다
+for (const { presses, left } of [
+  { presses: [2, 5, 5], left: 5 },
+  { presses: [2, 4], left: 4 },
+  { presses: [4, 4], left: null },
+])
+  test(`스크립트가 붙기 전에 누른 소개 화면의 별 ${presses.join(", ")}은 ${left ?? "지움"}으로 남는다`, async ({
+    page,
+  }) => {
+    const { release } = await openWithoutScripts(page, { path: "/", user: "", name: "다음 책" });
+    const stars = page.getByRole("group", { name: "고양이 목차 별점" }).getByRole("button");
+    for (const n of presses) await stars.nth(n - 1).click();
+    release();
+    const given = () =>
+      stars.evaluateAll((els) => els.flatMap((el, i) => (el.ariaPressed === "true" ? [i + 1] : [])));
+    // 붙기 전과 답이 같을 수 있어, 붙고 나서 볼 때까지 기다린다
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.waitForTimeout(700);
+    expect(await given()).toEqual(left === null ? [] : [left]);
+    await stars.nth(2).click();
+    expect(await given()).toEqual([3]);
+  });
+
+test("동작을 줄인 소개 화면에서 스크립트가 붙기 전에 자판으로 누른 메모 표지도 열리고 초점이 따라간다", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const { button, release } = await openWithoutScripts(page, { path: "/", user: "", name: /메모 열기$/ });
+  await button.focus();
+  await page.keyboard.press("Enter");
+  release();
+  await expect(page.getByText("새벽 네 시 장을 읽다가")).toHaveCSS("opacity", "1");
+  const close = page.getByRole("button", { name: "메모 닫기" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button).toBeFocused();
+  await page.close();
+});

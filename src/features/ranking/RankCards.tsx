@@ -72,7 +72,7 @@ function Byline({ book, className }: { book: RankItem["book"]; className?: strin
 
 /**
  * 카드 전체를 덮는 버튼. 누르면 그 책의 창이 뜬다. 이름은 순위와 제목이고, 통계는 버튼 밖의 글로 읽힌다.
- * 올리거나 누르면 글자색을 옅게 얹는다(state-layer)
+ * 올리거나 누르면 글자색을 옅게 얹는다(state-layer). 스크립트가 붙기 전에 누른 것은 RankBooks 의 폼이 받는다
  */
 function OpenCard({
   item,
@@ -86,7 +86,9 @@ function OpenCard({
   const open = useOpenRankBook();
   return (
     <button
-      type="button"
+      type="submit"
+      name="press"
+      value={item.book.isbn13}
       data-rank-book
       aria-haspopup="dialog"
       aria-labelledby={labelledBy}
