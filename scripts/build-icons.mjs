@@ -2,8 +2,8 @@
 // Material Symbols Rounded, 24px. 받은 path 를 그대로 옮긴다.
 import { writeFileSync } from "node:fs";
 
-/** 아이콘 바로 뒤의 배경에 따른 굵기(wght 축 100~700, 기본 400). 밝은 선은 번져 굵어 보이므로 어두운 배경에서는 얇게 한다 */
-const WEIGHT = { dark: 300, light: 500 };
+/** 아이콘 바로 뒤의 배경에 따른 굵기(wght 축 100~700, 기본 400). 밝은 선은 번져 굵어 보이므로 어두운 배경에서는 한 단계 얇게 한다 */
+const WEIGHT = { dark: 300, light: 400 };
 
 const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web";
 
@@ -40,7 +40,9 @@ const ICONS = {
 };
 
 async function pathOf(name, weight, fill) {
-  const file = `${name}_wght${weight}${fill ? "fill1" : ""}_24px.svg`;
+  // 기본값인 축은 파일 이름에 적히지 않는다
+  const axes = `${weight === 400 ? "" : `wght${weight}`}${fill ? "fill1" : ""}`;
+  const file = `${name}${axes && `_${axes}`}_24px.svg`;
   const response = await fetch(`${SOURCE}/${name}/materialsymbolsrounded/${file}`);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   const [, path] = /viewBox="0 -960 960 960"[^>]*><path d="([^"]+)"\/><\/svg>/.exec(await response.text());

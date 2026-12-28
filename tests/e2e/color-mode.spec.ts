@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const DARK = "rgb(23, 20, 17)";
-const LIGHT = "rgb(244, 236, 223)";
+const LIGHT = "rgb(245, 244, 242)";
 const HOME = "http://127.0.0.1:3113";
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
@@ -59,7 +59,7 @@ for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: pho
       await openMode(page);
       const radios = page.getByRole("radio");
       await expect(radios).toHaveCount(3);
-      await expect(page.getByRole("radio", { name: "시스템" })).toBeChecked();
+      await expect(page.getByRole("radio", { name: "다크" })).toBeChecked();
       await page.getByText("라이트", { exact: true }).click();
       await expect(page.getByRole("radio", { name: "라이트" })).toBeChecked();
       expect(await background(page)).toBe(DARK);
@@ -70,14 +70,14 @@ for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: pho
       expect(await background(page)).toBe(DARK);
       expect((await page.context().cookies()).some(({ name }) => name === "theme")).toBe(false);
       await openMode(page);
-      await expect(page.getByRole("radio", { name: "시스템" })).toBeChecked();
+      await expect(page.getByRole("radio", { name: "다크" })).toBeChecked();
 
       await page.getByText("라이트", { exact: true }).click();
       const answered = page.waitForResponse("**/api/theme");
       await page.getByRole("button", { name: "저장", exact: true }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect.poll(() => background(page)).toBe(LIGHT);
-      expect(await chrome(page)).toEqual(["#f4ecdf", "light"]);
+      expect(await chrome(page)).toEqual(["#f5f4f2", "light"]);
       expect(await seenColors(page)).toEqual([DARK, LIGHT]);
       expect((await answered).status()).toBe(204);
       const kept = (await page.context().cookies()).find(({ name }) => name === "theme");
@@ -93,12 +93,31 @@ for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: pho
     });
   });
 
+test("고르지 않으면 기기가 라이트여도 다크이고, 시스템을 골라 저장하면 기기를 따른다", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await recordFrames(page);
+  await page.goto("/rank");
+  expect(await seenColors(page)).toEqual([DARK]);
+  expect(await chrome(page)).toEqual(["#171411", "dark"]);
+  await openMode(page);
+  await page.getByText("시스템", { exact: true }).click();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect.poll(() => background(page)).toBe(LIGHT);
+  await page.reload();
+  await page.getByRole("link", { name: "내 서재" }).waitFor();
+  expect(await seenColors(page)).toEqual([LIGHT]);
+  expect((await page.context().cookies()).find(({ name }) => name === "theme")?.value).toBe("system");
+  await openMode(page);
+  await expect(page.getByRole("radio", { name: "시스템" })).toBeChecked();
+});
+
 test("시스템이면 기기를 바로 따라가고, 고른 것이 있으면 따라가지 않는다", async ({ page }) => {
+  await remember(page, "system");
   await page.goto("/rank");
   expect(await background(page)).toBe(DARK);
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => background(page)).toBe(LIGHT);
-  expect(await chrome(page)).toEqual(["#f4ecdf", "light"]);
+  expect(await chrome(page)).toEqual(["#f5f4f2", "light"]);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => background(page)).toBe(DARK);
   expect(await chrome(page)).toEqual(["#171411", "dark"]);
@@ -117,9 +136,11 @@ test("첫 그림과 화면 이동, 뒤로 가기에 다른 테마가 비치지 �
     ["light", "dark", LIGHT],
     ["dark", "light", DARK],
     ["system", "light", LIGHT],
+    [null, "light", DARK],
   ] as const) {
     await page.emulateMedia({ colorScheme: device });
-    await remember(page, mode);
+    await page.context().clearCookies({ name: "theme" });
+    if (mode) await remember(page, mode);
     for (const path of ["/", "/login", "/rank", "/privacy", "/nowhere"]) {
       await page.goto(path);
       await expect(page.locator("main").first()).toBeVisible();
@@ -139,6 +160,7 @@ test("첫 그림과 화면 이동, 뒤로 가기에 다른 테마가 비치지 �
 });
 
 test("바뀌는 순간 요소마다 따로 물들지 않는다", async ({ page }) => {
+  await remember(page, "system");
   await page.goto("/rank");
   const button = page.getByRole("button", { name: "프로필 메뉴" });
   await expect(button).toBeVisible();
@@ -154,11 +176,11 @@ test("바뀌는 순간 요소마다 따로 물들지 않는다", async ({ page }
   });
   await page.waitForTimeout(150);
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await colors).toEqual(["rgb(241, 236, 228)", "rgb(43, 33, 24)"]);
+  expect(await colors).toEqual(["rgb(241, 236, 228)", "rgb(31, 28, 24)"]);
 });
 
-test("이상한 값은 받지 않고, 이상한 쿠키는 시스템으로 본다", async ({ request }) => {
+test("이상한 값은 받지 않고, 이상한 쿠키는 다크로 본다", async ({ request }) => {
   expect((await request.post("/api/theme", { data: "purple" })).status()).toBe(400);
   const html = await (await request.get("/login", { headers: { Cookie: "theme=purple" } })).text();
-  expect(html).toContain('data-theme="system"');
+  expect(html).toContain('data-theme="dark"');
 });

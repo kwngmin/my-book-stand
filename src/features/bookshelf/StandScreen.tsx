@@ -359,9 +359,7 @@ export function StandScreen(props: StandScreenProps) {
               onPick={openMemo}
               onRate={rate}
             />
-          ) : (
-            <div className={styles.plank} />
-          )}
+          ) : null}
           {count === 0 && !waiting && (
             <div
               key={shelf.year}

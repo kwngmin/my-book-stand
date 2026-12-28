@@ -115,7 +115,7 @@
   line-height: 0.79;
   letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
-  color: var(--gold);
+  color: var(--year-now);
 }
 .tier:nth-child(1) .year {
   color: var(--year-far);
@@ -195,7 +195,7 @@
     0 3px 8px rgb(0 0 0 / 0.35);
 }
 .winner:first-child .belt {
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), var(--foil);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), var(--primary-container);
 }
 .rank {
   font-size: calc(var(--w) * 0.3);

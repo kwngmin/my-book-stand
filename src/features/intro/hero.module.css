@@ -96,7 +96,7 @@
   inset: auto 5px 3px;
   height: min(calc(var(--k) * 220 + 20px), 100cqh + var(--over) - 6px);
   z-index: 3;
-  border: 2px solid var(--gold);
+  border: var(--focus-width) solid var(--focus);
   border-radius: 8px;
   pointer-events: none;
 }

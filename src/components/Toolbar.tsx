@@ -119,7 +119,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
               go(tab, href);
             }}
           >
-            {/* 고른 화면의 바탕은 글자색이라 밝기가 화면과 반대다 */}
+            {/* 고른 화면의 바탕은 밝기가 화면과 반대다 */}
             <Icon filled={tab === current} ground={tab === current ? "inverse" : "page"} />
             <span className={styles.label}>{t(label)}</span>
           </Link>

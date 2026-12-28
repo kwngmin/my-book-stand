@@ -31,9 +31,8 @@ export function StarRating({ title, value, onRate, compact = false }: StarRating
     <StarIcon
       filled
       className={cn(
-        styles.star,
         compact ? "h-auto w-[30px] max-w-full" : "size-(--star)",
-        n <= (value ?? 0) ? "text-star" : "text-star-off light:fill-none",
+        n <= (value ?? 0) ? "star-on" : "text-star-off",
       )}
     />
   );

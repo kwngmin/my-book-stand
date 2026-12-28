@@ -68,11 +68,19 @@
   --color-background: var(--background);
   --color-gold: var(--gold);
   --color-faint: var(--faint);
-  --color-foil: var(--foil);
-  --color-foil-ink: var(--foil-ink);
-  --color-star: var(--star-on);
   --color-star-off: var(--star-off);
   --color-winner: var(--winner);
+  --color-focus: var(--focus);
+  --color-destructive-container: var(--destructive-container);
+  --color-destructive-container-foreground: var(--destructive-container-foreground);
+  --color-primary-container: var(--primary-container);
+  --color-primary-container-foreground: var(--primary-container-foreground);
+  --color-secondary-container: var(--secondary-container);
+  --color-secondary-container-foreground: var(--secondary-container-foreground);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-tertiary-container-foreground: var(--tertiary-container-foreground);
   --color-scrim: var(--scrim);
   --color-floor: var(--floor);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -121,15 +129,16 @@
   --muted-foreground: #b9ad9c;
   /* 더 낮은 글(서재의 연도, 구매 링크) */
   --faint: #a09585;
+  /* primary 를 글자나 가는 선으로 쓸 때(로고의 Book, 링크, 초점, 고른 표시) */
   --gold: #e9c46a;
-  /* 책 추가 버튼과 띠지의 금박. 위에 짙은 글자가 놓이므로 두 테마에서 같다 */
-  --foil: #e9c46a;
-  --foil-ink: #171411;
+  /* 초점의 테두리 */
+  --focus: var(--gold);
+  --focus-width: 2px;
   --star-on: var(--gold);
-  /* 주지 않은 별. 채운 모양 그대로 색만 뺀다. 바탕과도, 준 별(--gold)과도 밝기가 3배쯤 차이 난다 */
-  --star-off: #707070;
-  /* 별에 두르는 선. 라이트에서만 있다 */
-  --star-line: none;
+  /* 주지 않은 별. 글자색을 옅게 얹어 어느 바탕에서나 묻히듯 흐리다. 라이트도 이 값 그대로다 */
+  --star-off: color-mix(in srgb, var(--foreground) 16%, transparent);
+  /* 준 별의 아주 가는 가장자리. 라이트에서만 두어 밝은 바탕에 번지지 않게 한다 */
+  --star-edge: none;
   --floor: #1f1c19;
   --deep: #0e0c0a;
   --glow: #2b2622;
@@ -156,14 +165,8 @@
   --scrim: #000000a6;
   /* 책의 가장자리. 라이트에서만 흰 표지를 바탕과 가르는 가는 선이 된다 */
   --book-edge: none;
-  /* 책장의 선반 */
-  --plank-edge: #4a4038;
-  --plank-top: #322b25;
-  --plank-end: #1f1c19;
   /* 책장의 이전 · 다음 버튼 */
   --arrow-back: #17141199;
-  /* 어워드 1위의 카드 */
-  --winner: #352c1d;
   /* loading indicator 의 둥근 바탕 */
   --loading: #5b4a1f;
   --loading-ink: #ffe9b0;
@@ -201,15 +204,37 @@
   /* 연도별 책장에서 멀리 있는 지난해 */
   --year-far: #7d6a48;
   --year-near: #ab8e58;
+  --year-now: var(--gold);
 
   --card: var(--floor);
   --card-foreground: var(--foreground);
   --popover: #26221e;
   --popover-foreground: var(--foreground);
+  /* 떠 있는 툴바와 끌고 있는 줄의 바탕 */
+  --raised: #302b26;
+  /*
+   * Material 3 의 색 역할. 이름이 -foreground 로 끝나는 것이 그 위의 글자(on-)이고, 색은 라이트에서 뚜렷이 갈린다.
+   * primary: 주 버튼, 로고와 고른 표시(--gold). container 는 책 추가 버튼과 띠지의 금박으로, 두 테마 모두 밝다
+   * secondary: 고른 화면과 칩, 초점. container 는 덜 중요한 버튼, 고른 줄, 뱃지의 바탕
+   * tertiary: 링크, 추가됨 · 저장됨처럼 작은 곳에만
+   */
   --primary: var(--foreground);
   --primary-foreground: var(--background);
+  --primary-container: #e9c46a;
+  --primary-container-foreground: #171411;
   --secondary: #302b26;
   --secondary-foreground: var(--foreground);
+  --secondary-container: var(--accent);
+  --secondary-container-foreground: var(--foreground);
+  --tertiary: var(--gold);
+  --tertiary-foreground: var(--background);
+  --tertiary-container: var(--accent);
+  --tertiary-container-foreground: var(--foreground);
+  /* 어워드 1위의 카드 */
+  --winner: #352c1d;
+  /* 툴바에서 고른 화면 */
+  --selected: var(--foreground);
+  --selected-ink: var(--background);
   --muted: #2a2521;
   --accent: #35302a;
   --accent-foreground: var(--foreground);
@@ -226,91 +251,111 @@
   --field: var(--accent);
   --field-focus: color-mix(in oklab, var(--accent), var(--foreground) 7%);
   --destructive: #ff8a73;
+  --destructive-container: rgb(255 138 115 / 0.2);
+  --destructive-container-foreground: var(--destructive);
   --border: var(--line);
   --input: rgb(241 236 228 / 0.32);
-  --ring: var(--gold);
+  --ring: var(--focus);
   --radius: 0.625rem;
 
-  /* 라이트. 순백과 순흑 대신 볕이 든 종이와 짙은 갈색 글자. 글자는 4.5:1, 큰 글자와 아이콘은 3:1 을 넘는다 */
+  /*
+   * 라이트. 바탕 · 창 · 구분선은 거의 무채색으로 두고, 채도는 눌러야 할 곳과 부각할 곳에만 쓴다.
+   * 글자는 놓이는 바탕에 본문 12:1, 보조 7:1 을 넘는다. 세 역할은 짙기가 비슷하므로 색만으로 뜻을 전하지 않고 체크 · 굵기 · 글을 함께 둔다
+   */
   @variant light {
     color-scheme: light;
-    --background: #f4ecdf;
-    --foreground: #2b2118;
-    --muted-foreground: #65573f;
-    --faint: #6a5c48;
-    --gold: #8a5a00;
-    /* 별만 --gold 보다 밝다. 노란 바탕(어워드 1위, 마우스를 올린 자리)에서도 3:1 을 지키는 가장 밝은 금색 */
-    --star-on: #ad7600;
-    /* 주지 않은 별은 속을 비우고 테두리만 그린다(star-rating.module.css) */
-    --star-off: #7d725f;
-    --star-line: currentColor;
-    --floor: #fcf7ed;
-    --deep: #e9ddc9;
-    --glow: #fbf5ea;
-    --line: rgb(66 46 22 / 0.17);
-    --bone: rgb(66 46 22 / 0.13);
-    --ink-12: #2b21181f;
-    --ink-16: #2b211829;
-    --ink-35: #2b211859;
-    --shade-13: #543a1a11;
-    --shade-30: #543a1a17;
-    --shade-34: #543a1a2b;
-    --shade-36: #543a1a2e;
-    --shade-40: #543a1a33;
-    --shade-42: #543a1a36;
-    --shade-50: #543a1a40;
-    --shade-60: #543a1a4d;
-    --shade-62: #543a1a4f;
-    --shade-75: #543a1a60;
-    --scrim: #2e221480;
-    --book-edge: inset 0 0 0 1px rgb(66 46 22 / 0.3);
-    --plank-edge: #dcc6a3;
-    --plank-top: #c9ab7f;
-    --plank-end: #b8976a;
-    --arrow-back: #f4ecdf99;
-    --winner: #f6e6bf;
-    --loading: #f0d48c;
-    --loading-ink: #6b4704;
-    --spark: #e2a52a;
+    --background: #f5f4f2;
+    --foreground: #1f1c18;
+    --muted-foreground: #4a453e;
+    --faint: var(--muted-foreground);
 
-    --bulb: #ffd68299;
-    --wall-1: #fff2d3;
-    --wall-2: #fae8c8;
-    --wall-3: #f3e2c6;
-    --wall-4: #eeddc3;
-    --wall-5: #ecdcc3;
+    --primary: #5f4200;
+    --primary-foreground: #ffffff;
+    --primary-container: #ffc83d;
+    --primary-container-foreground: #271900;
+    /* --primary 로 쓰면 글자가 검정과 구별되지 않아, 4.5:1 을 넘는 만큼 밝힌다 */
+    --gold: #8f5600;
+    --secondary: #4a443a;
+    --secondary-foreground: #ffffff;
+    --secondary-container: #e9e4da;
+    --secondary-container-foreground: #29241b;
+    --tertiary: #2c4a7d;
+    --tertiary-foreground: #ffffff;
+    --tertiary-container: #dce5f5;
+    --tertiary-container-foreground: #0f2a57;
+    --destructive: #a80710;
+    --destructive-container: #ffdad6;
+    --destructive-container-foreground: #7e0007;
+    --winner: #ffedb8;
+    --selected: var(--secondary);
+    --selected-ink: var(--secondary-foreground);
+    --focus: var(--secondary);
+    --focus-width: 3px;
+
+    --star-on: #ffb800;
+    --star-edge: #a86a00;
+    --spark: #ff8f1f;
+    --floor: #ffffff;
+    --raised: #ffffff;
+    --popover: #ffffff;
+    --deep: #ebeae7;
+    --glow: #faf9f7;
+    --muted: #efeeeb;
+    --accent: #efeeeb;
+    --tonal: var(--secondary-container);
+    --field: #e9e8e4;
+    --field-focus: #e3e1dd;
+    --line: #d0ccc5;
+    --input: #6b665e;
+    --bone: rgb(31 28 24 / 0.12);
+    --ink-12: #1f1c181f;
+    --ink-16: #1f1c1829;
+    --ink-35: #1f1c1859;
+    --shade-13: #1f1c1811;
+    --shade-30: #1f1c1814;
+    --shade-34: #1f1c182b;
+    --shade-36: #1f1c182e;
+    --shade-40: #1f1c1833;
+    --shade-42: #1f1c1836;
+    --shade-50: #1f1c1840;
+    --shade-60: #1f1c184d;
+    --shade-62: #1f1c184f;
+    --shade-75: #1f1c1860;
+    --scrim: #1f1c1880;
+    --book-edge: inset 0 0 0 1px rgb(31 28 24 / 0.28);
+    --arrow-back: #f5f4f299;
+    --loading: var(--winner);
+    --loading-ink: var(--primary);
+
+    --bulb: #ffe7b399;
+    --wall-1: #fffcf5;
+    --wall-2: #faf8f3;
+    --wall-3: #f6f4f0;
+    --wall-4: #f2f0ec;
+    --wall-5: #f0eeea;
     --sheen-4-5: #ffffff45;
     --sheen-5: #ffffff4d;
-    --beam-edge: #ffe29640;
-    --beam-core: #ffe4968c;
-    --dusk-50: #f0e4d080;
-    --dusk-80: #f0e4d0cc;
-    --dusk-93: #f0e4d0ed;
-    --book-cast: #543a1a2e;
-    --book-shadow: #543a1a36;
-    --under-shelf: #e2d1b5;
-    --under-shelf-55: #e2d1b58c;
-    --shelf-pool: #fff0d099;
-    --wood: #c39a69;
-    --wood-glow: #ffecc299;
-    --wall-pool: #ffde9c80;
-    --wall-pool-far: #fad89c42;
-    --memo-glow: #f4be6857;
-    --slot-5: #7a51060d;
-    --slot-18: #7a51062e;
-    --slot-62: #7a51069e;
-    --year-far: #947a4c;
-    --year-near: #86662a;
-
-    --popover: #fcf7ee;
-    --secondary: #fdf9f1;
-    --muted: #ebe0cd;
-    --accent: #ece1ce;
-    --tonal: #e6d9c2;
-    --field: #f1e7d6;
-    --field-focus: #ede1cd;
-    --destructive: #ad2f19;
-    --input: rgb(66 46 22 / 0.5);
+    --beam-edge: #fff0c840;
+    --beam-core: #ffeebf8c;
+    --dusk-50: #f2f0ec80;
+    --dusk-80: #f2f0eccc;
+    --dusk-93: #f2f0eced;
+    --book-cast: #1f1c182e;
+    --book-shadow: #1f1c1836;
+    --under-shelf: #dfdbd4;
+    --under-shelf-55: #dfdbd48c;
+    --shelf-pool: #fffaee99;
+    --wood: #bba68b;
+    --wood-glow: #fff6e399;
+    --wall-pool: #ffedc480;
+    --wall-pool-far: #faedd042;
+    --memo-glow: #f8d28a57;
+    --slot-5: #8f56000d;
+    --slot-18: #8f56002e;
+    --slot-62: #8f56009e;
+    --year-far: #8b8376;
+    --year-near: #8f7340;
+    --year-now: #bd7300;
   }
 }
 
@@ -419,7 +464,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--gold);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 2px;
   }
 }
@@ -513,6 +558,13 @@ header:has(~ main[data-dead-end]:not([style*="display: none"])) {
   &[data-arriving]::after {
     display: none;
   }
+}
+/* 준 별. 선은 라이트에서만 있다(--star-edge). 960 짜리 그림이라 30px 별에서 0.75px 이다 */
+@utility star-on {
+  color: var(--star-on);
+  stroke: var(--star-edge);
+  stroke-width: 24px;
+  stroke-linejoin: round;
 }
 /* 책장 위의 줄에 있는 제목과 연도. 크기와 줄 높이, 굵기가 같아 화면을 오가도 글자가 같은 선에 선다 */
 @utility bar-title {

@@ -236,12 +236,12 @@ export function YearSelect({
                       }}
                       className={cn(
                         "flex h-12 w-full touch-manipulation items-center gap-[12px] px-[20px] text-base whitespace-nowrap tabular-nums -outline-offset-2 active:bg-accent",
-                        current && "bg-accent font-semibold",
+                        current && "bg-secondary-container font-semibold text-secondary-container-foreground",
                       )}
                     >
                       {t("year.value", { year })}
                       {noteOf(year)}
-                      {current && <CheckIcon className="ml-auto shrink-0 text-gold" />}
+                      {current && <CheckIcon className="ml-auto shrink-0 text-gold light:text-primary" />}
                     </button>
                   </li>
                 );

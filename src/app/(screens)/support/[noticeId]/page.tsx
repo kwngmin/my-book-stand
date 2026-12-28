@@ -91,7 +91,7 @@ async function NoticeBody({ params }: Pick<Props, "params">) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gold underline underline-offset-4"
+                  className="text-tertiary underline underline-offset-4"
                 >
                   {text}
                 </a>

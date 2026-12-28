@@ -243,7 +243,7 @@ function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: 
                       }}
                       className={cn(
                         "flex w-full items-center gap-3 rounded-lg p-2 text-left -outline-offset-2 hover:bg-accent",
-                        selected && "bg-accent",
+                        selected && "bg-secondary-container",
                       )}
                     >
                       <BookThumb
@@ -261,7 +261,7 @@ function AddBookForm({ year: initialYear, years, demo, onAdded, onOpenChange }: 
                             .join(" · ")}
                         </span>
                       </span>
-                      {selected && <CheckIcon className="shrink-0 text-gold" />}
+                      {selected && <CheckIcon className="shrink-0 text-gold light:text-primary" />}
                     </button>
                   </li>
                 );

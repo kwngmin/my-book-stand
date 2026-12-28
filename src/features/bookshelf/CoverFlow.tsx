@@ -301,7 +301,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
             </button>
           );
         })}
-      <div className={styles.plank} />
     </>
   );
 }

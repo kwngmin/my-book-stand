@@ -27,7 +27,7 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
     <a
       href={href}
       {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
-      className="text-gold underline underline-offset-4"
+      className="text-tertiary underline underline-offset-4"
     >
       {children}
     </a>

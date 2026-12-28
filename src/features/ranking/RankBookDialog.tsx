@@ -47,6 +47,10 @@ const yearHalf =
 const addHalf =
   "min-w-0 flex-1 gap-2 rounded-l-[4px] rounded-r-[24px] px-[16px] active:rounded-l-[12px] pointer-fine:hover:rounded-l-[12px]";
 
+/** 추가한 연도. 다크에서는 tonal 과 같은 색이다 */
+const addedTint =
+  "bg-tertiary-container text-tertiary-container-foreground light:hover:bg-tertiary-container light:aria-expanded:bg-tertiary-container";
+
 /**
  * 어워드에서 누른 책. 데스크톱에서는 가운데의 창, 휴대폰에서는 바텀시트다.
  * 닫혀 있을 때도 늘 그려 둔다. 열린 채로 처음 만들면 시작하는 자리가 없어 올라오는 움직임 없이 나타난다.
@@ -97,6 +101,7 @@ function RankBook({
     each?.state === "added" || each?.state === "full" ? settled[each.state] : "";
   const done = settledIn(status);
   const variant = done ? "tonal" : "default";
+  const tint = status.state === "added" && addedTint;
 
   return (
     <>
@@ -137,7 +142,7 @@ function RankBook({
             disabled={saving}
             stacked
             look={{
-              button: cn(buttonVariants({ variant }), half, yearHalf),
+              button: cn(buttonVariants({ variant }), half, yearHalf, tint),
               arrow: "right-[10px] size-[24px]",
               align: 0,
             }}
@@ -146,7 +151,7 @@ function RankBook({
           {signedIn ? (
             <Button
               variant={variant}
-              className={cn(half, addHalf, "aria-disabled:pointer-events-none", saving && "opacity-50")}
+              className={cn(half, addHalf, tint, "aria-disabled:pointer-events-none", saving && "opacity-50")}
               // 꺼진 동안에도 초점을 잃지 않는다
               focusableWhenDisabled
               disabled={done !== ""}
@@ -154,7 +159,7 @@ function RankBook({
               onClick={onAdd}
             >
               <span className="flex items-center justify-center gap-2">
-                {status.state === "added" && <CheckIcon className="text-gold" />}
+                {status.state === "added" && <CheckIcon className="text-tertiary" />}
                 {done || t("awards.addHere")}
               </span>
             </Button>

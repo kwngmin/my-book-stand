@@ -623,8 +623,8 @@ for (const [device, options] of Object.entries(DEVICES)) {
   const context = await browser.newContext({
     ...options,
     locale: "ko-KR",
-    colorScheme: process.env.SCHEME ?? "dark",
   });
+  await context.addCookies([{ name: "theme", value: process.env.SCHEME ?? "dark", url: BASE }]);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   await page.addInitScript(recorder);

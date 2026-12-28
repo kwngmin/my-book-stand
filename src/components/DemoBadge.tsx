@@ -7,7 +7,7 @@ export async function DemoBadge() {
   await io(); // 빌드한 때가 아니라 요청받은 때의 설정을 읽는다
   if (!isDemoMode()) return null;
   return (
-    <p className="shrink-0 bg-gold px-3 py-1 text-center text-xs font-semibold text-background">
+    <p className="shrink-0 bg-primary-container px-3 py-1 text-center text-xs font-semibold text-primary-container-foreground">
       <T k={usesDemoBooks() ? "app.demo" : "app.demoRealBooks"} />
     </p>
   );

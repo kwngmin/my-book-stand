@@ -42,7 +42,7 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
               "flex min-h-[30px] touch-target touch-manipulation items-center justify-center gap-1 px-2.5 text-[13px] whitespace-nowrap max-[371px]:px-2 font-medium -outline-offset-4",
               i === 0 ? "rounded-l-full" : "rounded-r-full border-l border-input",
               selected
-                ? "bg-tonal-active text-foreground"
+                ? "bg-tonal-active text-foreground light:bg-secondary light:text-secondary-foreground"
                 : "text-muted-foreground active:bg-tonal pointer-fine:hover:bg-tonal",
             )}
           >

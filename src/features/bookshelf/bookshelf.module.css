@@ -3,6 +3,7 @@
    움직임은 모두 shelf-controller.ts 가 transform 과 opacity 로만 쓴다(레이아웃을 다시 재지 않는다). */
 
 .screen {
+  --fade-bottom: calc(-1 * var(--dock));
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -121,7 +122,7 @@
   /* 책 이름이 맨 위까지 오는 화면에서 글자에 걸리지 않게 위로 조금 넘긴다 */
   inset: -4px 3px calc(var(--ground) + 3px) calc(var(--side-nav) + 3px);
   z-index: 2;
-  border: 2px solid var(--gold);
+  border: var(--focus-width) solid var(--focus);
   border-radius: 8px;
   pointer-events: none;
 }
@@ -245,8 +246,8 @@
 
 .fade {
   position: absolute;
-  /* 위의 줄까지 덮어 경계가 보이지 않게 한다 */
-  inset-block: calc(-1 * var(--bar)) var(--ground);
+  /* 위의 줄과 책 아래의 화면 끝까지 덮어 경계가 보이지 않게 한다. 소개 화면에서는 선반까지만 온다 */
+  inset-block: calc(-1 * var(--bar)) var(--fade-bottom, var(--ground));
   width: min(14%, 140px);
   pointer-events: none;
 }
@@ -301,15 +302,6 @@
 .arrow[aria-disabled="true"] {
   opacity: 0.22;
   cursor: default;
-}
-
-/* 선반 */
-.plank {
-  position: absolute;
-  inset: auto 0 var(--below);
-  height: var(--plank);
-  border-top: 2px solid var(--plank-edge);
-  background: linear-gradient(var(--plank-top), var(--plank-end));
 }
 
 /* 책장의 맨 위에 고정한다. 자리(top)와 글자 크기는 shelf-geometry.ts 에서 정하고, 펼친 책이 바로 아래까지 올라온다 */
@@ -397,7 +389,7 @@
   position: relative;
   z-index: 1;
   content-visibility: visible;
-  background: var(--secondary);
+  background: var(--raised);
   box-shadow: 0 6px 20px var(--shade-50);
 }
 .listItem[data-dragging] {

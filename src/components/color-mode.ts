@@ -1,7 +1,7 @@
-/** 화면 모드. 고르지 않으면 기기의 설정(system)을 따른다 */
+/** 화면 모드. 고르지 않으면 다크다. system 은 기기의 설정을 따른다 */
 export const COLOR_MODES = ["system", "dark", "light"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
-export const DEFAULT_MODE: ColorMode = "system";
+export const DEFAULT_MODE: ColorMode = "dark";
 
 /** 고른 화면 모드를 기억하는 쿠키. 이 기기에만 남는다 */
 export const MODE_COOKIE = "theme";
@@ -10,7 +10,7 @@ export const MODE_MAX_AGE = 60 * 60 * 24 * 365;
 export const isColorMode = (value: unknown): value is ColorMode => COLOR_MODES.some((mode) => mode === value);
 
 /** 브라우저 막대의 색. globals.css 의 --background 와 같다 */
-const BAR_COLORS = { dark: "#171411", light: "#f4ecdf" } as const;
+const BAR_COLORS = { dark: "#171411", light: "#f5f4f2" } as const;
 
 /** 기기가 device 일 때 막대에 칠할 색 */
 export const barColor = (mode: ColorMode, device: "dark" | "light") =>
