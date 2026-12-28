@@ -116,7 +116,9 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
     <>
       {/* 닫기 버튼을 비켜난다 */}
       <div className="flex min-h-6 shrink-0 items-center pr-10">
-        <DialogTitle>{t("add.title")}</DialogTitle>
+        <DialogTitle className="text-[length:min(1.125rem,24px,5.6vw)] leading-[calc(24/18)] font-bold">
+          {t("add.title")}
+        </DialogTitle>
         <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
       </div>
 
