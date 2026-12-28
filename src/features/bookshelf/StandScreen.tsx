@@ -426,7 +426,6 @@ export function StandScreen(props: StandScreenProps) {
         toast={listing ? toast : ""}
         shelf={shelf}
         waiting={waiting}
-        getRevealId={() => flowRef.current?.currentId() ?? null}
         handle={listRef}
         onRemove={setRemoving}
         onReorder={(order) => void reorder(order)}

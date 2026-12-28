@@ -140,6 +140,92 @@ test("아이콘 버튼, 연도 버튼, 어워드의 카드는 손가락을 댄 �
   await press("[data-rank-book]");
 });
 
+test("목록은 열 때마다 첫 프레임부터 맨 위이고, 연 동안에는 보던 자리를 지킨다", async ({ page }) => {
+  await actAs(page, "demo-me");
+  // 목록이 드러나 있는 모든 프레임의 스크롤 자리. 그린 다음에 적는다
+  await page.addInitScript(() => {
+    const tops: number[] = [];
+    Object.assign(window, { tops });
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      const list = document.querySelector("[role=dialog] [tabindex='-1']:has([data-row])");
+      if (list && list.clientHeight > 0) tops.push(list.scrollTop);
+    };
+    const tick = () => {
+      channel.port2.postMessage(null);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
+  const top = () => list.evaluate((el) => el.scrollTop);
+  const forget = () => page.evaluate(() => void ((window as unknown as { tops: number[] }).tops.length = 0));
+  /** 지금까지 드러난 프레임이 모두 맨 위였다 */
+  const expectTop = async (name: string) => {
+    await expect(list, name).toHaveAttribute("data-awake", "");
+    await page.waitForTimeout(500);
+    const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+    expect(tops.length, name).toBeGreaterThan(5);
+    expect(Math.max(...tops), name).toBe(0);
+  };
+  const button = page.getByRole("button", { name: "목록 열기" });
+  const open = async (name: string) => {
+    await forget();
+    await button.tap();
+    await expectTop(name);
+  };
+  const scroll = async () => {
+    await list.evaluate((el) => el.scrollTo({ top: 3000 }));
+    await page.waitForTimeout(300);
+    expect(await top()).toBe(3000);
+  };
+
+  await page.goto("/");
+  await page.getByRole("listbox").focus();
+  await page.keyboard.press("End");
+  await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });
+  await open("끝의 책을 펼친 채");
+  await scroll();
+  await close(page);
+  await open("스크롤하고 닫은 뒤");
+
+  // 닫히는 중에 다시 열 때
+  await scroll();
+  await page.keyboard.press("Escape");
+  await expect(list).toBeVisible();
+  await button.evaluate((el: HTMLElement) => {
+    el.click();
+    (window as unknown as { tops: number[] }).tops.length = 0;
+  });
+  await expectTop("닫히는 중에");
+
+  // 연 동안에는 별점을 주거나 확인 창을 여닫아도 그 자리다
+  await scroll();
+  const rows = page.locator("[data-row]");
+  const seen = await rows.evaluateAll((all) => all.findIndex((row) => row.getBoundingClientRect().top > 300));
+  await rows.nth(seen).getByRole("button", { name: /^4점/ }).tap();
+  await rows.nth(seen).locator("[data-remove]").tap();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(3000);
+
+  // 연 채로 연도가 바뀌면 새 연도의 맨 위다
+  await page.evaluate(() => {
+    const at = (year: number) => `${window.location.pathname}?view=list&year=${year}`;
+    window.history.replaceState(null, "", at(2025));
+    window.history.pushState(null, "", at(2026));
+  });
+  await page.goBack();
+  await expect(rows).toHaveCount(36);
+  expect(await top()).toBe(0);
+
+  // 목록이 열린 주소를 새로 열 때
+  await page.goto(`${new URL(page.url()).pathname}?view=list&year=2026`);
+  await expectTop("새로 열 때");
+});
+
 test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리기 전의 줄과 그린 뒤의 높이가 같다", async ({
   page,
 }) => {
@@ -147,8 +233,7 @@ test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리
   // 제목이 두 줄이 되는 책도 있게 좁힌다
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
-  await page.getByRole("listbox").focus();
-  await page.keyboard.press("End");
+  await expect(page.getByRole("listbox")).toBeVisible();
   await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });
   // 줄마다 처음 높이와, 다 그린 뒤의 높이를 견준다. 처음 높이는 목록이 드러난 첫 프레임을 그린 바로 뒤에 잰다
   await page.evaluate(() => {
@@ -168,7 +253,7 @@ test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리
     requestAnimationFrame(watch);
   });
   await page.getByRole("button", { name: "목록 열기" }).tap();
-  await expect(page.locator("[data-row]").last()).toBeInViewport();
+  await expect(page.locator("[data-row]").first()).toBeInViewport();
   // 화면 밖의 줄도 스크롤해 다가가기 전에 미리 그려진다
   const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
   const ready = () =>
@@ -231,7 +316,7 @@ test("목록을 연 뒤에 제목이 와도 보던 줄이 움직이지 않고, �
   await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });
   await page.getByRole("button", { name: "목록 열기" }).tap();
   const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
-  // 보던 책으로 옮기고 그리기 시작한 뒤라야 굴린 자리가 남는다
+  // 맨 위로 옮기고 그리기 시작한 뒤라야 굴린 자리가 남는다
   await expect(list).toHaveAttribute("data-awake", "");
 
   // 위쪽 줄이 모두 바뀌도록 끝 가까이로 간다

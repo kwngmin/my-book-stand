@@ -37,11 +37,11 @@ export interface ShelfListHandle {
 }
 
 interface ShelfListProps {
+  /** 목록 창이 열려 있는지. 닫히는 움직임 동안에는 아직 보이지만 false 다 */
+  open: boolean;
   shelf: ShelfYear;
   /** 새 연도를 기다리는 중 — 옛 목록을 흐리게 둔다 */
   waiting: boolean;
-  /** 목록을 열 때 보이게 할 책(커버플로우에서 보던 책) */
-  getRevealId: () => string | null;
   handle: Ref<ShelfListHandle>;
   scrollRef: RefObject<HTMLDivElement | null>;
   onRate: (book: ShelfBook, rating: number | null) => void;
@@ -58,7 +58,7 @@ const rowsIn = (scroller: HTMLElement | null) => [
 
 /** 한 연도의 목록. 순서를 바꾸고 평점을 주고 책을 뺀다 */
 export function ShelfList(props: ShelfListProps) {
-  const { shelf, waiting, getRevealId, handle, scrollRef, onReorder } = props;
+  const { open, shelf, waiting, handle, scrollRef, onReorder } = props;
   const t = useT();
   const { titleOf } = useBookTitle();
   const captured = useRef<Map<string, number> | null>(null);
@@ -79,11 +79,6 @@ export function ShelfList(props: ShelfListProps) {
     },
   }));
 
-  // 다른 연도는 맨 위에서 시작한다
-  useLayoutEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [scrollRef, shelf.year]);
-
   /** 목록이 드러나 있으면 줄을 그리기를 그만두는 함수 */
   const stopDrawing = useRef<(() => void) | null>(null);
   const draw = useEffectEvent(() => {
@@ -101,8 +96,15 @@ export function ShelfList(props: ShelfListProps) {
   const titles = shelf.books.map(titleOf).join("\n");
   const fit = useEffectEvent(() => fitRowHeights(rows(), titles.split("\n")));
 
-  // 열릴 때마다 커버플로우에서 보던 책이 보이는 곳에서 시작한다.
-  // 창이 드러나 크기가 생긴 뒤에야 자리를 잴 수 있다. 화면에 그려지기 전에 불린다
+  /** 맨 위에서 다시 시작한다. 메워 둔 여백(keep-place.ts)은 그리기를 그만둘 때 스크롤 자리로 바뀌므로 그 뒤에 옮긴다 */
+  const startAtTop = useEffectEvent(() => {
+    stopDrawing.current?.();
+    scrollRef.current?.scrollTo({ top: 0 });
+    draw();
+  });
+
+  // 열 때마다 맨 위에서 시작한다. 닫혀 있는 동안에는 크기가 없어 스크롤 자리를 고칠 수 없고, 브라우저는 앞서 보던 자리를
+  // 기억했다가 되살린다. 창이 드러나 크기가 생긴 때, 화면에 그려지기 전에 불린다
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
@@ -110,9 +112,7 @@ export function ShelfList(props: ShelfListProps) {
       if (scroller.clientHeight === 0) return;
       observer.disconnect();
       fit();
-      const row = scroller.querySelector<HTMLElement>(`[data-row="${getRevealId()}"]`);
-      if (row) scroller.scrollTo({ top: row.offsetTop - scroller.clientHeight / 3 });
-      draw();
+      startAtTop();
     });
     observer.observe(scroller);
     return () => {
@@ -123,6 +123,11 @@ export function ShelfList(props: ShelfListProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 나타나는 순간에만 맞춘다
   }, []);
+
+  // 이미 드러나 있을 때 — 닫히는 중에 다시 열거나 연도가 바뀌어도 맨 위에서 시작한다
+  useLayoutEffect(() => {
+    if (open && stopDrawing.current) startAtTop();
+  }, [open, shelf.year]);
 
   useLayoutEffect(() => {
     const before = captured.current;

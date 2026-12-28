@@ -1462,7 +1462,9 @@ for (const [width, height] of [
   });
 }
 
-test("목록을 열면 커버플로우에서 보던 책이 보이고, 닫으면 그 책이 그대로 펼쳐져 있다", async ({ page }) => {
+test("끝의 책을 펼쳐 두고 목록을 열어도 첫 책부터 보이고, 닫으면 그 책이 그대로 펼쳐져 있다", async ({
+  page,
+}) => {
   await signIn(page);
   await page.getByRole("listbox").focus();
   await page.keyboard.press("End");
@@ -1471,7 +1473,8 @@ test("목록을 열면 커버플로우에서 보던 책이 보이고, 닫으면 
   const dialog = page.getByRole("dialog", { name: "2026년" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("예시 책 정보")).toBeVisible();
-  await expect(page.locator("[data-row]").last()).toBeInViewport();
+  await expect(page.locator("[data-row]").first()).toBeInViewport();
+  await expect(page.locator("[data-row]").last()).not.toBeInViewport();
   await expect(page).toHaveURL(/view=list/);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

@@ -21,7 +21,6 @@ import { warmRowHeights } from "./row-drawing";
 import { ShelfList } from "./ShelfList";
 
 interface ShelfListDialogProps extends Omit<ComponentProps<typeof ShelfList>, "scrollRef"> {
-  open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 닫으면 초점이 돌아갈 버튼 */
   opener: RefObject<HTMLElement | null>;
@@ -73,7 +72,7 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
       <DialogContent
         ref={attach}
         keepMounted
-        // 첫 줄의 버튼에 초점이 가면 보던 책까지 내려 둔 목록이 맨 위로 되돌아간다
+        // 첫 줄의 버튼이 아니라 목록에 초점을 둔다. 자판으로 바로 스크롤할 수 있다
         initialFocus={scrollRef}
         finalFocus={opener}
         overlayClassName={sheetClass.overlay}
@@ -88,7 +87,7 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
           </DialogTitle>
         </SheetHead>
         <Activity mode={shown ? "visible" : "hidden"}>
-          <ShelfList {...list} scrollRef={scrollRef} />
+          <ShelfList {...list} open={open} scrollRef={scrollRef} />
         </Activity>
         <SourceNote demo={demo} className="px-4" />
         <Toast text={toast} className="bottom-14" />

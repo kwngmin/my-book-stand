@@ -42,8 +42,6 @@ export interface CoverFlowHandle {
   preload: (id: string, coverUrl: string) => void;
   /** 움직임이 멎을 때까지 기다린다 */
   whenIdle: () => Promise<void>;
-  /** 보고 있는 책 */
-  currentId: () => string | null;
   /** 펼친 책의 표지와 그 자리. 펼쳐져 있지 않으면 null */
   coverOf: (id: string) => RestingCover | null;
   /** 책 위로 메모가 떠 있는 동안 책장에 그림을 끼우지 않는다 */
@@ -148,7 +146,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
       step: (by) => controller.stepBy(by),
       preload: (id, url) => controller.preload(id, url),
       whenIdle: () => controller.whenIdle(),
-      currentId: () => controller.currentId,
       coverOf: (id) => controller.restingCover(id),
       holdImages: (held) => controller.holdImages(held),
       focusTarget: () => scrollerRef.current,
