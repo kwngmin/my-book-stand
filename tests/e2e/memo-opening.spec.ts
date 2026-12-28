@@ -374,3 +374,31 @@ test("메모가 여닫히는 동안에는 늦게 온 큰 그림을 책장에 끼
   expect((await added()).during).toBe(0);
   await context.close();
 });
+
+test("휴대폰에서 메모는 짧아도 끌기를 받아 페이지가 밀리지 않고, 뒤집히는 동안에도 그렇다", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await signIn(page);
+  /** 메모는 1px 은 구르고, 뒤집히는 동안 눌리는 창은 세로로 끄는 것을 브라우저에 맡기지 않는다 */
+  const holds = () =>
+    memo(page).evaluate((el) => {
+      const sheet = el.querySelector("textarea")!.parentElement!;
+      return [
+        sheet.scrollHeight - sheet.clientHeight,
+        getComputedStyle(sheet).overscrollBehaviorY,
+        getComputedStyle(el).touchAction,
+      ];
+    });
+  await cover(page).tap();
+  await expect(field(page)).toBeFocused();
+  expect(await holds()).toEqual([1, "none", "pan-x pinch-zoom"]);
+  await opened(page);
+  expect(await holds()).toEqual([1, "none", "pan-x pinch-zoom"]);
+  await context.close();
+});
