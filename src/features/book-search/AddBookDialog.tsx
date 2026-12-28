@@ -135,7 +135,7 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
         {/* 연도의 배경은 눌러야 보인다. 화살표에서 국내/외국까지는 20px 쯤으로 보인다 */}
         <div className="flex min-w-0 items-center gap-1">
           <YearSelect
-            years={openYears(currentYear())}
+            years={openYears(currentYear(), counts, initialYear)}
             selected={year}
             counts={counts}
             disabled={adding}

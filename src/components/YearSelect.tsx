@@ -43,8 +43,8 @@ const ROWS_MORE = 6;
 const OPENED_MS = 320;
 
 /**
- * 만들어 둘 줄의 수. 77줄을 여는 순간에 다 만들면 느린 기기에서 첫 프레임이 밀리므로, 보이는 데까지만 먼저 만들고
- * 다 열린 뒤에 조금씩 잇는다. 메뉴는 틀과 줄을 한 프레임에 만들기도 버거워, 아직 투명한 첫 프레임에는 틀만 만든다(late).
+ * 만들어 둘 줄의 수. 기록한 해가 많으면 77줄까지 되고, 여는 순간에 다 만들면 느린 기기에서 첫 프레임이 밀린다.
+ * 보이는 데까지만 먼저 만들고 다 열린 뒤에 조금씩 잇는다. 메뉴는 틀과 줄을 한 프레임에 만들기도 버거워, 아직 투명한 첫 프레임에는 틀만 만든다(late).
  * 위로는 늘리지 않는다. 메뉴가 방향키의 자리를 순서로 기억하기 때문이다
  */
 function useGrowingRows(open: boolean, start: number, total: number, late: boolean) {
@@ -118,7 +118,7 @@ const TITLE_LOOK = {
  * 책장과 어워드의 맨 위 왼쪽, 어워드의 책 창, 책 추가 창이 함께 쓴다
  */
 export function YearSelect({
-  years,
+  years: choices,
   selected,
   counts,
   notes,
@@ -132,6 +132,10 @@ export function YearSelect({
   const { phone, open, setOpen, trigger, menu } = useMenuOrSheet();
   if (open && !visible) setOpen(false);
   const close = () => setOpen(false);
+  /** 고르면 보던 해가 목록에서 빠질 수 있다. 닫히는 동안에는 그대로 두어 높이가 튀지 않는다 */
+  const [listed, setListed] = useState(choices);
+  if (open && choices.join() !== listed.join()) setListed(choices);
+  const years = open ? choices : listed;
   const { visit, attach, grab } = useSheet(open && phone, close);
   /** 시트를 열기 시작해서 다 닫힐 때까지. 닫히던 중에 메뉴로 바뀌거나 화면을 떠나면 다 닫혔다는 소식이 오지 않는다 */
   const [mounted, setMounted] = useState(false);

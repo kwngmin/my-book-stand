@@ -5,7 +5,7 @@ import { KeptScroll } from "@/components/KeptScroll";
 import { SeenBy } from "@/components/ScreenBar";
 import { TitledYears } from "@/components/TitledYears";
 import bars from "@/features/bookshelf/bookshelf.module.css";
-import { currentYear } from "@/features/bookshelf/limits";
+import { currentYear, openYears } from "@/features/bookshelf/limits";
 import { loadOwnBooks, loadRanking } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
 import { RankBooks } from "@/features/ranking/RankBooks";
@@ -49,7 +49,8 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
   await io(); // 빌드할 때는 여기서 멈춘다 — 저장소 설정과 오늘 날짜는 요청마다 읽는다
   const [query, viewer, repository] = await Promise.all([searchParams, getViewer(), getRepository()]);
   const thisYear = currentYear();
-  const years = [...new Set([thisYear, ...(await repository.listRankingYears())])].sort((a, b) => b - a);
+  // 앞선 해는 순위가 있을 때만 나온다
+  const years = openYears(thisYear, {}, ...(await repository.listRankingYears()));
   const asked = Number(query.year);
   const year = years.includes(asked) ? asked : thisYear;
   const items = await loadRanking(year);

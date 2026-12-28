@@ -488,7 +488,9 @@ test("목록 시트의 위 끝은 앱바의 아래 끝에 꼭 맞닿는다", asy
   // 연도 시트도 끝까지 커지면 같다
   await page.evaluate(() => document.documentElement.style.setProperty("--app-bar", ""));
   await page.setViewportSize({ width: 390, height: 664 });
-  await page.addStyleTag({ content: "[role=dialog] [data-year-list] { max-height: none !important }" });
+  await page.addStyleTag({
+    content: "[role=dialog] [data-year-list] { max-height: none !important; height: 100dvh }",
+  });
   await page.getByRole("button", { name: /연도 고르기$/ }).click();
   await page.waitForTimeout(450);
   const years = (await page.getByRole("dialog", { name: "연도" }).boundingBox())!;
