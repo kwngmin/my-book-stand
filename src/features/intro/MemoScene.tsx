@@ -26,6 +26,7 @@ export function MemoScene() {
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState<number | null>(4);
   const frame = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLDivElement>(null);
@@ -43,7 +44,7 @@ export function MemoScene() {
   useLayoutEffect(() => {
     const made = new MemoOpening(
       {
-        root: frame.current!,
+        root: sheet.current!,
         shade: shade.current!,
         surface: surface.current!,
         leaf: leaf.current!,
@@ -127,7 +128,6 @@ export function MemoScene() {
     >
       <div className={flip.place}>
         <div ref={frame} className={flip.frame}>
-          <div ref={shade} className={flip.glow} style={{ opacity: 0 }} />
           <EarlyPress onEarlyPress={openEarly}>
             {(type) => (
               <button
@@ -145,37 +145,41 @@ export function MemoScene() {
               </button>
             )}
           </EarlyPress>
-          {/* 다 뒤집힌 뒤에 MemoOpening 이 드러낸다 */}
-          <div ref={surface} className={flip.surface} style={{ visibility: "hidden" }} />
-          <div ref={leaf} className={flip.leaf} style={{ visibility: "hidden" }} aria-hidden>
-            <div ref={turner} className={flip.turner}>
-              <div ref={front} className={flip.front} />
-              <div ref={back} className={flip.back} />
+          {/* 동작을 줄이면 이 층만 나타나고 사라진다. 표지는 창과 달리 페이지에 남으므로 밖에 둔다 */}
+          <div ref={sheet} className={flip.sheet}>
+            <div ref={shade} className={flip.glow} style={{ opacity: 0 }} />
+            {/* 다 뒤집힌 뒤에 MemoOpening 이 드러낸다 */}
+            <div ref={surface} className={flip.surface} style={{ visibility: "hidden" }} />
+            <div ref={leaf} className={flip.leaf} style={{ visibility: "hidden" }} aria-hidden>
+              <div ref={turner} className={flip.turner}>
+                <div ref={front} className={flip.front} />
+                <div ref={back} className={flip.back} />
+              </div>
             </div>
-          </div>
-          <div ref={page} className={flip.page} inert={!open}>
-            <div data-step="1" className={flip.step}>
-              <p className="text-base font-medium">{t("memo.title")}</p>
-              <p lang="ko" className={cn("text-[13px] text-muted-foreground", titleFont(NOTED.title))}>
-                {NOTED.title}
+            <div ref={page} className={flip.page} inert={!open}>
+              <div data-step="1" className={flip.step}>
+                <p className="text-base font-medium">{t("memo.title")}</p>
+                <p lang="ko" className={cn("text-[13px] text-muted-foreground", titleFont(NOTED.title))}>
+                  {NOTED.title}
+                </p>
+              </div>
+              <p data-step="2" className={cn(flip.step, flip.memo)}>
+                {t("intro.memoText")}
               </p>
+              <p data-step="3" className={cn(flip.step, "text-right text-xs text-muted-foreground")}>
+                {t("memo.placeholder")}
+              </p>
+              <button
+                ref={closer}
+                data-step="1"
+                type="button"
+                className={cn(flip.step, flip.close)}
+                aria-label={t("intro.memoClose")}
+                onClick={(event) => turn(false, event.detail === 0)}
+              >
+                <CloseIcon />
+              </button>
             </div>
-            <p data-step="2" className={cn(flip.step, flip.memo)}>
-              {t("intro.memoText")}
-            </p>
-            <p data-step="3" className={cn(flip.step, "text-right text-xs text-muted-foreground")}>
-              {t("memo.placeholder")}
-            </p>
-            <button
-              ref={closer}
-              data-step="1"
-              type="button"
-              className={cn(flip.step, flip.close)}
-              aria-label={t("intro.memoClose")}
-              onClick={(event) => turn(false, event.detail === 0)}
-            >
-              <CloseIcon />
-            </button>
           </div>
         </div>
         <p className={flip.hint}>{t("intro.memoHint")}</p>

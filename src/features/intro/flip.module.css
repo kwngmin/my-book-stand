@@ -14,6 +14,12 @@
   width: min(100%, 440px);
   height: 420px;
 }
+/* 표지 위에 놓이는 메모 쪽. 닫혀 있을 때 표지를 누르는 것을 가로막지 않는다 */
+.sheet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 /* 벽에 번진 빛. 메모가 열리면 밝아진다 */
 .glow {
   position: absolute;
@@ -85,6 +91,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 20px;
+  pointer-events: auto;
 }
 .page[inert] {
   pointer-events: none;
