@@ -232,7 +232,7 @@
   --tertiary-container-foreground: var(--foreground);
   /* 어워드 1위의 카드 */
   --winner: #352c1d;
-  /* 툴바에서 고른 화면 */
+  /* 툴바에서 고른 화면, 국내/외국 중 고른 쪽 */
   --selected: var(--foreground);
   --selected-ink: var(--background);
   --muted: #2a2521;
