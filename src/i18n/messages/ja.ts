@@ -210,6 +210,8 @@ export const ja: Messages = {
   "profile.login": "ログイン",
   "profile.myShelf": "自分の読書記録",
   "profile.info": "登録情報",
+  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
+  "profile.exportLog": "読書記録を\u200bダウンロード",
   "profile.export": "ダウンロード",
   "profile.theme": "画面モード",
   "profile.support": "サポート",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition, type ComponentType } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { ColorModeDialog } from "@/components/ColorModeDialog";
 import {
@@ -24,6 +24,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExportDialog } from "@/features/export/ExportDialog";
@@ -56,6 +57,8 @@ interface MenuEntry {
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
+  /** 이 항목 아래에 구분선을 긋는다 */
+  divided?: boolean;
 }
 
 function EntryBody({ Icon, label }: MenuEntry) {
@@ -133,8 +136,13 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: t("profile.login"), href: "/login" }]),
     ...(signedIn
       ? [
+          {
+            Icon: ExportIcon,
+            label: t("profile.exportLog"),
+            onSelect: () => show("export"),
+            divided: true,
+          },
           { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
-          { Icon: ExportIcon, label: t("profile.export"), onSelect: () => show("export") },
         ]
       : []),
     { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
@@ -177,14 +185,16 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} finalFocus={focusAfterMenu} className="min-w-52">
           {entries.map((entry) => (
-            <DropdownMenuItem
-              key={entry.label}
-              className="h-11 gap-3 px-3"
-              render={entry.href ? <Link href={entry.href} /> : undefined}
-              onClick={entry.onSelect}
-            >
-              <EntryBody {...entry} />
-            </DropdownMenuItem>
+            <Fragment key={entry.label}>
+              <DropdownMenuItem
+                className="min-h-11 gap-3 px-3 break-keep wrap-anywhere"
+                render={entry.href ? <Link href={entry.href} /> : undefined}
+                onClick={entry.onSelect}
+              >
+                <EntryBody {...entry} />
+              </DropdownMenuItem>
+              {entry.divided && <DropdownMenuSeparator />}
+            </Fragment>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -208,7 +218,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
               {entries.map((entry) => {
                 const props = {
                   className:
-                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
+                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base break-keep wrap-anywhere -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
                   onClick: () => {
                     entry.onSelect?.();
                     close();
@@ -216,7 +226,8 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
                   children: <EntryBody {...entry} />,
                 };
                 return (
-                  <li key={entry.label}>
+                  // 위 메뉴의 구분선과 같은 간격이다. 목록에는 항목만 둔다
+                  <li key={entry.label} className={cn(entry.divided && "mb-1 border-b pb-1")}>
                     {entry.href ? <Link href={entry.href} {...props} /> : <button type="button" {...props} />}
                   </li>
                 );

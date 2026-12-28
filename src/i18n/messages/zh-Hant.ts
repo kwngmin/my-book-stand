@@ -209,6 +209,8 @@ export const zhHant: Messages = {
   "profile.login": "登入",
   "profile.myShelf": "我的讀書紀錄",
   "profile.info": "我的資訊",
+  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
+  "profile.exportLog": "下載\u200b讀書紀錄",
   "profile.export": "下載",
   "profile.theme": "顯示模式",
   "profile.support": "服務中心",

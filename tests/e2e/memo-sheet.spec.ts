@@ -303,8 +303,8 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(profile).toHaveAttribute("aria-haspopup", "dialog");
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
+    "독서기록부 내려받기",
     "내 정보",
-    "내려받기",
     "화면 모드",
     "고객센터",
     "문의하기",

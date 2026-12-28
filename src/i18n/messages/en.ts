@@ -223,6 +223,7 @@ export const en: Messages = {
   "profile.login": "Log in",
   "profile.myShelf": "My book log",
   "profile.info": "My info",
+  "profile.exportLog": "Download book log",
   "profile.export": "Download",
   "profile.theme": "Appearance",
   "profile.support": "Help center",

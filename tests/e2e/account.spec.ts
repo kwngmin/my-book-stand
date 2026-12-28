@@ -23,8 +23,8 @@ test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼
   const shelf = page.url();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText([
+    "독서기록부 내려받기",
     "내 정보",
-    "내려받기",
     "화면 모드",
     "고객센터",
     "문의하기",
@@ -44,11 +44,15 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   const open = async () => {
     await page.getByRole("button", { name: "프로필 메뉴" }).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("menuitem", { name: "내 정보" })).toBeFocused();
+    const [download, info] = ["독서기록부 내려받기", "내 정보"].map((name) =>
+      page.getByRole("menuitem", { name, exact: true }),
+    );
+    await expect(download!).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("menuitem", { name: "내려받기" })).toBeFocused();
+    await expect(info!).toBeFocused();
     await page.keyboard.press("ArrowUp");
-    await expect(page.getByRole("menuitem", { name: "내 정보" })).toBeFocused();
+    await expect(download!).toBeFocused();
+    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
   };
   await open();
@@ -271,7 +275,7 @@ test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언�
     await page.goto("/support");
     await page.waitForLoadState("networkidle");
     await page.locator("header button").nth(1).click();
-    await page.locator("[role=dialog] li button").first().click();
+    await page.locator("[role=dialog] li button").nth(1).click();
     await expect(page.locator("#nickname")).toBeVisible();
     await page.waitForTimeout(300); // 창이 커지는 움직임이 끝난 뒤에 잰다
     for (const [width, size] of [
@@ -336,16 +340,13 @@ for (const motion of ["no-preference", "reduce"] as const)
         await page.waitForLoadState("networkidle");
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
         await page.locator("header button").nth(1).click();
-        await page.locator("[role=dialog] li button, [role=menuitem]").first().click();
+        await page.locator("[role=dialog] li button, [role=menuitem]").nth(1).click();
         const input = page.locator("#nickname");
         await expect(input).toBeVisible();
         await page.waitForTimeout(300);
         const look = () =>
           page.evaluate(() => {
             const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-            const dialog = document
-              .querySelector<HTMLElement>("#nickname")!
-              .closest<HTMLElement>("[role=dialog]")!;
             const note = document.querySelector("#nickname-result")!;
             // 버튼이 아랫줄로 내려가면 버튼 아래부터 잰다
             const bottom = Math.max(box("#nickname").bottom, box("form button[type=submit]").bottom);
@@ -393,3 +394,62 @@ for (const motion of ["no-preference", "reduce"] as const)
       }
     }
   });
+
+test("프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 순서이고 다섯 언어 모두 다 보인다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-reader-1");
+  for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
+    await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+    for (const [width, size] of [
+      [280, "100%"],
+      [280, "200%"],
+      [1440, "100%"],
+      [1440, "200%"],
+    ] as const) {
+      const where = `${lang} ${width} ${size}`;
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/support");
+      await page.waitForLoadState("networkidle");
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
+      await page.locator("header button").nth(1).click();
+      const entries = page.locator("[role=dialog] li > *, [role=menuitem]");
+      await expect(entries).toHaveCount(6);
+      await page.waitForTimeout(400);
+      const seen = await entries.evaluateAll((items) =>
+        items.map((item) => {
+          const range = document.createRange();
+          const text = item.lastChild!;
+          const linesOf = (from: number, to: number) => {
+            range.setStart(text, from);
+            range.setEnd(text, to);
+            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+          };
+          // 낱말마다 한 줄 안에 있는지. 줄은 낱말 사이에서만 바뀐다
+          const whole = [...text.textContent!.matchAll(/[^ \u200b]+/g)].every(
+            ({ index, 0: word }) => linesOf(index, index + word.length) === 1,
+          );
+          const lines = linesOf(0, text.textContent!.length);
+          const box = item.getBoundingClientRect();
+          return {
+            top: box.top,
+            bottom: box.bottom,
+            lines,
+            whole,
+            fits: range.getBoundingClientRect().right <= box.right && box.right <= innerWidth,
+          };
+        }),
+      );
+      for (const [i, { lines, whole, fits }] of seen.entries()) {
+        expect(fits, where).toBe(true);
+        // 두 배로 키운 글자는 가장 좁은 화면에서 한 줄에 다 들어갈 수 없다. "Appearance" 나 "ダウンロード" 는 낱말 하나도 넘친다
+        const tight = width === 280 && size === "200%";
+        if (!tight) expect(lines, where).toBe(1);
+        if (!tight || (i === 0 && lang !== "ja")) expect(whole, where).toBe(true);
+      }
+      // 구분선이 있는 곳만 벌어진다
+      const gaps = seen.slice(1).map(({ top }, i) => Math.round(top - seen[i]!.bottom));
+      expect(gaps, where).toEqual([size === "100%" ? 9 : 17, 0, 0, 0, 0]);
+    }
+  }
+});
