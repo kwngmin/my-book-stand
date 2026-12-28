@@ -72,14 +72,23 @@ test("개인정보처리방침은 공지사항 위에서 본문의 폭을 채우
   }
 });
 
-test("공지사항 상세의 돌아가는 화살표는 왼쪽 끝이 본문과 같다", async ({ page }) => {
+test("공지사항 상세와 개인정보처리방침의 돌아가는 화살표는 같고, 왼쪽 끝이 본문과 같다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/support");
-  await page.locator("main li a").filter({ visible: true }).first().click();
-  const back = page.locator("main").getByRole("link", { name: "고객센터" });
-  await expect(back).toBeVisible();
-  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-  const icon = await back.locator("path").evaluate((el) => el.getBoundingClientRect().left);
-  const body = await page.locator("article h1").evaluate((el) => el.getBoundingClientRect().left);
-  expect(Math.abs(icon - body)).toBeLessThanOrEqual(1);
+  const arrows: (string | null)[] = [];
+  for (const to of [page.locator("main li a"), page.locator('main a[href="/privacy"]')]) {
+    await page.goto("/support");
+    await to.filter({ visible: true }).first().click();
+    await page.waitForURL(/\/support\/.|\/privacy$/);
+    const back = page.locator("main").getByRole("link", { name: "고객센터" }).filter({ visible: true });
+    await expect(back).toBeVisible();
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    const icon = await back.locator("path").evaluate((el) => el.getBoundingClientRect().left);
+    const body = await page
+      .locator("article h1")
+      .filter({ visible: true })
+      .evaluate((el) => el.getBoundingClientRect().left);
+    expect(Math.abs(icon - body)).toBeLessThanOrEqual(1);
+    arrows.push(await back.locator("path").getAttribute("d"));
+  }
+  expect(arrows[1]).toBe(arrows[0]);
 });

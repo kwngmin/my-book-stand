@@ -57,6 +57,17 @@ export const phoneStill = {
     "phone:relative phone:after:pointer-events-none phone:after:absolute phone:after:top-0 phone:after:left-0",
     "phone:after:h-[calc(100%+1px)] phone:after:w-px phone:in-data-zoomed:after:hidden",
   ],
+  /**
+   * 창이 통째로 구르는 창(문의하기 · 내 정보)에서 popup 대신 쓴다. 세로로 끄는 것을 막으면 내용이 길 때 버튼까지 구르지 못하므로,
+   * 목록처럼 1px 은 구르게 해서 창이 받는다. 끝에서 더 끌어도 튕기지 않는다.
+   * 마우스를 쓰는 좁은 창에는 스크롤 막대가 생기지 않게 손가락으로 쓰는 기기에서만 한다
+   */
+  scroller: [
+    "phone:overscroll-none",
+    "phone:pointer-coarse:after:pointer-events-none phone:pointer-coarse:after:absolute phone:pointer-coarse:after:top-0",
+    "phone:pointer-coarse:after:left-0 phone:pointer-coarse:after:h-[calc(100%+1px)] phone:pointer-coarse:after:w-px",
+    "phone:data-zoomed:after:hidden",
+  ],
 };
 
 /**

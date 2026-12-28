@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PreviousIcon } from "@/components/icons";
+import { BackIcon } from "@/components/icons";
 import { TitledScreen } from "@/components/TitledScreen";
 import { KoreanOnly } from "@/features/privacy/KoreanOnly";
 import { PrivacyPolicy } from "@/features/privacy/PrivacyPolicy";
@@ -19,9 +19,9 @@ export default function PrivacyPage() {
         title={
           <Link
             href="/support"
-            className="-ml-[12px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
+            className="-ml-[8px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
           >
-            <PreviousIcon />
+            <BackIcon />
             <T k="profile.support" />
           </Link>
         }
