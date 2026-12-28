@@ -49,8 +49,8 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 - `src/components/Loading.tsx` — 기다리는 동안의 표시(스켈레톤, loading indicator, 버튼 안의 도는 표시). 200ms 안에 끝나면 보이지 않는다
 - `src/components/material-shapes.ts` — loading indicator 와 메달의 모양. Material 3 의 MaterialShapes(Apache License 2.0)에서 옮겼다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
-- `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 추가 · 로그인과 내 정보. 카카오에서는 회원번호만 받는다. 닉네임은 본인이 내 정보에서 정하고 본인에게만 보인다. 정하지 않으면 "익명의 사용자"다. 빈 닉네임 칸의 예시는 `src/i18n/messages/nickname-examples.ts` 에 있다. 내 정보의 값은 앱바와 함께 받아(`(screens)/layout.tsx`) 창을 열 때 서버에 묻지 않는다. 어워드의 카드를 누르면 그 책의 창(`RankBookDialog.tsx`, 휴대폰은 바텀시트)이 뜬다. 책마다 있어야 하는 예스24 상품 링크는 이 창에 있다
-- `src/features/export` — 내려받기. 기록을 엑셀 파일(.xlsx) 하나로 만든다. 책 이름은 몇 초씩 나눠 묻고(`api/export/[shelfId]`) 파일은 브라우저가 만들어 서버에 남지 않는다. 엑셀 라이브러리 없이 필요한 만큼만 `xlsx.ts` 에서 직접 적는다
+- `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 추가 · 로그인과 프로필 메뉴(내려받기 · 내 정보 · 언어 · 화면모드). 카카오에서는 회원번호만 받는다. 닉네임은 본인이 내 정보에서 정하고 본인에게만 보인다. 정하지 않으면 "익명의 사용자"다. 빈 닉네임 칸의 예시는 `src/i18n/messages/nickname-examples.ts` 에 있다. 내 정보의 값은 앱바와 함께 받아(`(screens)/layout.tsx`) 창을 열 때 서버에 묻지 않는다. 어워드의 카드를 누르면 그 책의 창(`RankBookDialog.tsx`, 휴대폰은 바텀시트)이 뜬다. 책마다 있어야 하는 예스24 상품 링크는 이 창에 있다
+- `src/features/export` — 내려받기(프로필 메뉴 안). 기록을 엑셀 파일(.xlsx) 하나로 만든다. 책 이름은 몇 초씩 나눠 묻고(`api/export/[shelfId]`) 파일은 브라우저가 만들어 서버에 남지 않는다. 엑셀 라이브러리 없이 필요한 만큼만 `xlsx.ts` 에서 직접 적는다
 - `src/features/inquiry` — 문의하기. 로그인하지 않아도 보낼 수 있고 `inquiries` 표에 쌓인다. 읽는 화면이나 API 는 없어 DB 에서 직접 본다. 도배를 막는 상한은 `limits.ts` 에 있다
 - `src/features/notices` · `src/app/(screens)/support` — 고객센터의 공지사항. Supabase 의 표 편집기에서 `notices` 에 `title` · `body` 를 적고 `published` 를 true 로 바꾸면 배포 없이 보인다. 날짜는 `created_at` 이다
 - `src/features/privacy` · `src/app/(screens)/privacy` — 개인정보처리방침. 본문은 한국어만 둔다. 저장하는 항목이나 보이는 범위, 쿠키를 바꾸면 함께 고친다. 1년이 지난 문의는 `src/app/api/cron/inquiries` 가 하루 한 번(Vercel Cron) 지운다

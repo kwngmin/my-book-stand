@@ -132,12 +132,13 @@ test("아이콘 버튼, 연도 버튼, 어워드의 카드는 손가락을 댄 �
   };
   await page.goto("/");
   await press('[aria-label="목록 열기"]', "::before");
-  await press('[aria-label="언어 고르기"]', "::before");
   await press('[aria-label$="연도 고르기"]');
   await tab(page, "내 서재");
   await press('[aria-label="정렬하기"]', "::before");
   await tab(page, "어워드");
   await press("[data-rank-book]");
+  await page.goto("/login");
+  await press('[aria-label="언어 고르기"]', "::before");
 });
 
 test("목록은 열 때마다 첫 프레임부터 맨 위이고, 연 동안에는 보던 자리를 지킨다", async ({ page }) => {
