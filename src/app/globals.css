@@ -286,7 +286,7 @@
     --destructive: #a80710;
     --destructive-container: #ffdad6;
     --destructive-container-foreground: #7e0007;
-    --winner: #ffedb8;
+    --winner: #f8eed5;
     --selected: var(--secondary);
     --selected-ink: var(--secondary-foreground);
     --focus: var(--secondary);

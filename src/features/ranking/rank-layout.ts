@@ -28,8 +28,11 @@ export const topMedal = (first: boolean) =>
     "absolute top-3 right-3 size-[36px] md:max-[1100px]:size-[44px] xl:size-[44px]",
     first && "size-[40px] md:max-[1100px]:size-[48px] xl:size-[48px]",
   );
-/** 위의 여백과 순위 한 줄(24px)이 메달의 높이만큼이다. 글이 길어 칸을 다 써도 제목은 메달의 아래에서 시작한다 */
-export const topText = "grid min-w-0 flex-1 gap-1 self-center py-3 md:max-[1100px]:py-5 xl:py-5";
+/** 위의 여백과 순위 한 줄(28px)이 메달의 높이만큼이다. 글이 길어 칸을 다 써도 제목은 메달의 아래에서 시작한다 */
+export const topText =
+  "grid min-w-0 flex-1 gap-1 self-center pt-2 pb-3 md:max-[1100px]:pt-4 md:max-[1100px]:pb-5 xl:pt-4 xl:pb-5";
+/** 순위. 제목과는 다른 줄 사이(4px)의 두 배를 띄운다 */
+export const topPlace = "mb-1";
 export const topTitle = (first: boolean) =>
   cn("text-base leading-[calc(22/16)] font-bold break-keep", first && "text-lg leading-[calc(24/18)]");
 export const byline = "text-[13px] leading-[18px]";
