@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
-import { nicknameFrom, nicknameOf, nicknameSchema } from "@/features/account/nickname";
+import { nicknameOf, nicknameSchema } from "@/features/account/nickname";
+import { LOCALES } from "@/i18n/locales";
+import { NICKNAME_EXAMPLES } from "@/i18n/messages/nickname-examples";
 
 const parse = (value: unknown) => nicknameSchema.safeParse(value);
 
@@ -27,18 +29,13 @@ test("책장 ID 나 예전 이름이 대신 들어 있으면 닉네임이 없는
   expect(nicknameOf({ displayName: "홍길동", publicId: "abcdefgh23" })).toBe("홍길동");
 });
 
-test("카카오 닉네임은 우리 규칙에 맞게 다듬고, 다듬어도 쓸 수 없으면 없는 것으로 본다", () => {
-  expect(nicknameFrom("홍길동")).toBe("홍길동");
-  expect(nicknameFrom("  책\u0000  읽는\n사람\ud800 ")).toBe("책 읽는 사람");
-  expect(nicknameFrom("가".repeat(500))).toBe("가".repeat(20));
-  // 잘린 자리에 빈칸이 남거나 이모지가 반만 남지 않는다
-  expect(nicknameFrom("가".repeat(19) + " 나")).toBe("가".repeat(19));
-  expect(nicknameFrom("가".repeat(17) + "👨‍👩‍👧")).toBe("가".repeat(17));
-  expect(nicknameFrom("가".repeat(15) + "👨‍👩‍👧")).toBe("가".repeat(15) + "👨‍👩‍👧");
-  for (const bad of ["", "   ", "\u200b", "\u3164", "\u0000", "독자", undefined, null, 7, { name: "홍길동" }])
-    expect(nicknameFrom(bad)).toBeNull();
-  for (const given of ["a" + "\u0301".repeat(50), "\u202e" + "가".repeat(30), "\ud83d", "가 ".repeat(30)]) {
-    const name = nicknameFrom(given);
-    expect(name === null || parse(name).data === name, JSON.stringify(given)).toBe(true);
+test("다섯 언어의 예시 닉네임은 짧고 겹치지 않으며, 그대로 저장할 수 있다", () => {
+  for (const { value } of LOCALES) {
+    const examples = NICKNAME_EXAMPLES[value];
+    expect(new Set(examples).size, value).toBe(8);
+    for (const example of examples) {
+      expect(parse(example).data).toBe(example);
+      expect(example.length).toBeLessThanOrEqual(12);
+    }
   }
 });

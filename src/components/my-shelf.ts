@@ -5,8 +5,10 @@ let mine: string | null | undefined;
 export const myShelf = () => mine;
 
 /** 같은 브라우저의 다른 탭. 서버에서 그릴 때는 없다 */
-const tabs =
-  typeof window === "undefined" || !("BroadcastChannel" in window) ? null : new BroadcastChannel("viewer");
+const channel = (name: string) =>
+  typeof window === "undefined" || !("BroadcastChannel" in window) ? null : new BroadcastChannel(name);
+const tabs = channel("viewer");
+const names = channel("nickname");
 
 /** 이 탭이 지금 누구로 열렸는지 다른 탭에 알린다. 로그아웃하거나 계정을 바꾼 탭이 부르게 된다 */
 export const announceViewer = (shelf: string | null) => tabs?.postMessage(shelf);
@@ -18,6 +20,23 @@ export const onOtherViewer = (run: () => void) => {
   };
   tabs?.addEventListener("message", hear);
   return () => tabs?.removeEventListener("message", hear);
+};
+
+interface Renamed {
+  shelf: string;
+  nickname: string;
+}
+
+/** 닉네임을 바꿨다고 다른 탭에 알린다. 보내기만 하고 어디에도 남기지 않는다 */
+export const announceNickname = (renamed: Renamed) => names?.postMessage(renamed);
+
+/** 다른 탭에서 이 책장 주인의 닉네임을 바꿨을 때 run 을 부른다. 돌려주는 것은 그만 듣는 함수다 */
+export const onNickname = (shelf: string, run: (nickname: string) => void) => {
+  const hear = ({ data }: MessageEvent<Renamed>) => {
+    if (data.shelf === shelf) run(data.nickname);
+  };
+  names?.addEventListener("message", hear);
+  return () => names?.removeEventListener("message", hear);
 };
 
 /**

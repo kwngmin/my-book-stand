@@ -208,6 +208,8 @@ export const zhHans: Messages = {
   "profile.login": "登录",
   "profile.myShelf": "我的读书记录",
   "profile.info": "我的信息",
+  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
+  "profile.exportLog": "下载\u200b读书记录",
   "profile.export": "下载",
   "profile.theme": "显示模式",
   "profile.support": "帮助中心",
@@ -235,7 +237,7 @@ export const zhHans: Messages = {
 
   "account.private": "昵称和注册日期仅自己可见",
   "account.joined": "注册日期",
-  "account.provider": "快捷登录",
+  "account.provider": "登录",
   "account.provider.kakao": "Kakao",
   "account.provider.naver": "NAVER",
   "account.provider.google": "Google",

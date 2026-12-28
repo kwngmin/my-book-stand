@@ -1,6 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { nicknameOf } from "@/features/account/nickname";
 import { MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { Prisma } from "@/generated/prisma/client";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -37,22 +36,14 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
   return {
     findProfile,
 
-    async ensureProfile(id, nickname = null) {
+    async ensureProfile(id) {
       for (let attempt = 0; attempt < 5; attempt++) {
         const existing = await findProfile(id);
-        if (existing) {
-          if (nickname === null || nicknameOf(existing) !== null) return existing;
-          // 읽은 뒤에 다른 창에서 닉네임을 정했으면 덮어쓰지 않는다
-          await prisma.profile.updateMany({
-            where: { id, displayName: existing.displayName },
-            data: { displayName: nickname },
-          });
-          return (await findProfile(id)) ?? existing;
-        }
+        if (existing) return existing;
         try {
           const publicId = createPublicId();
           return await prisma.profile.create({
-            data: { id, publicId, displayName: nickname ?? publicId },
+            data: { id, publicId, displayName: publicId },
             select: profileSelect,
           });
         } catch (error) {

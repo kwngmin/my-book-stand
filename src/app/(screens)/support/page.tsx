@@ -34,8 +34,9 @@ export default function SupportPage() {
   );
 }
 
+/** 위의 버튼과 다른 묶음으로 보이게 띄운다. 불러오는 중에도 같은 자리다 */
 const Head = () => (
-  <h2 className="flex min-h-12 items-center text-sm text-muted-foreground">
+  <h2 className="mt-6 flex min-h-12 items-center text-sm text-muted-foreground">
     <T k="support.notices" />
   </h2>
 );

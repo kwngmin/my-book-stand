@@ -223,6 +223,7 @@ export const en: Messages = {
   "profile.login": "Log in",
   "profile.myShelf": "My book log",
   "profile.info": "My info",
+  "profile.exportLog": "Download book log",
   "profile.export": "Download",
   "profile.theme": "Appearance",
   "profile.support": "Help center",
@@ -254,7 +255,7 @@ export const en: Messages = {
 
   "account.private": "Only you can see your nickname and join date",
   "account.joined": "Joined",
-  "account.provider": "Social login",
+  "account.provider": "Login",
   "account.provider.kakao": "Kakao",
   "account.provider.naver": "Naver",
   "account.provider.google": "Google",

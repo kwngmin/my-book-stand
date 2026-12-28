@@ -37,7 +37,18 @@ export default function ScreensLayout({ children }: { children: ReactNode }) {
 async function Bar() {
   await io(); // 보는 사람은 요청마다 읽는다. 캐시에 담지 않는다
   const viewer = await getScreenViewer();
-  return <ScreenBar viewer={viewer && { publicId: viewer.publicId, nickname: nicknameOf(viewer) }} />;
+  return (
+    <ScreenBar
+      viewer={
+        viewer && {
+          publicId: viewer.publicId,
+          nickname: nicknameOf(viewer),
+          provider: viewer.provider,
+          joinedAt: viewer.createdAt,
+        }
+      }
+    />
+  );
 }
 
 async function Fixtures() {

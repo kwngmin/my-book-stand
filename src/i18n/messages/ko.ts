@@ -214,6 +214,8 @@ export const ko = {
   "profile.login": "로그인",
   "profile.myShelf": "내 기록부",
   "profile.info": "내 정보",
+  /** 메뉴의 항목. 아래의 것은 열린 창의 제목이다 */
+  "profile.exportLog": "독서기록부 내려받기",
   "profile.export": "내려받기",
   "profile.theme": "화면 모드",
   "profile.support": "고객센터",
@@ -241,7 +243,7 @@ export const ko = {
 
   "account.private": "닉네임과 가입일은 나에게만 보입니다",
   "account.joined": "가입일",
-  "account.provider": "간편 로그인",
+  "account.provider": "로그인",
   "account.provider.kakao": "카카오",
   "account.provider.naver": "네이버",
   "account.provider.google": "Google",

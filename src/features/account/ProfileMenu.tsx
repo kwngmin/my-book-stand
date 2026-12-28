@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type ComponentType } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { ColorModeDialog } from "@/components/ColorModeDialog";
 import {
@@ -17,12 +17,14 @@ import {
 } from "@/components/icons";
 import { LeavingIndicator } from "@/components/Loading";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
+import { announceNickname, onNickname } from "@/components/my-shelf";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ExportDialog } from "@/features/export/ExportDialog";
@@ -32,11 +34,16 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
+import type { LoginProvider } from "./provider";
 
-/** 보는 사람 자신. 닉네임이 없으면 null */
+/** 보는 사람 자신. 앱바와 함께 와서, 내 정보 창은 서버에 묻지 않고 이 값을 바로 보인다 */
 export interface MenuViewer {
   publicId: string;
+  /** 정하지 않았으면 null */
   nickname: string | null;
+  /** 가입한 간편 로그인. 모르는 곳이면 null */
+  provider: LoginProvider | null;
+  joinedAt: Date;
 }
 
 interface ProfileMenuProps {
@@ -50,6 +57,8 @@ interface MenuEntry {
   /** 옮겨 갈 주소. 없으면 onSelect 를 부른다 */
   href?: string;
   onSelect?: () => void;
+  /** 이 항목 아래에 구분선을 긋는다 */
+  divided?: boolean;
 }
 
 function EntryBody({ Icon, label }: MenuEntry) {
@@ -68,7 +77,23 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const router = useRouter();
   /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
   const [renamed, setRenamed] = useState<string | null>(null);
-  const nickname = renamed ?? viewer?.nickname;
+  const sent = viewer?.nickname ?? null;
+  // 서버의 값이 바뀌어 왔으면 그것이 새것이다(다른 기기에서 바꾼 것일 수도 있다)
+  const [wasSent, setWasSent] = useState(sent);
+  if (sent !== wasSent) {
+    setWasSent(sent);
+    setRenamed(null);
+  }
+  const nickname = renamed ?? sent;
+  const rename = useCallback(
+    (changed: string) => {
+      setRenamed(changed);
+      router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
+    },
+    [router],
+  );
+  const mine = viewer?.publicId;
+  useEffect(() => (mine ? onNickname(mine, rename) : undefined), [mine, rename]);
   const suffix = t("profile.suffix");
   const name = nickname ? nickname + suffix : t("profile.anonymous");
   /** 메뉴에서 띄운 창 */
@@ -111,8 +136,13 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: t("profile.login"), href: "/login" }]),
     ...(signedIn
       ? [
+          {
+            Icon: ExportIcon,
+            label: t("profile.exportLog"),
+            onSelect: () => show("export"),
+            divided: true,
+          },
           { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
-          { Icon: ExportIcon, label: t("profile.export"), onSelect: () => show("export") },
         ]
       : []),
     { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
@@ -153,16 +183,23 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
             t("profile.short")
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={6} finalFocus={focusAfterMenu} className="min-w-52">
+        <DropdownMenuContent
+          align="end"
+          sideOffset={6}
+          finalFocus={focusAfterMenu}
+          className="w-max max-w-(--available-width) min-w-52"
+        >
           {entries.map((entry) => (
-            <DropdownMenuItem
-              key={entry.label}
-              className="h-11 gap-3 px-3"
-              render={entry.href ? <Link href={entry.href} /> : undefined}
-              onClick={entry.onSelect}
-            >
-              <EntryBody {...entry} />
-            </DropdownMenuItem>
+            <Fragment key={entry.label}>
+              <DropdownMenuItem
+                className="min-h-11 gap-3 px-3 break-keep wrap-anywhere"
+                render={entry.href ? <Link href={entry.href} /> : undefined}
+                onClick={entry.onSelect}
+              >
+                <EntryBody {...entry} />
+              </DropdownMenuItem>
+              {entry.divided && <DropdownMenuSeparator />}
+            </Fragment>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -186,7 +223,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
               {entries.map((entry) => {
                 const props = {
                   className:
-                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
+                    "flex min-h-12 w-full items-center gap-4 px-5 py-2 text-left text-base break-keep wrap-anywhere -outline-offset-2 active:bg-accent [&>svg]:shrink-0",
                   onClick: () => {
                     entry.onSelect?.();
                     close();
@@ -194,7 +231,8 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
                   children: <EntryBody {...entry} />,
                 };
                 return (
-                  <li key={entry.label}>
+                  // 위 메뉴의 구분선과 같은 간격이다. 목록에는 항목만 둔다
+                  <li key={entry.label} className={cn(entry.divided && "mb-1 border-b pb-1")}>
                     {entry.href ? <Link href={entry.href} {...props} /> : <button type="button" {...props} />}
                   </li>
                 );
@@ -203,14 +241,15 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
           </DialogContent>
         </Dialog>
       )}
-      {signedIn && (
+      {viewer && (
         <AccountDialog
+          viewer={{ ...viewer, nickname }}
           open={showing === "info"}
           onOpenChange={(opened) => setShowing(opened ? "info" : null)}
           finalFocus={buttonRef}
           onRenamed={(changed) => {
-            setRenamed(changed);
-            router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
+            rename(changed);
+            announceNickname({ shelf: viewer.publicId, nickname: changed });
           }}
         />
       )}

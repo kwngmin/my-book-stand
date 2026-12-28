@@ -80,10 +80,10 @@ export interface RankedBook {
 export interface Repository {
   findProfile(id: string): Promise<Profile | null>;
   /**
-   * 로그인한 사용자의 프로필. 없으면 nickname 으로 만들고, 있는데 닉네임이 정해지지 않았으면 nickname 으로 채운다.
-   * 이미 정해진 닉네임과 publicId 는 바뀌지 않는다. nickname 이 null 이면 정해지지 않은 채로 둔다(그 자리에 publicId 를 넣는다).
+   * 로그인한 사용자의 프로필. 없으면 닉네임이 정해지지 않은 채로 만든다(그 자리에 publicId 를 넣는다).
+   * 있으면 닉네임도 publicId 도 바꾸지 않는다.
    */
-  ensureProfile(id: string, nickname?: string | null): Promise<Profile>;
+  ensureProfile(id: string): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
   /** 책장 기록과 로그인해서 보낸 문의까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
