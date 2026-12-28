@@ -132,9 +132,10 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
       <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center gap-2">
+        {/* 연도는 왼쪽 끝, 국내/외국은 검색창과 같은 오른쪽 끝에 선다 */}
+        <div className="flex min-w-0 items-center justify-between gap-1">
           <YearSelect
-            years={openYears(currentYear())}
+            years={openYears(currentYear(), counts, initialYear)}
             selected={year}
             counts={counts}
             disabled={adding}
@@ -155,7 +156,7 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
           role="search"
           onSubmit={submit}
           // 고대비 모드에서는 배경색이 사라지므로 투명한 테두리와 초점 표시가 드러난다
-          className="flex h-[56px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
+          className="flex h-[48px] shrink-0 items-center rounded-full border border-transparent bg-field px-[3px] outline-transparent transition-colors has-[input:focus]:bg-field-focus has-[input:focus]:outline-2"
         >
           {/* 찾는 동안에는 꺼 둔다. 그동안 Enter 를 눌러도 또 찾지 않는다 */}
           <button
@@ -195,7 +196,8 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       <div
         className={cn(
-          "relative -mx-4 flex min-h-0 flex-1 flex-col",
+          // 데스크톱에서도 휴대폰처럼 검색창에서 12px 아래에 시작한다
+          "relative -mx-4 -mt-1 flex min-h-0 flex-1 flex-col phone:mt-0",
           // 찾기 시작하면 권수가 달라져도 창의 높이가 그대로다(창의 max-h 까지 채운다)
           (shown || searching) && "basis-[640px]",
         )}

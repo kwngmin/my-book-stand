@@ -23,6 +23,8 @@ const symbol = ({ outline, filled: fill }: Shape) =>
 
 export const AccountIcon = symbol(paths.account_circle);
 export const AddBookIcon = symbol(paths.add_2);
+/** 떠 있는 책 추가 버튼에만 쓴다 */
+export const AddBookFabIcon = symbol(paths.add_2_fab);
 export const AwardIcon = symbol(paths.award_star);
 export const BackIcon = symbol(paths.arrow_back);
 export const CheckIcon = symbol(paths.check);

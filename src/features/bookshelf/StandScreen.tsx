@@ -27,7 +27,7 @@ import { barButton, barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
-import { openYears } from "./limits";
+import { MIN_YEAR, openYears } from "./limits";
 import { imageAt } from "./sharp-image";
 import { shelfIndicator } from "./ShelfLoading";
 import { fitStage } from "./shelf-geometry";
@@ -102,8 +102,7 @@ export function StandScreen(props: StandScreenProps) {
     onError: notify,
   });
 
-  // 책이 없어도 올해부터 가장 먼 해까지 다 고를 수 있다
-  const choices = openYears(currentYear);
+  const choices = openYears(currentYear, counts, selected);
 
   const showList = (open: boolean) => {
     setListing(open);
@@ -144,7 +143,8 @@ export function StandScreen(props: StandScreenProps) {
     followAddress.current = () => {
       if (window.location.pathname !== `/s/${shelfId}`) return;
       const year = Number(new URLSearchParams(window.location.search).get("year")) || props.initial.year;
-      if (choices.includes(year)) void select(year);
+      // 목록에 없는 앞선 해도 주소로는 연다(page.tsx 와 같은 규칙)
+      if (Number.isInteger(year) && year >= MIN_YEAR && year <= currentYear) void select(year);
     };
   });
   const revisited = useRef(false);

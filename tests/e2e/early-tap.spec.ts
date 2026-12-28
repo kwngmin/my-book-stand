@@ -194,7 +194,7 @@ test("스크립트가 붙기 전에 프로필 버튼과 책 카드를 눌렀으�
 });
 
 for (const { presses, from, to } of [
-  { presses: ["이전 연도", "이전 연도", "이전 연도"], from: 2024, to: 2023 },
+  { presses: ["이전 연도", "이전 연도", "이전 연도"], from: 2025, to: 2024 },
   { presses: ["이전 연도", "다음 연도"], from: 2024, to: 2025 },
   // 올해가 끝이다. 더 갈 곳이 없다
   { presses: ["다음 연도"], from: 2026, to: 2026 },
@@ -211,9 +211,10 @@ for (const { presses, from, to } of [
         if (year && year !== years.at(-1)) years.push(year);
       }).observe(document, { childList: true, subtree: true, characterData: true });
     });
+    // 이 사람은 2023년부터 책이 있어, 연도는 거기까지 옮긴다
     const { release } = await openWithoutScripts(page, {
-      path: `${SHELF}?year=${from}`,
-      user: "demo-me",
+      path: `/s/dem2reader?year=${from}`,
+      user: "demo-reader-0",
       name: "이전 연도",
     });
     // aria-disabled 인 버튼도 사람은 누를 수 있다
@@ -227,8 +228,9 @@ for (const { presses, from, to } of [
     expect(years).toEqual([...new Set([from, to])].map(String));
     // 그 뒤로는 누른 만큼 옮긴다
     const older = page.getByRole("button", { name: "이전 연도" });
-    for (let i = 0; i < 2; i++) await older.click();
-    await expect(page).toHaveURL(new RegExp(`year=${to - 2}`));
+    // 끝에 닿으면 aria-disabled 다
+    for (let i = 0; i < 2; i++) await older.click({ force: true });
+    await expect(page).toHaveURL(new RegExp(`year=${Math.max(to - 2, 2023)}`));
   });
 
 for (const { presses, to } of [

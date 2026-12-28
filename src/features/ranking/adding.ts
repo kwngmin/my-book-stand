@@ -67,6 +67,16 @@ export function noteRemoved(shelfId: string, { year, books: before }: ShelfYear,
   update({ shelves: { ...all.shelves, [key]: left } });
 }
 
+/** 연도마다 내 독서기록부에 있는 권수. 이 탭에서 넣고 뺀 것까지 더한다 */
+export function countsOf({ shelves }: Store, shelfId: string | null, own: OwnBooks | null) {
+  const counts: Record<number, number> = { ...own?.counts };
+  for (const [key, books] of Object.entries(shelves)) {
+    const year = Number(key.split("/")[1]);
+    if (key === shelfKey(shelfId, year)) counts[year] = books.length;
+  }
+  return counts;
+}
+
 /** 그 연도에 이 책을 추가할 수 있는지. 아직 내 독서기록부를 받지 못했으면 추가할 수 있다고 본다(서버가 다시 확인한다) */
 export function statusOf(
   { adding, shelves }: Store,

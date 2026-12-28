@@ -169,6 +169,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
   test(`${lang} 책 추가 창은 제목과 닫기, 연도와 구분, 검색의 세 줄이고 넘치지 않는다`, async ({ page }) => {
     await actAs(page, "demo-reader-16", lang);
     for (const [width, height] of [
+      [280, 653],
       [320, 568],
       [390, 844],
       [1440, 900],
@@ -192,7 +193,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
           year: edges(el.querySelector("[aria-haspopup]")!),
           origins: origins.map(edges),
-          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight <= 34),
+          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight === 40),
           search: edges(search),
           clear: edges(clear),
           sameIcon:
@@ -204,16 +205,33 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       expect(title.right).toBeLessThanOrEqual(close.left);
       expect((title.top + title.bottom) / 2).toBeCloseTo((close.top + close.bottom) / 2, 0);
       expect(close.bottom).toBeLessThanOrEqual(year.top);
-      expect(year.right).toBeLessThanOrEqual(origins[0]!.left);
-      expect(origins[1]!.right).toBeLessThanOrEqual(dialog.right);
+      // 연도의 글자는 제목과 같은 자리에서 시작하고, 구분은 검색창과 오른쪽 끝이 같다
+      expect(year.left + 15).toBeCloseTo(title.left, 0);
+      expect(origins[1]!.right).toBeCloseTo(search.right, 0);
+      expect(origins[0]!.left - year.right).toBeGreaterThanOrEqual(4);
+      expect(search.right).toBeLessThanOrEqual(dialog.right);
       expect((year.top + year.bottom) / 2).toBeCloseTo((origins[0]!.top + origins[0]!.bottom) / 2, 0);
       expect(year.bottom).toBeLessThanOrEqual(search.top);
-      // 줄의 오른쪽 끝에 맞춘다
-      expect(Math.abs(origins[1]!.right - search.right)).toBeLessThanOrEqual(1);
       expect(seen.fits).toBe(true);
       expect(clear.right - clear.left).toBeGreaterThanOrEqual(48);
       expect(clear.bottom - clear.top).toBeGreaterThanOrEqual(48);
       expect(seen.sameIcon).toBe(false);
+      if (width !== 280) continue;
+      // 키보드로도 보이는 순서대로 간다
+      await page.locator("[role=dialog] [aria-haspopup]").focus();
+      for (const origin of ["first", "last"] as const) {
+        await page.keyboard.press("Tab");
+        await expect(page.locator("[data-origin]")[origin]()).toBeFocused();
+      }
+      // 연도를 바꿔도 국내/외국은 제자리다
+      const groups = page.getByRole("dialog").locator("[data-origin]");
+      const boxes = () => Promise.all([groups.first().boundingBox(), groups.last().boundingBox()]);
+      const before = await boxes();
+      await page.locator("[role=dialog] [aria-haspopup]").click();
+      await page.locator("[data-year-list] button", { hasText: "2024" }).click();
+      await expect(page.locator("[data-year-list]")).toHaveCount(0);
+      await expect(page.locator("[role=dialog] [aria-haspopup]")).toContainText("2024");
+      expect(await boxes()).toEqual(before);
     }
   });
 
@@ -221,56 +239,73 @@ for (const [name, width, height] of [
   ["시트", 390, 844],
   ["메뉴", 1440, 900],
 ] as const)
-  test(`${name}에는 올해부터 1950년까지 다 있고, 기록부에 없던 해에 추가하면 그 해가 생긴다`, async ({
-    page,
-  }) => {
+  test(`${name}에는 올해부터 2024년까지 있고, 앞선 해는 책이 있을 때만 나온다`, async ({ page }) => {
     test.setTimeout(40_000);
     await page.setViewportSize({ width, height });
     // 가려진 기록부에도 창이 남아 있다
     const shown = page.locator("[data-slot=dialog-content]:visible").first();
     const part = shown.getByRole("group", { includeHidden: true }).locator("> *");
     const rows = page.locator("[data-year-list]").last().locator("[role=menuitemradio], li button");
-    const all = Array.from({ length: 2026 - 1950 + 1 }, (_, i) => 2026 - i);
     const choice = (value: number) => rows.filter({ hasText: new RegExp(`^${value}년`) });
-    const seen = (value: number) =>
-      choice(value).evaluate((el) => {
-        const [row, list] = [el, el.closest("[data-year-list]")!].map((each) => each.getBoundingClientRect());
-        return row!.top >= list!.top - 0.5 && row!.bottom <= list!.bottom + 0.5;
-      });
-    // 로그인하지 않아도 같다
-    for (const user of [null, name === "시트" ? "demo-reader-22" : "demo-reader-23"]) {
-      if (user) await actAs(page, user);
-      if (user) await page.goto("/");
-      if (user) await page.getByRole("link", { name: "어워드" }).click();
-      else await page.goto("/rank");
+    const listed = async (expected: number[]) => {
+      await expect(rows).toHaveCount(expected.length);
+      expect((await rows.allTextContents()).map((text) => parseInt(text))).toEqual(expected);
+      // 몇 해뿐이면 목록은 그만큼만 높고, 스크롤되지 않는다
+      const list = page.locator("[data-year-list]").last();
+      expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+    };
+    const closeYears = async () => {
+      await page.waitForTimeout(400);
+      await page.keyboard.press("Escape");
+      await expect(rows).toHaveCount(0);
+    };
+    const openRankBook = async () => {
       await expect(page.locator("[data-rank-book]:visible").first()).toBeVisible();
       await page.waitForLoadState("networkidle");
       await page.locator("[data-rank-book]:visible").first().click();
       await page.waitForTimeout(400);
       await part.first().click();
-      await expect(rows).toHaveCount(all.length);
-      expect((await rows.allTextContents()).map((text) => parseInt(text))).toEqual(all);
-      expect(await seen(2026)).toBe(true);
-      await choice(1987).click();
-      await expect(part.first()).toHaveText("1987년");
-      // 멀리 있는 해를 골랐으면 그 해가 보이게 연다
-      await part.first().click();
-      await expect(choice(1987)).toBeFocused();
-      expect(await seen(1987)).toBe(true);
-      await page.keyboard.press("Escape");
-      await expect(rows).toHaveCount(0);
-    }
-    await part.last().click();
-    await expect(part.last()).toHaveText("추가됨");
-    await part.first().click();
-    await expect(choice(1987)).toContainText("추가됨");
-    await page.keyboard.press("Escape");
+    };
+    // 로그인하지 않으면 책이 있는 해를 모른다
+    await page.goto("/rank");
+    await openRankBook();
+    await listed([2026, 2025, 2024]);
+
+    // 이 사람은 2023년부터 책이 있다. 주소로 연 1987년에 꽂으면 그 해도 생긴다
+    await actAs(page, name === "시트" ? "demo-reader-22" : "demo-reader-23");
+    await page.goto("/");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.goto(`${new URL(page.url()).pathname}?year=1987`);
+    await page.getByRole("button", { name: "첫 책 추가" }).click();
+    await page.getByRole("searchbox").fill("햄릿");
+    await page.keyboard.press("Enter");
+    await shown.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
+    await page.getByRole("button", { name: "1987년에 1권 추가" }).click();
+    await expect(page.getByRole("option")).toHaveCount(1);
+    await expect(shown).toHaveCount(0);
+    const all = [2026, 2025, 2024, 2023, 1987];
+
+    // 기록부
+    await page.getByRole("button", { name: "1987년, 연도 고르기" }).click();
+    await listed(all);
+    await expect(choice(1987)).toContainText("1권");
+    await choice(2026).click();
     await expect(rows).toHaveCount(0);
+    // 책 추가 창
+    await page.getByRole("button", { name: "책 추가", exact: true }).click();
+    await shown.getByRole("button", { name: "2026년, 연도 고르기" }).click();
+    await listed(all);
+    await closeYears();
     await page.keyboard.press("Escape");
     await expect(shown).toHaveCount(0);
-    await page.getByRole("link", { name: "기록부" }).click();
-    await page.getByRole("button", { name: "2026년, 연도 고르기" }).click();
-    await expect(choice(1987)).toContainText("1권");
-    await choice(1987).click();
-    await expect(page.getByRole("option")).toHaveCount(1);
+    // 어워드의 책 창. 새로 읽은 것으로도 같다
+    await page.getByRole("link", { name: "어워드" }).click();
+    for (const fresh of [false, true]) {
+      if (fresh) await page.goto("/rank");
+      await openRankBook();
+      await listed(all);
+      await choice(1987).click();
+      await expect(part.first()).toHaveText("1987년");
+      await expect(part.last()).toHaveText("기록부에 추가");
+    }
   });

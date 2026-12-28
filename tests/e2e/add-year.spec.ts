@@ -9,7 +9,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 async function openAndPick(page: Page) {
   await page
     .context()
-    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-22", url: "http://127.0.0.1:3113" }]);
+    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" }]);
   await page.goto("/rank");
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "책 추가" });
@@ -19,7 +19,11 @@ async function openAndPick(page: Page) {
   return dialog;
 }
 const yearsIn = (texts: string[]) => texts.map((text) => Number(text.slice(0, 4)));
-const EVERY_YEAR = Array.from({ length: currentYear - 1949 }, (_, i) => currentYear - i);
+/** 올해부터 2024년까지와, 이 사람의 책이 있는 그 앞의 해 */
+const OLDEST = currentYear - 3;
+const EVERY_YEAR = [
+  ...new Set([...Array.from({ length: currentYear - 2023 }, (_, i) => currentYear - i), OLDEST]),
+];
 /** 초점이 있는 것에 테두리가 보이는지, 화면 끝에서 얼마나 떨어졌는지 */
 const ring = (page: Page) =>
   page.evaluate(() => {
@@ -32,7 +36,7 @@ const ring = (page: Page) =>
     };
   });
 
-test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부터 1950년까지 고른다. 찾은 말과 고른 책은 남는다", async ({
+test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부터 2024년까지와 책이 있는 앞선 해를 고른다. 찾은 말과 고른 책은 남는다", async ({
   page,
 }) => {
   const dialog = await openAndPick(page);
@@ -45,9 +49,9 @@ test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부
   expect(yearsIn(await items.allTextContents())).toEqual(EVERY_YEAR);
   // 책이 있는 해에는 기록부처럼 권수가 붙는다
   await expect(items.first()).toHaveText(new RegExp(`^${currentYear}년\\d+권$`));
-  await expect(items.last()).toHaveText("1950년");
+  await expect(items.last()).toHaveText(new RegExp(`^${OLDEST}년\\d+권$`));
   await items.last().click();
-  await expect(year).toHaveText("1950년");
+  await expect(year).toHaveText(`${OLDEST}년`);
   expect((await ring(page)).shown).toBe(false);
 
   // 다시 열면 고른 연도가 보인다. Escape 는 메뉴만 닫는다
@@ -61,7 +65,7 @@ test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(year).toBeFocused();
   await expect(dialog.getByRole("searchbox")).toHaveValue("1984");
-  await expect(dialog.getByRole("button", { name: "1950년에 1권 추가" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: `${OLDEST}년에 1권 추가` })).toBeVisible();
 });
 
 test("휴대폰의 책 추가 창에서 연도는 시트로 뜬다. 뒤로 가기 · Escape · 끌어내리기는 시트만 닫는다", async ({
@@ -123,7 +127,7 @@ for (const colorScheme of ["light", "dark"] as const)
   }) => {
     const context = await browser.newContext({ ...PHONE, colorScheme });
     await context.addCookies([
-      { name: "mbs-demo-user", value: "demo-reader-22", url: "http://127.0.0.1:3113" },
+      { name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" },
     ]);
     const page = await context.newPage();
     await page.goto("/rank");

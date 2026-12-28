@@ -8,6 +8,7 @@ import { openYears } from "@/features/bookshelf/limits";
 import { useT } from "@/i18n/client";
 import {
   addingKey,
+  countsOf,
   noteAdded,
   setAdding,
   statusOf,
@@ -95,7 +96,7 @@ export function RankBooks({ items, year, thisYear, shelfId, own: coming, childre
   const latest = picked?.year === year && items.find(({ book }) => book.isbn13 === picked.item.book.isbn13);
   const item = latest || picked?.item || null;
   const target = picked?.target ?? year;
-  const choices = openYears(thisYear);
+  const choices = openYears(thisYear, countsOf(store, shelfId, own), picked?.year ?? year, target);
   const statuses: Record<number, AddStatus> = item
     ? Object.fromEntries(choices.map((each) => [each, statusOf(store, shelfId, own, each, item.book.isbn13)]))
     : {};
