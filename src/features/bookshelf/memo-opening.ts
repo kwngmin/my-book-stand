@@ -242,13 +242,14 @@ export class MemoOpening {
   }
 
   private turnTo(target: 0 | 1) {
-    const { shade, surface, leaf, turner } = this.parts;
+    const { root, shade, surface, leaf, turner } = this.parts;
     const cover = this.cover!;
     const goal = (this.goal = this.boxOf(surface));
     this.dress(cover, goal);
     this.lift(cover.face);
     surface.style.visibility = "hidden";
     leaf.style.visibility = "";
+    root.style.opacity = "1"; // 페이드로 닫은(또는 닫던) 뒤에 동작 줄이기를 껐으면 감춰져 있다
     this.at.fade = 1;
 
     const { grow } = this.at;
@@ -349,7 +350,11 @@ export class MemoOpening {
       // 그사이 되돌렸으면 그쪽이 맡는다
       if (turnNumber !== this.turnNumber || done.includes(false)) return;
       if (target) this.rest();
-      else this.lift(null);
+      else {
+        this.lift(null);
+        // 페이드로 닫았어도 다음에는 책장에 놓인 책에서 시작한다
+        Object.assign(this.at, { grow: 0, turn: 0, step1: 0, step2: 0, step3: 0 });
+      }
       this.onDone(target === 1);
     });
   }

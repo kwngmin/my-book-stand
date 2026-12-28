@@ -136,6 +136,62 @@ test("소개 화면은 동작을 줄이면 저절로 펼치지 않고, 스크립
   await bare.close();
 });
 
+test("동작을 줄인 소개 화면에서 메모를 닫으면 표지가 다시 보이고, 도중에 되돌리거나 설정이 바뀌어도 그렇다", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const cover = page.getByRole("button", { name: /메모 열기$/ });
+  const close = page.getByRole("button", { name: "메모 닫기" });
+  const memo = page.getByText("새벽 네 시 장을 읽다가");
+  /** 감싼 상자까지 셈한 진하기. 감췄으면 0 */
+  const seen = (target: typeof cover) =>
+    target.evaluate((element) => {
+      if (getComputedStyle(element).visibility === "hidden") return 0;
+      let opacity = 1;
+      for (let el: Element | null = element; el; el = el.parentElement)
+        opacity *= Number(getComputedStyle(el).opacity);
+      return opacity;
+    });
+  const closed = async () => {
+    await expect.poll(() => seen(memo)).toBe(0);
+    await expect.poll(() => seen(cover.locator("span").first())).toBe(1);
+  };
+  const opened = () => expect.poll(() => seen(memo)).toBe(1);
+
+  for (let i = 0; i < 2; i++) {
+    await cover.click();
+    await opened();
+    await close.click();
+    await closed();
+  }
+  // 나타나는 도중에 닫고, 사라지는 도중에 다시 연다
+  const turn = (name: string) =>
+    page.evaluate((label) => {
+      const button = [...document.querySelectorAll("button")].find((el) => el.ariaLabel?.endsWith(label));
+      button!.click();
+      return new Promise((resolve) => setTimeout(resolve, 50));
+    }, name);
+  for (const name of ["메모 열기", "메모 닫기", "메모 열기"]) await turn(name);
+  await opened();
+  for (const name of ["메모 닫기", "메모 열기", "메모 닫기"]) await turn(name);
+  await closed();
+
+  // 닫힌 채로, 또 열린 채로 설정이 바뀐다
+  for (const [opening, closing] of [
+    ["no-preference", "reduce"],
+    ["reduce", "no-preference"],
+  ] as const) {
+    await page.emulateMedia({ reducedMotion: opening });
+    await cover.click();
+    await opened();
+    await page.emulateMedia({ reducedMotion: closing });
+    await close.click();
+    await closed();
+  }
+  await page.close();
+});
+
 test("소개 화면의 언어 버튼은 로그인 화면과 같은 자리에 있고, 제목과 설명이 고른 언어로 온다", async ({
   page,
   request,
