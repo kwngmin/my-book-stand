@@ -40,7 +40,7 @@ for (const how of ["마우스", "키보드"] as const)
     page,
   }) => {
     const { button, release } = await openWithoutScripts(page);
-    const menu = page.getByRole("menu");
+    const menu = page.getByRole("dialog", { name: "프로필 메뉴" });
     await button.focus();
     for (let i = 0; i < 2; i++) await (how === "마우스" ? button.click() : page.keyboard.press("Enter"));
     await expect(menu).toHaveCount(0);
@@ -54,8 +54,8 @@ for (const how of ["마우스", "키보드"] as const)
         return [Math.round(box.x + box.width - at.x - at.width), Math.round(box.y - at.y - at.height)];
       })
       .toEqual([0, 6]);
-    await page.keyboard.press("ArrowDown");
-    await expect(menu.getByRole("menuitem").first()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(menu.getByRole("button").first()).toBeFocused();
     await page.waitForTimeout(500);
     expect(await timesShown(page)).toBe(1);
     await page.keyboard.press("Escape");
@@ -83,7 +83,7 @@ test("휴대폰에서 스크립트가 붙기 전에 누른 프로필 버튼도 �
   await expect(sheet).toHaveCount(0);
   release();
   await expect(sheet).toBeVisible();
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await page.waitForTimeout(500);
   expect(await timesShown(page)).toBe(1);
   await sheet.getByRole("button", { name: "메뉴 닫기" }).tap();
@@ -143,7 +143,7 @@ for (const phone of [false, true])
     });
 
 test("로그인하지 않으면 스크립트가 붙기 전에도 뒤에도 책 추가 버튼이 없다", async ({ page }) => {
-  const { release } = await openWithoutScripts(page, { user: "", name: /언어 고르기$/ });
+  const { release } = await openWithoutScripts(page, { user: "", name: "프로필 메뉴" });
   const add = page.getByRole("button", { name: "책 추가" });
   await expect(add).toHaveCount(0);
   release();
@@ -194,7 +194,7 @@ test("스크립트가 붙기 전에 프로필 버튼과 책 카드를 눌렀으�
   release();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.waitForTimeout(700);
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "프로필 메뉴" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

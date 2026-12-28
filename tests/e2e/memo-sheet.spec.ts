@@ -97,7 +97,10 @@ test("메모는 본인에게만 가고, 닉네임을 정하지 않은 사람은 
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).toContainText("익명의 사용자");
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).not.toContainText(/님|dem2reader/);
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "내 정보" })
+    .click();
   await expect(page.getByLabel("닉네임", { exact: true })).toHaveValue("");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1000);
@@ -253,7 +256,7 @@ test("바텀시트를 끌어내려 닫을 때 옅어진 막이 다시 어두워�
   for (const [opener, distance] of [
     ["목록 열기", 300],
     [/연도 고르기$/, 200],
-    [/프로필 메뉴$/, 130],
+    [/프로필 메뉴$/, 200],
   ] as const) {
     await page.getByRole("button", { name: opener }).tap();
     await page.waitForTimeout(450);
@@ -303,18 +306,18 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(profile).toHaveAttribute("aria-haspopup", "dialog");
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
-    "독서기록부 내려받기",
     "내 정보",
-    "화면 모드",
     "고객센터",
     "문의하기",
+    "언어",
+    "화면모드",
     "로그아웃",
   ]);
   for (const entry of await menu.getByRole("listitem").all())
     expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(48);
   const box = (await menu.boundingBox())!;
   expect(box.y + box.height).toBe(844);
-  expect(box.height).toBeLessThan(400); // 내용만큼만 올라온다
+  expect(box.height).toBeLessThan(620); // 내용만큼만 올라온다
 
   // 끌어내리거나 바깥을 누르면 닫히고 초점은 버튼으로 돌아간다
   await touch("touchStart", [{ x: 195, y: box.y + 20 }]);
@@ -358,9 +361,8 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await expect(menu).toHaveCount(0);
   await expect(profile).toBeFocused();
   await profile.tap();
-  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.locator("[data-slot=popover-content]")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(menu).toHaveCount(0);
 
   // 순위로 가서 시트를 연 채 뒤로 가도 남지 않는다
@@ -447,9 +449,9 @@ test("내려받기는 프로필 메뉴에만 있다", async ({ page }) => {
   );
   await expect(page.getByRole("contentinfo")).not.toContainText("문의하기");
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("menuitem", { name: "내려받기" }).click();
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "내려받기" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "내려받기" }).getByRole("button", { name: "엑셀 파일 내려받기" }),
+  ).toBeVisible();
 });
 
 test("목록 시트의 위 끝은 앱바의 아래 끝에 꼭 맞닿는다", async ({ page }) => {

@@ -39,11 +39,8 @@ const remember = (page: Page, mode: string) =>
 
 const openMode = async (page: Page) => {
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page
-    .getByRole("menuitem", { name: "화면 모드" })
-    .or(page.getByRole("dialog").getByRole("button", { name: "화면 모드" }))
-    .click();
-  await expect(page.getByRole("radiogroup", { name: "화면 모드" })).toBeVisible();
+  await page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("button", { name: "화면모드" }).click();
+  await expect(page.getByRole("radiogroup", { name: "화면모드" })).toBeVisible();
 };
 
 for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: phone }))
@@ -148,7 +145,10 @@ test("첫 그림과 화면 이동, 뒤로 가기에 다른 테마가 비치지 �
     }
     await page.goto("/rank");
     await page.getByRole("button", { name: "프로필 메뉴" }).click();
-    await page.getByRole("menuitem", { name: "고객센터" }).click();
+    await page
+      .getByRole("dialog", { name: /프로필 메뉴$/ })
+      .getByRole("link", { name: "고객센터" })
+      .click();
     await page.waitForURL("**/support");
     await page.goBack();
     await page.waitForURL("**/rank");

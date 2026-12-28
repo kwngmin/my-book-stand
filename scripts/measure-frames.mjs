@@ -197,17 +197,22 @@ const SCENARIOS = {
   },
   // 여닫는 동안과, 골라서 화면의 글자가 모두 바뀌는 순간. 끝나면 한국어로 돌아온다
   "언어 여닫고 고르기": async (page) => {
-    const open = page.locator("header button").filter({ visible: true }).first();
+    const open = async () => {
+      await page.locator("header button").filter({ visible: true }).click();
+      await wait(page, 450);
+      // 이름은 고른 언어로 바뀐다. 항목의 차례로 찾는다
+      await page.locator("[data-menu-body] li button").nth(2).click();
+    };
     for (let i = 0; i < 3; i++) {
-      await open.click();
+      await open();
       await wait(page, 600);
       await page.keyboard.press("Escape");
       await wait(page, 450);
     }
     for (const name of ["English", "日本語", "한국어"]) {
-      await open.click();
+      await open();
       await wait(page, 500);
-      await page.locator(`:is([role=menuitemradio], [role=dialog] li button):text-is("${name}")`).click();
+      await page.locator(`[role=dialog] li button:text-is("${name}")`).click();
       await wait(page, 1200);
     }
   },
@@ -280,10 +285,7 @@ const SCENARIOS = {
     for (let i = 0; i < 4; i++) {
       await page.getByRole("button", { name: "프로필 메뉴" }).click();
       await wait(page, 400);
-      await page
-        .getByRole("menuitem", { name: "문의하기" })
-        .or(page.getByRole("dialog").getByRole("button", { name: "문의하기" }))
-        .click();
+      await page.getByRole("dialog").getByRole("button", { name: "문의하기" }).click();
       await inquiry.waitFor();
       await wait(page, 350);
       await page.keyboard.press("Escape");

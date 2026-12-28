@@ -18,10 +18,7 @@ const sent = (page: Page) => page.getByText("문의를 보냈습니다");
 
 async function open(page: Page) {
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page
-    .getByRole("menuitem", { name: "문의하기" })
-    .or(page.getByRole("dialog").getByRole("button", { name: "문의하기" }))
-    .click();
+  await page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("button", { name: "문의하기" }).click();
   await expect(content(page)).toBeFocused();
 }
 
@@ -205,9 +202,7 @@ for (const [width, height] of [
     await page.goto("/rank");
     const profile = page.getByRole("button", { name: "프로필 메뉴" });
     await profile.tap();
-    const item = page
-      .getByRole("menuitem", { name: "문의하기" })
-      .or(page.getByRole("dialog").getByRole("button", { name: "문의하기" }));
+    const item = page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("button", { name: "문의하기" });
     await expect(item).toBeVisible();
     await page.waitForTimeout(400);
     await page.evaluate(() => {
@@ -236,7 +231,7 @@ for (const [width, height] of [
     await page.keyboard.type("바로 쓰기");
     // 메뉴가 다 닫힌 뒤에도 초점은 한 번도 옮겨 가지 않았다
     await page.waitForTimeout(700);
-    await expect(page.getByRole("menu").or(page.getByRole("dialog", { name: "프로필 메뉴" }))).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "프로필 메뉴" })).toHaveCount(0);
     expect(await log()).toEqual(["내용 누르는 중"]);
     await expect(content(page)).toHaveValue("바로 쓰기");
     expect(await page.evaluate(() => window.scrollY)).toBe(0);

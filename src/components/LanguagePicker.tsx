@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition, type RefObject } from "react";
 import { useToast } from "@/features/bookshelf/use-toast";
 import { chooseLanguage } from "@/i18n/actions";
 import { useLocale, useT } from "@/i18n/client";
 import { LOCALES, type Locale } from "@/i18n/locales";
-import { ChoicePicker } from "./ChoicePicker";
+import { ChoiceDialog, ChoicePicker } from "./ChoicePicker";
 import { LanguageIcon } from "./icons";
 import { Toast } from "./Toast";
 
@@ -33,12 +33,13 @@ function warmFonts() {
   box.remove();
 }
 
-/** 앱바와 로그인 화면의 언어 고르기. 보던 화면은 그대로 두고 글자만 바꾼다 */
-export function LanguagePicker() {
+/** 고른 언어로 바꾼다. 보던 화면은 그대로 두고 글자만 바꾼다 */
+function useLanguage() {
   const t = useT();
   const locale = useLocale();
   /** 골랐지만 아직 화면에 오지 않은 언어 */
   const [picked, setPicked] = useState<Locale | null>(null);
+  /** 고르는 것이 열리기 시작해서 다 닫힐 때까지 */
   const [moving, setMoving] = useState(false);
   const [, start] = useTransition();
   const { toast, notify } = useToast();
@@ -70,20 +71,66 @@ export function LanguagePicker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 고른 것이 바뀌거나 다 닫힌 때에만 보낸다
   }, [moving, picked]);
 
+  return {
+    value: picked ?? locale,
+    onPick: (value: Locale) => setPicked(value === locale ? null : value),
+    setMoving,
+    names: { button: t("language.choose"), title: t("language.title"), close: t("language.close") },
+    toast: <Toast text={toast} className="fixed! top-16 z-20" />,
+  };
+}
+
+/** 소개 화면과 로그인 화면의 언어 버튼. 앱바에 프로필 메뉴가 있는 화면에서는 그 안에서 고른다 */
+export function LanguagePicker() {
+  const { value, onPick, setMoving, names, toast } = useLanguage();
   return (
     <>
       <ChoicePicker
-        value={picked ?? locale}
+        value={value}
         options={OPTIONS}
-        onPick={(value) => setPicked(value === locale ? null : value)}
+        onPick={onPick}
         onMoving={setMoving}
-        names={{ button: t("language.choose"), title: t("language.title"), close: t("language.close") }}
+        names={names}
         // 보이는 높이는 프로필 버튼과 같은 40px, 누르는 자리는 48px. 이웃한 누르는 자리와 겹치지 않게 띄운다
         className="touch-target mx-1 grid size-[40px] shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
       >
         <LanguageIcon />
       </ChoicePicker>
-      <Toast text={toast} className="fixed! top-16 z-20" />
+      {toast}
+    </>
+  );
+}
+
+interface LanguageDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** 닫으면 초점을 받을 곳 */
+  finalFocus: RefObject<HTMLElement | null>;
+}
+
+/** 프로필 메뉴에서 여는 언어 고르기. 휴대폰에서는 바텀시트다 */
+export function LanguageDialog({ open, onClose, finalFocus }: LanguageDialogProps) {
+  const { value, onPick, setMoving, names, toast } = useLanguage();
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setMoving(true);
+  }
+  // 닫히던 중에 화면을 떠나면 다 닫혔다는 소식이 오지 않는다
+  useLayoutEffect(() => () => setMoving(false), [setMoving]);
+  return (
+    <>
+      <ChoiceDialog
+        value={value}
+        options={OPTIONS}
+        onPick={onPick}
+        open={open}
+        onClose={onClose}
+        onOpenChangeComplete={(opened) => !opened && setMoving(false)}
+        names={names}
+        finalFocus={finalFocus}
+      />
+      {toast}
     </>
   );
 }

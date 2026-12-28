@@ -210,8 +210,6 @@ export const ja: Messages = {
   "profile.login": "ログイン",
   "profile.myShelf": "自分の読書記録",
   "profile.info": "登録情報",
-  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
-  "profile.exportLog": "読書記録を\u200bダウンロード",
   "profile.export": "ダウンロード",
   "profile.theme": "画面モード",
   "profile.support": "サポート",
@@ -233,10 +231,6 @@ export const ja: Messages = {
   "export.empty": "ダウンロードする本がありません",
   "export.unnamed": "{count}冊の書名を取得できませんでした",
   "export.withIsbn": "書名の代わりにISBNを入れてダウンロード",
-  "export.howTitle": "Google スプレッドシートで開く",
-  "export.howUpload": "Google ドライブにこのファイルをアップロードします",
-  "export.howOpen":
-    "アップロードしたファイルを開きます。スマートフォンでは Google スプレッドシートのアプリが必要です",
 
   "account.private": "ニックネームと登録日は自分だけに表示されます",
   "account.joined": "登録日",

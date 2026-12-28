@@ -62,7 +62,7 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
   );
   return (
     <>
-      <div className="grid gap-4">
+      <div className="grid gap-6">
         <NicknameForm shelfId={viewer.publicId} saved={viewer.nickname ?? ""} onRenamed={onRenamed} />
         {/* 이름표 칸은 가장 긴 이름표만큼이라, 값은 모두 같은 세로선에서 시작한다 */}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
@@ -81,7 +81,7 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
           </div>
         </dl>
       </div>
-      <div className="border-t pt-3">
+      <div className="flex justify-end border-t pt-3">
         <DeleteAccount shelfId={viewer.publicId} />
       </div>
     </>
@@ -138,7 +138,8 @@ function NicknameForm({
       </label>
       <div>
         <div className="flex flex-wrap gap-2">
-          {/* 휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
+          {/* 문의하기의 칸처럼 선 없이 배경으로 구분하고, 초점이 있으면 밝아진다. 강제 색상에서는 투명한 선이 보인다.
+              휴대폰에서 16px 보다 작으면 초점을 받을 때 화면이 확대된다. 가로로 들어도 그렇다 */}
           <div className="min-w-0 flex-1 basis-40">
             <input
               id="nickname"
@@ -152,14 +153,14 @@ function NicknameForm({
               autoComplete="nickname"
               aria-invalid={result?.ok === false}
               aria-describedby={result ? "nickname-result" : undefined}
-              className="h-10 w-full rounded-lg border border-input bg-background px-3 text-base placeholder:text-muted-foreground sm:text-sm phone:text-base"
+              className="h-10 w-full rounded-lg border border-transparent bg-field px-3 text-base outline-transparent placeholder:text-muted-foreground focus:bg-field-focus sm:text-sm phone:text-base"
             />
           </div>
           {/* 낭독기에는 무엇을 바꾸는지까지 읽힌다 */}
           <Button
             type="submit"
             aria-label={t("account.rename")}
-            className="h-10 px-3"
+            className="h-10 bg-clip-border px-3"
             busy={saving}
             disabled={value === saved}
           >
@@ -201,7 +202,8 @@ function DeleteAccount({ shelfId }: { shelfId: string }) {
     <>
       <Button
         variant="ghost"
-        className="-mb-1 -ml-2.5 w-fit text-destructive hover:text-destructive"
+        // 글자의 끝이 위의 선 끝과 맞는다. 보이는 높이는 32px, 누르는 자리는 48px
+        className="touch-target -mr-[calc(0.625rem+1px)] -mb-1 text-destructive hover:text-destructive"
         onClick={() => setAsking(true)}
       >
         {t("account.leave")}

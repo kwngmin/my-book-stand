@@ -24,7 +24,6 @@ const ICONS = {
   close: {},
   contrast: {},
   delete: {},
-  download: {},
   group: { fill: true },
   keyboard_arrow_down: {},
   keyboard_arrow_up: {},

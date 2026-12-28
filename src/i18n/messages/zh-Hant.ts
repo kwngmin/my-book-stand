@@ -209,8 +209,6 @@ export const zhHant: Messages = {
   "profile.login": "登入",
   "profile.myShelf": "我的讀書紀錄",
   "profile.info": "我的資訊",
-  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
-  "profile.exportLog": "下載\u200b讀書紀錄",
   "profile.export": "下載",
   "profile.theme": "顯示模式",
   "profile.support": "服務中心",
@@ -232,9 +230,6 @@ export const zhHant: Messages = {
   "export.empty": "沒有可下載的書籍",
   "export.unnamed": "有{count}本書無法取得書名",
   "export.withIsbn": "以 ISBN 代替書名下載",
-  "export.howTitle": "在 Google 試算表中開啟",
-  "export.howUpload": "將這個檔案上傳到 Google 雲端硬碟",
-  "export.howOpen": "開啟上傳的檔案。手機上需要安裝 Google 試算表應用程式",
 
   "account.private": "暱稱和註冊日期只有自己看得到",
   "account.joined": "註冊日期",

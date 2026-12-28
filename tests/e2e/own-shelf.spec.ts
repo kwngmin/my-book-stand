@@ -146,8 +146,14 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바로
   for (const at of [`/s/${THEIRS}`, "/support", "/support/00000000-0000-4000-8000-0000000000a1"]) {
     await page.goto(at);
     await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-    await expect(page.getByRole("menuitem").nth(1)).toHaveText("내 정보");
-    await expect(page.getByRole("menuitem")).toHaveCount(6);
+    await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText([
+      "내 정보",
+      "고객센터",
+      "문의하기",
+      "언어",
+      "화면모드",
+      "로그아웃",
+    ]);
   }
   await page.keyboard.press("Escape");
   await tab(page, "기록부").click();
@@ -179,7 +185,10 @@ test("로그아웃한 뒤 뒤로 가도 앞사람의 책장이 한 순간도 보
   await tab(page, "어워드").click();
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-  await page.getByRole("menuitem", { name: "로그아웃" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "로그아웃" })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
   await page.evaluate(() => sessionStorage.setItem("left", "1"));
   for (let i = 0; i < 4; i++) {
@@ -217,7 +226,10 @@ test("다른 탭에서 로그아웃하고 고객센터에 다녀오면 남아 �
   await expect(shelfBox(page)).toBeVisible();
   await page.context().clearCookies();
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-  await page.getByRole("menuitem", { name: "고객센터" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("link", { name: "고객센터" })
+    .click();
   await expect(page).toHaveURL(/\/support/);
   // 알아채고 문서를 새로 받는 중에 뒤로 가면 그 요청이 끊긴다. 다 받은 뒤에 간다
   await expect(page.getByRole("button", { name: /프로필 메뉴$/ })).toHaveText("메뉴");

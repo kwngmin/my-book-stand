@@ -552,7 +552,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기|언어 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드)$/;
+        /(프로필 메뉴|연도 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];

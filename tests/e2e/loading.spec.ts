@@ -117,7 +117,10 @@ test("저장하는 동안 버튼은 곧바로 꺼지고 가운데에 표시가 �
   await page.goto("/support");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "내 정보" })
+    .click();
   const input = page.getByLabel("닉네임", { exact: true });
   await expect(input).toBeEnabled();
   await slow(page, forAction, 1000);

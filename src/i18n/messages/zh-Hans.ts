@@ -208,8 +208,6 @@ export const zhHans: Messages = {
   "profile.login": "登录",
   "profile.myShelf": "我的读书记录",
   "profile.info": "我的信息",
-  // \u200b 는 글자를 크게 키워 한 줄에 들어가지 않을 때 줄을 바꿀 자리다
-  "profile.exportLog": "下载\u200b读书记录",
   "profile.export": "下载",
   "profile.theme": "显示模式",
   "profile.support": "帮助中心",
@@ -231,9 +229,6 @@ export const zhHans: Messages = {
   "export.empty": "没有可下载的图书",
   "export.unnamed": "有{count}本书未能获取书名",
   "export.withIsbn": "用 ISBN 代替书名下载",
-  "export.howTitle": "在 Google 表格中打开",
-  "export.howUpload": "将此文件上传到 Google 云端硬盘",
-  "export.howOpen": "打开上传的文件。手机上需要安装 Google 表格应用",
 
   "account.private": "昵称和注册日期仅自己可见",
   "account.joined": "注册日期",

@@ -35,7 +35,6 @@ export const ContactIcon = symbol(paths.chat);
 export const DeleteIcon = symbol(paths.delete_);
 export const DragIcon = symbol(paths.menu);
 export const DropDownIcon = symbol(paths.arrow_drop_down);
-export const ExportIcon = symbol(paths.download);
 export const GroupIcon = symbol(paths.group);
 export const HomeIcon = symbol(paths.newsstand);
 export const LanguageIcon = symbol(paths.language);

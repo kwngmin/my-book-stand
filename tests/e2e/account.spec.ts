@@ -22,15 +22,18 @@ test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼
   await page.waitForURL(/\/s\//);
   const shelf = page.url();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await expect(page.getByRole("menuitem")).toHaveText([
-    "독서기록부 내려받기",
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText([
     "내 정보",
-    "화면 모드",
     "고객센터",
     "문의하기",
+    "언어",
+    "화면모드",
     "로그아웃",
   ]);
-  await page.getByRole("menuitem", { name: "로그아웃" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "로그아웃" })
+    .click();
   await page.waitForURL(/\/login/);
   await page.waitForLoadState("networkidle"); // 앞사람의 책장을 버리려고 문서를 새로 받는다
   await page.goto(shelf);
@@ -44,15 +47,20 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   const open = async () => {
     await page.getByRole("button", { name: "프로필 메뉴" }).focus();
     await page.keyboard.press("Enter");
-    const [download, info] = ["독서기록부 내려받기", "내 정보"].map((name) =>
-      page.getByRole("menuitem", { name, exact: true }),
+    const menu = page.getByRole("dialog", { name: "프로필 메뉴" });
+    const [download, mode, info, out] = ["엑셀 파일 내려받기", "화면모드", "내 정보", "로그아웃"].map(
+      (name) => menu.getByRole("button", { name, exact: true }),
     );
+    // 열면 첫 버튼에 서고, 화살표와 Tab 어느 쪽으로도 옮겨 다닌다
+    await expect(download!).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(out!).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(mode!).toBeFocused();
+    await page.keyboard.press("Home");
     await expect(download!).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(info!).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(download!).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
   };
   await open();
@@ -163,7 +171,10 @@ test("내 정보는 서버를 기다리지 않고, 연결이 끊겨도 첫 프�
       Object.assign(window, { first: [input.value, dialog.querySelector("dl")!.textContent, bones] });
     }).observe(document.body, { childList: true, subtree: true });
   });
-  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "내 정보" })
+    .click();
   await expect(page.getByRole("dialog", { name: "내 정보" })).toBeVisible();
   const first = await page.evaluate(() => (window as unknown as { first: unknown[] }).first);
   expect(first).toEqual([
@@ -188,7 +199,10 @@ test("닉네임이 비어 있으면 예시가 보인다. 열려 있는 동안은
   const shown = new Set<string>();
   for (let i = 0; i < 8; i++) {
     await openMenu(page);
-    await page.getByRole("menuitem", { name: "내 정보" }).click();
+    await page
+      .getByRole("dialog", { name: /프로필 메뉴$/ })
+      .getByRole("button", { name: "내 정보" })
+      .click();
     const example = (await input.getAttribute("placeholder"))!;
     expect(NICKNAME_EXAMPLES.ko).toContain(example);
     shown.add(example);
@@ -218,14 +232,20 @@ test("한 탭에서 바꾼 닉네임은 같은 사람의 다른 탭에도 바로
     [other, page, "둘째 이름"],
   ] as const) {
     await openMenu(from);
-    await from.getByRole("menuitem", { name: "내 정보" }).click();
+    await from
+      .getByRole("dialog", { name: /프로필 메뉴$/ })
+      .getByRole("button", { name: "내 정보" })
+      .click();
     await from.getByLabel("닉네임", { exact: true }).fill(name);
     await from.keyboard.press("Enter");
     await expect(from.locator("header")).toContainText(name);
     await expect(to.locator("header")).toContainText(name);
     await from.keyboard.press("Escape");
     await openMenu(to);
-    await to.getByRole("menuitem", { name: "내 정보" }).click();
+    await to
+      .getByRole("dialog", { name: /프로필 메뉴$/ })
+      .getByRole("button", { name: "내 정보" })
+      .click();
     await expect(to.getByLabel("닉네임", { exact: true })).toHaveValue(name);
     await to.keyboard.press("Escape");
     await expect(to.getByRole("dialog")).toHaveCount(0);
@@ -250,7 +270,10 @@ test("로그아웃하고 다른 계정으로 들어오면 앞사람의 닉네임
   await page.goto("/support");
   await page.waitForLoadState("networkidle");
   await openMenu(page);
-  await page.getByRole("menuitem", { name: "로그아웃" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "로그아웃" })
+    .click();
   await page.waitForURL(/\/login/);
   await page.waitForLoadState("networkidle");
   expect(seen.join()).toContain("책 읽는 고양이");
@@ -258,7 +281,10 @@ test("로그아웃하고 다른 계정으로 들어오면 앞사람의 닉네임
   await page.getByRole("button", { name: /시작하기/ }).click(); // demo-me
   await page.waitForURL(/\/s\//);
   await openMenu(page);
-  await page.getByRole("menuitem", { name: "내 정보" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "내 정보" })
+    .click();
   await expect(page.getByRole("dialog", { name: "내 정보" })).toBeVisible();
   await page.waitForTimeout(300);
   expect(seen.length).toBeGreaterThan(0);
@@ -274,8 +300,8 @@ test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언�
     await page.setViewportSize({ width: 280, height: 653 });
     await page.goto("/support");
     await page.waitForLoadState("networkidle");
-    await page.locator("header button").nth(1).click();
-    await page.locator("[role=dialog] li button").nth(1).click();
+    await page.locator("header button").click();
+    await page.locator("[role=dialog] li button").first().click();
     await expect(page.locator("#nickname")).toBeVisible();
     await page.waitForTimeout(300); // 창이 커지는 움직임이 끝난 뒤에 잰다
     for (const [width, size] of [
@@ -339,8 +365,8 @@ for (const motion of ["no-preference", "reduce"] as const)
         await page.goto("/support");
         await page.waitForLoadState("networkidle");
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
-        await page.locator("header button").nth(1).click();
-        await page.locator("[role=dialog] li button, [role=menuitem]").nth(1).click();
+        await page.locator("header button").click();
+        await page.locator("[role=dialog] li button").first().click();
         const input = page.locator("#nickname");
         await expect(input).toBeVisible();
         await page.waitForTimeout(300);
@@ -359,7 +385,7 @@ for (const motion of ["no-preference", "reduce"] as const)
             };
           });
         const closed = await look();
-        expect(closed.gap, where).toBeCloseTo(size === "100%" ? 16 : 32, 0);
+        expect(closed.gap, where).toBeCloseTo(size === "100%" ? 24 : 48, 0);
 
         // 로그인이 풀렸다는 가장 긴 글을 받는다
         await input.fill("새 이름");
@@ -396,7 +422,9 @@ for (const motion of ["no-preference", "reduce"] as const)
   });
 
 for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
-  test(`${lang} 프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 순서이고 다 보인다`, async ({ page }) => {
+  test(`${lang} 프로필 메뉴는 내려받기, 내 정보 · 고객센터 · 문의하기, 언어 · 화면모드, 로그아웃이 구분선으로 나뉘고 잘리지 않는다`, async ({
+    page,
+  }) => {
     await actAs(page, "demo-reader-1");
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
     await page.goto("/support");
@@ -410,45 +438,92 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
       const where = `${lang} ${width} ${size}`;
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
-      await page.locator("header button").nth(1).click();
-      const entries = page.locator("[role=dialog] li > *, [role=menuitem]");
-      await expect(entries).toHaveCount(6);
+      await page.locator("header button").click();
+      const body = page.locator("[data-menu-body]");
       await page.waitForTimeout(400);
-      const seen = await entries.evaluateAll((items) =>
-        items.map((item) => {
-          const range = document.createRange();
-          const text = item.lastChild!;
-          const linesOf = (from: number, to: number) => {
-            range.setStart(text, from);
-            range.setEnd(text, to);
-            return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
-          };
-          // 낱말마다 한 줄 안에 있는지. 줄은 낱말 사이에서만 바뀐다
-          const whole = [...text.textContent!.matchAll(/[^ \u200b]+/g)].every(
-            ({ index, 0: word }) => linesOf(index, index + word.length) === 1,
-          );
-          const lines = linesOf(0, text.textContent!.length);
-          const box = item.getBoundingClientRect();
-          return {
-            top: box.top,
-            bottom: box.bottom,
-            lines,
-            whole,
-            fits: range.getBoundingClientRect().right <= box.right && box.right <= innerWidth,
-          };
-        }),
-      );
-      for (const [i, { lines, whole, fits }] of seen.entries()) {
-        expect(fits, where).toBe(true);
-        // 두 배로 키운 글자는 가장 좁은 화면에서 한 줄에 다 들어갈 수 없다. "Appearance" 나 "ダウンロード" 는 낱말 하나도 넘친다
-        const tight = width === 280 && size === "200%";
-        if (!tight) expect(lines, where).toBe(1);
-        if (!tight || (i === 0 && lang !== "ja")) expect(whole, where).toBe(true);
-      }
-      // 구분선이 있는 곳만 벌어진다
-      const gaps = seen.slice(1).map(({ top }, i) => Math.round(top - seen[i]!.bottom));
-      expect(gaps, where).toEqual([size === "100%" ? 9 : 17, 0, 0, 0, 0]);
+      const seen = await body.evaluate((el) => ({
+        order: [...el.querySelectorAll("h3, section > button, hr, li")].map((part) => part.tagName).join(" "),
+        wide: el.scrollWidth > el.clientWidth,
+        cut: [...el.querySelectorAll("h3, li > *, button")].filter(
+          (part) => part.scrollWidth > part.clientWidth,
+        ).length,
+        named: el.querySelector("section")!.getAttribute("aria-labelledby") === el.querySelector("h3")!.id,
+        // 제목, 설명, 버튼, 구분선, 아이콘의 왼쪽 끝
+        lefts: [
+          ...new Set(
+            [...el.querySelectorAll("h3, section > p:not(.sr-only), section > button, hr, li svg")].map(
+              (part) => Math.round(part.getBoundingClientRect().left),
+            ),
+          ),
+        ],
+        low: Math.min(
+          ...[...el.querySelectorAll("li > *")].map((part) => part.getBoundingClientRect().height),
+        ),
+      }));
+      expect(seen.order, where).toBe("H3 BUTTON HR LI LI LI HR LI LI HR LI");
+      expect([seen.wide, seen.cut], where).toEqual([false, 0]);
+      expect(seen.named, where).toBe(true);
+      expect(seen.lefts, where).toHaveLength(1);
+      expect(seen.low, where).toBeGreaterThanOrEqual(width === 280 ? 48 : 44);
       await page.keyboard.press("Escape");
-      await expect(entries).toHaveCount(0);
+      await expect(body).toHaveCount(0);
     }
+  });
+
+test("로그인하지 않은 메뉴는 로그인 · 고객센터 · 문의하기와 언어 · 화면모드로 나뉜다", async ({ page }) => {
+  await page.goto("/rank");
+  await openMenu(page);
+  const parts = page.locator("[data-menu-body]").locator("h3, hr, li");
+  await expect(parts).toHaveText(["로그인", "고객센터", "문의하기", "", "언어", "화면모드"]);
+});
+
+for (const scheme of ["dark", "light"] as const)
+  test(`닉네임 칸은 선 없이 배경으로 보이고 초점은 배경으로, 강제 색상에서는 선으로 안다 (${scheme})`, async ({
+    page,
+  }) => {
+    await actAs(page, "demo-reader-1");
+    await page.context().addCookies([{ name: "theme", value: scheme, url: "http://127.0.0.1:3113" }]);
+    await page.goto("/support");
+    await openMenu(page);
+    await page.getByRole("dialog").getByRole("button", { name: "내 정보" }).click();
+    const input = page.locator("#nickname");
+    const dialog = page.getByRole("dialog", { name: "내 정보" });
+    const look = () =>
+      input.evaluate((el) => {
+        const { backgroundColor, borderTopColor, outlineColor, boxShadow } = getComputedStyle(el);
+        return { backgroundColor, borderTopColor, outlineColor, boxShadow };
+      });
+    await expect(input).toBeFocused();
+    await input.blur();
+    const rest = await look();
+    await dialog.getByRole("button", { name: "닫기" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await input.focus();
+    const focused = await look();
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const { borderTopColor, outlineColor, boxShadow } of [rest, focused])
+      expect([borderTopColor, outlineColor, boxShadow]).toEqual([clear, clear, "none"]);
+    const base = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(new Set([base, rest.backgroundColor, focused.backgroundColor]).size).toBe(3);
+
+    // 탈퇴하기의 글자는 위의 선과 버튼의 오른쪽 끝에 맞고, 누르는 자리는 48px 이다
+    await page.waitForTimeout(200);
+    const at = await dialog.evaluate((el) => {
+      const leave = el.querySelector("button.text-destructive")!;
+      const range = document.createRange();
+      range.selectNodeContents(leave);
+      const right = (part: Element | Range) => part.getBoundingClientRect().right;
+      return {
+        text: right(range),
+        line: right(leave.parentElement!),
+        change: right(el.querySelector("[type=submit]")!),
+        touch: parseFloat(getComputedStyle(leave, "::after").height),
+      };
+    });
+    expect(at.text).toBeCloseTo(at.line, 0);
+    expect(at.text).toBeCloseTo(at.change, 0);
+    expect(at.touch).toBeGreaterThanOrEqual(48);
+
+    await page.emulateMedia({ forcedColors: "active" });
+    expect((await look()).borderTopColor).not.toBe(clear);
   });

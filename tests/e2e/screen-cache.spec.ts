@@ -12,7 +12,10 @@ const notices = (page: Page) => page.locator('main a[href^="/support/"]').filter
 const article = (page: Page) => page.locator("main article h1").filter({ visible: true });
 const openSupport = async (page: Page) => {
   await profile(page).click();
-  await page.getByRole("menuitem", { name: "고객센터" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("link", { name: "고객센터" })
+    .click();
 };
 /**
  * 책장을 떠나 어워드 · 고객센터 · 개인정보처리방침을 거친다. Next 는 떠난 화면을 셋까지만 남기므로 책장의 DOM 이 버려진다.
@@ -202,7 +205,10 @@ test("로그아웃하면 받아 둔 화면이 모두 버려진다. 다른 계정
   await tab(page, "어워드").click();
   await rested(page);
   await profile(page).click();
-  await page.getByRole("menuitem", { name: "로그아웃" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "로그아웃" })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
   await rested(page);
   // 문서를 새로 받았다. 메모리에 두었던 것이 함께 사라진다
@@ -311,7 +317,10 @@ test("닉네임을 바꾸면 미리 받아 둔 화면의 앱바와 내 정보에
   const name = info.getByLabel("닉네임", { exact: true });
   const openInfo = async () => {
     await profile(page).click();
-    await page.getByRole("menuitem", { name: "내 정보" }).click();
+    await page
+      .getByRole("dialog", { name: /프로필 메뉴$/ })
+      .getByRole("button", { name: "내 정보" })
+      .click();
   };
   await openInfo();
   await name.fill("새 이름");
@@ -345,13 +354,17 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   await expect(shelf(page)).toBeVisible();
   await rested(page);
   await profile(page).click();
-  await page.getByRole("menuitem", { name: "화면 모드" }).click();
+  await page
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "화면모드" })
+    .click();
   await page.getByText("라이트", { exact: true }).click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "언어 고르기" }).click();
-  await page.getByRole("menuitemradio", { name: "English" }).click();
+  await profile(page).click();
+  await page.getByRole("dialog").getByRole("button", { name: "언어" }).click();
+  await page.getByRole("dialog", { name: "언어" }).getByRole("button", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   const bar = page.getByRole("navigation", { name: "Screens" });
@@ -363,7 +376,7 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
     [
       async () => {
         await page.locator("header button").last().click();
-        await page.locator('[role=menuitem][href="/support"]').click();
+        await page.locator('[role=dialog] a[href="/support"]').click();
       },
       "Help center · MyBookStandard",
       /\/support$/,
@@ -428,7 +441,10 @@ test("다른 탭에서 로그아웃하면 이 탭을 만지지 않아도 앞사�
   const other = await page.context().newPage();
   await other.goto("/rank");
   await profile(other).click();
-  await other.getByRole("menuitem", { name: "로그아웃" }).click();
+  await other
+    .getByRole("dialog", { name: /프로필 메뉴$/ })
+    .getByRole("button", { name: "로그아웃" })
+    .click();
   await expect(other).toHaveURL(/\/login$/);
   await expect(page).toHaveURL(/\/login$/);
   await expect(shelf(page)).toHaveCount(0);
