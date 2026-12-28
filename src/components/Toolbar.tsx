@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { keptLibrary, loadLibraryAhead } from "@/features/bookshelf/library-memory";
 import { useT } from "@/i18n/client";
+import { useFreshScreens } from "./fresh-screens";
 import { AwardIcon, HomeIcon, LibraryIcon } from "./icons";
 import { noteViewer } from "./my-shelf";
 import styles from "./toolbar.module.css";
@@ -15,6 +17,9 @@ const TABS = [
   { tab: "library", label: "nav.library", Icon: LibraryIcon },
   { tab: "rank", label: "nav.awards", Icon: AwardIcon },
 ] as const;
+
+/** 툴바가 뜨고 이만큼(ms) 뒤에 내 서재의 목록을 미리 받는다. 화면의 첫 그림과 다투지 않는다 */
+const LIBRARY_AHEAD_MS = 400;
 
 /** 책장 주소의 두 모습. 나머지는 따로 있는 화면이다 */
 const isShelfTab = (tab: Tab) => tab === "home" || tab === "library";
@@ -58,6 +63,12 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
     return pathname === "/rank" ? "rank" : null;
   })();
   useEffect(() => noteViewer(viewerShelf), [viewerShelf]);
+  // 내 서재의 목록은 화면이 아니라 API 로 받는다. 처음 열 때 기다리지 않게 받아 둔다
+  useEffect(() => {
+    if (!viewerShelf || keptLibrary(viewerShelf)) return;
+    const timer = setTimeout(() => loadLibraryAhead(viewerShelf), LIBRARY_AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [viewerShelf]);
   /** 새 화면이 오기 전에 누른 것부터 바꾼다 */
   const [current, setCurrent] = useOptimistic<Tab | null>(here);
 
@@ -74,14 +85,17 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
     return `/s/${home}${query.size > 0 ? `?${query}` : ""}`;
   };
 
-  /** 이 화면 바로 앞이 보던 책장인지. 그러면 돌아올 때 서버를 기다리지 않고 남아 있는 화면을 바로 보인다 */
-  const cameFromShelf = useRef(false);
+  /** 책장에서 툴바로 간 화면. 거기 있는 동안은 바로 앞이 보던 책장이라, 돌아올 때 남아 있는 화면을 바로 보인다 */
+  const [fromShelfTo, setFromShelfTo] = useState<string | null>(null);
+  const cameFromShelf = fromShelfTo === pathname && last.shelf === home;
+  /** 서버에 묻지 않고 가는 곳은 미리 받지도 않는다 */
+  const isAhead = (tab: Tab) => !isShelfTab(tab) || !(shelf || cameFromShelf);
+  const renew = useFreshScreens(TABS.flatMap(({ tab }) => (isAhead(tab) ? [hrefOf(tab)] : [])));
   const returning = useRef(false);
 
   const go = (tab: Tab, href: string) => {
     if (returning.current || (tab === here && current === here)) return;
-    if (!shelf && isShelfTab(tab) && cameFromShelf.current && last.shelf === home) {
-      cameFromShelf.current = false;
+    if (!shelf && isShelfTab(tab) && cameFromShelf) {
       returning.current = true;
       startTransition(async () => {
         setCurrent(tab);
@@ -92,9 +106,10 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
       });
       return;
     }
-    cameFromShelf.current = shelf !== null && !isShelfTab(tab);
     startTransition(() => {
       setCurrent(tab);
+      if (tab !== here) setFromShelfTo(shelf !== null && !isShelfTab(tab) ? href : null);
+      if (!(shelf && isShelfTab(tab))) renew();
       // 다른 곳으로 가려다 되돌아왔다. 가던 것을 그만둔다
       if (tab === here) window.history.replaceState(null, "", window.location.href);
       // 홈과 내 서재는 한 주소의 두 모습이라 서버에 묻지 않는다
@@ -111,7 +126,7 @@ export function Toolbar({ viewerShelf }: ToolbarProps) {
           <Link
             key={tab}
             href={href}
-            prefetch={shelf && isShelfTab(tab) ? false : null}
+            prefetch={isAhead(tab)}
             aria-current={tab === current ? "page" : undefined}
             className={styles.item}
             onNavigate={(event) => {

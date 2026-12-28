@@ -12,6 +12,7 @@ import {
   type CSSProperties,
 } from "react";
 import { flushSync } from "react-dom";
+import { noteChanged } from "@/components/fresh-screens";
 import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
@@ -27,6 +28,7 @@ import { barButton, barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
+import { whileSaving } from "./library-memory";
 import { MIN_YEAR, openYears } from "./limits";
 import { imageAt } from "./sharp-image";
 import { shelfIndicator } from "./ShelfLoading";
@@ -170,18 +172,20 @@ export function StandScreen(props: StandScreenProps) {
       edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, rating: value } : b)));
     const before = book.rating;
     apply(rating);
-    const result = await rateBook({ entryId: book.id, rating }).catch(() => null);
+    const result = await whileSaving(shelfId, rateBook({ entryId: book.id, rating })).catch(() => null);
     if (!result?.ok) {
       apply(before);
       notify(result?.message ?? t("rating.failed"));
       void refresh(year);
+    } else {
+      noteChanged(); // 어워드의 순위는 별점으로 정한다
     }
   };
 
   /** 목록 창에서만 뺀다 */
   const remove = async (book: ShelfBook) => {
     const { year } = shelf;
-    const saving = removeBook({ entryId: book.id }).catch(() => null);
+    const saving = whileSaving(shelfId, removeBook({ entryId: book.id }), true).catch(() => null);
     const index = shelf.books.findIndex((b) => b.id === book.id);
     listRef.current?.capture();
     // 확인 창이 닫히며 초점을 옮길 때 다음 줄이 이미 제자리에 있게 한다
@@ -196,6 +200,7 @@ export function StandScreen(props: StandScreenProps) {
     } else {
       // 어워드에서 추가한 책이었으면 거기서 다시 추가할 수 있다
       noteRemoved(shelfId, shelf, book.isbn13);
+      if (book.rating !== null) noteChanged();
     }
   };
 

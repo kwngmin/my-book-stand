@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BoneLine, Pulse, SkeletonGroup } from "@/components/Loading";
 import { TitledScreen } from "@/components/TitledScreen";
 import { buttonVariants } from "@/components/ui/button";
 import { NoticeDate } from "@/features/notices/NoticeDate";
+import { loadNotices } from "@/features/notices/notice-data";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
-import { getRepository } from "@/lib/repository";
 import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
@@ -66,8 +65,7 @@ const NoticesSkeleton = () => (
 );
 
 async function Support() {
-  await io(); // 새 공지가 곧 보이게 요청마다 읽는다
-  const notices = await (await getRepository()).listNotices();
+  const notices = await loadNotices();
   return (
     <>
       <TitledScreen title={<T k="profile.support" />}>
@@ -79,10 +77,12 @@ async function Support() {
           </p>
         ) : (
           <ul className="animate-in border-t duration-200 fade-in-0">
-            {notices.map(({ id, title, createdAt }) => (
+            {notices.map(({ id, title, createdAt }, i) => (
               <li key={id} className="border-b">
                 <Link
                   href={`/support/${id}`}
+                  // 앞의 몇 개는 본문까지 미리 받는다. 나머지는 틀만 받는다
+                  prefetch={i < 5 || "auto"}
                   className="grid gap-1 rounded-md py-3.5 -outline-offset-2 hover:bg-accent/50"
                 >
                   <span className="text-[15px] font-medium wrap-anywhere">{title}</span>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { cameWithDocument } from "@/components/my-shelf";
 import { useT } from "@/i18n/client";
 import type { CoverFlowHandle } from "./CoverFlow";
+import { syncLibrary } from "./library-memory";
 import { fetchShelfYear } from "./shelf-client";
 import type { ShelfFocus, ShelfYear } from "./types";
 
@@ -12,6 +14,18 @@ const PENDING_RETRIES = 12;
 const HURRY_MS = 220;
 /** 새 연도가 이만큼(ms) 지나도 오지 않으면 기다린다고 알린다 */
 const WAIT_MS = 200;
+
+/**
+ * 떠난 책장. 화면이 넷 이상 쌓이면 Next 가 오래된 화면을 버리므로, 다시 만들 때 여기서 이어받는다. 받아 둔 화면(RSC)은
+ * 고치기 전의 것일 수 있다. 이 문서의 메모리에만 있고, 보는 사람이 바뀌면 문서를 새로 받으므로 함께 사라진다
+ */
+interface Left {
+  shelfId: string;
+  years: number[];
+  counts: Record<number, number>;
+  books: RefObject<Map<number, ShelfYear>>;
+}
+let left: Left | null = null;
 
 interface Options {
   shelfId: string;
@@ -32,14 +46,16 @@ export function useShelfYear({
   shelfId,
   years: initialYears,
   counts: initialCounts,
-  initial,
+  initial: sent,
   flow,
   isFlowVisible,
   onError,
 }: Options) {
   const t = useT();
-  const [years, setYears] = useState(initialYears);
-  const [counts, setCounts] = useState(initialCounts);
+  const [known] = useState(() => (left?.shelfId === shelfId ? left : null));
+  const [initial] = useState(() => known?.books.current.get(sent.year) ?? sent);
+  const [years, setYears] = useState(known?.years ?? initialYears);
+  const [counts, setCounts] = useState(known?.counts ?? initialCounts);
   const [shelf, setShelf] = useState(initial);
   const [selected, setSelected] = useState(initial.year);
   const [focus, setFocus] = useState<ShelfFocus | null>(null);
@@ -51,6 +67,10 @@ export function useShelfYear({
   const shown = useRef(initial);
   /** 내가 고친 횟수. 고치는 사이에 도착한 옛 응답을 버리는 데 쓴다 */
   const edits = useRef(0);
+
+  useEffect(() => {
+    left = { shelfId, years, counts, books: cache };
+  }, [shelfId, years, counts]);
 
   /** 책장에 연도를 넣고 권수를 맞춘다 */
   const tally = ({ year, books }: ShelfYear) => {
@@ -165,6 +185,7 @@ export function useShelfYear({
     if (books === target.books) return; // 바뀐 것은 없어도 그사이 오던 옛 응답은 버린다
     const next = { ...target, books };
     cache.current.set(year, next);
+    syncLibrary(shelfId, next);
     if (shown.current.year === year) commit(next);
   };
 
@@ -184,6 +205,7 @@ export function useShelfYear({
   const accept = (next: ShelfYear, entryId: string) => {
     edits.current++;
     tally(next);
+    syncLibrary(shelfId, next);
     if (shown.current.year === next.year && selected === next.year)
       commit(next, { id: entryId, isNew: true });
     else void select(next.year, next, { id: entryId, isNew: true });
@@ -193,6 +215,7 @@ export function useShelfYear({
   const absorb = (next: ShelfYear) => {
     edits.current++;
     tally(next);
+    syncLibrary(shelfId, next);
     if (shown.current.year === next.year) commit(next);
     else cache.current.set(next.year, next);
   };
@@ -214,8 +237,9 @@ export function useShelfYear({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh 는 ref 로만 최신 값을 읽는다
   }, [pending, retries, shelf.year]);
 
-  // 순위(어워드)에 갔다가 돌아오면 이 화면은 그대로 남아 있다. 그사이 바뀐 것이 있는지 확인한다
-  const revisited = useRef(false);
+  // 순위(어워드)에 갔다가 돌아오면 이 화면은 그대로 남아 있고, 처음 열 때도 미리 받아 둔 것일 수 있다.
+  // 그사이 다른 기기에서 바꾼 것이 있는지 확인한다
+  const revisited = useRef(known !== null || !cameWithDocument(`/s/${shelfId}`));
   useEffect(() => {
     if (revisited.current) {
       cache.current = new Map([[shown.current.year, shown.current]]);

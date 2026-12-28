@@ -12,11 +12,17 @@ const forScreen = (request: Request) => {
 };
 const forAction = (request: Request) => "next-action" in request.headers();
 
+/** 화면을 통째로 미리 받지 못하게 한다(틀은 받는다). 연결이 느려 다 받기 전에 누른 것과 같다 */
+const notAhead = (page: Page) =>
+  page.route("**/*", (route) =>
+    route.request().headers()["next-router-prefetch"] === "2" ? route.abort() : route.fallback(),
+  );
+
 /** 고른 요청을 ms 만큼 늦춘다 */
 const slow = (page: Page, which: (request: Request) => boolean, ms: number) =>
   page.route("**/*", async (route) => {
     if (which(route.request())) await new Promise((resolve) => setTimeout(resolve, ms));
-    await route.continue().catch(() => {});
+    await route.fallback().catch(() => {});
   });
 
 /** 기다리기 시작한 지 200ms 가 안 되어 드러난 표시와, 그동안 밀린 정도 */
@@ -52,6 +58,7 @@ for (const [name, mark] of [
     page,
   }) => {
     await actAs(page, "demo-reader-14");
+    await notAhead(page);
     await page.goto(from);
     await page.waitForLoadState("networkidle");
     await slow(page, forScreen, 1200);
@@ -182,6 +189,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await actAs(page, "demo-reader-14");
+  await notAhead(page);
   await page.goto("/support");
   await page.waitForLoadState("networkidle");
   await slow(page, forScreen, 1200);

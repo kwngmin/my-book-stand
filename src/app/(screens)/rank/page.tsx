@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { io } from "next/cache";
 import { Suspense } from "react";
 import { KeptScroll } from "@/components/KeptScroll";
 import { SeenBy } from "@/components/ScreenBar";
 import { TitledYears } from "@/components/TitledYears";
 import bars from "@/features/bookshelf/bookshelf.module.css";
-import { currentYear, openYears } from "@/features/bookshelf/limits";
-import { loadOwnBooks, loadRanking } from "@/features/ranking/ranking-data";
+import { loadOwnBooks, loadRankingScreen, toRankItems } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
 import { RankBooks } from "@/features/ranking/RankBooks";
 import { RefreshPending } from "@/features/ranking/RefreshPending";
@@ -15,8 +13,6 @@ import { board, smallList, topList } from "@/features/ranking/rank-layout";
 import { RankSkeleton } from "@/features/ranking/RankSkeleton";
 import { T } from "@/i18n/client";
 import { getT } from "@/i18n/server";
-import { getViewer } from "@/lib/auth/viewer";
-import { getRepository } from "@/lib/repository";
 import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("nav.awards") });
@@ -46,18 +42,14 @@ function RankFallback() {
 }
 
 async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams">) {
-  await io(); // 빌드할 때는 여기서 멈춘다 — 저장소 설정과 오늘 날짜는 요청마다 읽는다
-  const [query, viewer, repository] = await Promise.all([searchParams, getViewer(), getRepository()]);
-  const thisYear = currentYear();
-  // 앞선 해는 순위가 있을 때만 나온다
-  const years = openYears(thisYear, {}, ...(await repository.listRankingYears()));
-  const asked = Number(query.year);
-  const year = years.includes(asked) ? asked : thisYear;
-  const items = await loadRanking(year);
+  const { viewer, thisYear, years, year, ranked } = await loadRankingScreen(
+    Number((await searchParams).year),
+  );
+  const items = await toRankItems(ranked);
 
   return (
     <>
-      <SeenBy publicId={viewer?.publicId ?? null} />
+      <SeenBy publicId={viewer} />
       {/* 위쪽 줄과 그 아래의 목록은 책장 · 내 서재와 같은 자리에 선다 */}
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <p className="sr-only" aria-live="polite">
@@ -66,9 +58,9 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
         <RankPane years={years} year={year}>
           <RankBooks
             {...{ items, year, thisYear }}
-            shelfId={viewer?.publicId ?? null}
+            shelfId={viewer}
             // 기다리지 않는다. 순위가 먼저 보이고 뒤따라 간다
-            own={viewer && loadOwnBooks(viewer, items)}
+            own={viewer === null ? null : loadOwnBooks(ranked.map(({ isbn13 }) => isbn13))}
           >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
             <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>

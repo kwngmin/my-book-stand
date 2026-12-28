@@ -11,7 +11,7 @@ vi.mock("next/headers", () => ({
   }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
-vi.mock("@/lib/env", () => ({ yes24ApiKey: () => "test" }));
+vi.mock("@/lib/env", () => ({ yes24ApiKey: () => "test", isDevelopment: false }));
 vi.mock("@/lib/demo", async (original) => ({
   ...(await original<typeof import("@/lib/demo")>()),
   usesDemoBooks: () => seen.demoBooks,

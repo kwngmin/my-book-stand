@@ -49,6 +49,8 @@ test("서버가 느려도 화면을 오가는 내내 언어와 프로필 버튼�
   await tab(page, "어워드").click();
   await arrived(/\/rank/);
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
+  // 화면은 기다리지 않고 뜬다. 뒤늦게 오는 답까지 지켜본다
+  await page.waitForTimeout(1000);
 
   const seen = await page.evaluate(
     () => (window as unknown as { seen: { frames: number; broken: string[] } }).seen,
@@ -69,6 +71,8 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
   await tab(page, "어워드").click();
   await expect(profile(page)).not.toHaveText(before!);
   await expect(page.getByRole("button", { name: "책 추가", exact: true })).toHaveCount(0);
+  // 옮길 때마다 보는 사람을 묻는다. 그 답을 받은 뒤에 계정을 바꾼다
+  await page.waitForLoadState("networkidle");
 
   await actAs(page, "demo-reader-1"); // 닉네임이 "책 읽는 고양이"
   await profile(page).click();

@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
+import { noteChanged } from "@/components/fresh-screens";
 import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookFabIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
@@ -63,7 +64,9 @@ export function AddBooks({
 
   const added = (result: AddedBooks) => {
     addedCounts.current[result.shelf.year] = result.shelf.books.length;
-    link.myShelf()?.keep(result);
+    const shelf = link.myShelf();
+    if (shelf) shelf.keep(result);
+    else noteChanged(); // 미리 받아 둔 책장에는 이 책이 없다
   };
 
   useLayoutEffect(() => {
