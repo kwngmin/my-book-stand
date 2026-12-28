@@ -2,12 +2,12 @@
 // Material Symbols Rounded, 24px. 받은 path 를 그대로 옮긴다.
 import { writeFileSync } from "node:fs";
 
-/** 아이콘 바로 뒤의 배경에 따른 굵기(wght 축 100~700, 기본 400). 밝은 선은 번져 굵어 보이므로 어두운 배경에서는 한 단계 얇게 한다 */
-const WEIGHT = { dark: 300, light: 400 };
+/** 굵기(wght 축 100~700, 기본 400). 두 테마와 모든 바탕에서 같다 */
+const WEIGHT = 300;
 
 const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web";
 
-/** 이름: 필요한 모양. fill 은 채운 모양도 쓰는 것. 다크와 라이트가 있어 굵기는 모두 두 벌이다 */
+/** 이름: 필요한 모양. fill 은 채운 모양도 쓰는 것 */
 const ICONS = {
   account_circle: {},
   add_2: {},
@@ -39,9 +39,9 @@ const ICONS = {
   tune: {},
 };
 
-async function pathOf(name, weight, fill) {
+async function pathOf(name, fill) {
   // 기본값인 축은 파일 이름에 적히지 않는다
-  const axes = `${weight === 400 ? "" : `wght${weight}`}${fill ? "fill1" : ""}`;
+  const axes = `${WEIGHT === 400 ? "" : `wght${WEIGHT}`}${fill ? "fill1" : ""}`;
   const file = `${name}${axes && `_${axes}`}_24px.svg`;
   const response = await fetch(`${SOURCE}/${name}/materialsymbolsrounded/${file}`);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
@@ -51,16 +51,8 @@ async function pathOf(name, weight, fill) {
 
 const entries = await Promise.all(
   Object.entries(ICONS).map(async ([name, { fill }]) => {
-    const shapes = await Promise.all(
-      ["dark", "light"].map(async (ground) => {
-        const [outline, filled] = await Promise.all([
-          pathOf(name, WEIGHT[ground], false),
-          fill && pathOf(name, WEIGHT[ground], true),
-        ]);
-        return `  ${ground}: {\n    outline:\n      "${outline}",\n${filled ? `    filled:\n      "${filled}",\n` : ""}  },\n`;
-      }),
-    );
-    return `export const ${name === "delete" ? "delete_" : name} = {\n${shapes.join("")}};\n`;
+    const [outline, filled] = await Promise.all([pathOf(name, false), fill && pathOf(name, true)]);
+    return `export const ${name === "delete" ? "delete_" : name} = {\n  outline:\n    "${outline}",\n${filled ? `  filled:\n    "${filled}",\n` : ""}};\n`;
   }),
 );
 
@@ -68,7 +60,7 @@ writeFileSync(
   new URL("../src/components/icon-paths.ts", import.meta.url),
   `/**
  * scripts/build-icons.mjs 가 만든다. 손으로 고치지 않는다.
- * Material Symbols Rounded(24px). 어두운 배경에는 굵기 ${WEIGHT.dark}, 밝은 배경에는 ${WEIGHT.light}.
+ * Material Symbols Rounded(24px). 굵기 ${WEIGHT}.
  * Copyright Google LLC. Apache License 2.0 — https://github.com/google/material-design-icons
  */
 ${entries.join("")}`,

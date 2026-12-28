@@ -84,7 +84,7 @@ export function AddBooks({ shelfId, years: initialYears, first, demo }: AddBooks
             className={styles.fab}
             onClick={open}
           >
-            <AddBookIcon ground="bright" />
+            <AddBookIcon />
           </button>
         )}
       </EarlyPress>
