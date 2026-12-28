@@ -223,7 +223,6 @@ export const en: Messages = {
   "profile.login": "Log in",
   "profile.myShelf": "My book log",
   "profile.info": "My info",
-  "profile.exportLog": "Download book log",
   "profile.export": "Download",
   "profile.theme": "Appearance",
   "profile.support": "Help center",
@@ -249,9 +248,6 @@ export const en: Messages = {
     other: "Could not get the titles of {count} books",
   },
   "export.withIsbn": "Download with ISBNs instead",
-  "export.howTitle": "Open in Google Sheets",
-  "export.howUpload": "Upload the file to Google Drive",
-  "export.howOpen": "Open the uploaded file. On a phone, you need the Google Sheets app",
 
   "account.private": "Only you can see your nickname and join date",
   "account.joined": "Joined",

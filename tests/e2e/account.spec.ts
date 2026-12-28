@@ -23,9 +23,9 @@ test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼
   const shelf = page.url();
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("menuitem")).toHaveText([
-    "독서기록부 내려받기",
     "내 정보",
-    "화면 모드",
+    "화면모드",
+    "내려받기",
     "고객센터",
     "문의하기",
     "로그아웃",
@@ -44,15 +44,14 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   const open = async () => {
     await page.getByRole("button", { name: "프로필 메뉴" }).focus();
     await page.keyboard.press("Enter");
-    const [download, info] = ["독서기록부 내려받기", "내 정보"].map((name) =>
+    const [info, mode] = ["내 정보", "화면모드"].map((name) =>
       page.getByRole("menuitem", { name, exact: true }),
     );
-    await expect(download!).toBeFocused();
-    await page.keyboard.press("ArrowDown");
     await expect(info!).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(download!).toBeFocused();
     await page.keyboard.press("ArrowDown");
+    await expect(mode!).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(info!).toBeFocused();
     await page.keyboard.press("Enter");
   };
   await open();
@@ -275,7 +274,7 @@ test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언�
     await page.goto("/support");
     await page.waitForLoadState("networkidle");
     await page.locator("header button").nth(1).click();
-    await page.locator("[role=dialog] li button").nth(1).click();
+    await page.locator("[role=dialog] li button").first().click();
     await expect(page.locator("#nickname")).toBeVisible();
     await page.waitForTimeout(300); // 창이 커지는 움직임이 끝난 뒤에 잰다
     for (const [width, size] of [
@@ -340,7 +339,7 @@ for (const motion of ["no-preference", "reduce"] as const)
         await page.waitForLoadState("networkidle");
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
         await page.locator("header button").nth(1).click();
-        await page.locator("[role=dialog] li button, [role=menuitem]").nth(1).click();
+        await page.locator("[role=dialog] li button, [role=menuitem]").first().click();
         const input = page.locator("#nickname");
         await expect(input).toBeVisible();
         await page.waitForTimeout(300);
@@ -359,7 +358,7 @@ for (const motion of ["no-preference", "reduce"] as const)
             };
           });
         const closed = await look();
-        expect(closed.gap, where).toBeCloseTo(size === "100%" ? 16 : 32, 0);
+        expect(closed.gap, where).toBeCloseTo(size === "100%" ? 24 : 48, 0);
 
         // 로그인이 풀렸다는 가장 긴 글을 받는다
         await input.fill("새 이름");
@@ -396,7 +395,7 @@ for (const motion of ["no-preference", "reduce"] as const)
   });
 
 for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
-  test(`${lang} 프로필 메뉴는 독서기록부 내려받기, 구분선, 내 정보 순서이고 다 보인다`, async ({ page }) => {
+  test(`${lang} 프로필 메뉴는 로그아웃 위에만 구분선이 있고 다 보인다`, async ({ page }) => {
     await actAs(page, "demo-reader-1");
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
     await page.goto("/support");
@@ -438,17 +437,74 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
           };
         }),
       );
-      for (const [i, { lines, whole, fits }] of seen.entries()) {
+      for (const { lines, whole, fits } of seen) {
         expect(fits, where).toBe(true);
         // 두 배로 키운 글자는 가장 좁은 화면에서 한 줄에 다 들어갈 수 없다. "Appearance" 나 "ダウンロード" 는 낱말 하나도 넘친다
         const tight = width === 280 && size === "200%";
-        if (!tight) expect(lines, where).toBe(1);
-        if (!tight || (i === 0 && lang !== "ja")) expect(whole, where).toBe(true);
+        if (!tight) expect([lines, whole], where).toEqual([1, true]);
       }
       // 구분선이 있는 곳만 벌어진다
       const gaps = seen.slice(1).map(({ top }, i) => Math.round(top - seen[i]!.bottom));
-      expect(gaps, where).toEqual([size === "100%" ? 9 : 17, 0, 0, 0, 0]);
+      expect(gaps, where).toEqual([0, 0, 0, 0, size === "100%" ? 9 : 17]);
       await page.keyboard.press("Escape");
       await expect(entries).toHaveCount(0);
     }
+  });
+
+test("로그인하지 않은 메뉴는 로그인, 화면모드, 고객센터, 문의하기이고 구분선이 없다", async ({ page }) => {
+  await page.goto("/rank");
+  await openMenu(page);
+  await expect(page.getByRole("menuitem")).toHaveText(["로그인", "화면모드", "고객센터", "문의하기"]);
+  await expect(page.getByRole("menu").getByRole("separator")).toHaveCount(0);
+});
+
+for (const scheme of ["dark", "light"] as const)
+  test(`닉네임 칸은 선 없이 배경으로 보이고 초점은 배경으로, 강제 색상에서는 선으로 안다 (${scheme})`, async ({
+    page,
+  }) => {
+    await actAs(page, "demo-reader-1");
+    await page.context().addCookies([{ name: "theme", value: scheme, url: "http://127.0.0.1:3113" }]);
+    await page.goto("/support");
+    await openMenu(page);
+    await page.getByRole("menuitem", { name: "내 정보" }).click();
+    const input = page.locator("#nickname");
+    const dialog = page.getByRole("dialog", { name: "내 정보" });
+    const look = () =>
+      input.evaluate((el) => {
+        const { backgroundColor, borderTopColor, outlineColor, boxShadow } = getComputedStyle(el);
+        return { backgroundColor, borderTopColor, outlineColor, boxShadow };
+      });
+    await expect(input).toBeFocused();
+    await input.blur();
+    const rest = await look();
+    await dialog.getByRole("button", { name: "닫기" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await input.focus();
+    const focused = await look();
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const { borderTopColor, outlineColor, boxShadow } of [rest, focused])
+      expect([borderTopColor, outlineColor, boxShadow]).toEqual([clear, clear, "none"]);
+    const base = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(new Set([base, rest.backgroundColor, focused.backgroundColor]).size).toBe(3);
+
+    // 탈퇴하기의 글자는 위의 선과 버튼의 오른쪽 끝에 맞고, 누르는 자리는 48px 이다
+    await page.waitForTimeout(200);
+    const at = await dialog.evaluate((el) => {
+      const leave = el.querySelector("button.text-destructive")!;
+      const range = document.createRange();
+      range.selectNodeContents(leave);
+      const right = (part: Element | Range) => part.getBoundingClientRect().right;
+      return {
+        text: right(range),
+        line: right(leave.parentElement!),
+        change: right(el.querySelector("[type=submit]")!),
+        touch: parseFloat(getComputedStyle(leave, "::after").height),
+      };
+    });
+    expect(at.text).toBeCloseTo(at.line, 0);
+    expect(at.text).toBeCloseTo(at.change, 0);
+    expect(at.touch).toBeGreaterThanOrEqual(48);
+
+    await page.emulateMedia({ forcedColors: "active" });
+    expect((await look()).borderTopColor).not.toBe(clear);
   });

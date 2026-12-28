@@ -345,7 +345,7 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   await expect(shelf(page)).toBeVisible();
   await rested(page);
   await profile(page).click();
-  await page.getByRole("menuitem", { name: "화면 모드" }).click();
+  await page.getByRole("menuitem", { name: "화면모드" }).click();
   await page.getByText("라이트", { exact: true }).click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");

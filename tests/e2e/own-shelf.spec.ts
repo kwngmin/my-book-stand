@@ -146,7 +146,7 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바로
   for (const at of [`/s/${THEIRS}`, "/support", "/support/00000000-0000-4000-8000-0000000000a1"]) {
     await page.goto(at);
     await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-    await expect(page.getByRole("menuitem").nth(1)).toHaveText("내 정보");
+    await expect(page.getByRole("menuitem").first()).toHaveText("내 정보");
     await expect(page.getByRole("menuitem")).toHaveCount(6);
   }
   await page.keyboard.press("Escape");

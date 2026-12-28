@@ -378,12 +378,12 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await shut();
       await profile.click();
       await check("프로필");
-      await entry(0).click();
-      await expect(popup.locator("ol")).toBeVisible();
+      await entry(2).click();
+      await expect(popup.locator("[data-export-status]")).toBeAttached();
       await check("내려받기");
       await shut();
       await profile.click();
-      await entry(1).click();
+      await entry(0).click();
       await expect(page.locator("#nickname")).toBeVisible();
       await check("내 정보");
       await popup.locator("button.text-destructive").click();

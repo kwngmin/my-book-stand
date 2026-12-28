@@ -16,7 +16,6 @@ type Answer = { titles: Record<string, string>; missing: string[]; failed: strin
 
 test("누르면 서비스 이름과 날짜의 엑셀 파일을 받고, 다시 누르면 같은 파일을 또 받는다", async ({ page }) => {
   await open(page);
-  await expect(dialogOf(page).getByRole("listitem")).toHaveCount(2);
   let asked = 0;
   page.on("request", (request) => void (request.url().includes("/api/export/") && asked++));
   for (let i = 0; i < 2; i++) {

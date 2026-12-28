@@ -133,22 +133,19 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const { attach, grab } = useSheet(open && phone, close);
 
   const entries: MenuEntry[] = [
-    ...(signedIn ? [] : [{ Icon: LoginIcon, label: t("profile.login"), href: "/login" }]),
-    ...(signedIn
-      ? [
-          {
-            Icon: ExportIcon,
-            label: t("profile.exportLog"),
-            onSelect: () => show("export"),
-            divided: true,
-          },
-          { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
-        ]
-      : []),
+    signedIn
+      ? { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") }
+      : { Icon: LoginIcon, label: t("profile.login"), href: "/login" },
     { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
+    ...(signedIn ? [{ Icon: ExportIcon, label: t("profile.export"), onSelect: () => show("export") }] : []),
     { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
     // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
-    { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
+    {
+      Icon: ContactIcon,
+      label: t("profile.inquiry"),
+      onSelect: () => setShowing("inquiry"),
+      divided: signedIn,
+    },
     ...(signedIn
       ? [{ Icon: LogoutIcon, label: t("profile.logout"), onSelect: () => start(() => signOut()) }]
       : []),

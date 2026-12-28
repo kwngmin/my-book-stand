@@ -214,10 +214,9 @@ export const ko = {
   "profile.login": "로그인",
   "profile.myShelf": "내 기록부",
   "profile.info": "내 정보",
-  /** 메뉴의 항목. 아래의 것은 열린 창의 제목이다 */
-  "profile.exportLog": "독서기록부 내려받기",
+  /** 메뉴의 항목이자 열린 창의 제목 */
   "profile.export": "내려받기",
-  "profile.theme": "화면 모드",
+  "profile.theme": "화면모드",
   "profile.support": "고객센터",
   "profile.inquiry": "문의하기",
   "profile.logout": "로그아웃",
@@ -237,9 +236,6 @@ export const ko = {
   "export.empty": "내려받을 책이 없습니다",
   "export.unnamed": "{count}권의 이름을 받지 못했습니다",
   "export.withIsbn": "이름 대신 ISBN을 넣어 받기",
-  "export.howTitle": "구글 시트에서 열기",
-  "export.howUpload": "구글 드라이브에 이 파일을 올립니다",
-  "export.howOpen": "올린 파일을 엽니다. 휴대폰에는 구글 시트 앱이 있어야 합니다",
 
   "account.private": "닉네임과 가입일은 나에게만 보입니다",
   "account.joined": "가입일",

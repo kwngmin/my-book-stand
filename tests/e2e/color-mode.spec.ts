@@ -40,10 +40,10 @@ const remember = (page: Page, mode: string) =>
 const openMode = async (page: Page) => {
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await page
-    .getByRole("menuitem", { name: "화면 모드" })
-    .or(page.getByRole("dialog").getByRole("button", { name: "화면 모드" }))
+    .getByRole("menuitem", { name: "화면모드" })
+    .or(page.getByRole("dialog").getByRole("button", { name: "화면모드" }))
     .click();
-  await expect(page.getByRole("radiogroup", { name: "화면 모드" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "화면모드" })).toBeVisible();
 };
 
 for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: phone }))

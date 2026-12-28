@@ -39,13 +39,6 @@ export function ExportDialog({ open, onClose, finalFocus, shelfId }: ExportDialo
         <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain px-4 py-1 [&:lang(ko)]:break-keep">
           <DialogDescription>{t("export.about")}</DialogDescription>
           <Download open={open} shelfId={shelfId} />
-          <section className="grid gap-2 border-t pt-4">
-            <h3 className="font-medium">{t("export.howTitle")}</h3>
-            <ol className="grid list-decimal gap-1 pl-5 text-muted-foreground">
-              <li>{t("export.howUpload")}</li>
-              <li>{t("export.howOpen")}</li>
-            </ol>
-          </section>
         </div>
       </DialogContent>
     </Dialog>
