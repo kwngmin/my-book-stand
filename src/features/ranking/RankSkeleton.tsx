@@ -21,7 +21,7 @@ export const RankSkeleton = () => (
   <SkeletonGroup className={board}>
     <div className={topList}>
       {[true, false, false].map((first, i) => (
-        <div key={i} className={cn("grid rounded-xl", first ? "bg-[#352c1d]" : "bg-floor")}>
+        <div key={i} className={cn("grid rounded-xl", first ? "bg-winner" : "bg-floor")}>
           <Pulse index={i} className={cn(topCard(first), "bg-transparent")}>
             <Bone className={cn(topStand, "rounded-[3px]! rounded-b-none!")} />
             <Bone className={cn(topMedal(first), "rounded-full!")} />

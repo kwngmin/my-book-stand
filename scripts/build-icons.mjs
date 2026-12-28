@@ -7,13 +7,13 @@ const WEIGHT = { dark: 300, light: 500 };
 
 const SOURCE = "https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web";
 
-/** 이름: 필요한 모양. light 는 밝은 배경에도 놓이는 것, fill 은 채운 모양도 쓰는 것 */
+/** 이름: 필요한 모양. fill 은 채운 모양도 쓰는 것. 다크와 라이트가 있어 굵기는 모두 두 벌이다 */
 const ICONS = {
   account_circle: {},
-  add_2: { light: true },
+  add_2: {},
   arrow_back: {},
   arrow_drop_down: {},
-  award_star: { light: true, fill: true },
+  award_star: { fill: true },
   bookmark: {},
   cancel: { fill: true },
   chat: {},
@@ -21,6 +21,7 @@ const ICONS = {
   chevron_left: {},
   chevron_right: {},
   close: {},
+  contrast: {},
   delete: {},
   download: {},
   group: { fill: true },
@@ -31,9 +32,9 @@ const ICONS = {
   login: {},
   logout: {},
   menu: {},
-  newsstand: { light: true, fill: true },
+  newsstand: { fill: true },
   search: {},
-  shelves: { light: true, fill: true },
+  shelves: { fill: true },
   star: { fill: true },
   support_agent: {},
   tune: {},
@@ -48,9 +49,9 @@ async function pathOf(name, weight, fill) {
 }
 
 const entries = await Promise.all(
-  Object.entries(ICONS).map(async ([name, { light, fill }]) => {
+  Object.entries(ICONS).map(async ([name, { fill }]) => {
     const shapes = await Promise.all(
-      (light ? ["dark", "light"] : ["dark"]).map(async (ground) => {
+      ["dark", "light"].map(async (ground) => {
         const [outline, filled] = await Promise.all([
           pathOf(name, WEIGHT[ground], false),
           fill && pathOf(name, WEIGHT[ground], true),

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
+import { ColorModeDialog } from "@/components/ColorModeDialog";
 import {
   AccountIcon,
   BookmarkIcon,
+  ColorModeIcon,
   ContactIcon,
   ExportIcon,
   LoginIcon,
@@ -73,7 +75,7 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
   const suffix = t("profile.suffix");
   const name = nickname ? nickname + suffix : t("profile.anonymous");
   /** 메뉴에서 띄운 창 */
-  const [showing, setShowing] = useState<"info" | "export" | "inquiry" | null>(null);
+  const [showing, setShowing] = useState<"info" | "export" | "theme" | "inquiry" | null>(null);
   const { toast, notify } = useToast();
   const [leaving, start] = useTransition();
 
@@ -119,6 +121,7 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
           { Icon: ExportIcon, label: t("profile.export"), onSelect: () => show("export") },
         ]
       : []),
+    { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
     { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
     // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
     { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
@@ -225,6 +228,7 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
           shelfId={viewer.publicId}
         />
       )}
+      <ColorModeDialog open={showing === "theme"} onClose={() => setShowing(null)} finalFocus={buttonRef} />
       {leaving && <LeavingIndicator />}
       <InquiryDialog
         open={showing === "inquiry"}

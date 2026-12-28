@@ -210,9 +210,15 @@ export const ja: Messages = {
   "profile.myShelf": "自分の読書記録",
   "profile.info": "登録情報",
   "profile.export": "ダウンロード",
+  "profile.theme": "画面モード",
   "profile.support": "サポート",
   "profile.inquiry": "お問い合わせ",
   "profile.logout": "ログアウト",
+
+  "theme.system": "システム",
+  "theme.dark": "ダーク",
+  "theme.light": "ライト",
+  "theme.save": "保存",
 
   "export.about": "書斎と年ごとの記録を1つのExcelファイルにします。書名、評価、メモが入ります",
   "export.button": "Excelファイルをダウンロード",

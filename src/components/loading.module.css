@@ -24,8 +24,8 @@
 }
 .contained {
   border-radius: 50%;
-  background: #5b4a1f;
-  color: #ffe9b0;
+  background: var(--loading);
+  color: var(--loading-ink);
 }
 .turn,
 .quarter {

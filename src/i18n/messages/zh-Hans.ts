@@ -208,9 +208,15 @@ export const zhHans: Messages = {
   "profile.myShelf": "我的读书记录",
   "profile.info": "我的信息",
   "profile.export": "下载",
+  "profile.theme": "显示模式",
   "profile.support": "帮助中心",
   "profile.inquiry": "联系我们",
   "profile.logout": "退出登录",
+
+  "theme.system": "跟随系统",
+  "theme.dark": "深色",
+  "theme.light": "浅色",
+  "theme.save": "保存",
 
   "export.about": "将书房和各年份的记录导出为一个 Excel 文件，包含书名、评分和笔记",
   "export.button": "下载 Excel 文件",

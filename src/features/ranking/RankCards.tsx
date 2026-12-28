@@ -41,7 +41,7 @@ function Stats({ item }: { item: RankItem }) {
         <span className="flex items-center">
           <span className="mx-[4px] text-muted-foreground max-[371px]:mx-[2px]">·</span>
           <span className="flex items-center gap-[3px]">
-            <StarIcon filled className="text-gold" />
+            <StarIcon filled className="text-star" />
             {rating}
           </span>
         </span>

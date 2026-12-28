@@ -18,8 +18,8 @@
   z-index: -1;
   background: radial-gradient(
     var(--pool, 90vw 60% at 50% 60%),
-    rgb(182 124 66 / 0.46),
-    rgb(126 84 46 / 0.22) 48%,
+    var(--wall-pool),
+    var(--wall-pool-far) 48%,
     transparent
   );
   /* 장면의 경계에서 빛이 끊겨 보이지 않게 위아래를 풀어 준다 */
@@ -73,12 +73,12 @@
     linear-gradient(
       rgb(255 226 180 / 0.34) 0 1px,
       transparent 2px 36%,
-      rgb(0 0 0 / 0.4) 40%,
+      var(--shade-40) 40%,
       transparent 48%,
-      rgb(0 0 0 / 0.34)
+      var(--shade-34)
     ),
-    #5e4029;
-  box-shadow: 0 22px 30px -6px rgb(0 0 0 / 0.62);
+    var(--wood);
+  box-shadow: 0 22px 30px -6px var(--shade-62);
 }
 
 /* ── 연도별 책장: 지난해들이 멀리 있고 올해가 가장 가깝다 ── */
@@ -118,10 +118,10 @@
   color: var(--gold);
 }
 .tier:nth-child(1) .year {
-  color: #7d6a48;
+  color: var(--year-far);
 }
 .tier:nth-child(2) .year {
-  color: #ab8e58;
+  color: var(--year-near);
 }
 /* 좁은 화면에서는 화면 밖으로 넘친 책을 그리지 않는다 */
 @media (max-width: 539px) {
@@ -171,7 +171,7 @@
   --w: 26vw;
   position: relative;
   flex: none;
-  box-shadow: 0 20px 34px -4px rgb(0 0 0 / 0.6);
+  box-shadow: 0 20px 34px -4px var(--shade-60);
 }
 .winner:first-child {
   --w: 40vw;
@@ -195,7 +195,7 @@
     0 3px 8px rgb(0 0 0 / 0.35);
 }
 .winner:first-child .belt {
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), var(--gold);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 5%), var(--foil);
 }
 .rank {
   font-size: calc(var(--w) * 0.3);

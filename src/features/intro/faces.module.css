@@ -77,4 +77,5 @@
   background:
     linear-gradient(90deg, rgb(255 255 255 / 0.14) 0, rgb(0 0 0 / 0.2) 3%, rgb(0 0 0 / 0) 7%),
     linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 30%, rgb(0 0 0 / 0.16));
+  box-shadow: var(--book-edge);
 }
