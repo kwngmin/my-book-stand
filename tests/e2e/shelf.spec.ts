@@ -963,9 +963,8 @@ test("검색창은 Enter 와 돋보기로 찾고, X 는 글자만 지운다", as
   await expect(query).toBeFocused();
   await expect(clear).toHaveCount(0);
   const pill = page.getByRole("search");
-  const { height } = (await pill.boundingBox())!;
-  expect(height).toBeGreaterThanOrEqual(48);
-  expect(height).toBeLessThanOrEqual(56);
+  // 창이 나타나는 동안에는 조금 작게 그려진다. 그것과 상관없는 높이를 잰다
+  expect(await pill.evaluate((el: HTMLElement) => el.offsetHeight)).toBe(48);
   // 노란 테두리가 없다
   expect(await query.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
   await query.fill("변신");

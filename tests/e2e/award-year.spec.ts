@@ -166,7 +166,7 @@ for (const [name, width, height] of [
   });
 
 for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
-  test(`${lang} 책 추가 창은 제목과 닫기, 연도와 구분, 검색의 세 줄이고 넘치지 않는다`, async ({ page }) => {
+  test(`${lang} 책 추가 창은 제목과 닫기, 구분과 연도, 검색의 세 줄이고 넘치지 않는다`, async ({ page }) => {
     await actAs(page, "demo-reader-16", lang);
     for (const [width, height] of [
       [280, 653],
@@ -205,17 +205,24 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       expect(title.right).toBeLessThanOrEqual(close.left);
       expect((title.top + title.bottom) / 2).toBeCloseTo((close.top + close.bottom) / 2, 0);
       expect(close.bottom).toBeLessThanOrEqual(year.top);
-      // 연도 바로 옆에 선다
-      expect(origins[0]!.left - year.right).toBeCloseTo(4, 0);
-      expect(origins[1]!.right).toBeLessThanOrEqual(dialog.right);
+      // 구분은 검색창과 왼쪽 끝이 같고, 연도는 그 바로 옆에 선다
+      expect(origins[0]!.left).toBeCloseTo(search.left, 0);
+      expect(year.left - origins[1]!.right).toBeCloseTo(4, 0);
+      expect(search.right).toBeLessThanOrEqual(dialog.right);
       expect((year.top + year.bottom) / 2).toBeCloseTo((origins[0]!.top + origins[0]!.bottom) / 2, 0);
       expect(year.bottom).toBeLessThanOrEqual(search.top);
-      expect(origins[1]!.right).toBeLessThanOrEqual(search.right);
+      expect(year.right).toBeLessThanOrEqual(search.right);
       expect(seen.fits).toBe(true);
       expect(clear.right - clear.left).toBeGreaterThanOrEqual(48);
       expect(clear.bottom - clear.top).toBeGreaterThanOrEqual(48);
       expect(seen.sameIcon).toBe(false);
       if (width !== 280) continue;
+      // 키보드로도 보이는 순서대로 간다
+      await page.locator("[data-origin]").first().focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator("[data-origin]").last()).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.locator("[role=dialog] [aria-haspopup]")).toBeFocused();
       // 연도를 바꿔도 국내/외국은 제자리다
       const groups = page.getByRole("dialog").locator("[data-origin]");
       const boxes = () => Promise.all([groups.first().boundingBox(), groups.last().boundingBox()]);

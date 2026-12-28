@@ -80,11 +80,12 @@ for (const [width, height] of [
     await page.waitForTimeout(300); // 나타나는 움직임이 끝나기를 기다린다
     const { x: edge, width: wide } = (await dialog.boundingBox())!;
     const search = (await dialog.getByRole("search").boundingBox())!;
-    expect(search).toMatchObject({ x: edge + 12, width: wide - 24, height: 56 });
-    // 구분은 연도 바로 옆에 선다
+    expect(search).toMatchObject({ x: edge + 12, width: wide - 24, height: 48 });
+    // 구분은 검색창과 왼쪽 끝이 같고, 연도는 그 바로 옆에 선다
     const origin = (await dialog.getByRole("group").boundingBox())!;
     const year = (await dialog.getByRole("button", { name: /연도 고르기$/ }).boundingBox())!;
-    expect(origin.x).toBeCloseTo(year.x + year.width + 4, 0);
+    expect(origin.x).toBe(search.x);
+    expect(year.x).toBeCloseTo(origin.x + origin.width + 4, 0);
     expect((await cover.boundingBox())!.x).toBe(edge + 16);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
