@@ -1155,7 +1155,12 @@ test("휴대폰에서 국내 · 외국을 눌러도 자판과 창이 그대로 �
   });
   const parts = () => Promise.all([dialog, query, originButton(page, "외국")].map((p) => p.boundingBox()));
   const before = await parts();
-  expect(before[2]!.height).toBeGreaterThanOrEqual(38);
+  // 보이는 높이는 32px 이어도 누르는 자리는 48px 이다
+  const touch = await originButton(page, "외국").evaluate((el) => {
+    const { width, height } = getComputedStyle(el, "::after");
+    return [parseFloat(width), parseFloat(height)];
+  });
+  for (const side of touch) expect(side).toBeGreaterThanOrEqual(48);
   await originButton(page, "외국").tap();
   await expect(results.first()).toContainText("Letters from the Winter of 1984");
   expect(await parts()).toEqual(before);

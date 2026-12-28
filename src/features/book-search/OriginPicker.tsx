@@ -23,8 +23,8 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
       ref={ref}
       role="group"
       aria-label={t("add.origin")}
-      // 연도 옆의 남는 폭을 채운다. 둘의 폭은 같고, 좁아서 이름이 들어가지 않을 때만 긴 쪽이 넓어진다
-      className="flex flex-1 rounded-full border border-input"
+      // 내용만큼만 차지하고 줄의 오른쪽 끝에 선다
+      className="ml-auto flex shrink-0 rounded-full border border-input"
     >
       {ORIGINS.map(([value, label], i) => {
         const selected = value === origin;
@@ -37,9 +37,9 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
             // 초점을 가져오지 않아 자판이 그대로 있다
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChange(value)}
-            // 좁은 휴대폰에서는 여백을 줄여 긴 이름도 한 줄에 둔다
+            // 보이는 높이는 테두리까지 32px, 누르는 자리는 48px. 좁은 휴대폰에서는 여백을 줄여 긴 이름도 한 줄에 둔다
             className={cn(
-              "flex min-h-[38px] min-w-max flex-1 touch-target touch-manipulation items-center justify-center gap-2 px-3 text-sm max-[371px]:gap-1 max-[371px]:px-2 font-medium -outline-offset-4",
+              "flex min-h-[30px] touch-target touch-manipulation items-center justify-center gap-1 px-2.5 text-[13px] whitespace-nowrap max-[371px]:px-2 font-medium -outline-offset-4",
               i === 0 ? "rounded-l-full" : "rounded-r-full border-l border-input",
               selected
                 ? "bg-tonal-active text-foreground"
@@ -47,7 +47,7 @@ export function OriginPicker({ ref, origin, onChange }: OriginPickerProps) {
             )}
           >
             {/* 고르지 않은 쪽도 자리를 비워 두어 글자가 움직이지 않는다 */}
-            <CheckIcon className={cn("size-[18px] shrink-0", !selected && "invisible")} />
+            <CheckIcon className={cn("size-[16px] shrink-0", !selected && "invisible")} />
             {t(label)}
           </button>
         );

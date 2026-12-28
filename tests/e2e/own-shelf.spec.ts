@@ -124,7 +124,7 @@ test("로그인하지 않고 기록부나 툴바를 누르면 로그인 화면�
   await expect(shelfBox(page)).toBeVisible();
 });
 
-test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바, 프로필 메뉴로 내 기록부에 간다", async ({
+test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바로 내 기록부에 간다. 프로필 메뉴에는 없다", async ({
   page,
 }) => {
   await actAs(page, "demo-reader-0");
@@ -133,10 +133,6 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바, �
     () => page.locator("main").getByRole("link", { name: "내 기록부" }).click(),
     () => tab(page, "기록부").click(),
     () => tab(page, "내 서재").click(),
-    async () => {
-      await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-      await page.getByRole("menuitem", { name: "내 기록부" }).click();
-    },
   ];
   for (const go of ways) {
     await page.goto(`/s/${THEIRS}`);
@@ -147,6 +143,15 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바, �
     await expect(missing).toBeHidden();
     await expect(page.locator("[role=listbox]:visible, [data-library]:visible")).toHaveCount(1);
   }
+  for (const at of [`/s/${THEIRS}`, "/support", "/support/00000000-0000-4000-8000-0000000000a1"]) {
+    await page.goto(at);
+    await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
+    await expect(page.getByRole("menuitem").first()).toHaveText("내 정보");
+    await expect(page.getByRole("menuitem")).toHaveCount(6);
+  }
+  await page.keyboard.press("Escape");
+  await tab(page, "기록부").click();
+  await expect(page).toHaveURL(/\/s\/dem2reader/);
 });
 
 /** 화면에 남은 앞사람의 책장을 매 프레임 찾는다. 문서를 새로 받아도 이어진다 */

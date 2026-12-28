@@ -14,7 +14,6 @@ const ICONS = {
   arrow_back: {},
   arrow_drop_down: {},
   award_star: { fill: true },
-  bookmark: {},
   cancel: { fill: true },
   chat: {},
   check: {},
