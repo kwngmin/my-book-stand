@@ -41,18 +41,22 @@ export function useMenuOrSheet(onOpenSheet?: () => void) {
     [],
   );
 
-  const trigger = phone && {
-    "aria-haspopup": "dialog" as const,
-    "aria-expanded": open,
-    onPointerDown: skipMenu,
-    onMouseDown: skipMenu,
-    onKeyDown: skipMenu,
-    onKeyUp: skipMenu,
-    onClick: (event: MenuEvent) => {
-      skipMenu(event);
-      onOpenSheet?.();
-      setOpen(true);
-    },
+  const trigger = {
+    // 스크립트가 붙기 전에 누른 것은 붙은 뒤에 연다. 메뉴인지 시트인지는 그때의 phone 이 정한다
+    onEarlyPress: () => setOpen(true),
+    ...(phone && {
+      "aria-haspopup": "dialog" as const,
+      "aria-expanded": open,
+      onPointerDown: skipMenu,
+      onMouseDown: skipMenu,
+      onKeyDown: skipMenu,
+      onKeyUp: skipMenu,
+      onClick: (event: MenuEvent) => {
+        skipMenu(event);
+        onOpenSheet?.();
+        setOpen(true);
+      },
+    }),
   };
   const menu = { actionsRef, open: open && !phone, onOpenChange: (next: boolean) => !phone && setOpen(next) };
   return { phone, open, setOpen, trigger, menu };

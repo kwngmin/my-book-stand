@@ -23,7 +23,7 @@ const speak = (page: Page, lang: string) =>
 /** 화면의 글과 상관없이 로그인한다 */
 async function signIn(page: Page, query = "") {
   await page.goto("/login");
-  await page.locator("form button").click();
+  await page.locator("main form button").click();
   await page.waitForURL(/\/s\//);
   if (query) await page.goto(new URL(page.url()).pathname + query);
   await expect(page.getByRole("option").first()).toBeVisible();
@@ -253,7 +253,7 @@ for (const [name, options] of [
     );
     await expect(page).toHaveURL(/\/login\?bye=1$/);
     // 로그인한 뒤에도 고른 언어다
-    await page.locator("form button").click();
+    await page.locator("main form button").click();
     await page.waitForURL(/\/s\//);
     await expect(page.getByRole("link", { name: "マイ書斎" })).toBeVisible();
     await context.close();
