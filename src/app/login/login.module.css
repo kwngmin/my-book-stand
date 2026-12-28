@@ -179,8 +179,8 @@
 .badge {
   padding-inline: 8px;
   border-radius: 10px;
-  background: var(--accent);
-  color: var(--foreground);
+  background: var(--secondary-container);
+  color: var(--secondary-container-foreground);
   font-size: 0.75rem;
   line-height: 1.25rem;
   white-space: nowrap;

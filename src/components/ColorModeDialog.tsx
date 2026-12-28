@@ -78,7 +78,7 @@ function Choices({ onSave }: { onSave: (mode: ColorMode) => void }) {
         {COLOR_MODES.map((mode) => (
           <label
             key={mode}
-            className="flex min-h-12 cursor-pointer touch-manipulation items-center gap-4 px-4 py-2 text-base -outline-offset-2 outline-gold select-none hover:bg-accent active:bg-accent has-checked:font-semibold has-focus-visible:outline-2 phone:px-5"
+            className="flex min-h-12 cursor-pointer touch-manipulation items-center gap-4 px-4 py-2 text-base -outline-offset-2 outline-focus select-none hover:bg-accent active:bg-accent has-checked:font-semibold has-focus-visible:outline-(length:--focus-width) phone:px-5"
           >
             {/* 테두리와 점은 색이 아니라 모양으로도 고른 것을 알린다 */}
             <input

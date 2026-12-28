@@ -41,7 +41,7 @@ function Stats({ item }: { item: RankItem }) {
         <span className="flex items-center">
           <span className="mx-[4px] text-muted-foreground max-[371px]:mx-[2px]">·</span>
           <span className="flex items-center gap-[3px]">
-            <StarIcon filled className="text-star" />
+            <StarIcon filled className="star-on" />
             {rating}
           </span>
         </span>
@@ -105,7 +105,11 @@ export function TopCard({ item }: { item: RankItem }) {
       <StandingCover book={item.book} />
       <Medal rank={item.rank} />
       <div className={topText}>
-        <Place id={`${id}-place`} rank={item.rank} className="bg-foreground/10" />
+        <Place
+          id={`${id}-place`}
+          rank={item.rank}
+          className={cn("bg-foreground/10", first && "light:bg-primary light:text-primary-foreground")}
+        />
         <h2
           id={`${id}-title`}
           lang={langOf(item.book)}

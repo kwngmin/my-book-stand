@@ -212,7 +212,7 @@ function NicknameForm({
         // 좁은 화면에서도 한 줄에 들어가 창의 높이가 바뀌지 않는다
         className={cn(
           "min-h-5 max-[371px]:text-xs max-[371px]:leading-5",
-          result?.ok === false ? "text-destructive" : "text-gold",
+          result?.ok === false ? "text-destructive" : "text-tertiary",
         )}
       >
         {result?.message}

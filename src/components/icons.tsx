@@ -7,8 +7,8 @@ interface Shape {
   filled?: string;
 }
 
-/** 아이콘 바로 뒤의 바탕. 화면과 같은 밝기, 글자색으로 칠해 화면과 반대인 것, 두 테마에서 모두 밝은 금박 */
-type Ground = "page" | "inverse" | "foil";
+/** 아이콘 바로 뒤의 바탕. 화면과 같은 밝기(page), 화면과 반대인 것(inverse: 주 버튼, 툴바의 고른 화면), 두 테마에서 모두 밝은 것(bright: 책 추가) */
+type Ground = "page" | "inverse" | "bright";
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
   /** 고른 것은 채운 모양으로 그린다(채운 모양이 있는 아이콘만) */
@@ -17,13 +17,13 @@ export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
 };
 
 /**
- * 어두운 바탕에는 얇은 도형, 밝은 바탕에는 굵은 도형. 크기는 같다.
+ * 어두운 바탕에는 얇은 도형, 밝은 바탕에는 보통 굵기의 도형. 크기는 같다.
  * 테마는 CSS 가 정하므로(globals.css 의 light) 둘 다 그려 두고 하나만 보인다
  */
 const shown: Record<Ground, { dark: string; light: string }> = {
   page: { dark: "light:hidden", light: "hidden light:inline" },
   inverse: { dark: "hidden light:inline", light: "light:hidden" },
-  foil: { dark: "", light: "inline" },
+  bright: { dark: "", light: "inline" },
 };
 
 const symbol = (shapes: { dark: Shape; light: Shape }) =>
@@ -36,7 +36,7 @@ const symbol = (shapes: { dark: Shape; light: Shape }) =>
           <path d={dark} />
         ) : (
           <>
-            {ground !== "foil" && <path className={shown[ground].dark} d={dark} />}
+            {ground !== "bright" && <path className={shown[ground].dark} d={dark} />}
             <path className={shown[ground].light} d={light} />
           </>
         )}

@@ -424,15 +424,17 @@ test("주지 않은 별도 준 별과 같은 채운 모양이고, 색만 흐린 
     })),
   );
   expect(new Set(stars.map(({ shape }) => shape)).size).toBe(1);
-  const gold = await row.evaluate((el) => {
-    const probe = el.appendChild(document.createElement("i"));
-    probe.style.color = "var(--gold)";
-    const { color } = getComputedStyle(probe);
-    probe.remove();
-    return color;
-  });
-  const grey = "rgb(112, 112, 112)";
-  expect(stars.map(({ color }) => color)).toEqual([gold, gold, grey, grey, grey]);
+  const [on, off] = await row.evaluate((el) =>
+    ["var(--star-on)", "var(--star-off)"].map((value) => {
+      const probe = el.appendChild(document.createElement("i"));
+      probe.style.color = value;
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }),
+  );
+  expect(on).not.toBe(off);
+  expect(stars.map(({ color }) => color)).toEqual([on, on, off, off, off]);
 });
 
 test("가득 찬 연도에는 서버가 거절한다", async ({ page }) => {
