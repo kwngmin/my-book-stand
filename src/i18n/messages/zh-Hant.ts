@@ -236,7 +236,7 @@ export const zhHant: Messages = {
 
   "account.private": "暱稱和註冊日期只有自己看得到",
   "account.joined": "註冊日期",
-  "account.provider": "快速登入",
+  "account.provider": "登入",
   "account.provider.kakao": "Kakao",
   "account.provider.naver": "NAVER",
   "account.provider.google": "Google",

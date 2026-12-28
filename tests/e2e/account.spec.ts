@@ -54,8 +54,8 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
   await open();
   const dialog = page.getByRole("dialog", { name: "내 정보" });
   await expect(dialog.getByText(/^\d{4}년 \d+월 \d+일$/)).toBeVisible();
-  // 선 위에는 닉네임 · 간편 로그인 · 가입일, 아래에는 탈퇴하기만 있다
-  await expect(dialog.locator("dl > div")).toHaveText([/^간편 로그인카카오$/, /^가입일\d{4}년/]);
+  // 선 위에는 닉네임 · 로그인 · 가입일, 아래에는 탈퇴하기만 있다
+  await expect(dialog.locator("dl > div")).toHaveText([/^로그인카카오$/, /^가입일\d{4}년/]);
   await expect(dialog.locator(".border-t")).toHaveText("탈퇴하기");
   await expect(dialog.getByRole("button", { name: "닉네임 변경하기" })).toHaveText("변경하기");
   const input = dialog.getByLabel("닉네임", { exact: true });
@@ -164,7 +164,7 @@ test("내 정보는 서버를 기다리지 않고, 연결이 끊겨도 첫 프�
   const first = await page.evaluate(() => (window as unknown as { first: unknown[] }).first);
   expect(first).toEqual([
     "책 읽는 고양이",
-    expect.stringMatching(/^간편 로그인카카오가입일\d{4}년 \d+월 \d+일$/),
+    expect.stringMatching(/^로그인카카오가입일\d{4}년 \d+월 \d+일$/),
     0,
   ]);
   expect(asked).toBe(0);
@@ -259,4 +259,59 @@ test("로그아웃하고 다른 계정으로 들어오면 앞사람의 닉네임
   await page.waitForTimeout(300);
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.join()).not.toContain("책 읽는 고양이");
+});
+
+test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언어와 좁은 화면, 큰 글자에서도 겹치거나 잘리지 않는다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-reader-1");
+  for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
+    await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+    await page.setViewportSize({ width: 280, height: 653 });
+    await page.goto("/support");
+    await page.waitForLoadState("networkidle");
+    await page.locator("header button").nth(1).click();
+    await page.locator("[role=dialog] li button").first().click();
+    await expect(page.locator("#nickname")).toBeVisible();
+    await page.waitForTimeout(300); // 창이 커지는 움직임이 끝난 뒤에 잰다
+    for (const [width, size] of [
+      [280, "100%"],
+      [280, "200%"],
+      [390, "100%"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 653 });
+      const rows = await page.locator("dl").evaluate((dl, size) => {
+        document.documentElement.style.fontSize = size;
+        const area = dl.getBoundingClientRect();
+        return [...dl.children].map((row) => {
+          const [dt, dd] = [...row.children].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return range.getBoundingClientRect();
+          });
+          const line = parseFloat(getComputedStyle(row.children[1]!).lineHeight);
+          const icon = row.querySelector("[aria-hidden]")?.getBoundingClientRect();
+          return {
+            label: dt!.right,
+            value: dd!.left,
+            end: dd!.right,
+            max: area.right,
+            icon,
+            line,
+            row: row.children[1]!.clientHeight,
+          };
+        });
+      }, size);
+      const where = `${lang} ${width} ${size}`;
+      expect(rows, where).toHaveLength(2);
+      const [login, joined] = rows as [(typeof rows)[0], (typeof rows)[0]];
+      expect(login.value, where).toBeCloseTo(joined.value, 0);
+      expect(login.icon!.left, where).toBeCloseTo(login.value, 0);
+      expect(login.row, where).toBeCloseTo(login.line, 0);
+      for (const { label, value, end, max } of rows) {
+        expect(value - label, where).toBeGreaterThanOrEqual(15);
+        expect(end, where).toBeLessThanOrEqual(max + 0.5);
+      }
+    }
+  }
 });

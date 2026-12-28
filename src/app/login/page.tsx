@@ -124,7 +124,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 function KakaoLabel() {
   return (
     <>
-      <KakaoSymbol className="absolute top-1/2 left-[20px] -translate-y-1/2" />
+      <KakaoSymbol className="absolute h-[18px]! top-1/2 left-[20px] -translate-y-1/2" />
       <T k="login.kakao" />
     </>
   );

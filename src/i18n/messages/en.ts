@@ -254,7 +254,7 @@ export const en: Messages = {
 
   "account.private": "Only you can see your nickname and join date",
   "account.joined": "Joined",
-  "account.provider": "Social login",
+  "account.provider": "Login",
   "account.provider.kakao": "Kakao",
   "account.provider.naver": "Naver",
   "account.provider.google": "Google",

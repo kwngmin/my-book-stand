@@ -241,7 +241,7 @@ export const ko = {
 
   "account.private": "닉네임과 가입일은 나에게만 보입니다",
   "account.joined": "가입일",
-  "account.provider": "간편 로그인",
+  "account.provider": "로그인",
   "account.provider.kakao": "카카오",
   "account.provider.naver": "네이버",
   "account.provider.google": "Google",

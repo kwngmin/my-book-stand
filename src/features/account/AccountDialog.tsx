@@ -17,9 +17,10 @@ import { useLocale, useT } from "@/i18n/client";
 import { NICKNAME_EXAMPLES } from "@/i18n/messages/nickname-examples";
 import { cn } from "@/lib/utils";
 import { changeNickname, deleteAccount } from "./actions";
+import { KakaoSymbol } from "./KakaoSymbol";
 import type { MenuViewer } from "./ProfileMenu";
 
-/** 내 정보: 닉네임 변경, 간편 로그인, 가입일. 탈퇴는 선 아래에 따로 둔다 */
+/** 내 정보: 닉네임 변경, 로그인, 가입일. 탈퇴는 선 아래에 따로 둔다 */
 export function AccountDialog({
   viewer,
   open,
@@ -63,14 +64,18 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
     <>
       <div className="grid gap-2">
         <NicknameForm shelfId={viewer.publicId} saved={viewer.nickname ?? ""} onRenamed={onRenamed} />
-        <dl>
+        {/* 이름표 칸은 가장 긴 이름표만큼이라, 값은 모두 같은 세로선에서 시작한다 */}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3">
           {viewer.provider && (
-            <div className="mb-3 flex justify-between gap-4">
+            <div className="contents">
               <dt className="text-muted-foreground">{t("account.provider")}</dt>
-              <dd>{t(`account.provider.${viewer.provider}`)}</dd>
+              <dd className="flex items-center gap-1.5">
+                {viewer.provider === "kakao" && <KakaoMark />}
+                {t(`account.provider.${viewer.provider}`)}
+              </dd>
             </div>
           )}
-          <div className="flex justify-between gap-4">
+          <div className="contents">
             <dt className="text-muted-foreground">{t("account.joined")}</dt>
             <dd className="tabular-nums">{joinedOn}</dd>
           </div>
@@ -82,6 +87,13 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
     </>
   );
 }
+
+/** 로그인 버튼과 같은 노랑 바탕에 검은 말풍선. 글자 한 줄보다 낮아 줄의 높이가 바뀌지 않는다 */
+const KakaoMark = () => (
+  <span aria-hidden className="grid size-[1.3em] shrink-0 place-items-center rounded-[5px] bg-[#FEE500]">
+    <KakaoSymbol className="h-[0.8em]!" />
+  </span>
+);
 
 function NicknameForm({
   shelfId,
