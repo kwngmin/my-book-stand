@@ -2,6 +2,7 @@
 
 import { useLayoutEffect } from "react";
 import { announceViewer, myShelf } from "./my-shelf";
+import { endSplash } from "./entry";
 
 /**
  * 로그인하지 않은 사람의 화면에 둔다. 로그아웃하거나 탈퇴하고 왔으면 떠난 책장이 가려진 채 남아 있어
@@ -10,6 +11,7 @@ import { announceViewer, myShelf } from "./my-shelf";
 export function ForgetShelf() {
   useLayoutEffect(() => {
     announceViewer(null);
+    endSplash(); // 로그인 쿠키는 있었지만 쓸 수 없는 것이었다
     if (myShelf()) window.location.reload();
   }, []);
   return null;

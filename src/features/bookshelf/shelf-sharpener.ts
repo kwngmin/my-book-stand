@@ -38,6 +38,7 @@ export class ShelfSharpener {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private run: AbortController | null = null;
   private held = false;
+  private waiters: { done: () => boolean; resolve: () => void }[] = [];
 
   constructor(private readonly host: Host) {}
 
@@ -63,6 +64,13 @@ export class ShelfSharpener {
     this.update();
   }
 
+  /** 펼친 책의 표지를(all 이면 옆 책의 것까지) 받아 겹쳤거나 받지 못한 것이 정해질 때까지 기다린다 */
+  loaded(all: boolean) {
+    const done = () => (all ? !this.covers.isBusy : this.covers.isFirstDone);
+    if (done()) return Promise.resolve();
+    return new Promise<void>((resolve) => this.waiters.push({ done, resolve }));
+  }
+
   /** 다 받은 표지를 겹치고, 필요 없어진 표지를 걷는다 */
   update() {
     if (this.held) return;
@@ -72,6 +80,11 @@ export class ShelfSharpener {
       this.layers.delete(id);
     }
     for (const target of this.targets) this.overlay(target);
+    this.waiters = this.waiters.filter(({ done, resolve }) => {
+      if (!done()) return true;
+      resolve();
+      return false;
+    });
     if (this.covers.isBusy) return;
     if (this.titles.length && document.readyState === "complete") {
       loadTitleFont(this.titles);

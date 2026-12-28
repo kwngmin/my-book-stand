@@ -40,6 +40,8 @@ export interface CoverFlowHandle {
   step: (by: 1 | -1) => void;
   /** 곧 펼칠 책의 표지를 미리 받는다 */
   preload: (id: string, coverUrl: string) => void;
+  /** 지금 보이는 책들의 그림을 받아 해독해 둔다 */
+  prepareImages: () => Promise<void>;
   /** 움직임이 멎을 때까지 기다린다 */
   whenIdle: () => Promise<void>;
   /** 펼친 책의 표지와 그 자리. 펼쳐져 있지 않으면 null */
@@ -145,6 +147,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
       goTo: (id) => controller.goTo(id),
       step: (by) => controller.stepBy(by),
       preload: (id, url) => controller.preload(id, url),
+      prepareImages: () => controller.prepareImages(),
       whenIdle: () => controller.whenIdle(),
       coverOf: (id) => controller.restingCover(id),
       holdImages: (held) => controller.holdImages(held),

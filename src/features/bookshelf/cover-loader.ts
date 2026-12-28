@@ -80,6 +80,12 @@ export class CoverLoader {
     return this.wanted.includes(url);
   }
 
+  /** 가장 먼저 받을 표지(펼친 책)가 왔거나 받지 못한 것이 정해졌는지 */
+  get isFirstDone() {
+    const [first] = this.wanted;
+    return first === undefined || this.entries.get(first)?.done === true;
+  }
+
   get isBusy() {
     return this.wanted.some((url) => !this.entries.get(url)?.done);
   }

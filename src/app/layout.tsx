@@ -4,8 +4,10 @@ import { Suspense, type ReactNode } from "react";
 import { barColor, DEFAULT_MODE, isColorMode, MODE_COOKIE, schemeOf } from "@/components/color-mode";
 import { ColorModeWatch } from "@/components/ColorModeWatch";
 import { PressFeedback } from "@/components/PressFeedback";
+import { Splash } from "@/components/Splash";
 import { I18nProvider } from "@/i18n/client";
 import { getLocale, getMessages, getT } from "@/i18n/server";
+import { hasLoginCookie } from "@/lib/auth/login-cookie";
 import { TITLE_FONT_CSS } from "@/lib/fonts";
 import "./globals.css";
 
@@ -37,7 +39,8 @@ async function Document({ children }: { children: ReactNode }) {
   const chosen = jar.get(MODE_COOKIE)?.value;
   const mode = isColorMode(chosen) ? chosen : DEFAULT_MODE;
   return (
-    <html lang={locale} data-theme={mode}>
+    // data-splash 는 Splash 의 스크립트가 붙기 전에 적는다
+    <html lang={locale} data-theme={mode} suppressHydrationWarning>
       <head>
         {/* viewport 에 두면 화면을 옮길 때마다 미리 받아 둔 옛 값으로 되돌아간다. 바꾸는 것은 color-mode.ts 가 한다 */}
         <meta name="color-scheme" content={schemeOf(mode)} />
@@ -45,6 +48,8 @@ async function Document({ children }: { children: ReactNode }) {
         <meta name="theme-color" media="(prefers-color-scheme: light)" content={barColor(mode, "light")} />
       </head>
       <body>
+        {/* 로그인하지 않은 사람의 화면에는 미리 준비할 것이 없다 */}
+        {hasLoginCookie(jar.getAll()) && <Splash />}
         <I18nProvider locale={locale} messages={messages}>
           {children}
         </I18nProvider>

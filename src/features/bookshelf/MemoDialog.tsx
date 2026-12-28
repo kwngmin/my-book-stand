@@ -48,6 +48,8 @@ interface MemoDialogProps {
   /** 창이 생기고(뒤집히기 직전) 없어질 때(다 닫힌 뒤) */
   onMounted: (mounted: boolean) => void;
   onSaved: (target: MemoTarget, memo: string | null) => void;
+  /** 보이지 않게 한 번 열어 보는 것이다(MemoRehearsal.tsx). 초점과 주소의 기록, 뒤의 화면을 건드리지 않는다 */
+  rehearsal?: boolean;
 }
 
 interface FlippingCoverProps {
@@ -132,12 +134,13 @@ export function MemoDialog({
   onClose,
   onMounted,
   onSaved,
+  rehearsal = false,
 }: MemoDialogProps) {
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   // 닫히는 동안에도 책 이름과 글을 그대로 둔다
   const [shown, setShown] = useState(target);
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(rehearsal);
   const [ready, setReady] = useState(false);
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
@@ -172,6 +175,7 @@ export function MemoDialog({
    * (책 꽂기의 autoFocus 와 같다) 움직임이 끝나기를 기다리지 않는다. 닫기 시작할 때 창으로 옮겨 자판을 내린다
    */
   const moveFocus = (opening: boolean) => {
+    if (rehearsal) return;
     typing.current = false;
     (opening ? fieldRef : popupRef).current?.focus({ preventScroll: true });
   };
@@ -227,7 +231,7 @@ export function MemoDialog({
     }
     return false;
   };
-  useBackToClose(target !== null, mounted, () => target === null || requestClose());
+  useBackToClose(target !== null && !rehearsal, mounted, () => target === null || requestClose());
 
   /** 닫히는 중에 책을 다시 누르면 그 자리에서 도로 열린다 */
   const reopen = () => {
@@ -237,6 +241,7 @@ export function MemoDialog({
   return (
     <Dialog
       open={mounted}
+      modal={!rehearsal}
       // 바깥(막)을 누른 것은 아래에서 가려 듣는다
       disablePointerDismissal
       onOpenChange={(open) => {
@@ -248,8 +253,13 @@ export function MemoDialog({
           ref={attach}
           // 초점은 moveFocus 가 옮긴다
           initialFocus={false}
-          finalFocus={shelfOf}
-          className={cn(styles.popup, "text-sm text-popover-foreground")}
+          finalFocus={rehearsal ? false : shelfOf}
+          className={cn(
+            styles.popup,
+            "text-sm text-popover-foreground",
+            rehearsal && "pointer-events-none opacity-0! *:pointer-events-none",
+          )}
+          {...(rehearsal && { role: "presentation", "aria-hidden": true, inert: true, "data-rehearsal": "" })}
           onMouseDown={(event) => {
             // 뒤집히는 동안 화면을 또 눌러도 초점과 자판을 잃지 않는다
             if (target && !ready) event.preventDefault();
