@@ -88,11 +88,12 @@ function MyInfo({ viewer, onRenamed }: { viewer: MenuViewer; onRenamed: (nicknam
   );
 }
 
-/** 로그인 버튼과 같은 노랑 바탕에 검은 말풍선. 높이가 글자 한 줄과 같아 줄의 높이가 바뀌지 않는다 */
+/**
+ * 로그인 버튼과 같은 노랑 바탕에 검은 말풍선. 높이가 글자 한 줄과 같아 줄의 높이가 바뀌지 않는다.
+ * 바탕을 따로 두면 둘이 저마다 화소에 맞춰져 말풍선이 한쪽으로 치우친다
+ */
 const KakaoMark = () => (
-  <span aria-hidden className="grid size-[1lh] shrink-0 place-items-center rounded-[6px] bg-[#FEE500]">
-    <KakaoSymbol className="h-[0.65lh]!" />
-  </span>
+  <KakaoSymbol viewBox="8 8.5 32 32" className="h-[1lh]! shrink-0 rounded-[6px] bg-[#FEE500]" />
 );
 
 function NicknameForm({
