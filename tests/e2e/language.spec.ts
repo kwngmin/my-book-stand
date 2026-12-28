@@ -201,7 +201,7 @@ test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류
   await page.getByRole("searchbox").fill("변신 4");
   await page.keyboard.press("Enter");
   await page.getByRole("list", { name: "Search results" }).getByRole("button").first().click();
-  await page.getByRole("button", { name: "Add 1 book to 2026" }).click();
+  await page.getByRole("group", { name: "Add 1 book to 2026" }).getByRole("button").last().click();
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
     "You can't add more books to 2026 (up to 100 books)",
   );

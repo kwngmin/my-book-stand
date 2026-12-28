@@ -166,6 +166,7 @@ export const ja: Messages = {
   "add.tryForeign": "韓国以外で出版された本を探す",
   "add.nothing": "本が見つかりません。別の検索語でお試しください",
   "add.results": "検索結果",
+  "add.count": "{count}冊追加",
   "add.many": "{year}年に{count}冊追加",
   "add.done": "{year}年に{count}冊追加しました",
   "add.skipped": "。{count}冊はスキップしました",

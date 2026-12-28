@@ -5,7 +5,7 @@ import type { ComponentProps, RefObject } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { CheckIcon } from "@/components/icons";
 import { StoreLinks } from "@/components/StoreLinks";
-import { YearSelect } from "@/components/YearSelect";
+import { addHalf, YearSplitButton } from "@/components/YearSplitButton";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
@@ -34,18 +34,6 @@ interface RankBookDialogProps {
   onAdd: () => void;
   signedIn: boolean;
 }
-
-/**
- * Material 3 의 split button 처럼 둘 사이를 2px 띄우고, 바깥 모서리는 둥글게, 맞닿는 모서리는 4px 로 둔다.
- * 마우스를 올리거나 누르면 12px, 목록이 열려 있으면 연도 쪽이 다 둥글어진다.
- * 바깥 모서리를 9999px 로 쓰면 CSS 가 네 모서리를 함께 줄여 안쪽의 4px 이 사라지므로 높이의 절반을 쓴다
- */
-const half =
-  "relative h-auto min-h-[48px] py-2 text-base whitespace-normal focus-visible:z-10 active:not-aria-[haspopup]:translate-y-0";
-const yearHalf =
-  "rounded-l-[24px] rounded-r-[4px] pr-[36px] pl-[20px] tabular-nums whitespace-nowrap active:rounded-r-[12px] aria-expanded:rounded-r-[24px] pointer-fine:hover:not-aria-expanded:rounded-r-[12px]";
-const addHalf =
-  "min-w-0 flex-1 gap-2 rounded-l-[4px] rounded-r-[24px] px-[16px] active:rounded-l-[12px] pointer-fine:hover:rounded-l-[12px]";
 
 /** 추가한 연도. 다크에서는 tonal 과 같은 색이다 */
 const addedTint =
@@ -132,26 +120,22 @@ function RankBook({
         </div>
       </SheetHead>
       <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-1">
-        <div role="group" aria-label={t("awards.add", { year })} className="flex gap-[2px]">
-          <YearSelect
-            years={years}
-            selected={year}
-            notes={Object.fromEntries(years.map((each) => [each, settledIn(statuses[each])]))}
-            visible={open}
-            // 저장하는 동안에는 바꾸지 않는다. 실패하면 그 연도에서 알린다
-            disabled={saving}
-            stacked
-            look={{
-              button: cn(buttonVariants({ variant }), half, yearHalf, tint),
-              arrow: "right-[10px] size-[24px]",
-              align: 0,
-            }}
-            onSelect={onYear}
-          />
+        <YearSplitButton
+          label={t("awards.add", { year })}
+          variant={variant}
+          yearClassName={tint || undefined}
+          years={years}
+          selected={year}
+          notes={Object.fromEntries(years.map((each) => [each, settledIn(statuses[each])]))}
+          visible={open}
+          // 저장하는 동안에는 바꾸지 않는다. 실패하면 그 연도에서 알린다
+          disabled={saving}
+          onSelect={onYear}
+        >
           {signedIn ? (
             <Button
               variant={variant}
-              className={cn(half, addHalf, tint, "aria-disabled:pointer-events-none", saving && "opacity-50")}
+              className={cn(addHalf, tint, "aria-disabled:pointer-events-none", saving && "opacity-50")}
               // 꺼진 동안에도 초점을 잃지 않는다
               focusableWhenDisabled
               disabled={done !== ""}
@@ -164,11 +148,11 @@ function RankBook({
               </span>
             </Button>
           ) : (
-            <Link href="/login" className={cn(buttonVariants(), half, addHalf)}>
+            <Link href="/login" className={cn(buttonVariants(), addHalf)}>
               {t("awards.addHere")}
             </Link>
           )}
-        </div>
+        </YearSplitButton>
         <p role="status" className="sr-only">
           {done}
         </p>

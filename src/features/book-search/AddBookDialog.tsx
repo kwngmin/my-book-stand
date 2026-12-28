@@ -5,8 +5,7 @@ import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
-import { yearPill } from "@/components/YearPill";
-import { YearSelect } from "@/components/YearSelect";
+import { addHalf, YearSplitButton } from "@/components/YearSplitButton";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addBooks, type AddedBooks } from "@/features/bookshelf/actions";
@@ -31,15 +30,6 @@ interface AddBookDialogProps {
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
-/** 연도 버튼. 글자는 제목과 같은 16px 에서 시작한다 */
-const YEAR_LOOK = {
-  button: cn(
-    yearPill,
-    "touch-target -ml-[11px] h-[40px] shrink-0 pr-[34px] pl-[14px] text-base font-semibold focus-inset",
-  ),
-  arrow: "right-[9px] size-[20px]",
-  align: 15,
-};
 /** 검색창 안 양 끝의 버튼 */
 const searchButton =
   "relative grid size-[48px] shrink-0 touch-manipulation place-items-center rounded-full state-circle text-muted-foreground -outline-offset-4";
@@ -132,20 +122,8 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       {/* 검색창은 Material 3 처럼 창의 끝에서 12px 을 비운다. 가로로 든 휴대폰은 낮으므로 제목 아래를 한 줄에 둔다 */}
       <div className="-mx-1 grid shrink-0 grid-cols-1 items-center gap-3 [@media(max-height:480px)_and_(min-width:540px)]:grid-cols-[minmax(auto,1fr)_minmax(0,1fr)]">
-        {/* 연도는 왼쪽 끝, 국내/외국은 검색창과 같은 오른쪽 끝에 선다 */}
-        <div className="flex min-w-0 items-center justify-between gap-1">
-          <YearSelect
-            years={openYears(currentYear(), counts, initialYear)}
-            selected={year}
-            counts={counts}
-            disabled={adding}
-            stacked
-            look={YEAR_LOOK}
-            onSelect={(next) => {
-              setYear(next);
-              setMessage("");
-            }}
-          />
+        {/* 국내/외국은 검색창과 같은 오른쪽 끝에 선다 */}
+        <div className="flex min-w-0 items-center justify-end">
           <OriginPicker
             ref={originsRef}
             origin={origin}
@@ -286,13 +264,22 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
 
       {picked.length > 0 && (
         <div className="border-t pt-4">
-          <Button
-            className="h-auto min-h-[48px] w-full py-2 text-base whitespace-normal"
-            onClick={add}
-            busy={adding}
+          {/* 고른 책을 모두 빼면 사라지지만 고른 연도는 창을 닫을 때까지 남는다 */}
+          <YearSplitButton
+            label={t("add.many", { year, count: picked.length })}
+            years={openYears(currentYear(), counts, initialYear)}
+            selected={year}
+            counts={counts}
+            disabled={adding}
+            onSelect={(next) => {
+              setYear(next);
+              setMessage("");
+            }}
           >
-            {t("add.many", { year, count: picked.length })}
-          </Button>
+            <Button className={addHalf} onClick={add} busy={adding}>
+              {t("add.count", { count: picked.length })}
+            </Button>
+          </YearSplitButton>
         </div>
       )}
       <SourceNote demo={demo} />

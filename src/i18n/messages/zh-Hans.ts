@@ -164,6 +164,7 @@ export const zhHans: Messages = {
   "add.tryForeign": "查找韩国以外出版的图书",
   "add.nothing": "没有找到图书，换个搜索词试试",
   "add.results": "搜索结果",
+  "add.count": "添加 {count} 本",
   "add.many": "添加 {count} 本到{year}年",
   "add.done": "已添加 {count} 本到{year}年",
   "add.skipped": "，跳过了 {count} 本",

@@ -1795,7 +1795,8 @@ test("연도를 바꾸는 중에 창을 열어도 고른 연도에 꽂는다", a
 test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮겨 가고, 내 서재와 순위는 그대로 있는다", async ({
   page,
 }) => {
-  await signIn(page);
+  // 다른 시험과 검색 횟수를 나눠 쓰지 않게 따로 로그인한다
+  await signInAs(page, "demo-reader-12");
   const add = page.getByRole("button", { name: "책 추가", exact: true });
   const year = addYear(page);
   const dialog = page.getByRole("dialog");

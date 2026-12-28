@@ -11,6 +11,9 @@ async function openAndPick(page: Page) {
     .context()
     .addCookies([{ name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" }]);
   await page.goto("/rank");
+  return pickIn(page);
+}
+async function pickIn(page: Page) {
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "책 추가" });
   await dialog.getByRole("searchbox").fill("1984");
@@ -65,7 +68,15 @@ test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(year).toBeFocused();
   await expect(dialog.getByRole("searchbox")).toHaveValue("1984");
-  await expect(dialog.getByRole("button", { name: `${OLDEST}년에 1권 추가` })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: `${OLDEST}년에 1권 추가` })).toBeVisible();
+
+  // 고른 책을 다 빼면 버튼이 사라지지만, 다음에 고른 책도 고른 연도에 추가한다
+  const books = dialog.getByRole("list", { name: "검색 결과" }).getByRole("button");
+  await books.first().click();
+  await expect(year).toHaveCount(0);
+  await books.nth(1).click();
+  await expect(year).toHaveText(`${OLDEST}년`);
+  await expect(dialog.getByRole("button", { name: "1권 추가", exact: true })).toBeEnabled();
 });
 
 test("휴대폰의 책 추가 창에서 연도는 시트로 뜬다. 뒤로 가기 · Escape · 끌어내리기는 시트만 닫는다", async ({
@@ -117,7 +128,7 @@ test("휴대폰의 책 추가 창에서 연도는 시트로 뜬다. 뒤로 가�
   await closed();
   expect((await ring(page)).shown).toBe(false);
   await expect(dialog.getByRole("searchbox")).toHaveValue("1984");
-  await expect(dialog.getByRole("button", { name: `${currentYear - 1}년에 1권 추가` })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: `${currentYear - 1}년에 1권 추가` })).toBeVisible();
   await context.close();
 });
 
@@ -132,7 +143,7 @@ for (const colorScheme of ["light", "dark"] as const)
     const page = await context.newPage();
     await page.goto("/rank");
     await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), colorScheme);
-    await page.getByRole("button", { name: "책 추가", exact: true }).press("Enter");
+    await pickIn(page);
     const year = page.locator('[role=dialog] [aria-label$="연도 고르기"]');
     for (const button of [year, page.locator('main [aria-label$="연도 고르기"]')]) {
       await button.press("Enter");
@@ -143,10 +154,13 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(inSheet.gap).toBeGreaterThanOrEqual(3);
       await page.keyboard.press("Enter");
       await expect(button).toBeFocused();
-      const onButton = await ring(page);
-      expect(onButton.shown).toBe(true);
-      expect(onButton.gap).toBeGreaterThanOrEqual(3);
-      if (button === year) await page.keyboard.press("Escape");
+      if (button === year) {
+        await page.keyboard.press("Escape");
+      } else {
+        const onButton = await ring(page);
+        expect(onButton.shown).toBe(true);
+        expect(onButton.gap).toBeGreaterThanOrEqual(3);
+      }
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
     await context.close();
