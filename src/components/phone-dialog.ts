@@ -72,3 +72,44 @@ export function followVisibleArea(popup: HTMLDivElement | null) {
     view.removeEventListener("scroll", fit);
   };
 }
+
+/** 자판이 줄이는 높이는 이보다 크다(px). 주소창이 접히고 펴지는 것과 가른다 */
+const KEYBOARD_MIN = 100;
+/**
+ * 보이는 높이가 이만큼(ms) 그대로면 자판이 다 올라온 것으로 본다. 높이를 여러 번에 나눠 알리는 브라우저도 있고,
+ * 창은 알린 높이까지 100ms(DialogContent 의 duration-100) 걸려 줄어들므로 그보다 길어야 한다
+ */
+const KEYBOARD_QUIET = 150;
+/**
+ * 자판이 올라오지 않으면(하드웨어 자판, 막힌 자동 초점) 이만큼(ms)만 기다린다. 자판은 iOS 가 250ms(애플 포럼에 올라온
+ * keyboardWillShow 기록), Android 가 285ms(AOSP InsetsController 의 ANIMATION_DURATION_SYNC_IME_MS) 동안 올라오고,
+ * iOS Safari 는 주소창이 아래에 있으면 다 올라온 뒤에야 높이를 알린다(WebKit 버그 265578). 늦게 뜨는 몫까지 두 배쯤 둔다
+ */
+const KEYBOARD_LIMIT = 600;
+
+/** 화면을 다 쓰는 창이 자판에 맞춰 다 줄어든 뒤에 ready 를 부른다. 자판이 창을 줄이지 않는 기기에서는 바로 부른다 */
+export function afterKeyboard(ready: () => void) {
+  const view = window.visualViewport;
+  const shrinks = window.matchMedia(PHONE).matches && window.matchMedia("(pointer: coarse)").matches;
+  if (!view || !shrinks) {
+    ready();
+    return () => {};
+  }
+  const full = view.height;
+  const stop = () => {
+    clearTimeout(timer);
+    view.removeEventListener("resize", look);
+  };
+  const done = () => {
+    stop();
+    ready();
+  };
+  const look = () => {
+    if (full - view.height < KEYBOARD_MIN) return;
+    clearTimeout(timer);
+    timer = setTimeout(done, KEYBOARD_QUIET);
+  };
+  let timer = setTimeout(done, KEYBOARD_LIMIT);
+  view.addEventListener("resize", look);
+  return stop;
+}

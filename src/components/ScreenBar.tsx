@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   use,
@@ -44,13 +44,9 @@ export function SeenBy({ publicId }: { publicId: string | null }) {
 
 /** 독서기록부 · 내 서재 · 어워드 · 고객센터의 앱바. 공통 틀에 있어 화면이 바뀌어도 같은 버튼이 그대로 남는다 */
 export function ScreenBar({ viewer }: { viewer: MenuViewer | null }) {
-  const pathname = usePathname();
   const router = useRouter();
   const seenBy = use(SeenContext);
   const mine = viewer?.publicId ?? null;
-  const shelf = /^\/s\/([^/]+)/.exec(pathname)?.[1] ?? null;
-  // 어워드는 책장에서 이어진 화면이다. 툴바로 돌아간다
-  const here = pathname === "/rank" ? mine : shelf;
 
   useEffect(() => {
     if (seenBy !== undefined && seenBy !== mine) router.refresh();
@@ -58,7 +54,7 @@ export function ScreenBar({ viewer }: { viewer: MenuViewer | null }) {
 
   return (
     <AppBar>
-      <ProfileMenu key={mine} viewer={viewer} myShelfHref={mine && mine !== here ? `/s/${mine}` : null} />
+      <ProfileMenu key={mine} viewer={viewer} />
     </AppBar>
   );
 }

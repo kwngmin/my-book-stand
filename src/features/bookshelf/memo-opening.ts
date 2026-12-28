@@ -4,6 +4,8 @@
 // 세 가지 진행 정도(0 = 책장에 놓인 책, 1 = 메모)를 따로 움직인다. 되돌릴 때는 지금 정도를 읽어 거기서 새로 떠난다.
 // transform 과 opacity 만 쓰는 웹 애니메이션이라, 메모 화면을 그리느라 바쁜 동안에도 합성 스레드에서 이어진다.
 
+import { STEP_IN, STEP_OUT, stepParts } from "@/components/steps";
+
 /** 책장에 놓인 표지. 자리는 화면 기준(px) */
 export interface RestingCover {
   left: number;
@@ -33,10 +35,8 @@ export const OPENING: Record<Flip, Timing> = {
   /** 표지가 뒤집히는 것 */
   turn: { duration: 600, easing: "cubic-bezier(0.4, 0, 0.35, 1)" },
 };
-/** 메모의 내용이 차례로 나타나는 것. 표지가 거의 다 뒤집혔을 때(delay) 시작해 gap 만큼씩 늦게 뒤따른다 */
-export const STEP_IN = { delay: 420, gap: 110, duration: 220, easing: "ease-out" };
-/** 닫을 때는 함께 사라진다 */
-export const STEP_OUT: Timing = { duration: 90, easing: "ease-out" };
+/** 메모의 내용은 표지가 거의 다 뒤집혔을 때부터 나타난다(ms). 그 박자는 문의하기와 같다(components/steps.ts) */
+const STEPS_AFTER = 420;
 export const CLOSING: Record<Flip, Timing> = {
   grow: { duration: 480, easing: "cubic-bezier(0.45, 0, 0.15, 1)" },
   turn: { duration: 520, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
@@ -231,21 +231,17 @@ export class MemoOpening {
     ]);
     this.run("turn", target, lasts.turn, [[turner, (t) => ({ transform: this.tilt(t) })]]);
     STEPS.forEach((step, i) => {
-      const { delay, gap, ...timing } = STEP_IN;
+      const { gap, ...timing } = STEP_IN;
       // 도중에 되돌리면 앞의 움직임이 줄어든 만큼 기다리는 시간도 줄인다
-      const wait = delay * (1 - grow) + gap * i * (1 - this.at[step]);
+      const wait = STEPS_AFTER * (1 - grow) + gap * i * (1 - this.at[step]);
       this.run(
         step,
         target,
         target ? { ...timing, delay: wait } : STEP_OUT,
-        this.stepParts(i).map((element) => [element, (t) => ({ opacity: t })]),
+        stepParts(this.parts.page, i + 1).map((element) => [element, (t) => ({ opacity: t })]),
       );
     });
     this.settle();
-  }
-
-  private stepParts(i: number) {
-    return [...this.parts.page.querySelectorAll<HTMLElement>(`[data-step="${i + 1}"]`)];
   }
 
   private fade(target: 0 | 1) {
@@ -256,7 +252,9 @@ export class MemoOpening {
     this.rest();
     this.lift(null);
     shade.style.opacity = "1";
-    STEPS.forEach((_, i) => this.stepParts(i).forEach((element) => (element.style.opacity = "1")));
+    STEPS.forEach((_, i) =>
+      stepParts(this.parts.page, i + 1).forEach((element) => (element.style.opacity = "1")),
+    );
     this.run("fade", target, { duration: FADE_MS, easing: "ease" }, [[root, (t) => ({ opacity: t })]]);
     this.settle();
   }

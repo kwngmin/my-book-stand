@@ -48,7 +48,6 @@ export const AccountIcon = symbol(paths.account_circle);
 export const AddBookIcon = symbol(paths.add_2);
 export const AwardIcon = symbol(paths.award_star);
 export const BackIcon = symbol(paths.arrow_back);
-export const BookmarkIcon = symbol(paths.bookmark);
 export const CheckIcon = symbol(paths.check);
 export const ClearIcon = symbol(paths.cancel);
 export const ColorModeIcon = symbol(paths.contrast);

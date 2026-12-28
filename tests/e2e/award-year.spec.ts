@@ -192,7 +192,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
           close: edges(el.querySelector("[data-slot=dialog-close]")!),
           year: edges(el.querySelector("select")!),
           origins: origins.map(edges),
-          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight <= 40),
+          fits: origins.every((each) => each.scrollWidth <= each.clientWidth && each.offsetHeight <= 34),
           search: edges(search),
           clear: edges(clear),
           sameIcon:
@@ -208,6 +208,8 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       expect(origins[1]!.right).toBeLessThanOrEqual(dialog.right);
       expect((year.top + year.bottom) / 2).toBeCloseTo((origins[0]!.top + origins[0]!.bottom) / 2, 0);
       expect(year.bottom).toBeLessThanOrEqual(search.top);
+      // 줄의 오른쪽 끝에 맞춘다
+      expect(Math.abs(origins[1]!.right - search.right)).toBeLessThanOrEqual(1);
       expect(seen.fits).toBe(true);
       expect(clear.right - clear.left).toBeGreaterThanOrEqual(48);
       expect(clear.bottom - clear.top).toBeGreaterThanOrEqual(48);

@@ -10,7 +10,9 @@ import {
   type FormEvent,
   type RefObject,
 } from "react";
+import { CloseIcon } from "@/components/icons";
 import { followVisibleArea, phoneFullScreen, phoneSurface, usePhone } from "@/components/phone-dialog";
+import { playSteps } from "@/components/steps";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { memoLength, tidyMemo } from "@/features/bookshelf/memo";
 import { useBackToClose } from "@/features/bookshelf/use-back-to-close";
 import { useT } from "@/i18n/client";
@@ -67,6 +69,27 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
     field?.focus({ preventScroll: true });
   }, []);
   const trapRef = useRef<HTMLInputElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  /** 나타나던 것을 멈춘다 */
+  const stopSteps = useRef(() => {});
+  /** 창은 여는 것보다 한 박자 늦게 생기므로 생기는 순간부터 나타낸다 */
+  const attach = useCallback((popup: HTMLDivElement | null) => {
+    popupRef.current = popup;
+    if (!popup) return;
+    const unfollow = followVisibleArea(popup);
+    stopSteps.current = playSteps(popup, true);
+    return () => {
+      popupRef.current = null;
+      stopSteps.current();
+      unfollow?.();
+    };
+  }, []);
+  // 닫거나, 다 닫히기 전에 도로 열었다
+  useLayoutEffect(() => {
+    if (!popupRef.current) return;
+    stopSteps.current();
+    stopSteps.current = playSteps(popupRef.current, open);
+  }, [open]);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
@@ -138,16 +161,24 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
       onOpenChangeComplete={(opened) => !opened && setMounted(false)}
     >
       <DialogContent
-        ref={followVisibleArea}
+        ref={attach}
+        showCloseButton={false}
+        onMouseDown={(event) => {
+          // 아직 나타나지 않은 곳을 눌러도 초점과 자판을 잃지 않는다
+          if ("arriving" in event.currentTarget.dataset) event.preventDefault();
+        }}
         initialFocus={contentRef}
         finalFocus={finalFocus}
         overlayClassName={phoneSurface}
         className={cn("flex max-h-[calc(100dvh-2rem)] flex-col overflow-y-auto sm:max-w-md", phoneFullScreen)}
       >
-        <DialogTitle className="shrink-0 pr-10 pb-2">{t("profile.inquiry")}</DialogTitle>
+        <DialogTitle data-step="1" className="shrink-0 pr-10 pb-2 opacity-0">
+          {t("profile.inquiry")}
+        </DialogTitle>
         <form onSubmit={send} noValidate className="flex min-h-0 flex-1 flex-col gap-3">
           <textarea
             ref={attachContent}
+            data-step="2"
             aria-label={t("inquiry.content")}
             aria-describedby="inquiry-left inquiry-message"
             aria-invalid={left < 0}
@@ -161,65 +192,77 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
             placeholder={t("inquiry.placeholder")}
             className={cn(
               field,
-              "h-48 resize-none py-2 leading-relaxed phone:h-auto phone:min-h-[64px] phone:flex-1",
+              "h-48 opacity-0 resize-none py-2 leading-relaxed phone:h-auto phone:min-h-[64px] phone:flex-1",
             )}
           />
-          <div className="grid shrink-0 gap-1.5">
-            <label htmlFor="inquiry-email">
-              {t("inquiry.email")} <span className="text-muted-foreground">{t("inquiry.optional")}</span>
-            </label>
-            <input
-              id="inquiry-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setMessage("");
-              }}
-              readOnly={sending}
-              aria-invalid={message === t("inquiry.badEmail")}
-              aria-describedby="inquiry-email-note inquiry-message"
-              className={cn(field, "h-11")}
-            />
-            <p id="inquiry-email-note" className="text-[13px] text-muted-foreground">
-              {t("inquiry.emailWhy")}
+          <div
+            data-step="3"
+            className="flex shrink-0 flex-col gap-3 opacity-0 in-data-arriving:pointer-events-none"
+          >
+            <div className="grid shrink-0 gap-1.5">
+              <label htmlFor="inquiry-email">
+                {t("inquiry.email")} <span className="text-muted-foreground">{t("inquiry.optional")}</span>
+              </label>
+              <input
+                id="inquiry-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                }}
+                readOnly={sending}
+                aria-invalid={message === t("inquiry.badEmail")}
+                aria-describedby="inquiry-email-note inquiry-message"
+                className={cn(field, "h-11")}
+              />
+              <p id="inquiry-email-note" className="text-[13px] text-muted-foreground">
+                {t("inquiry.emailWhy")}
+              </p>
+            </div>
+            <p className="shrink-0 text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
+              {t.rich("inquiry.privacy", {
+                // 쓰던 글이 사라지지 않게 새 창으로 연다
+                policy: (
+                  <Link
+                    href="/privacy"
+                    prefetch={false}
+                    target="_blank"
+                    className="font-medium whitespace-nowrap text-foreground underline underline-offset-4"
+                  >
+                    {t("privacy.title")}
+                  </Link>
+                ),
+              })}
             </p>
-          </div>
-          <p className="shrink-0 text-[13px] text-muted-foreground [&:lang(ko)]:break-keep">
-            {t.rich("inquiry.privacy", {
-              // 쓰던 글이 사라지지 않게 새 창으로 연다
-              policy: (
-                <Link
-                  href="/privacy"
-                  prefetch={false}
-                  target="_blank"
-                  className="font-medium whitespace-nowrap text-foreground underline underline-offset-4"
-                >
-                  {t("privacy.title")}
-                </Link>
-              ),
-            })}
-          </p>
-          {/* 사람에게는 보이지도 읽히지도 않는 칸. 자동으로 채워 보내는 것을 거른다 */}
-          <div aria-hidden className="absolute size-0 overflow-hidden">
-            <input ref={trapRef} type="text" name="inquiry-extra" tabIndex={-1} autoComplete="off" />
-          </div>
-          <p id="inquiry-message" role="alert" className="shrink-0 text-destructive empty:hidden">
-            {message}
-          </p>
-          <div className="flex shrink-0 items-center justify-end gap-3">
-            <p
-              id="inquiry-left"
-              className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
-            >
-              {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
+            {/* 사람에게는 보이지도 읽히지도 않는 칸. 자동으로 채워 보내는 것을 거른다 */}
+            <div aria-hidden className="absolute size-0 overflow-hidden">
+              <input ref={trapRef} type="text" name="inquiry-extra" tabIndex={-1} autoComplete="off" />
+            </div>
+            <p id="inquiry-message" role="alert" className="shrink-0 text-destructive empty:hidden">
+              {message}
             </p>
-            <Button type="submit" className="h-12 px-5" busy={sending} disabled={length === 0 || left < 0}>
-              {t("inquiry.send")}
-            </Button>
+            <div className="flex shrink-0 items-center justify-end gap-3">
+              <p
+                id="inquiry-left"
+                className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
+              >
+                {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
+              </p>
+              <Button type="submit" className="h-12 px-5" busy={sending} disabled={length === 0 || left < 0}>
+                {t("inquiry.send")}
+              </Button>
+            </div>
           </div>
         </form>
+        <DialogClose
+          data-step="1"
+          render={<Button variant="ghost" className="absolute top-1 right-1 opacity-0" size="icon" />}
+        >
+          <CloseIcon />
+          <span className="sr-only">{t("common.close")}</span>
+        </DialogClose>
       </DialogContent>
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>

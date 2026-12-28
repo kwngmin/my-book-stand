@@ -7,7 +7,6 @@ import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { ColorModeDialog } from "@/components/ColorModeDialog";
 import {
   AccountIcon,
-  BookmarkIcon,
   ColorModeIcon,
   ContactIcon,
   ExportIcon,
@@ -43,8 +42,6 @@ export interface MenuViewer {
 interface ProfileMenuProps {
   /** 로그인하지 않았으면 null */
   viewer: MenuViewer | null;
-  /** 내 책장이 아닌 곳을 보고 있을 때 내 책장으로 돌아가는 주소 */
-  myShelfHref?: string | null;
 }
 
 interface MenuEntry {
@@ -65,7 +62,7 @@ function EntryBody({ Icon, label }: MenuEntry) {
 }
 
 /** 앱바 오른쪽 위의 프로필 버튼. 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다 */
-export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
+export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const t = useT();
   const signedIn = viewer !== null;
   const router = useRouter();
@@ -112,9 +109,6 @@ export function ProfileMenu({ viewer, myShelfHref }: ProfileMenuProps) {
 
   const entries: MenuEntry[] = [
     ...(signedIn ? [] : [{ Icon: LoginIcon, label: t("profile.login"), href: "/login" }]),
-    ...(signedIn && myShelfHref
-      ? [{ Icon: BookmarkIcon, label: t("profile.myShelf"), href: myShelfHref }]
-      : []),
     ...(signedIn
       ? [
           { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
