@@ -125,11 +125,16 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
   return (
     <>
       {/*
-        닫기 버튼을 비켜난다. 줄의 가운데는 닫기 버튼과 같고, 40px 인 국내/외국은 위로 8px 넘어간다.
-        가장 좁은 휴대폰에서도 다섯 언어가 한 줄에 들어가게 제목은 폭을 따라 작아진다
+        줄의 가운데는 닫기 버튼과 같고, 40px 인 국내/외국은 위로 8px 넘어간다. 가장 좁은 휴대폰에서도 다섯 언어가 한 줄에
+        들어가게 제목은 폭을 따라 작아진다.
+        국내/외국은 창의 정가운데에 선다. 줄의 끝(after)에 제목과 글꼴·폭이 같은 빈칸을 두어 양옆이 같다. 자리가 모자라면 빈칸이
+        닫기 버튼의 자리(2.25rem)까지 먼저 줄어 모자란 만큼만 비켜난다. 글자를 크게 키워 그래도 모자랄 때만 제목이 줄어든다
       */}
-      <div className="-mt-2 flex h-[40px] shrink-0 items-center gap-[12px] pr-9 max-[359px]:gap-[8px]">
-        <DialogTitle className="min-w-0 truncate text-[length:min(1.125rem,24px,5.4vw)] leading-[calc(24/18)] font-bold">
+      <div
+        data-title={t("add.title")}
+        className="-mt-2 flex h-[40px] shrink-0 items-center text-[length:min(1.125rem,24px,5.4vw)] leading-[calc(24/18)] font-bold after:invisible after:font-heading after:min-w-9 after:flex-[1_99999_auto] after:overflow-hidden after:pr-[8px] after:whitespace-nowrap after:content-[attr(data-title)]"
+      >
+        <DialogTitle className="min-w-0 flex-auto truncate pr-[8px] text-[length:inherit] leading-[inherit] font-[inherit]">
           {t("add.title")}
         </DialogTitle>
         <DialogDescription className="sr-only">{t("add.help")}</DialogDescription>
