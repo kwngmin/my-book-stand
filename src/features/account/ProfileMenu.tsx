@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ComponentType } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { ColorModeDialog } from "@/components/ColorModeDialog";
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/components/icons";
 import { LeavingIndicator } from "@/components/Loading";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
+import { announceNickname, onNickname } from "@/components/my-shelf";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -32,11 +33,16 @@ import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { AccountDialog } from "./AccountDialog";
 import { signOut } from "./actions";
+import type { LoginProvider } from "./provider";
 
-/** 보는 사람 자신. 닉네임이 없으면 null */
+/** 보는 사람 자신. 앱바와 함께 와서, 내 정보 창은 서버에 묻지 않고 이 값을 바로 보인다 */
 export interface MenuViewer {
   publicId: string;
+  /** 정하지 않았으면 null */
   nickname: string | null;
+  /** 가입한 간편 로그인. 모르는 곳이면 null */
+  provider: LoginProvider | null;
+  joinedAt: Date;
 }
 
 interface ProfileMenuProps {
@@ -68,7 +74,23 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const router = useRouter();
   /** 방금 바꾼 닉네임. 서버의 값을 기다리지 않고 보여 준다 */
   const [renamed, setRenamed] = useState<string | null>(null);
-  const nickname = renamed ?? viewer?.nickname;
+  const sent = viewer?.nickname ?? null;
+  // 서버의 값이 바뀌어 왔으면 그것이 새것이다(다른 기기에서 바꾼 것일 수도 있다)
+  const [wasSent, setWasSent] = useState(sent);
+  if (sent !== wasSent) {
+    setWasSent(sent);
+    setRenamed(null);
+  }
+  const nickname = renamed ?? sent;
+  const rename = useCallback(
+    (changed: string) => {
+      setRenamed(changed);
+      router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
+    },
+    [router],
+  );
+  const mine = viewer?.publicId;
+  useEffect(() => (mine ? onNickname(mine, rename) : undefined), [mine, rename]);
   const suffix = t("profile.suffix");
   const name = nickname ? nickname + suffix : t("profile.anonymous");
   /** 메뉴에서 띄운 창 */
@@ -203,14 +225,15 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
           </DialogContent>
         </Dialog>
       )}
-      {signedIn && (
+      {viewer && (
         <AccountDialog
+          viewer={{ ...viewer, nickname }}
           open={showing === "info"}
           onOpenChange={(opened) => setShowing(opened ? "info" : null)}
           finalFocus={buttonRef}
           onRenamed={(changed) => {
-            setRenamed(changed);
-            router.refresh(); // 미리 받아 둔 다른 화면에도 새 이름이 나오게 한다
+            rename(changed);
+            announceNickname({ shelf: viewer.publicId, nickname: changed });
           }}
         />
       )}

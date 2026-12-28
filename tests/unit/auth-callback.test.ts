@@ -34,32 +34,29 @@ async function comeBack(userId: string, name: unknown) {
   return profile;
 }
 
-test("새 가입자는 카카오 닉네임으로 시작하고, 카카오에서 이름을 바꿔도 처음 것이 남는다", async () => {
-  const id = randomUUID();
-  const first = await comeBack(id, " 홍  길동 ");
-  expect(nicknameOf(first)).toBe("홍 길동");
-  expect(await comeBack(id, "임꺽정")).toEqual(first);
-});
+/** 카카오가 이름을 주지 않으면 Supabase 의 답에도 name 이 없다. 예전에 받은 이름은 계속 함께 온다 */
+const GIVEN = [undefined, "홍길동"];
 
-test("닉네임이 오지 않거나 쓸 수 없으면 없는 채로 시작하고, 다음 로그인 때 온 닉네임으로 채운다", async () => {
-  for (const bad of [undefined, "", "\u200b", 7, "독자"]) {
+test("새 가입자는 카카오가 이름을 주든 안 주든 익명으로 시작하고, 다시 로그인해도 채우지 않는다", async () => {
+  for (const name of GIVEN) {
     const id = randomUUID();
-    const first = await comeBack(id, bad);
+    const first = await comeBack(id, name);
     expect(nicknameOf(first)).toBeNull();
-    expect(await comeBack(id, "홍길동")).toEqual({ ...first, displayName: "홍길동" });
+    for (const again of GIVEN) expect(await comeBack(id, again)).toEqual(first);
   }
 });
 
-test("예전에 이름을 받지 못한 사람도 다음 로그인 때 채운다", async () => {
+test("이미 저장된 닉네임은 다시 로그인해도 그대로다", async () => {
   const id = randomUUID();
-  await comeBack(id, undefined);
-  await repository.setDisplayName(id, "독자");
-  expect(nicknameOf(await comeBack(id, "홍길동"))).toBe("홍길동");
+  const first = await comeBack(id, undefined);
+  await repository.setDisplayName(id, "책벌레");
+  for (const name of GIVEN) expect(await comeBack(id, name)).toEqual({ ...first, displayName: "책벌레" });
 });
 
-test("직접 바꾼 닉네임은 다시 로그인해도 그대로다", async () => {
-  const id = randomUUID();
-  await comeBack(id, "홍길동");
-  await repository.setDisplayName(id, "책벌레");
-  expect(nicknameOf(await comeBack(id, "홍길동"))).toBe("책벌레");
+test("다른 계정으로 로그인하면 그 계정의 책장으로 가고, 앞사람의 닉네임은 섞이지 않는다", async () => {
+  const [a, b] = [randomUUID(), randomUUID()];
+  await comeBack(a, undefined);
+  await repository.setDisplayName(a, "책벌레");
+  expect(nicknameOf(await comeBack(b, undefined))).toBeNull();
+  expect(nicknameOf(await comeBack(a, undefined))).toBe("책벌레");
 });

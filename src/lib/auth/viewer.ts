@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { providerOf } from "@/features/account/provider";
+import { providerOf, type LoginProvider } from "@/features/account/provider";
 import { DEMO_COOKIE, DEMO_PROVIDER } from "@/features/demo/session";
 import { isDemoMode } from "@/lib/demo";
 import { isDevelopment } from "@/lib/env";
@@ -24,9 +24,6 @@ const getAccount = cache(async (): Promise<{ id: string; provider: unknown } | n
 /** 검증된 로그인 사용자의 인증 id */
 export const getAuthUserId = async () => (await getAccount())?.id ?? null;
 
-/** 가입한 소셜 로그인. 우리가 모르는 값이면 null */
-export const getLoginProvider = async () => providerOf((await getAccount())?.provider);
-
 /** 지금 보고 있는 사람. 로그인하지 않았거나 탈퇴했으면 null */
 export const getViewer = cache(async (): Promise<Profile | null> => {
   const id = await getAuthUserId();
@@ -34,9 +31,13 @@ export const getViewer = cache(async (): Promise<Profile | null> => {
   return (await getRepository()).findProfile(id);
 });
 
-async function readViewer() {
+/** 화면에 그릴 보는 사람. 가입한 소셜 로그인은 로그인 확인 때 이미 읽은 것이라 더 묻지 않는다. 모르는 곳이면 null */
+export type ScreenViewer = Profile & { provider: LoginProvider | null };
+
+async function readViewer(): Promise<ScreenViewer | null> {
   await io();
-  return getViewer();
+  const viewer = await getViewer();
+  return viewer && { ...viewer, provider: providerOf((await getAccount())?.provider) };
 }
 
 async function readViewerAhead() {

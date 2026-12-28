@@ -156,26 +156,15 @@ test("다시 로그인해도 책장 주소가 바뀌지 않는다", async () => 
   expect(await repository.findProfile(id)).toEqual(a);
 });
 
-test("닉네임이 정해지지 않은 사람만 받은 닉네임으로 채우고, 바꾼 닉네임은 다시 로그인해도 남는다", async () => {
+test("새 가입자는 닉네임 없이 시작하고, 다시 로그인해도 닉네임을 채우거나 바꾸지 않는다", async () => {
   const id = randomUUID();
   const first = await repository.ensureProfile(id);
   expect(first.displayName).toBe(first.publicId);
   expect(first.createdAt).toBeInstanceOf(Date);
-  expect(await repository.ensureProfile(id, "홍길동")).toEqual({ ...first, displayName: "홍길동" });
+  expect(await repository.ensureProfile(id)).toEqual(first);
   expect(await repository.setDisplayName(id, "책벌레")).toBe(true);
-  expect(await repository.ensureProfile(id, "홍길동")).toMatchObject({ displayName: "책벌레" });
+  expect(await repository.ensureProfile(id)).toEqual({ ...first, displayName: "책벌레" });
   expect(await repository.setDisplayName(randomUUID(), "없는 사람")).toBe(false);
-  expect(await repository.ensureProfile(randomUUID(), "새 사람")).toMatchObject({ displayName: "새 사람" });
-  // 로그인하는 사이에 직접 정한 것이 이긴다
-  const busy = await join();
-  const read = vi.spyOn(pool, "query");
-  read.mockImplementationOnce(async (...args) => {
-    const answer = await pool.query(...(args as unknown as [string]));
-    await db.query(`UPDATE "profiles" SET "display_name" = '방금 정함' WHERE "id" = $1`, [busy]);
-    return answer;
-  });
-  expect(await repository.ensureProfile(busy, "홍길동")).toMatchObject({ displayName: "방금 정함" });
-  read.mockRestore();
 });
 
 test("내 서재에는 같은 책이 한 번만, 가장 최근 연도의 기록으로 나온다", async () => {

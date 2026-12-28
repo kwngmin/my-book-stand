@@ -1,7 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { nicknameOf } from "@/features/account/nickname";
 import { currentYear, MAX_BOOKS_PER_YEAR } from "@/features/bookshelf/limits";
 import { SERVICE_NAME } from "@/i18n/messages/service-name";
 import { demoIsbnFile } from "@/lib/demo";
@@ -130,12 +129,11 @@ const shelfOf = (profileId: string, year: number) =>
 export const demoRepository: Repository = {
   findProfile: async (id) => store.profiles.get(id) ?? null,
 
-  async ensureProfile(id, nickname = null) {
+  async ensureProfile(id) {
     const existing = store.profiles.get(id);
-    if (existing && (nickname === null || nicknameOf(existing) !== null)) return existing;
-    const publicId = existing?.publicId ?? createPublicId();
-    const createdAt = existing?.createdAt ?? new Date();
-    const profile = { id, publicId, displayName: nickname ?? publicId, createdAt };
+    if (existing) return existing;
+    const publicId = createPublicId();
+    const profile = { id, publicId, displayName: publicId, createdAt: new Date() };
     store.profiles.set(id, profile);
     return profile;
   },

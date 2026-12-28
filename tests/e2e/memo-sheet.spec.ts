@@ -86,20 +86,19 @@ test("펼친 책을 누르면 메모를 쓰고, 고치고, 비워서 지운다. 
   await expect(field(page)).toHaveValue("");
 });
 
-test("메모는 본인에게만 가고, 닉네임을 받지 못한 사람은 익명으로 보인다", async ({ page, request }) => {
+test("메모는 본인에게만 가고, 닉네임을 정하지 않은 사람은 익명으로 보인다", async ({ page, request }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /시작하기/ }).click();
   await page.waitForURL(/\/s\//);
   const [cookie] = (await page.context().cookies()).filter(({ value }) => value === "demo-me");
   await page.context().addCookies([{ ...cookie!, value: "demo-reader-0" }]);
   await page.goto(`${READER}?year=2025`);
-  // 닉네임을 받지 못한 사람은 무작위 ID 대신 이렇게 보인다
+  // 닉네임을 정하지 않은 사람은 무작위 ID 대신 이렇게 보인다
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).toContainText("익명의 사용자");
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).not.toContainText(/님|dem2reader/);
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await page.getByRole("menuitem", { name: "내 정보" }).click();
   await expect(page.getByLabel("닉네임", { exact: true })).toHaveValue("");
-  await expect(page.getByPlaceholder("익명의 사용자")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(1000);
   await page.getByRole("listbox").focus();
