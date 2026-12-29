@@ -454,11 +454,12 @@
   cursor: grabbing;
   color: var(--foreground);
 }
-/* 내 서재. 휴대폰에서는 작은 표지의 줄이고, 넓은 화면에서는 큰 표지가 폭을 다 쓰며 화면이 넓어질수록 열이 는다.
+/* 내 서재. 휴대폰에서는 작은 표지의 줄이고, 넓은 화면에서는 큰 표지가 폭을 다 쓴다. 화면이 넓어질수록 열은 넷까지 늘고 표지와 글자도 커진다.
    열의 수는 레일을 펴고 접어도 같다. 열의 폭은 레일을 펼쳤을 때의 것으로 두고 접어서 남는 폭(--spare)은 열 사이에 두어,
    펴고 접을 때 책이 다른 줄로 가거나 제목의 줄이 바뀌지 않는다 */
 .library {
   --cover: 44px;
+  --cols-gap: 32px;
 }
 .libraryItem {
   content-visibility: auto;
@@ -480,22 +481,35 @@
     display: grid;
     grid-template-columns: repeat(
       var(--cols),
-      calc((100% - (var(--cols) - 1) * 32px - var(--spare)) / var(--cols))
+      calc((100% - (var(--cols) - 1) * var(--cols-gap) - var(--spare)) / var(--cols))
     );
     justify-content: space-between;
   }
 }
 @media (min-width: 640px) and (min-height: 480.02px) {
   .library {
-    --cover: 96px;
+    /* 1200px 까지 96 · 16, 1920px 에서 134 · 19, 2560px 에서 168 · 22 쯤. 표지의 식은 Library.tsx 의 COVER_SIZES 와 같다 */
+    --cover: clamp(96px, 32.5px + 5.3vw, 240px);
+    --type: clamp(1rem, 0.67rem + 0.44vw, 1.75rem);
+    --cols-gap: clamp(32px, 2vw, 72px);
   }
   .libraryItem {
-    contain-intrinsic-size: auto 168px;
+    contain-intrinsic-size: auto calc(var(--cover) * 1.75);
     border-bottom: none;
   }
   .libraryRow {
-    gap: 16px;
-    padding-block: 12px;
+    gap: calc(var(--cover) / 6);
+    padding-block: calc(var(--cover) / 8);
+  }
+  .libraryTitleSize {
+    font-size: var(--type);
+  }
+  .libraryBylineSize {
+    font-size: calc(var(--type) * 0.875);
+  }
+  .libraryYearsSize {
+    font-size: calc(var(--type) * 0.8125);
+    line-height: 1.385;
   }
   .libraryTitle {
     display: -webkit-box;
@@ -505,44 +519,14 @@
     -webkit-line-clamp: 2;
   }
 }
-/* 한 열이 300px 쯤을 지킨다 */
+/* 네 열까지만 는다. 그보다 넓어지면 열 대신 표지 · 글자 · 사이가 커져 화면이 빽빽해지지 않는다 */
 @media (min-width: 1100px) and (min-height: 480.02px) {
   .library {
     --cols: 3;
   }
 }
-@media (min-width: 1536px) and (min-height: 480.02px) {
+@media (min-width: 1840px) and (min-height: 480.02px) {
   .library {
     --cols: 4;
-  }
-}
-@media (min-width: 1856px) and (min-height: 480.02px) {
-  .library {
-    --cols: 5;
-  }
-}
-@media (min-width: 2184px) and (min-height: 480.02px) {
-  .library {
-    --cols: 6;
-  }
-}
-@media (min-width: 2512px) and (min-height: 480.02px) {
-  .library {
-    --cols: 7;
-  }
-}
-@media (min-width: 2840px) and (min-height: 480.02px) {
-  .library {
-    --cols: 8;
-  }
-}
-@media (min-width: 3168px) and (min-height: 480.02px) {
-  .library {
-    --cols: 9;
-  }
-}
-@media (min-width: 3496px) and (min-height: 480.02px) {
-  .library {
-    --cols: 10;
   }
 }

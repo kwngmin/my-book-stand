@@ -26,9 +26,13 @@ export function LibrarySkeleton({ rows = SHOWN }: { rows?: number }) {
           <Pulse index={i} className={`${styles.libraryRow} flex items-center gap-3 py-2`}>
             <Bone className={`${styles.libraryCover} aspect-[2/3] shrink-0 rounded-[3px]!`} />
             <div className="min-w-0 flex-1">
-              <BoneLine width="60%" height={14} className="text-base" />
-              <BoneLine width="35%" height={12} className="text-sm" />
-              <BoneLine width="20%" height={10} className="text-[13px] leading-[18px]" />
+              <BoneLine width="60%" height={14} className={cn(styles.libraryTitleSize, "text-base")} />
+              <BoneLine width="35%" height={12} className={cn(styles.libraryBylineSize, "text-sm")} />
+              <BoneLine
+                width="20%"
+                height={10}
+                className={cn(styles.libraryYearsSize, "text-[13px] leading-[18px]")}
+              />
             </div>
           </Pulse>
         </div>

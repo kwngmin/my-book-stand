@@ -19,6 +19,8 @@ import type { LibraryBook } from "./types";
 
 const PENDING_RETRY_MS = 3000;
 const PENDING_RETRIES = 12;
+/** 표지의 너비. bookshelf.module.css 의 --cover 와 같다 */
+const COVER_SIZES = "(min-width: 640px) and (min-height: 481px) clamp(96px, 32.5px + 5.3vw, 240px), 44px";
 /** 한 번에 그리는 수. 책이 아주 많아도 여는 순간이 밀리지 않는다 */
 const PAGE = 40;
 
@@ -189,25 +191,35 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
           >
             {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
             <span aria-hidden className="shrink-0">
-              <BookThumb
-                book={book}
-                className={styles.libraryCover}
-                sizes="(min-width: 640px) and (min-height: 481px) 96px, 44px"
-              />
+              <BookThumb book={book} className={styles.libraryCover} sizes={COVER_SIZES} large />
             </span>
             <span className="min-w-0">
               <span
                 lang={langOf(book)}
-                className={cn(styles.libraryTitle, "text-base font-medium", titleFont(titleOf(book)))}
+                className={cn(
+                  styles.libraryTitle,
+                  styles.libraryTitleSize,
+                  "text-base font-medium",
+                  titleFont(titleOf(book)),
+                )}
               >
                 <BookTitle book={book} />
               </span>
-              <span lang="ko" className="block truncate text-sm text-muted-foreground">
+              <span
+                lang="ko"
+                className={cn(styles.libraryBylineSize, "block truncate text-sm text-muted-foreground")}
+              >
                 <BookByline book={book}>
                   {[book.author, book.publisher].filter(Boolean).join(" · ")}
                 </BookByline>
               </span>
-              <span data-years className="block text-[13px] leading-[18px] text-faint tabular-nums">
+              <span
+                data-years
+                className={cn(
+                  styles.libraryYearsSize,
+                  "block text-[13px] leading-[18px] text-faint tabular-nums",
+                )}
+              >
                 {/* 낭독기는 샵 대신 글로 읽는다 */}
                 <span aria-hidden>{book.years.map((year) => `#${year}`).join(" ")}</span>
                 <span className="sr-only">
