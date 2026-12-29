@@ -402,3 +402,90 @@ test("휴대폰에서 메모는 짧아도 끌기를 받아 페이지가 밀리�
   expect(await holds()).toEqual([1, "none", "pan-x pinch-zoom"]);
   await context.close();
 });
+
+/** 태블릿의 자판. 화면은 그대로이고 보이는 높이만 준다. 0 이면 내려간다 */
+const keyboard = (page: Page, height: number) =>
+  page.evaluate((height) => {
+    const view = window.visualViewport!;
+    Object.defineProperty(view, "height", { value: innerHeight - height, configurable: true });
+    view.dispatchEvent(new Event("resize"));
+  }, height);
+
+for (const [width, height, tall, usual, seated] of [
+  [1024, 768, 400, { y: 32, height: 704 }, { y: 16, height: 336 }],
+  [1180, 820, 400, { y: 50, height: 720 }, { y: 16, height: 388 }],
+  [768, 1024, 320, { y: 152, height: 720 }, { y: 16, height: 672 }],
+  [820, 1180, 320, { y: 230, height: 720 }, { y: 70, height: 720 }],
+] as const)
+  test(`${width}×${height} 의 메모는 자판(${tall}px)이 떠 있는 동안만 그 위로 옮겨 가고, 언제 올라오고 닫아도 이어진다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await signIn(page);
+    const place = (await cover(page).boundingBox())!;
+    const [x, wide] = [(width - 512) / 2, 512];
+    const at = async () => {
+      const { y, height } = (await memo(page).boundingBox())!;
+      return { y, height };
+    };
+    // 자판이 없으면 정가운데다
+    await cover(page).click();
+    await opened(page);
+    expect(await memo(page).boundingBox()).toEqual({ x, width: wide, ...usual });
+    // 올라오면 줄어들고, 저장과 남은 글자 수까지 다 보인다. 내려가면 돌아온다
+    await keyboard(page, tall);
+    await expect.poll(at).toEqual(seated);
+    await field(page).fill("줄\n".repeat(60));
+    for (const part of [
+      field(page),
+      memo(page).locator("#memo-left"),
+      memo(page).getByRole("button", { name: "저장" }),
+      memo(page).getByRole("button", { name: "닫기" }),
+    ]) {
+      const { y, height: size } = (await part.boundingBox())!;
+      expect(y).toBeGreaterThanOrEqual(seated.y);
+      expect(y + size).toBeLessThanOrEqual(height - tall - 16);
+    }
+    await field(page).fill("");
+    await keyboard(page, 0);
+    await expect.poll(at).toEqual(usual);
+    await page.keyboard.press("Escape");
+    await expect(memo(page)).toHaveCount(0);
+
+    // 뒤집히는 도중에 올라오고(내용이 보이기 전과 뒤), 뜬 채로 닫는다
+    for (const wait of [150, 500]) {
+      await watch(page);
+      await cover(page).click();
+      await page.waitForTimeout(wait);
+      await keyboard(page, tall);
+      await opened(page);
+      await expect.poll(at).toEqual(seated);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(60);
+      await keyboard(page, 0);
+      await expect(memo(page)).toHaveCount(0);
+      const seen = await watched(page);
+      const last = seen.at(-1)!;
+      for (const side of ["x", "y", "width", "height"] as const)
+        expect(Math.abs(last[side] - place[side]), side).toBeLessThan(6);
+      expect(await cover(page).boundingBox()).toEqual(place);
+    }
+  });
+
+test("자판 위로 미끄러지는 도중에 닫고, 닫히는 도중에 다시 열어도 제자리에 선다", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await signIn(page);
+  await cover(page).click();
+  await opened(page);
+  await keyboard(page, 400);
+  await page.waitForTimeout(80);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(120);
+  await page.keyboard.press("Enter");
+  await opened(page);
+  await expect.poll(() => memo(page).boundingBox()).toEqual({ x: 256, y: 16, width: 512, height: 336 });
+  const leafAt = () => page.locator("[data-leaf]").evaluate((el) => getComputedStyle(el).visibility);
+  expect(await leafAt()).toBe("hidden");
+  await keyboard(page, 0);
+  await expect.poll(() => memo(page).boundingBox()).toEqual({ x: 256, y: 32, width: 512, height: 704 });
+});

@@ -4,14 +4,12 @@ import { cn } from "@/lib/utils";
 export const board = "px-4";
 export const topList = "grid grid-cols-1 gap-3 min-[1100px]:grid-cols-3";
 /**
- * 한 줄에 세 권, 아주 좁으면 두 권. 넓어지면 칸을 늘려 일곱(4~10위)이 한 줄에 서고, 그보다 넓으면 표지가 커져 폭을 다 쓴다.
- * 1200px 부터는 칸 사이의 여섯 틈을 모두 124px 더 넓게 둔다
+ * 한 줄에 세 권, 아주 좁으면 두 권. 넓어지면 칸을 늘려 일곱(4~10위)이 한 줄에 서고, 그보다 넓으면 표지가 커져 폭을 다 쓴다
  */
 export const smallList = cn(
   "mt-6 grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-5",
   "min-[360px]:grid-cols-[repeat(3,minmax(0,1fr))] sm:grid-cols-[repeat(4,minmax(0,1fr))]",
-  "md:grid-cols-[repeat(5,minmax(0,1fr))] md:gap-x-4 lg:grid-cols-[repeat(7,calc((100%-96px)/7))] lg:justify-between",
-  "min-[1200px]:wide:grid-cols-[repeat(7,calc((100%-220px)/7))]",
+  "md:grid-cols-[repeat(5,minmax(0,1fr))] md:gap-x-4 lg:grid-cols-[repeat(7,minmax(0,1fr))]",
 );
 
 /**
@@ -35,7 +33,7 @@ export const topMedal = (first: boolean) =>
   );
 /** 위의 여백과 순위 한 줄(28px)이 메달의 높이만큼이다. 글이 길어 칸을 다 써도 제목은 메달의 아래에서 시작한다 */
 export const topText =
-  "relative grid min-w-0 flex-1 gap-1 self-center pt-2 pb-3 md:max-[1100px]:pt-4 md:max-[1100px]:pb-5 xl:pt-4 xl:pb-5 min-[1200px]:wide:mr-[calc(124px/3)]";
+  "relative grid min-w-0 flex-1 gap-1 self-center pt-2 pb-3 md:max-[1100px]:pt-4 md:max-[1100px]:pb-5 xl:pt-4 xl:pb-5";
 /** 순위. 제목과는 다른 줄 사이(4px)의 두 배를 띄운다 */
 export const topPlace = "mb-1";
 export const topTitle = (first: boolean) =>

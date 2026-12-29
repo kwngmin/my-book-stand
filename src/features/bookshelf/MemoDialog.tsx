@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { saveMemo } from "./actions";
 import { MEMO_MAX, memoLength, tidyMemo } from "./memo";
 import { MemoOpening, type RestingCover } from "./memo-opening";
+import { MemoSeat } from "./memo-seat";
 import styles from "./memo.module.css";
 import type { ShelfBook } from "./types";
 import { useBackToClose } from "./use-back-to-close";
@@ -97,8 +98,14 @@ function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: Fl
     );
     motion.current = made;
     window.addEventListener("resize", made.refit);
+    // 자판이 보이는 자리만 줄이는 기기에서는 창(MemoSeat)이 이것을 듣고 옮겨 간다
+    const view = window.visualViewport;
+    view?.addEventListener("resize", made.refit);
+    view?.addEventListener("scroll", made.refit);
     return () => {
       window.removeEventListener("resize", made.refit);
+      view?.removeEventListener("resize", made.refit);
+      view?.removeEventListener("scroll", made.refit);
       made.dispose();
     };
   }, []);
@@ -162,10 +169,15 @@ export function MemoDialog({
   const book = shown?.book;
   const title = book ? titleOf(book) : "";
 
+  const seat = useRef<MemoSeat | null>(null);
   const attach = useCallback((popup: HTMLDivElement | null) => {
     popupRef.current = popup;
-    return followVisibleArea(popup);
+    seat.current = popup && new MemoSeat(popup);
+    return followVisibleArea(popup, seat.current?.fit);
   }, []);
+  useLayoutEffect(() => {
+    if (ready) seat.current?.turn("open");
+  }, [ready]);
 
   /** 연 뒤로 글쇠를 새로 눌렀는지. 책장에서 누르고 있던 Enter 가 줄바꿈으로 들어가지 않게 한다 */
   const typing = useRef(false);
@@ -284,7 +296,10 @@ export function MemoDialog({
             opening={target !== null}
             ready={ready}
             coverOf={() => (shown ? coverOf(shown.book.id) : null)}
-            onTurn={moveFocus}
+            onTurn={(opening) => {
+              seat.current?.turn(opening ? "opening" : "closing");
+              moveFocus(opening);
+            }}
             onDone={(opened) => (opened ? setReady(true) : setMounted(false))}
           >
             <div

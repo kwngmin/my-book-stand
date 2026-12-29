@@ -9,13 +9,11 @@ const watchPhone = (onChange: () => void) => {
   return () => media.removeEventListener("change", onChange);
 };
 
+/** 지금 휴대폰인지. 그림을 그린 뒤에만 부른다 */
+export const isPhone = () => window.matchMedia(PHONE).matches;
+
 /** 휴대폰인지. 서버에서는 알 수 없어 아니라고 본다. 생김새만 바꿀 때는 CSS 의 phone 을 쓴다 */
-export const usePhone = () =>
-  useSyncExternalStore(
-    watchPhone,
-    () => window.matchMedia(PHONE).matches,
-    () => false,
-  );
+export const usePhone = () => useSyncExternalStore(watchPhone, isPhone, () => false);
 
 /**
  * 휴대폰에서 화면을 다 쓰는 창(DialogContent 의 className). 카메라와 홈 막대를 비켜난다.
@@ -97,8 +95,14 @@ export const wideTop = [
   "wide:overflow-y-auto wide:overscroll-contain",
 ];
 
-/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
-export function followVisibleArea(popup: HTMLDivElement | null) {
+/** 자판이 줄이는 높이는 이보다 크다(px). 주소창이 접히고 펴지는 것과 가른다 */
+const KEYBOARD_MIN = 100;
+
+/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다. onFit 은 잴 때마다 자판이 있는지와 함께 불린다 */
+export function followVisibleArea(
+  popup: HTMLDivElement | null,
+  onFit?: (keyboard: boolean, view: VisualViewport) => void,
+) {
   const view = window.visualViewport;
   if (!popup || !view) return;
   const fit = () => {
@@ -108,8 +112,10 @@ export function followVisibleArea(popup: HTMLDivElement | null) {
     popup.style.setProperty("--view-top", `${view.offsetTop}px`);
     popup.style.setProperty("--view-height", `${view.height}px`);
     // 자판이 홈 막대를 덮고 있으면 비울 필요가 없다
-    if (window.innerHeight - view.height > 100) popup.style.setProperty("--view-bottom", "0px");
+    const keyboard = window.innerHeight - view.height > KEYBOARD_MIN;
+    if (keyboard) popup.style.setProperty("--view-bottom", "0px");
     else popup.style.removeProperty("--view-bottom");
+    onFit?.(keyboard, view);
   };
   fit();
   view.addEventListener("resize", fit);
@@ -120,8 +126,6 @@ export function followVisibleArea(popup: HTMLDivElement | null) {
   };
 }
 
-/** 자판이 줄이는 높이는 이보다 크다(px). 주소창이 접히고 펴지는 것과 가른다 */
-const KEYBOARD_MIN = 100;
 /**
  * 보이는 높이가 이만큼(ms) 그대로면 자판이 다 올라온 것으로 본다. 높이를 여러 번에 나눠 알리는 브라우저도 있고,
  * 창은 알린 높이까지 100ms(DialogContent 의 duration-100) 걸려 줄어들므로 그보다 길어야 한다
@@ -137,7 +141,7 @@ const KEYBOARD_LIMIT = 600;
 /** 화면을 다 쓰는 창이 자판에 맞춰 다 줄어든 뒤에 ready 를 부른다. 자판이 창을 줄이지 않는 기기에서는 바로 부른다 */
 export function afterKeyboard(ready: () => void) {
   const view = window.visualViewport;
-  const shrinks = window.matchMedia(PHONE).matches && window.matchMedia("(pointer: coarse)").matches;
+  const shrinks = isPhone() && window.matchMedia("(pointer: coarse)").matches;
   if (!view || !shrinks) {
     ready();
     return () => {};

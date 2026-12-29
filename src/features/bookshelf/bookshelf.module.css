@@ -452,12 +452,10 @@
   cursor: grabbing;
   color: var(--foreground);
 }
-/* 내 서재. 휴대폰에서는 작은 표지의 줄이고, 넓은 화면에서는 큰 표지가 폭을 다 쓴다. 화면이 넓어질수록 열은 넷까지 늘고 표지와 글자도 커진다.
-   1200px 부터는 열 사이를 모두 124px(--cols-extra) 더 띄운다 */
+/* 내 서재. 휴대폰에서는 작은 표지의 줄이고, 넓은 화면에서는 큰 표지가 폭을 다 쓴다. 화면이 넓어질수록 열은 넷까지 늘고 표지와 글자도 커진다. */
 .library {
   --cover: 44px;
   --cols-gap: 32px;
-  --cols-extra: 0px;
 }
 .libraryItem {
   content-visibility: auto;
@@ -480,15 +478,15 @@
     display: grid;
     grid-template-columns: repeat(
       var(--cols),
-      calc((100% - (var(--cols) - 1) * var(--cols-gap) - var(--cols-extra)) / var(--cols))
+      calc((100% - (var(--cols) - 1) * var(--cols-gap)) / var(--cols))
     );
     justify-content: space-between;
   }
 }
 @media (min-width: 640px) and (min-height: 480.02px) {
   .library {
-    /* 1200px 까지 96 · 16, 1920px 에서 134 · 19, 2560px 에서 168 · 22 쯤. 표지의 식은 Library.tsx 의 COVER_SIZES 와 같다 */
-    --cover: clamp(96px, 32.5px + 5.3vw, 240px);
+    /* 1200px 까지 96 · 16, 1920px 에서 146 · 19, 2560px 에서 191 · 22 쯤. 표지의 식은 Library.tsx 의 COVER_SIZES 와 같다 */
+    --cover: clamp(96px, 12px + 7vw, 240px);
     --type: clamp(1rem, 0.67rem + 0.44vw, 1.75rem);
     --cols-gap: clamp(32px, 2vw, 72px);
   }
@@ -522,11 +520,6 @@
 @media (min-width: 1100px) and (min-height: 480.02px) {
   .library {
     --cols: 3;
-  }
-}
-@media (min-width: 1200px) and (min-height: 480.02px) {
-  .library {
-    --cols-extra: 124px;
   }
 }
 @media (min-width: 1840px) and (min-height: 480.02px) {

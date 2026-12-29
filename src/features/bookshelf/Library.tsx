@@ -20,7 +20,7 @@ import type { LibraryBook } from "./types";
 const PENDING_RETRY_MS = 3000;
 const PENDING_RETRIES = 12;
 /** 표지의 너비. bookshelf.module.css 의 --cover 와 같다 */
-const COVER_SIZES = "(min-width: 640px) and (min-height: 481px) clamp(96px, 32.5px + 5.3vw, 240px), 44px";
+const COVER_SIZES = "(min-width: 640px) and (min-height: 481px) clamp(96px, 12px + 7vw, 240px), 44px";
 /** 한 번에 그리는 수. 책이 아주 많아도 여는 순간이 밀리지 않는다 */
 const PAGE = 40;
 

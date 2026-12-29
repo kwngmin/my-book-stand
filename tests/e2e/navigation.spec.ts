@@ -383,6 +383,48 @@ for (const [width, columns] of [
     expect(await look()).toEqual(before);
   });
 
+test("1199px 과 1200px 사이에서 내 서재 · 어워드 · 더 보기의 크기가 튀지 않고, 칸 사이가 넓어지지 않는다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-reader-1");
+  const sizes = () =>
+    page
+      .locator(
+        "[data-library] li, [data-library-book] > span, [data-ranking] li, [data-ranking] h2, main p, main h2",
+      )
+      .filter({ visible: true })
+      .evaluateAll((els) =>
+        els.slice(0, 40).map((el) => {
+          const { x, width, height } = el.getBoundingClientRect();
+          return [x, width, height];
+        }),
+      );
+  for (const name of ["내 서재", "어워드", "더 보기"]) {
+    await page.setViewportSize({ width: 1199, height: 800 });
+    await open(page, "/");
+    await nav(page).getByRole("link", { name }).click();
+    await expect.poll(async () => (await sizes()).length).toBeGreaterThan(3);
+    await page.waitForTimeout(500);
+    const before = await sizes();
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.waitForTimeout(100);
+    const after = await sizes();
+    expect(after).toHaveLength(before.length);
+    after.forEach((now, i) =>
+      now.forEach((value, side) =>
+        expect(Math.abs(value - before[i]![side]!), `${name} ${i}`).toBeLessThan(1.1),
+      ),
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/rank");
+  const [fourth, fifth] = [
+    await box(page.locator("[data-ranking] li").nth(3)),
+    await box(page.locator("[data-ranking] li").nth(4)),
+  ];
+  expect(fifth.x - fourth.x - fourth.width).toBeCloseTo(16, 0);
+});
+
 // 막대가 늘 자리를 차지하는 환경(맥의 "항상 보기", 윈도우)처럼 만든다. 화면이 넘치면 막대가 생기며 내용이 밀린다
 for (const [width, height] of [
   [1440, 900],
