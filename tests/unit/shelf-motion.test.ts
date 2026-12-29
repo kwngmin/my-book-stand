@@ -323,12 +323,13 @@ describe("자리 계산", () => {
     [928, 712],
     [672, 968],
   ])(
-    "%i×%i 에서 아래의 연도 줄에 내준 만큼 책장이 위쪽 줄로 올라가 책이 작아지지 않는다",
+    "%i×%i 에서 아래의 연도 줄에 내준 만큼 책장이 위쪽 줄로 올라가 책이 거의 작아지지 않고, 책 이름은 앱바와 떨어진다",
     (width, height) => {
       // 예전의 출처(20) · 선반(6)과 위쪽 줄(64)을 뺀 자리, 그리고 지금의 출처(28) · 선반과 위쪽 줄 대신 연도 줄(48)을 뺀 자리
       const before = fitStage(width, height - 26 - 64, true);
       const after = fitStage(width, height - 34 - 48, true, true);
-      expect(after.scale).toBeGreaterThanOrEqual(before.scale);
+      expect(after.scale / before.scale).toBeGreaterThan(0.95);
+      expect(after.captionTop).toBeGreaterThanOrEqual(12);
       // 위쪽 줄과 나란한 책 이름은 그 줄의 화면 이름과 목록 열기를 비켜난다
       expect(after.captionTop).toBeLessThan(56);
       expect(after.titleWidth).toBe(Math.min(672, width - 232));

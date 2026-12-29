@@ -186,6 +186,8 @@ const PHONE_WIDTH = 640;
 /** 보통 책이 올라서는 높이(px). 자리가 모자라면 MIN_LIFT 까지 덜 올라서서 책의 크기를 지킨다 */
 const MAX_LIFT = 56;
 const MIN_LIFT = 3;
+/** 위쪽 줄까지 올라간 책장에서는 책을 이만큼까지 줄여서라도 올라선다. 덜 올라서면 빠르게 넘길 때 책이 책 정보에 닿는다 */
+const HEAD_SCALE = 0.975;
 const MAX_SCALE = 2.3;
 const MIN_SCALE = 0.5;
 /** 보통 책의 크기(mm). 거의 모든 단행본이 이 안에 들어온다 */
@@ -234,12 +236,16 @@ export function fitStage(
     ? height - MIN_LIFT - CAPTION.above - captionHeight(CAPTION, 2) < wanted
     : height < COMPACT_BELOW_HEIGHT;
   const caption = compact ? (phone || side ? COMPACT_CAPTION : LOW_CAPTION) : phone ? CAPTION : LARGE_CAPTION;
-  // 위쪽 줄까지 올라간 책장은 앱바의 여백이 바로 위에 있어 더 비우지 않는다
-  const clear = underHead ? 0 : caption.above;
+  // 위쪽 줄까지 올라간 책장에서는 책 이름이 앱바의 경계에 붙어 보이지 않게 더 띄운다
+  const clear = underHead ? (compact ? 12 : 16) : caption.above;
   const info = captionHeight(caption, 2);
   const above = side ? 4 : clear + info;
   // 높이 올라서느라 책이 작아지는 화면에서는 덜 올라선다
-  const lift = Math.round(side ? lowLift : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
+  const lift = Math.round(
+    side
+      ? lowLift
+      : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted * (underHead ? HEAD_SCALE : 1))),
+  );
   const room = Math.max(100, height - lift - above);
   const scale = Math.max(MIN_SCALE, Math.min(widest, room / TYPICAL_HEIGHT));
   const maxWidth = width * (side ? 0.36 : phone ? 0.74 : 0.6);
