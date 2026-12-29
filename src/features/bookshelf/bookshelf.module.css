@@ -40,33 +40,26 @@
   pointer-events: auto;
 }
 /* 목록이 뒤로 지나가는 줄(내 서재 · 어워드). 앱바의 바탕에서 아래로 갈수록 옅어져, 지나가는 책이 앱바에 닿기 전에 서서히 사라진다.
-   목록이 맨 위에 있을 때는 첫 줄을 덮지 않게 감춘다(components/float-bar.ts). 불투명도만 바뀐다 */
+   늘 켜 둔다. 스크롤에 따라 켜고 끄면 화면을 옮겨 온 첫 프레임이나 휙 넘길 때 덮이지 않은 목록이 비친다.
+   첫 줄이 시작하는 줄의 아래 끝에서 다 옅어지므로 맨 위에서도 첫 줄을 흐리지 않는다. 글자와 아이콘의 뒤(가운데에서 8px 아래까지)는 다 덮는다 */
 .bar[data-cover] {
   right: var(--gutter, 0);
 }
 .bar[data-cover]::before {
+  --from: calc(50% + 8px);
+  --fade: calc(50% - 8px);
   content: "";
   position: absolute;
-  inset: 0 0 -24px;
+  inset: 0;
   z-index: -1;
   background: linear-gradient(
-    var(--background) 36%,
-    color-mix(in srgb, var(--background) 92%, transparent) 50%,
-    color-mix(in srgb, var(--background) 72%, transparent) 64%,
-    color-mix(in srgb, var(--background) 38%, transparent) 79%,
-    color-mix(in srgb, var(--background) 11%, transparent) 92%,
+    var(--background) var(--from),
+    color-mix(in srgb, var(--background) 90%, transparent) calc(var(--from) + var(--fade) * 0.2),
+    color-mix(in srgb, var(--background) 65%, transparent) calc(var(--from) + var(--fade) * 0.4),
+    color-mix(in srgb, var(--background) 35%, transparent) calc(var(--from) + var(--fade) * 0.6),
+    color-mix(in srgb, var(--background) 10%, transparent) calc(var(--from) + var(--fade) * 0.8),
     transparent
   );
-  opacity: 0;
-  transition: opacity 150ms linear;
-}
-:global(main[data-over]) .bar[data-cover]::before {
-  opacity: 1;
-}
-/* 다른 해를 기다리는 동안에는 스켈레톤이 맨 위부터 선다. 보던 순위가 사라지는 때(RankPane.tsx)에 맞춘다 */
-:global(main[data-over]) .bar[data-cover="waiting"]::before {
-  opacity: 0;
-  transition-delay: 200ms;
 }
 /* 화면 이름은 이 줄이 아니라 함께 겹쳐 선 줄에 있다 */
 .bar[data-cover="under"] {

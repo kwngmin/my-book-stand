@@ -469,20 +469,26 @@ for (const [width, height] of [
       const scroller = page.locator(list);
       await expect(scroller.locator("li").first()).toBeVisible();
       const cover = main.locator("[data-cover]");
-      const shade = () => cover.evaluate((el) => getComputedStyle(el, "::before").opacity);
+      /** 줄 뒤의 바탕의 불투명도와 높이 */
+      const shade = () =>
+        cover.evaluate((el) => {
+          const { opacity, height } = getComputedStyle(el, "::before");
+          return [opacity, parseFloat(height)];
+        });
       const floating = main.getByRole("button", { name: button }).filter({ visible: true });
       const places = async () => [await box(cover), await box(floating), await box(scroller)];
       const at = await places();
-      // 목록은 앱바의 바로 밑에서부터 있고, 첫 줄은 떠 있는 줄의 아래에서 시작한다. 맨 위에서는 첫 줄을 덮지 않는다
+      // 목록은 앱바의 바로 밑에서부터 있고, 첫 줄은 떠 있는 줄의 아래에서 시작한다. 줄 뒤의 바탕은 늘 켜져 있고 첫 줄의 앞에서 끝난다
       expect(at[2]!.y).toBe((await box(main)).y);
       expect((await box(scroller.locator("li").first())).y).toBe(at[0]!.y + at[0]!.height);
-      expect(await shade()).toBe("0");
+      const shaded = ["1", at[0]!.height];
+      expect(await shade()).toEqual(shaded);
       for (const step of [30, 40, 60, -20, 25, -25, 25, -25, 400, -300]) {
         await scroller.evaluate((el, top) => el.scrollBy({ top, behavior: "instant" }), step);
         await page.waitForTimeout(40);
         expect(await places()).toEqual(at);
       }
-      await expect.poll(shade).toBe("1");
+      expect(await shade()).toEqual(shaded);
       // 글과 빈자리는 뒤의 목록이, 버튼은 버튼이 받는다
       const { y, height: tall } = at[0]!;
       const hit = (x: number) =>
@@ -509,10 +515,53 @@ for (const [width, height] of [
         const { y: top, height: size } = await box(focused);
         if (size <= at[2]!.height - tall - 88) expect(top).toBeGreaterThanOrEqual(y + tall - 1);
       }
-      await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
-      await expect.poll(shade).toBe("0");
     }
   });
+
+test("스크롤해 둔 화면으로 옮겨 오거나 맨 위에서 휙 넘겨도 위쪽 줄은 모든 프레임에서 목록을 덮고 있다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await actAs(page, "demo-reader-1");
+  await open(page, "/");
+  // 프레임마다, 목록이 줄의 뒤에 있는데 바탕이 다 켜져 있지 않으면 적는다
+  await page.evaluate(() => {
+    const seen = { frames: 0, bare: [] as string[] };
+    Object.assign(window, { seen });
+    const look = () => {
+      const main = [...document.querySelectorAll("main")].find((el) => el.checkVisibility());
+      const list = main?.querySelector("[data-library], [data-ranking]");
+      const cover = main?.querySelector("[data-cover]");
+      if (list && list.scrollTop > 0) {
+        const opacity = cover ? getComputedStyle(cover, "::before").opacity : "없음";
+        seen.frames++;
+        if (opacity !== "1") seen.bare.push(`${list.scrollTop}px: ${opacity}`);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  const go = async (name: string, list: string) => {
+    await nav(page).getByRole("link", { name }).click();
+    await expect(page.locator(`${list} li`).first()).toBeVisible();
+    await page.waitForTimeout(250);
+  };
+  for (const [name, list] of [
+    ["내 서재", "[data-library]"],
+    ["어워드", "[data-ranking]"],
+  ] as const) {
+    await go(name, list);
+    await page.locator(list).evaluate((el) => el.scrollBy({ top: 220, behavior: "instant" }));
+    await page.waitForTimeout(250);
+  }
+  await go("내 서재", "[data-library]");
+  await go("어워드", "[data-ranking]");
+  const { frames, bare } = await page.evaluate(
+    () => (window as unknown as { seen: { frames: number; bare: string[] } }).seen,
+  );
+  expect(frames).toBeGreaterThan(20);
+  expect(bare).toEqual([]);
+});
 
 // 다르면 Safari 에서는 스크롤할 때 새 줄이 그려질 때마다 보던 줄이 밀린다
 for (const [width, height] of [
