@@ -15,7 +15,7 @@ export function NoticeArticle({
   const Title = level === 1 ? "h1" : "h2";
   return (
     <Pane>
-      <article className="animate-in pt-2 duration-200 fade-in-0">
+      <article className="animate-in pt-2 transition-none duration-200 fade-in-0">
         <Title className="text-xl leading-snug font-bold wrap-anywhere">{notice.title}</Title>
         <NoticeDate
           at={notice.createdAt.toISOString()}

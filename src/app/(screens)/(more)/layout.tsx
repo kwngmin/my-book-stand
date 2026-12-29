@@ -48,7 +48,8 @@ const PolicyLink = ({ shownFirst = false }: { shownFirst?: boolean }) => (
     className={cn(
       buttonVariants({ variant: "outline", size: "dialog" }),
       styles.policy,
-      "mt-1 flex w-full text-center",
+      // transition-all 은 visibility 까지 옮겨, 가린 뒤에도 0.15초 남는다
+      "mt-1 flex w-full text-center transition-[color,background-color,border-color,box-shadow,translate]",
     )}
   >
     <T k="privacy.title" />
@@ -87,7 +88,8 @@ async function Choices() {
           <T k="support.empty" />
         </p>
       ) : (
-        <ul className="animate-in border-t duration-200 fade-in-0">
+        // duration-200 은 transition 의 시간이기도 하다. 끄지 않으면 가린 뒤에도 0.2초 남는다
+        <ul className="animate-in border-t transition-none duration-200 fade-in-0">
           {notices.map(({ id, title, createdAt }, i) => (
             <li key={id} className="border-b">
               <PaneLink
