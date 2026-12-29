@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ComponentProps } from "react";
+import { useImperativeHandle, useLayoutEffect, useRef, type ComponentProps } from "react";
 import { floatBar } from "./float-bar";
 
 /**
@@ -8,8 +8,13 @@ import { floatBar } from "./float-bar";
  * Next 가 차례를 바꾸느라 DOM 을 옮겨 브라우저가 스크롤을 버린다. 떠날 때의 자리를 기억했다가 다시 보일 때 돌려놓는다.
  * underBar 면 위쪽 줄이 그 위에 떠 있다
  */
-export function KeptScroll({ underBar = false, ...props }: ComponentProps<"div"> & { underBar?: boolean }) {
+export function KeptScroll({
+  underBar = false,
+  ref: outer,
+  ...props
+}: ComponentProps<"div"> & { underBar?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  useImperativeHandle(outer, () => ref.current!, []);
   const top = useRef(0);
   useLayoutEffect(() => {
     const box = ref.current!;

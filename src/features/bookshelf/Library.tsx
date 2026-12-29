@@ -1,8 +1,8 @@
 "use client";
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { KeptScroll } from "@/components/KeptScroll";
 import { GaveUp } from "@/components/Loading";
-import { floatBar } from "@/components/float-bar";
 import { Button } from "@/components/ui/button";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
@@ -59,8 +59,6 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
     scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [order]);
 
-  useLayoutEffect(() => floatBar(scrollRef.current!), []);
-
   // 가려져 있는 동안 고친 것도 드러나기 전에 들어와 있어야 한다. 그래서 그리기 직전(layout)에 맞춘다
   useLayoutEffect(() => {
     const read = () => setBooks(keptLibrary(shelfId));
@@ -97,8 +95,9 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
         {/* 제목은 연도 버튼과 같은 자리라 StandScreen.tsx 에 있다 */}
         <div className="ml-auto">{books && books.length > 0 && <SortPicker onSettle={settle} />}</div>
       </div>
-      <div
+      <KeptScroll
         ref={scrollRef}
+        underBar
         data-library
         tabIndex={-1}
         aria-busy={books === null && !failed}
@@ -140,7 +139,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </div>
           )}
         </div>
-      </div>
+      </KeptScroll>
     </>
   );
 }

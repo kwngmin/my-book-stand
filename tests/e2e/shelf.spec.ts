@@ -322,6 +322,56 @@ test("넓은 화면에서 정렬하기는 메뉴로 뜨고, 고르면 맨 위부
   expect((await libraryRows(page)).slice(0, 40)).toEqual(recent.slice(0, 40));
 });
 
+test("다른 화면에 다녀와도 내 서재는 첫 프레임부터 보던 자리다. 새로고침하면 맨 위다", async ({ page }) => {
+  await signIn(page);
+  const list = page.locator("[data-library]");
+  // 세 화면을 모두 본 뒤에는 Next 가 내 서재의 DOM 을 옮겨 브라우저가 스크롤을 버린다
+  await tab(page, "어워드").click();
+  await expect(page.locator("[data-ranking]")).toBeVisible();
+  const more = page.getByRole("navigation", { name: "화면" }).getByRole("link", { name: "더 보기" });
+  await more.click();
+  await expect(page).toHaveURL(/\/support$/);
+  await tab(page, "내 서재").click();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  await list.evaluate((el) => el.scrollTo({ top: 1000 }));
+  await expect.poll(() => libraryScroll(page)).toBe(1000);
+  await page.waitForTimeout(100);
+
+  // 목록이 보이는 모든 프레임의 자리를 적는다
+  await page.evaluate(() => {
+    const tops: number[] = [];
+    Object.assign(window, { tops });
+    const look = () => {
+      const el = document.querySelector("[data-library]");
+      if (el?.checkVisibility()) tops.push(el.scrollTop);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  const back = () => page.goBack();
+  const library = () => tab(page, "내 서재").click();
+  const awards = () => tab(page, "어워드").click();
+  for (const [leave, comeBack] of [
+    [awards, library],
+    [awards, back],
+    [() => more.click(), library],
+    [() => tab(page, "기록부").click(), library],
+  ] as const) {
+    await leave();
+    await expect(list.filter({ visible: true })).toHaveCount(0);
+    await comeBack();
+    await expect(list).toBeVisible();
+    await page.waitForTimeout(250);
+  }
+  const tops = await page.evaluate(() => (window as unknown as { tops: number[] }).tops);
+  expect(tops.length).toBeGreaterThan(20);
+  expect([...new Set(tops)]).toEqual([1000]);
+
+  await page.reload();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  expect(await libraryScroll(page)).toBe(0);
+});
+
 test("휴대폰에서 정렬하기는 바텀시트로 뜨고, 못 불러온 책은 맨 뒤에 있다가 불러오면 제자리로 간다", async ({
   browser,
 }) => {
