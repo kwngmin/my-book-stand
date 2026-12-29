@@ -495,6 +495,12 @@
   }
 }
 
+/* 더 보기에 있는 동안(MorePanes.tsx) 페이지가 위아래로 당겨지지 않는다. 사파리는 안쪽 상자에 넘치는 내용이 없으면 그 상자의
+   overscroll-behavior 를 따르지 않아(WebKit 243452) 페이지에 준다. 옆은 그대로 두어 뒤로 가기 손짓에 닿지 않는다 */
+html[data-still] {
+  overscroll-behavior-y: none;
+}
+
 /* 없는 책장이나 오류 화면에는 앱바를 두지 않는다. 내비게이션도 감춘다(navigation.module.css) */
 header:has(~ main[data-dead-end]:not([style*="display: none"])) {
   display: none;
