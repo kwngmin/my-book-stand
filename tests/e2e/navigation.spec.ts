@@ -163,11 +163,11 @@ for (const [width, height] of [
       }),
     );
     expect(reachable).toEqual([true, true, true, true, true]);
-    // 레일의 메뉴 버튼은 앱바와 한 줄에 있고, 네 항목은 그 아래에 위쪽부터 선다. 휴대폰의 막대에는 메뉴 버튼이 없다
+    // 레일의 메뉴 버튼은 화면 제목과(낮은 화면에서는 앱바와) 한 줄에 있고, 네 항목은 그 아래에 위쪽부터 선다. 휴대폰의 막대에는 메뉴 버튼이 없다
     if (width >= 540) {
       const [button, bar, first, fab, icon] = [
         await box(menu(page)),
-        await box(page.locator("header")),
+        await box(height > 421 ? page.locator("main h1:visible").first() : page.locator("header")),
         await box(nav(page).getByRole("link").first()),
         await box(nav(page).locator("[data-fab]")),
         await box(nav(page).locator("a svg").first()),

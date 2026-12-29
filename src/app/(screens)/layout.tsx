@@ -13,7 +13,7 @@ import { loadMyYears } from "@/features/bookshelf/shelf-data";
 import { getScreenViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 
-/** 독서기록부 · 내 서재 · 어워드 · 더 보기의 공통 틀. 화면을 오가도 앱바와 내비게이션, 책 추가, 출처는 그대로 둔다 */
+/** 독서기록부 · 내 서재 · 어워드 · 더 보기의 공통 틀. 화면을 오가도 앱바와 내비게이션, 책 추가, 출처(더 보기에는 없다)는 그대로 둔다 */
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>
