@@ -174,7 +174,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const flow = (
     <div
       ref={scrollerRef}
-      data-slide="half"
       className={styles.scroller}
       role="listbox"
       tabIndex={0}
@@ -224,10 +223,9 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   return (
     <>
       {flow}
-      <div data-slide="full" className={cn(styles.fade, styles.fadeLeft)} />
+      <div className={cn(styles.fade, styles.fadeLeft)} />
       <div className={cn(styles.fade, styles.fadeRight)} />
       <div
-        data-slide="half"
         className={styles.caption}
         data-on={settled}
         style={
@@ -298,7 +296,6 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
             <button
               key={label}
               type="button"
-              data-slide={step < 0 ? "full" : undefined}
               aria-label={t(label)}
               // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
               aria-disabled={atEnd}

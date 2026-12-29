@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  startTransition,
-  useEffect,
-  useLayoutEffect,
-  useOptimistic,
-  useRef,
-  useState,
-  type FocusEvent,
-} from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState, type FocusEvent } from "react";
 import { keptLibrary, loadLibraryAhead } from "@/features/bookshelf/library-memory";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { useT } from "@/i18n/client";
@@ -19,7 +11,7 @@ import { useFreshScreens } from "./fresh-screens";
 import { AddBookFabIcon, AwardIcon, HomeIcon, LibraryIcon, MenuIcon, MenuOpenIcon, MoreIcon } from "./icons";
 import { noteViewer } from "./my-shelf";
 import styles from "./navigation.module.css";
-import { PUSHES, RAIL, RailMotion } from "./rail-motion";
+import { RAIL, RailMotion } from "./rail-motion";
 
 type Tab = "home" | "library" | "rank" | "more";
 
@@ -53,47 +45,43 @@ const setView = (tab: Tab) => {
 };
 
 /**
- * 레일 펼치기. 넓은 화면에서는 내용을 옆으로 밀고 다시 누를 때까지 그대로 있다. 그보다 좁으면 내용 위에 겹쳐 뜨고,
- * 바깥을 누르거나 Esc, 뒤로 가기, 항목을 고르면 닫힌다. 어디에도 저장하지 않아 새로 열면 접힌 모습이다
+ * 레일 펼치기. 폭과 상관없이 내용 위에 겹쳐 뜨고, 바깥을 누르거나 Esc, 뒤로 가기, 항목을 고르면 닫힌다.
+ * 어디에도 저장하지 않아 새로 열면 접힌 모습이다
  */
-function useRail(screen: string) {
+function useRail() {
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const motion = useRef<RailMotion>(null);
   const change = (next: boolean) => {
     const nav = navRef.current!;
-    motion.current ??= new RailMotion(nav, nav.closest<HTMLElement>("[data-frame]")!);
+    motion.current ??= new RailMotion(nav);
     motion.current.set(next);
     setOpen(next);
   };
-  /** 겹쳐 떠 있을 때만 닫는다 */
   const dismiss = () => {
-    if (open && !window.matchMedia(PUSHES).matches) change(false);
+    if (open) change(false);
   };
   useEffect(() => {
     if (!open) return;
     const listeners = new AbortController();
     const { signal } = listeners;
     const close = () => {
-      if (window.matchMedia(PUSHES).matches) return;
       motion.current?.set(false);
       setOpen(false);
     };
     window.addEventListener("keydown", (event) => event.key === "Escape" && close(), { signal });
     window.addEventListener("popstate", close, { signal });
-    // 휴대폰의 막대가 되거나, 미는 것과 겹치는 것이 바뀌면 움직임 없이 접는다
-    for (const query of [RAIL, PUSHES])
-      window.matchMedia(query).addEventListener(
-        "change",
-        () => {
-          motion.current?.set(false, true);
-          setOpen(false);
-        },
-        { signal },
-      );
+    // 휴대폰의 막대가 되면 움직임 없이 접는다
+    window.matchMedia(RAIL).addEventListener(
+      "change",
+      () => {
+        motion.current?.set(false, true);
+        setOpen(false);
+      },
+      { signal },
+    );
     return () => listeners.abort();
   }, [open]);
-  useLayoutEffect(() => motion.current?.adopt(), [screen]);
   return { open, navRef, toggle: () => change(!open), dismiss };
 }
 
@@ -182,8 +170,8 @@ export function Navigation({ viewerShelf }: NavigationProps) {
   };
 
   const addBooks = useAddBooks();
-  const { open, navRef, toggle, dismiss } = useRail(`${pathname} ${here}`);
-  /** 겹쳐 뜬 레일은 초점이 밖으로 나가면 닫는다. 가려진 곳에 초점이 머물지 않는다 */
+  const { open, navRef, toggle, dismiss } = useRail();
+  /** 펼친 레일은 초점이 밖으로 나가면 닫는다. 가려진 곳에 초점이 머물지 않는다 */
   const leave = ({ currentTarget, relatedTarget }: FocusEvent) => {
     if (relatedTarget && !currentTarget.contains(relatedTarget)) dismiss();
   };

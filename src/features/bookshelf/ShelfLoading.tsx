@@ -37,18 +37,16 @@ function Frame({ head, library = false }: { head: ReactNode; library?: boolean }
   const t = useT();
   return (
     <main className="relative flex-1 overflow-hidden" aria-busy>
-      <div data-slide="full" className={styles.bar}>
-        {head}
-      </div>
+      <div className={styles.bar}>{head}</div>
       {library ? (
         <div className={styles.underBar}>
           <p className="sr-only">{t("library.loading")}</p>
-          <div data-slide="flow" className="px-4">
+          <div className="px-4">
             <LibrarySkeleton />
           </div>
         </div>
       ) : (
-        <div data-slide="half" className={`${styles.stage} ${shelfIndicator}`}>
+        <div className={`${styles.stage} ${shelfIndicator}`}>
           <LoadingIndicator label={t("shelf.loading")} />
         </div>
       )}

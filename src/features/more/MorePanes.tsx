@@ -58,7 +58,7 @@ export function Panes({ list, children, root = false }: PanesProps & { root?: bo
   }, []);
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
-      <div data-slide="full" className={bars.bar}>
+      <div className={bars.bar}>
         {root ? (
           <h1 className={barTitle}>{title}</h1>
         ) : (
@@ -76,7 +76,7 @@ export function Panes({ list, children, root = false }: PanesProps & { root?: bo
           </>
         )}
       </div>
-      <div data-slide="full" data-view={root ? "list" : "detail"} className={styles.panes}>
+      <div data-view={root ? "list" : "detail"} className={styles.panes}>
         <div className={styles.list}>
           <Pane>{list}</Pane>
         </div>
@@ -89,7 +89,7 @@ export function Panes({ list, children, root = false }: PanesProps & { root?: bo
 /** 따로 스크롤되는 한 열 */
 export const Pane = ({ children }: { children: ReactNode }) => (
   <KeptScroll className={styles.pane}>
-    <div className={cn("takes-spare", styles.inner)}>{children}</div>
+    <div className={styles.inner}>{children}</div>
   </KeptScroll>
 );
 

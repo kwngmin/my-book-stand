@@ -16,23 +16,6 @@
   min-height: var(--screen-min);
   padding-left: var(--side-nav);
 }
-/* 펼친 레일이 내용을 민 자리(rail-motion.ts 의 PUSHES 와 같은 조건) */
-@media (min-width: 75rem) and (min-height: 480.02px) {
-  .frame[data-pushed],
-  .frame[data-pushed] :global(.beside-rail) {
-    --side-nav: var(--rail-wide);
-  }
-  .frame :global(.takes-spare) {
-    --spare: calc(var(--rail-wide) - var(--rail));
-  }
-  /* data-squeezed 는 펴고 접는 동안. 틀은 접힌 배치 그대로이고, 폭이 바뀌면 다시 놓이는 목록만 펼친 뒤의 폭으로 있다 */
-  .frame:is([data-pushed], [data-squeezed]) :global(.takes-spare) {
-    --spare: 0px;
-  }
-  .frame[data-squeezed] [data-slide="flow"] {
-    margin-right: calc(var(--rail-wide) - var(--rail));
-  }
-}
 /* 없는 책장이나 오류 화면에서는 갈 곳이 없으므로 감춘다(떠나온 화면은 가려진 채 남아 있을 수 있다) */
 .frame:has(> :global(main[data-dead-end]:not([style*="display: none"]))),
 .frame:has(> :global(main[data-dead-end]:not([style*="display: none"]))) :global(.beside-rail) {
@@ -403,17 +386,6 @@
   }
   .under::before {
     content: attr(data-label);
-  }
-}
-/* 내용을 미는 레일은 바탕과 한 면이다 */
-@media (min-width: 75rem) and (min-height: 480.02px) {
-  .nav[data-wide] .sheet {
-    border-radius: 0;
-    background: var(--background);
-    box-shadow: none;
-  }
-  .nav[data-wide] .scrim {
-    display: none;
   }
 }
 

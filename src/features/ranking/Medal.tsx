@@ -16,7 +16,7 @@ export function Medal({ rank }: { rank: number }) {
   if (!metal) return null;
   const [face, line] = metal;
   return (
-    <span aria-hidden data-flow data-medal={rank} className={cn(topMedal(rank === 1), "pointer-events-none")}>
+    <span aria-hidden data-medal={rank} className={cn(topMedal(rank === 1), "pointer-events-none")}>
       <svg viewBox="0 0 48 48" className="absolute inset-0 size-full overflow-visible">
         {/* 모양은 48 안에서 여백을 두고 그려져 있어 1.42배로 채운다 */}
         <path
