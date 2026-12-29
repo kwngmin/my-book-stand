@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackIcon } from "@/components/icons";
 import { KeptScroll } from "@/components/KeptScroll";
 import { barTitle } from "@/features/bookshelf/bar-button";
@@ -50,6 +50,12 @@ export function MorePanes(props: PanesProps) {
 export function Panes({ list, children, root = false }: PanesProps & { root?: boolean }) {
   const t = useT();
   const title = t("nav.more");
+  // 떠난 화면은 가려진 채 남지만 이 정리는 떠날 때 돈다
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    page.setAttribute("data-still", "");
+    return () => page.removeAttribute("data-still");
+  }, []);
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
       <div data-slide="full" className={bars.bar}>
