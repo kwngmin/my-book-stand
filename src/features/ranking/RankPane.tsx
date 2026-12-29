@@ -24,7 +24,7 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
   };
   return (
     <>
-      <div data-bar data-cover={pending ? "waiting" : ""} data-slide="full" className={bars.bar}>
+      <div data-bar data-cover data-slide="full" className={bars.bar}>
         <TitledYears title={t("nav.awards")}>
           <YearSelect years={years} selected={selected} onSelect={select} />
         </TitledYears>
