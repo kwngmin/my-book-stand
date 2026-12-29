@@ -207,20 +207,18 @@
   z-index: 20;
   display: flex;
   justify-content: center;
-  /* 읽으라는 글이 아니라 약관에 따른 서명이라 옅게 둔다. 두 테마 모두 알약의 바탕과 3:1 이다 */
   color: var(--signature);
   font-size: clamp(12px, 0.75rem, 13px);
   line-height: var(--note-pill);
   white-space: nowrap;
   pointer-events: none;
 }
-/* 어떤 표지 위에서도 읽히게 바탕은 비치지 않는다 */
+/* 뒤의 표지와 글자가 비친다. 이보다 옅으면 다크의 흰 표지 위에서 문구가 3:1 에 못 미친다. 흐림(backdrop-filter)은 스크롤이 끊길 수 있어 쓰지 않는다 */
 .note > p {
   position: relative;
   padding-inline: 10px;
   border-radius: 12px;
-  background: var(--background);
-  box-shadow: 0 0 0 1px var(--line);
+  background: color-mix(in srgb, var(--background) 70%, transparent);
 }
 .note a {
   text-decoration: underline;
@@ -245,6 +243,9 @@
 @media (prefers-contrast: more), (forced-colors: active) {
   .note {
     color: var(--foreground);
+  }
+  .note > p {
+    background: var(--background);
   }
 }
 

@@ -149,8 +149,8 @@
   --muted-foreground: #b9ad9c;
   /* 더 낮은 글(서재의 연도, 구매 링크) */
   --faint: #a09585;
-  /* 출처 표기. 바탕과 3.06:1 */
-  --signature: #6a6258;
+  /* 출처 표기. 70% 의 바탕 뒤로 흰 표지가 비쳐도 3.09:1 이다 */
+  --signature: #b9ad9c;
   /* primary 를 글자나 가는 선으로 쓸 때(로고의 Book, 링크, 초점, 고른 표시) */
   --gold: #e9c46a;
   /* 초점의 테두리 */
@@ -291,8 +291,8 @@
     --foreground: #1f1c18;
     --muted-foreground: #4a453e;
     --faint: var(--muted-foreground);
-    /* 바탕과 3.09:1 */
-    --signature: #8e8b86;
+    /* 뒤로 검은 표지가 비쳐도 3.26:1 */
+    --signature: #59544c;
 
     --primary: #5f4200;
     --primary-foreground: #ffffff;

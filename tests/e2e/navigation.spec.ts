@@ -576,27 +576,42 @@ test("출처 알약은 어느 언어에서나 책 추가와 겹치지 않고, �
 });
 
 for (const scheme of ["dark", "light"] as const)
-  test(`출처는 바탕과 3:1 쯤으로 옅고, 올리거나 대비를 높이면 진해진다 (${scheme})`, async ({ page }) => {
+  test(`출처 알약은 외곽선 없이 뒤가 비치고, 어떤 표지 위에서도 3:1 을 넘는다 (${scheme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/rank");
-    const contrast = () =>
-      page.evaluate(() => {
-        const light = (color: string) => {
-          const [r, g, b] = color.match(/[\d.]+/g)!.map((n) => {
-            const c = Number(n) / 255;
+    const pill = page.locator("footer p");
+    await expect(pill).toBeVisible();
+    await expect(pill).toHaveCSS("box-shadow", "none");
+    await expect(pill).toHaveCSS("border-width", "0px");
+    const look = () =>
+      pill.evaluate((el) => {
+        // 화면에 그려지는 값으로 바꿔 읽는다
+        const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        const over = (under: string, ...colors: string[]) => {
+          for (const color of [under, ...colors]) {
+            paint.fillStyle = color;
+            paint.fillRect(0, 0, 1, 1);
+          }
+          const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((n) => {
+            const c = n / 255;
             return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
           });
-          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05;
         };
-        const [a, b] = [
-          light(getComputedStyle(document.querySelector("footer p")!).color),
-          light(getComputedStyle(document.body).backgroundColor),
-        ].sort((a, b) => b - a);
-        return (a! + 0.05) / (b! + 0.05);
+        const { color, backgroundColor } = getComputedStyle(el);
+        const ink = over("#000", color);
+        const [white, black] = [over("#fff", backgroundColor), over("#000", backgroundColor)];
+        const contrast = (back: number) => Math.max(ink, back) / Math.min(ink, back);
+        return { worst: Math.min(contrast(white), contrast(black)), through: white / black };
       });
-    await expect(page.locator("footer p")).toBeVisible();
-    expect(await contrast()).toBeGreaterThan(3);
-    expect(await contrast()).toBeLessThan(3.2);
+    const usual = await look();
+    expect(usual.worst).toBeGreaterThan(3);
+    expect(usual.through).toBeGreaterThan(1.5);
+    // 대비를 높이면 비치지 않고 진해진다
     await page.emulateMedia({ colorScheme: scheme, contrast: "more" });
-    expect(await contrast()).toBeGreaterThan(12);
+    const strong = await look();
+    expect(strong.through).toBeCloseTo(1, 2);
+    expect(strong.worst).toBeGreaterThan(12);
   });
