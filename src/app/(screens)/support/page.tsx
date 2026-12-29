@@ -11,15 +11,15 @@ import { getT } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
-  title: (await getT())("profile.support"),
+  title: (await getT())("nav.more"),
 });
 
-/** 고객센터. 공지사항의 목록 */
+/** 더 보기. 개인정보처리방침과 공지사항의 목록 */
 export default function SupportPage() {
   return (
     <Suspense
       fallback={
-        <TitledScreen title={<T k="profile.support" />} busy>
+        <TitledScreen title={<T k="nav.more" />} busy>
           <p className="sr-only">
             <T k="common.loading" />
           </p>
@@ -36,7 +36,7 @@ export default function SupportPage() {
 
 /** 위의 버튼과 다른 묶음으로 보이게 띄운다. 불러오는 중에도 같은 자리다 */
 const Head = () => (
-  <h2 className="mt-6 flex min-h-12 items-center text-sm text-muted-foreground">
+  <h2 className="mt-2 flex min-h-12 items-center text-sm text-muted-foreground">
     <T k="support.notices" />
   </h2>
 );
@@ -45,7 +45,7 @@ const Head = () => (
 const PolicyLink = () => (
   <Link
     href="/privacy"
-    className={cn(buttonVariants({ variant: "outline", size: "dialog" }), "mt-2 flex w-full text-center")}
+    className={cn(buttonVariants({ variant: "outline", size: "dialog" }), "mt-1 flex w-full text-center")}
   >
     <T k="privacy.title" />
   </Link>
@@ -69,7 +69,7 @@ async function Support() {
   const notices = await loadNotices();
   return (
     <>
-      <TitledScreen title={<T k="profile.support" />}>
+      <TitledScreen title={<T k="nav.more" />}>
         <PolicyLink />
         <Head />
         {notices.length === 0 ? (

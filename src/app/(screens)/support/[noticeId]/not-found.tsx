@@ -10,7 +10,7 @@ export default function NoticeNotFound() {
         <T k="support.missing" />
       </h1>
       <Link href="/support" className={cn(buttonVariants({ variant: "tonal" }), "h-12 px-5")}>
-        <T k="profile.support" />
+        <T k="nav.more" />
       </Link>
     </main>
   );

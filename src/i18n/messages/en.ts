@@ -23,14 +23,13 @@ export const en: Messages = {
   "nav.stand": "Book Log",
   "nav.library": "My Library",
   "nav.awards": "Awards",
+  "nav.more": "More",
 
   "year.title": "Year",
   "year.value": "{year}",
   "year.choose": "Choose year",
   "year.chooseFrom": "{year}, choose year",
   "year.close": "Close years",
-  "year.older": "Previous year",
-  "year.newer": "Next year",
   "year.books": { one: "{count} book", other: "{count} books" },
 
   "error.offline": "Connection lost. Please try again",
@@ -61,6 +60,7 @@ export const en: Messages = {
   "intro.lead": "Your book log for everything you read, year by year",
   "intro.description": `${SERVICE_NAME_LATIN} is an online book log for the books you read, year by year. Rate each one and keep notes only you can see`,
   "intro.sample": "Sample books · swipe left or right",
+  "intro.support": "Help center",
   "intro.start": "Log in to start",
   "intro.years": "Book\u00a0logs by\u00a0year",
   "intro.yearsBody":
@@ -225,7 +225,6 @@ export const en: Messages = {
   "profile.info": "My info",
   "profile.export": "Download",
   "profile.theme": "Appearance",
-  "profile.support": "Help center",
   "profile.inquiry": "Contact us",
   "profile.logout": "Log out",
 

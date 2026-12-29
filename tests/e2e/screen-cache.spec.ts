@@ -11,15 +11,11 @@ const cards = (page: Page) => page.locator("[data-rank-book]").filter({ visible:
 const notices = (page: Page) => page.locator('main a[href^="/support/"]').filter({ visible: true });
 const article = (page: Page) => page.locator("main article h1").filter({ visible: true });
 const openSupport = async (page: Page) => {
-  await profile(page).click();
-  await page
-    .getByRole("dialog", { name: /프로필 메뉴$/ })
-    .getByRole("link", { name: "고객센터" })
-    .click();
+  await tab(page, "더 보기").click();
 };
 /**
- * 책장을 떠나 어워드 · 고객센터 · 개인정보처리방침을 거친다. Next 는 떠난 화면을 셋까지만 남기므로 책장의 DOM 이 버려진다.
- * 공지는 고객센터와 한 자리로 세어, 다녀와도 책장이 남는다
+ * 책장을 떠나 어워드 · 더 보기 · 개인정보처리방침을 거친다. Next 는 떠난 화면을 셋까지만 남기므로 책장의 DOM 이 버려진다.
+ * 공지는 더 보기와 한 자리로 세어, 다녀와도 책장이 남는다
  */
 const pushShelfOut = async (page: Page) => {
   await shelf(page).evaluate((el) => el.setAttribute("data-old", ""));
@@ -81,13 +77,13 @@ test("서버가 느려도 다시 가는 화면은 스켈레톤 없이 바로 나
   await record(page, "nothing");
   for (const [name, go, ready] of [
     ["공지 → 어워드", () => tab(page, "어워드").click(), cards],
-    ["어워드 → 고객센터", () => openSupport(page), notices],
-    ["고객센터 → 공지", () => notices(page).first().click(), article],
+    ["어워드 → 더 보기", () => openSupport(page), notices],
+    ["더 보기 → 공지", () => notices(page).first().click(), article],
     ["공지 → 내 서재", () => tab(page, "내 서재").click(), library],
     ["내 서재 → 기록부", () => tab(page, "기록부").click(), shelf],
     ["기록부 → 어워드", () => tab(page, "어워드").click(), cards],
     ["어워드 → 기록부", () => tab(page, "기록부").click(), shelf],
-    // 어워드에서 툴바로 돌아온 것은 뒤로 간 것이라, 그 앞은 내 서재다
+    // 어워드에서 내비게이션으로 돌아온 것은 뒤로 간 것이라, 그 앞은 내 서재다
     ["기록부 → 뒤로", () => page.goBack(), library],
   ] as const) {
     await go();
@@ -353,18 +349,13 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   await page.goto("/");
   await expect(shelf(page)).toBeVisible();
   await rested(page);
-  await profile(page).click();
-  await page
-    .getByRole("dialog", { name: /프로필 메뉴$/ })
-    .getByRole("button", { name: "화면모드" })
-    .click();
+  await page.getByRole("button", { name: "화면모드", exact: true }).click();
   await page.getByText("라이트", { exact: true }).click();
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await profile(page).click();
-  await page.getByRole("dialog").getByRole("button", { name: "언어" }).click();
-  await page.getByRole("dialog", { name: "언어" }).getByRole("button", { name: "English" }).click();
+  await page.getByRole("button", { name: "언어 고르기" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   const bar = page.getByRole("navigation", { name: "Screens" });
@@ -375,10 +366,9 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
     [go("My Library"), "Book log · MyBookStandard", /view=library/],
     [
       async () => {
-        await page.locator("header button").last().click();
-        await page.locator('[role=dialog] a[href="/support"]').click();
+        await go("More")();
       },
-      "Help center · MyBookStandard",
+      "More · MyBookStandard",
       /\/support$/,
     ],
     [go("Awards"), "Awards · MyBookStandard", /\/rank/],
@@ -394,7 +384,7 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
     );
   }
   const { texts } = await seen(page);
-  expect(texts.filter((text) => /기록부|어워드|서재|고객센터|메뉴|언어/.test(text))).toEqual([]);
+  expect(texts.filter((text) => /기록부|어워드|서재|더 보기|메뉴|언어/.test(text))).toEqual([]);
 });
 
 test("다른 기기에서 추가한 책은 미리 받아 둔 기록부와 내 서재를 열면 곧 보인다", async ({

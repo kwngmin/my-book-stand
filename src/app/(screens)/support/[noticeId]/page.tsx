@@ -41,7 +41,7 @@ const BackToNotices = () => (
     className="-ml-[8px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
   >
     <BackIcon />
-    <T k="profile.support" />
+    <T k="nav.more" />
   </Link>
 );
 

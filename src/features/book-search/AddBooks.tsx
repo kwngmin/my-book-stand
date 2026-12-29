@@ -6,7 +6,7 @@ import { noteChanged } from "@/components/fresh-screens";
 import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookFabIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
-import styles from "@/components/toolbar.module.css";
+import styles from "@/components/navigation.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { useToast } from "@/features/bookshelf/use-toast";
@@ -27,7 +27,7 @@ interface AddBooksProps {
   demo: boolean;
 }
 
-/** 툴바 옆의 책 꽂기. 어디서든 내 책장에 꽂는다 */
+/** 책 추가. 화면의 오른쪽 아래(휴대폰에서는 내비게이션 바 위)에 떠 있다. 어디서든 내 책장에 꽂는다 */
 export function AddBooks({
   shelfId,
   years: initialYears,
@@ -93,6 +93,8 @@ export function AddBooks({
             aria-label={t("add.title")}
             aria-haspopup="dialog"
             title={t("add.title")}
+            data-fab
+            data-press
             className={styles.fab}
             onClick={open}
           >
@@ -100,7 +102,7 @@ export function AddBooks({
           </button>
         )}
       </EarlyPress>
-      <Toast text={toast} className="fixed! bottom-[calc(var(--dock)+16px)]" />
+      <Toast text={toast} className="fixed! bottom-(--toast-bottom) left-[calc(var(--side-nav)+16px)]" />
       <AddBookDialog
         open={target.open}
         onOpenChange={(next) => setTarget((prev) => ({ ...prev, open: next }))}

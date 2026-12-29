@@ -23,14 +23,13 @@ export const zhHans: Messages = {
   "nav.stand": "读书记录",
   "nav.library": "我的书房",
   "nav.awards": "榜单",
+  "nav.more": "更多",
 
   "year.title": "年份",
   "year.value": "{year}年",
   "year.choose": "选择年份",
   "year.chooseFrom": "{year}年，选择年份",
   "year.close": "关闭年份列表",
-  "year.older": "上一年",
-  "year.newer": "下一年",
   "year.books": "{count}本",
 
   "error.offline": "网络连接已断开，请重试",
@@ -61,6 +60,7 @@ export const zhHans: Messages = {
   "intro.lead": "按年份记下读过的书，我的读书记录",
   "intro.description": `${SERVICE_NAME_LATIN} 是按年份记下读过的书的在线读书记录。可以为每本书评分，写下仅自己可见的笔记`,
   "intro.sample": "示例图书 · 左右滑动看看",
+  "intro.support": "帮助中心",
   "intro.start": "登录并开始",
   "intro.years": "每年的\u200b读书记录",
   "intro.yearsBody": "今年读的书，你有多喜欢？记录下来吧。\n想读的书，也可以先加进来。",
@@ -210,7 +210,6 @@ export const zhHans: Messages = {
   "profile.info": "我的信息",
   "profile.export": "下载",
   "profile.theme": "显示模式",
-  "profile.support": "帮助中心",
   "profile.inquiry": "联系我们",
   "profile.logout": "退出登录",
 

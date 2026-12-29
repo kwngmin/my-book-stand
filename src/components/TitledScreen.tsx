@@ -4,7 +4,7 @@ import bars from "@/features/bookshelf/bookshelf.module.css";
 import { cn } from "@/lib/utils";
 import { KeptScroll } from "./KeptScroll";
 
-/** 제목 한 줄과 그 아래에서 스크롤되는 내용(고객센터). 자리는 내 서재와 같다 */
+/** 제목 한 줄과 그 아래에서 스크롤되는 내용(더 보기). 자리는 내 서재와 같다 */
 export function TitledScreen({
   title,
   busy,

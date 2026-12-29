@@ -26,7 +26,7 @@ const spilled = (page: Page) =>
     return out;
   });
 
-test("로그인하지 않아도 고객센터와 로그인, 소개 화면에서 방침으로 간다", async ({ page }) => {
+test("로그인하지 않아도 더 보기와 로그인, 소개 화면에서 방침으로 간다", async ({ page }) => {
   for (const from of ["/support", "/login", "/"]) {
     await page.goto(from);
     await page.getByRole("link", { name: TITLES.ko }).click();
@@ -35,7 +35,7 @@ test("로그인하지 않아도 고객센터와 로그인, 소개 화면에서 �
     await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠다드`);
   }
   await expect(page.locator("article time")).toHaveAttribute("datetime", PRIVACY_EFFECTIVE_DATE);
-  await page.locator("main").getByRole("link", { name: "고객센터" }).click();
+  await page.locator("main").getByRole("link", { name: "더 보기" }).click();
   await expect(page).toHaveURL(/\/support$/);
 });
 

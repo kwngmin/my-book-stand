@@ -47,6 +47,14 @@ const watch = (page: Page) =>
 const seen = (page: Page) =>
   page.evaluate(() => (window as unknown as { seen: { early: number; shift: number } }).seen);
 
+/** 화면 아래의 연도 줄에서 고른다 */
+const pickYear = (page: Page, year: number) =>
+  page
+    .getByRole("main")
+    .getByRole("group", { name: "연도", exact: true })
+    .getByRole("button", { name: `${year}년`, exact: true })
+    .click();
+
 for (const [name, mark] of [
   ["어워드", "[data-skeleton]"],
   ["기록부", "[data-loading-indicator]"],
@@ -79,8 +87,7 @@ test("어워드의 연도를 늦게 바꾸면 스켈레톤이 순위를 덮고, 
   await page.goto("/rank?year=2025");
   await page.waitForLoadState("networkidle");
   await slow(page, forScreen, 1200);
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await pickYear(page, 2024);
   const skeleton = page.locator("main [data-skeleton]");
   await expect(skeleton).toHaveCSS("opacity", "1");
   await expect(page.locator("[data-ranking]").locator("xpath=ancestor::div[1]")).toHaveCSS("opacity", "0");

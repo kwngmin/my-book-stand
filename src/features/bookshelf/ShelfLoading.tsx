@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { LoadingIndicator } from "@/components/Loading";
 import { myShelf } from "@/components/my-shelf";
 import { TitledYears } from "@/components/TitledYears";
+import { YearBarSkeleton } from "@/components/YearBar";
 import { useT } from "@/i18n/client";
 import { barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
@@ -46,9 +47,12 @@ function Frame({ head, library = false }: { head: ReactNode; library?: boolean }
           </div>
         </div>
       ) : (
-        <div className={`${styles.stage} ${shelfIndicator}`}>
-          <LoadingIndicator label={t("shelf.loading")} />
-        </div>
+        <>
+          <div className={`${styles.stage} ${shelfIndicator}`}>
+            <LoadingIndicator label={t("shelf.loading")} />
+          </div>
+          <YearBarSkeleton />
+        </>
       )}
     </main>
   );

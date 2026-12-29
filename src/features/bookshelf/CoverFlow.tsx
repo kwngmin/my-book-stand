@@ -24,7 +24,7 @@ import { ShelfController } from "./shelf-controller";
 import { buildGeometry, fitStage, LINKS_GAP, META_GAP, raise, stand } from "./shelf-geometry";
 import { StarRating } from "./StarRating";
 import type { ShelfBook, ShelfFocus, ShelfYear } from "./types";
-import type { ElementSize } from "./use-element-size";
+import type { StageSize } from "./use-element-size";
 import { useTitleLines } from "./use-title-lines";
 
 /** 부모가 책장의 움직임을 기다리거나 부탁할 때 쓰는 손잡이 */
@@ -75,7 +75,7 @@ export interface FlowLabel {
 
 interface CoverFlowProps {
   shelf: ShelfYear;
-  size: ElementSize;
+  size: StageSize;
   /** 내 서재나 목록 창에 가려지지 않고 보이는 중인지. 가려진 동안에는 큰 이미지를 받지 않는다 */
   visible: boolean;
   /** 목록을 바꾸면서 가운데로 데려올 책 */
@@ -98,14 +98,14 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
-  const stage = fitStage(size.width, size.height);
-  const { scale, maxHeight, maxWidth, side } = stage;
+  const stage = fitStage(size.width, size.height, size.railed, size.underHead);
+  const { scale, maxHeight, maxWidth, corner, side } = stage;
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map(titleOf);
   const lines = useTitleLines(titles, stage.caption.title, stage.titleWidth);
   const geometry = scene
     ? stand(buildGeometry(books, scene.scale), scene.liftOf)
-    : raise(buildGeometry(books, scale, maxHeight, maxWidth), stage, lines);
+    : raise(buildGeometry(books, scale, maxHeight, maxWidth, corner), stage, lines);
 
   const [controller] = useState(() => new ShelfController(geometry));
   const view = useSyncExternalStore(controller.subscribe, controller.getView, controller.getView);
@@ -231,6 +231,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
         style={
           {
             top: stage.captionTop,
+            paddingInline: side ? undefined : stage.captionInset,
             "--title": `${stage.caption.title}px`,
             "--title-line": `${stage.caption.titleLine}px`,
             "--meta": `${stage.caption.meta}px`,

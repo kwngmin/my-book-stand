@@ -23,7 +23,7 @@ function BetaBadge() {
   );
 }
 
-/** 화면 맨 위. 왼쪽은 로고, 오른쪽은 프로필 버튼. 언어는 프로필 메뉴 안에서 고른다 */
+/** 화면 맨 위. 왼쪽은 로고, 오른쪽은 프로필 버튼과, 휴대폰이 아니면 그 왼쪽의 언어 · 화면모드 버튼 */
 export function AppBar({
   children,
   languageOnly = false,

@@ -25,6 +25,14 @@ const slowActions = (page: Page, ms: number) =>
     await route.continue().catch(() => {});
   });
 
+/** 화면 아래의 연도 줄에서 고른다 */
+const pickYear = (page: Page, year: number) =>
+  page
+    .getByRole("main")
+    .getByRole("group", { name: "연도", exact: true })
+    .getByRole("button", { name: `${year}년`, exact: true })
+    .click();
+
 for (const [name, width, height] of [
   ["바텀시트", 390, 844],
   ["바텀시트", 844, 390],
@@ -99,8 +107,7 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   await expect(addButton(page)).not.toHaveAttribute("aria-busy", "true");
   await close(page);
   // 저장하는 중에 연도도 바꾼다
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
+  await pickYear(page, 2025);
   await expect(page).toHaveURL(/year=2025/);
   await page.waitForTimeout(1700);
   const others = page.locator("[data-rank-book]:visible");
@@ -110,8 +117,7 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
     await expect(added(page)).toHaveText(mine ? "추가됨" : "");
     await close(page);
   }
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await pickYear(page, 2024);
   await expect(page).toHaveURL(/year=2024/);
   await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
   await card(page, mark).click();
@@ -124,8 +130,7 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "기록부" }).click();
   await expect(page.getByRole("listbox")).toBeVisible();
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await pickYear(page, 2024);
   await page.getByRole("button", { name: "목록 열기" }).click();
   // 연도가 바뀌기 전에 누르면 보던 해의 같은 책이 빠진다
   await expect(dialog(page)).toHaveAccessibleName("2024년");
@@ -137,8 +142,7 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   await close(page);
   await nav.getByRole("link", { name: "어워드" }).click();
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2024년/ }).click();
+  await pickYear(page, 2024);
   await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
   await card(page, mark).click();
   await expect(addButton(page)).toBeEnabled();
@@ -205,9 +209,7 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ] as const)
-  test(`${width}×${height} 세 화면과 고객센터의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({
-    page,
-  }) => {
+  test(`${width}×${height} 네 화면의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await actAs(page);
     await page.goto("/");
@@ -216,7 +218,9 @@ for (const [width, height] of [
     const seen: Record<string, unknown> = {};
     for (const path of [shelf, `${shelf}?view=library`, "/rank", "/support"]) {
       await page.goto(path);
-      const text = page.locator("main .bar-title:visible").filter({ hasText: /./ });
+      // 휴대폰의 기록부와 어워드에서는 화면 이름 대신 연도 버튼이 보인다
+      const years = (width < 640 || height <= 480) && (path === shelf || path === "/rank");
+      const text = page.locator(`main ${years ? "button" : "h1"}.bar-title:visible`);
       await expect(text).toHaveCount(1);
       await page.waitForTimeout(250);
       seen[path] = await text.evaluate((el) => {
@@ -230,7 +234,8 @@ for (const [width, height] of [
     }
     for (const [path, each] of Object.entries(seen)) expect(each, path).toEqual(seen[shelf]);
     expect(seen[shelf]).toMatchObject({
-      x: width === 844 ? expect.any(Number) : 16,
+      // 레일의 폭만큼 들어온다
+      x: 16 + (width === 844 ? 80 : width === 1440 ? 96 : 0),
       fontSize: "19px",
       lineHeight: "28px",
       fontWeight: "700",
@@ -268,8 +273,7 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
   await check(2024);
   await close(page);
   // 연도를 바꾼 뒤에 연 창
-  await page.getByRole("button", { name: /연도 고르기$/ }).click();
-  await page.getByRole("menuitemradio", { name: /^2025년/ }).click();
+  await pickYear(page, 2025);
   await expect(page.getByText("2025년에 많이 읽은 책")).toBeAttached();
   await check(2025);
   await close(page);

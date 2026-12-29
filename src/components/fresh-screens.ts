@@ -28,7 +28,7 @@ const whenIdle = (run: () => void) => {
 };
 
 /**
- * 받아 둔 화면을 새것으로 지킨다. 툴바가 한 번만 부른다. ahead 는 툴바가 미리 받아 두는 주소다.
+ * 받아 둔 화면을 새것으로 지킨다. 내비게이션이 한 번만 부른다. ahead 는 거기서 미리 받아 두는 주소다.
  * 돌려주는 것은 화면을 옮기기 직전에 부른다. 옛것이 남아 있으면 버려서 옛 내용이 보였다 바뀌지 않게 한다
  */
 export function useFreshScreens(ahead: readonly string[]) {
@@ -47,7 +47,7 @@ export function useFreshScreens(ahead: readonly string[]) {
     if (!stale) return;
     stale = false;
     router.refresh();
-    // 툴바에 있는 화면은 Next 가 알아서 다시 받는다
+    // 내비게이션에 있는 화면은 Next 가 알아서 다시 받는다
     for (const href of visited.current.slice(1))
       if (!href.startsWith("/s/")) router.prefetch(href, { kind: "full" });
   }, [router]);

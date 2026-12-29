@@ -12,8 +12,10 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import { barIcon } from "@/components/bar-icon";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
 import { ColorModeDialog } from "@/components/ColorModeDialog";
+import { EarlyPress } from "@/components/EarlyPress";
 import {
   AccountIcon,
   ColorModeIcon,
@@ -21,10 +23,9 @@ import {
   LanguageIcon,
   LoginIcon,
   LogoutIcon,
-  SupportIcon,
   type IconProps,
 } from "@/components/icons";
-import { LanguageDialog } from "@/components/LanguagePicker";
+import { LanguageDialog, LanguagePicker } from "@/components/LanguagePicker";
 import { LeavingIndicator } from "@/components/Loading";
 import { useMenuOrSheet } from "@/components/menu-or-sheet";
 import { announceNickname, onNickname } from "@/components/my-shelf";
@@ -146,7 +147,10 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   to.focus();
 }
 
-/** 앱바 오른쪽 위의 프로필 버튼. 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다. 글과 진행이 함께 있어 role=menu 가 아니라 창(dialog)이다 */
+/**
+ * 앱바 오른쪽의 버튼들. 언어와 화면모드는 휴대폰에서는 메뉴 안에, 그 밖에서는 프로필 버튼의 왼쪽에 아이콘 버튼으로 있다.
+ * 어느 쪽인지는 CSS 가 가르므로 첫 그림부터 제자리다. 프로필 버튼을 누르면 메뉴가, 휴대폰에서는 바텀시트가 뜬다. 글과 진행이 함께 있어 role=menu 가 아니라 창(dialog)이다
+ */
 export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const t = useT();
   const signedIn = viewer !== null;
@@ -178,6 +182,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const [leaving, start] = useTransition();
 
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const themeRef = useRef<HTMLButtonElement>(null);
   /** 시트가 다 닫히면 띄울 창(문의하기는 기다리지 않는다). 두 창이 겹쳐 움직이거나 초점을 다투지 않는다 */
   const [next, setNext] = useState<typeof showing>(null);
   const showNext = () => {
@@ -231,14 +236,17 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
           signedIn
             ? { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") }
             : { Icon: LoginIcon, label: t("profile.login"), href: "/login" },
-          { Icon: SupportIcon, label: t("profile.support"), href: "/support" },
           // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
           { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
         )}
-        <Divider />
-        {list(
-          { Icon: LanguageIcon, label: t("language.title"), onSelect: () => show("language") },
-          { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
+        {phone && (
+          <>
+            <Divider />
+            {list(
+              { Icon: LanguageIcon, label: t("language.title"), onSelect: () => show("language") },
+              { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
+            )}
+          </>
         )}
         {signedIn && (
           <>
@@ -252,6 +260,24 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
 
   return (
     <>
+      <LanguagePicker className="phone:hidden" />
+      <EarlyPress onEarlyPress={() => setShowing("theme")}>
+        {(type) => (
+          <button
+            ref={themeRef}
+            type={type}
+            aria-label={t("profile.theme")}
+            aria-haspopup="dialog"
+            aria-expanded={showing === "theme"}
+            title={t("profile.theme")}
+            onClick={() => setShowing("theme")}
+            // 프로필 버튼의 바탕과도 아이콘 버튼 사이만큼(8px) 띄운다
+            className={cn(barIcon, "mr-2 phone:hidden")}
+          >
+            <ColorModeIcon />
+          </button>
+        )}
+      </EarlyPress>
       <Popover {...menu}>
         <PopoverTrigger
           ref={buttonRef}
@@ -325,7 +351,11 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
         />
       )}
       <LanguageDialog open={showing === "language"} onClose={() => setShowing(null)} finalFocus={buttonRef} />
-      <ColorModeDialog open={showing === "theme"} onClose={() => setShowing(null)} finalFocus={buttonRef} />
+      <ColorModeDialog
+        open={showing === "theme"}
+        onClose={() => setShowing(null)}
+        finalFocus={phone ? buttonRef : themeRef}
+      />
       {leaving && <LeavingIndicator />}
       <InquiryDialog
         open={showing === "inquiry"}
@@ -336,7 +366,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
       <p
         role="status"
         className={cn(
-          "pointer-events-none fixed inset-x-4 top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
+          "pointer-events-none fixed right-4 left-[calc(var(--side-nav)+16px)] top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
           !toast && "opacity-0",
         )}
       >

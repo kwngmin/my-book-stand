@@ -1,11 +1,11 @@
 import { SourceNote } from "./SourceNote";
-import styles from "./toolbar.module.css";
+import styles from "./navigation.module.css";
 
 /** 책 정보의 출처 */
 export function PageNote({ demo }: { demo: boolean }) {
   return (
     <footer className={styles.note}>
-      <SourceNote demo={demo} className="text-[length:inherit] leading-[inherit]" />
+      <SourceNote demo={demo} className="text-[length:inherit] text-inherit leading-[inherit]" />
     </footer>
   );
 }

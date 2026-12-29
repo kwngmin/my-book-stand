@@ -5,6 +5,8 @@ import { useToast } from "@/features/bookshelf/use-toast";
 import { chooseLanguage } from "@/i18n/actions";
 import { useLocale, useT } from "@/i18n/client";
 import { LOCALES, type Locale } from "@/i18n/locales";
+import { cn } from "@/lib/utils";
+import { barIcon } from "./bar-icon";
 import { ChoiceDialog, ChoicePicker } from "./ChoicePicker";
 import { LanguageIcon } from "./icons";
 import { Toast } from "./Toast";
@@ -76,12 +78,12 @@ function useLanguage() {
     onPick: (value: Locale) => setPicked(value === locale ? null : value),
     setMoving,
     names: { button: t("language.choose"), title: t("language.title"), close: t("language.close") },
-    toast: <Toast text={toast} className="fixed! top-16 z-20" />,
+    toast: <Toast text={toast} className="fixed! top-16 left-[calc(var(--side-nav,0px)+16px)] z-20" />,
   };
 }
 
-/** 소개 화면과 로그인 화면의 언어 버튼. 앱바에 프로필 메뉴가 있는 화면에서는 그 안에서 고른다 */
-export function LanguagePicker() {
+/** 앱바의 언어 버튼. 프로필 메뉴가 있는 화면의 휴대폰에서는 두지 않고 그 메뉴 안에서 고른다 */
+export function LanguagePicker({ className }: { className?: string }) {
   const { value, onPick, setMoving, names, toast } = useLanguage();
   return (
     <>
@@ -91,8 +93,7 @@ export function LanguagePicker() {
         onPick={onPick}
         onMoving={setMoving}
         names={names}
-        // 보이는 높이는 프로필 버튼과 같은 40px, 누르는 자리는 48px. 이웃한 누르는 자리와 겹치지 않게 띄운다
-        className="touch-target mx-1 grid size-[40px] shrink-0 place-items-center rounded-full state-circle text-muted-foreground hover:text-foreground"
+        className={cn(barIcon, className)}
       >
         <LanguageIcon />
       </ChoicePicker>
@@ -108,7 +109,7 @@ interface LanguageDialogProps {
   finalFocus: RefObject<HTMLElement | null>;
 }
 
-/** 프로필 메뉴에서 여는 언어 고르기. 휴대폰에서는 바텀시트다 */
+/** 휴대폰의 프로필 메뉴에서 여는 언어 고르기. 바텀시트다 */
 export function LanguageDialog({ open, onClose, finalFocus }: LanguageDialogProps) {
   const { value, onPick, setMoving, names, toast } = useLanguage();
   const [wasOpen, setWasOpen] = useState(open);

@@ -24,10 +24,7 @@ test("가입 화면에 나만 본다는 안내가 있고, 로그아웃하면 볼
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText([
     "내 정보",
-    "고객센터",
     "문의하기",
-    "언어",
-    "화면모드",
     "로그아웃",
   ]);
   await page
@@ -48,7 +45,7 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
     await page.getByRole("button", { name: "프로필 메뉴" }).focus();
     await page.keyboard.press("Enter");
     const menu = page.getByRole("dialog", { name: "프로필 메뉴" });
-    const [download, mode, info, out] = ["엑셀 파일 내려받기", "화면모드", "내 정보", "로그아웃"].map(
+    const [download, inquiry, info, out] = ["엑셀 파일 내려받기", "문의하기", "내 정보", "로그아웃"].map(
       (name) => menu.getByRole("button", { name, exact: true }),
     );
     // 열면 첫 버튼에 서고, 화살표와 Tab 어느 쪽으로도 옮겨 다닌다
@@ -56,7 +53,7 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
     await page.keyboard.press("ArrowUp");
     await expect(out!).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(mode!).toBeFocused();
+    await expect(inquiry!).toBeFocused();
     await page.keyboard.press("Home");
     await expect(download!).toBeFocused();
     await page.keyboard.press("ArrowDown");
@@ -300,7 +297,7 @@ test("내 정보의 두 값은 같은 세로선에서 시작하고, 다섯 언�
     await page.setViewportSize({ width: 280, height: 653 });
     await page.goto("/support");
     await page.waitForLoadState("networkidle");
-    await page.locator("header button").click();
+    await page.locator("header button").last().click();
     await page.locator("[role=dialog] li button").first().click();
     await expect(page.locator("#nickname")).toBeVisible();
     await page.waitForTimeout(300); // 창이 커지는 움직임이 끝난 뒤에 잰다
@@ -365,7 +362,7 @@ for (const motion of ["no-preference", "reduce"] as const)
         await page.goto("/support");
         await page.waitForLoadState("networkidle");
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
-        await page.locator("header button").click();
+        await page.locator("header button").last().click();
         await page.locator("[role=dialog] li button").first().click();
         const input = page.locator("#nickname");
         await expect(input).toBeVisible();
@@ -422,7 +419,7 @@ for (const motion of ["no-preference", "reduce"] as const)
   });
 
 for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
-  test(`${lang} 프로필 메뉴는 내려받기, 내 정보 · 고객센터 · 문의하기, 언어 · 화면모드, 로그아웃이 구분선으로 나뉘고 잘리지 않는다`, async ({
+  test(`${lang} 프로필 메뉴는 내려받기, 내 정보 · 문의하기, (휴대폰에서만) 언어 · 화면모드, 로그아웃이 구분선으로 나뉘고 잘리지 않는다`, async ({
     page,
   }) => {
     await actAs(page, "demo-reader-1");
@@ -438,7 +435,7 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
       const where = `${lang} ${width} ${size}`;
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate((size) => (document.documentElement.style.fontSize = size), size);
-      await page.locator("header button").click();
+      await page.locator("header button").last().click();
       const body = page.locator("[data-menu-body]");
       await page.waitForTimeout(400);
       const seen = await body.evaluate((el) => ({
@@ -460,7 +457,9 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
           ...[...el.querySelectorAll("li > *")].map((part) => part.getBoundingClientRect().height),
         ),
       }));
-      expect(seen.order, where).toBe("H3 BUTTON HR LI LI LI HR LI LI HR LI");
+      expect(seen.order, where).toBe(
+        width === 280 ? "H3 BUTTON HR LI LI HR LI LI HR LI" : "H3 BUTTON HR LI LI HR LI",
+      );
       expect([seen.wide, seen.cut], where).toEqual([false, 0]);
       expect(seen.named, where).toBe(true);
       expect(seen.lefts, where).toHaveLength(1);
@@ -470,11 +469,17 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
     }
   });
 
-test("로그인하지 않은 메뉴는 로그인 · 고객센터 · 문의하기와 언어 · 화면모드로 나뉜다", async ({ page }) => {
+test("로그인하지 않은 메뉴는 로그인 · 문의하기이고, 휴대폰에서는 언어 · 화면모드가 더 있다", async ({
+  page,
+}) => {
   await page.goto("/rank");
   await openMenu(page);
   const parts = page.locator("[data-menu-body]").locator("h3, hr, li");
-  await expect(parts).toHaveText(["로그인", "고객센터", "문의하기", "", "언어", "화면모드"]);
+  await expect(parts).toHaveText(["로그인", "문의하기"]);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMenu(page);
+  await expect(parts).toHaveText(["로그인", "문의하기", "", "언어", "화면모드"]);
 });
 
 for (const scheme of ["dark", "light"] as const)

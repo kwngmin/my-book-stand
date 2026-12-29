@@ -44,18 +44,14 @@ const READY = {
   기록부: "main [data-book-id]",
   서재: "[data-library-book]",
   어워드: "[data-ranking] [data-rank-book]",
-  고객센터: 'main a[href^="/support/"]',
+  "더 보기": 'main a[href^="/support/"]',
   공지: "main article h1",
 };
 
 const tab = (name) => (page) =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
 const back = (page) => page.evaluate(() => window.history.back());
-const support = async (page) => {
-  await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-  await page.waitForTimeout(700); // 시트가 올라오고 손이 가는 시간
-  return page.getByRole("link", { name: "고객센터" }).last().click();
-};
+const support = tab("더 보기");
 const notice = (page) => page.locator('main a[href^="/support/"]').filter({ visible: true }).first().click();
 
 /** 한 문서에서 이어서 옮겨 다닌다. [길, 누르는 것, 도착한 화면] */
@@ -64,21 +60,21 @@ const TRIPS = [
     "/",
     [
       ["기록부 → 어워드 (처음)", tab("어워드"), "어워드"],
-      ["어워드 → 기록부 (다시, 툴바)", tab("기록부"), "기록부"],
+      ["어워드 → 기록부 (다시, 내비게이션)", tab("기록부"), "기록부"],
       ["기록부 → 내 서재 (처음)", tab("내 서재"), "서재"],
       ["내 서재 → 어워드 (다시)", tab("어워드"), "어워드"],
-      ["어워드 → 내 서재 (다시, 툴바)", tab("내 서재"), "서재"],
-      ["내 서재 → 고객센터 (처음)", support, "고객센터"],
-      ["고객센터 → 공지 (처음)", notice, "공지"],
-      ["공지 → 고객센터 (뒤로)", back, "고객센터"],
-      ["고객센터 → 공지 (다시)", notice, "공지"],
+      ["어워드 → 내 서재 (다시, 내비게이션)", tab("내 서재"), "서재"],
+      ["내 서재 → 더 보기 (처음)", support, "더 보기"],
+      ["더 보기 → 공지 (처음)", notice, "공지"],
+      ["공지 → 더 보기 (뒤로)", back, "더 보기"],
+      ["더 보기 → 공지 (다시)", notice, "공지"],
       ["공지 → 어워드 (다시)", tab("어워드"), "어워드"],
-      ["어워드 → 고객센터 (다시)", support, "고객센터"],
-      ["고객센터 → 기록부 (다시, 툴바)", tab("기록부"), "기록부"],
-      ["기록부 → 고객센터 (뒤로)", back, "고객센터"],
-      ["고객센터 → 어워드 (뒤로)", back, "어워드"],
+      ["어워드 → 더 보기 (다시)", support, "더 보기"],
+      ["더 보기 → 기록부 (다시, 내비게이션)", tab("기록부"), "기록부"],
+      ["기록부 → 더 보기 (뒤로)", back, "더 보기"],
+      ["더 보기 → 어워드 (뒤로)", back, "어워드"],
       ["어워드 → 공지 (뒤로)", back, "공지"],
-      ["공지 → 내 서재 (다시, 툴바)", tab("내 서재"), "서재"],
+      ["공지 → 내 서재 (다시, 내비게이션)", tab("내 서재"), "서재"],
     ],
   ],
   [
@@ -88,7 +84,7 @@ const TRIPS = [
       ["기록부 → 어워드 (뒤로)", back, "어워드"],
     ],
   ],
-  ["/support", [["고객센터로 열고 → 내 서재 (처음)", tab("내 서재"), "서재"]]],
+  ["/support", [["더 보기로 열고 → 내 서재 (처음)", tab("내 서재"), "서재"]]],
 ];
 
 const browser = SAFARI ? await webkit.launch() : await chromium.launch({ channel: "chrome" });
