@@ -36,7 +36,7 @@ export default function SupportPage() {
 
 /** 위의 버튼과 다른 묶음으로 보이게 띄운다. 불러오는 중에도 같은 자리다 */
 const Head = () => (
-  <h2 className="mt-6 flex min-h-12 items-center text-sm text-muted-foreground">
+  <h2 className="mt-2 flex min-h-12 items-center text-sm text-muted-foreground">
     <T k="support.notices" />
   </h2>
 );
@@ -45,7 +45,7 @@ const Head = () => (
 const PolicyLink = () => (
   <Link
     href="/privacy"
-    className={cn(buttonVariants({ variant: "outline", size: "dialog" }), "mt-2 flex w-full text-center")}
+    className={cn(buttonVariants({ variant: "outline", size: "dialog" }), "mt-1 flex w-full text-center")}
   >
     <T k="privacy.title" />
   </Link>

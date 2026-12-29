@@ -5,7 +5,7 @@ import styles from "./navigation.module.css";
 export function PageNote({ demo }: { demo: boolean }) {
   return (
     <footer className={styles.note}>
-      <SourceNote demo={demo} className="text-[length:inherit] leading-[inherit]" />
+      <SourceNote demo={demo} className="text-[length:inherit] text-inherit leading-[inherit]" />
     </footer>
   );
 }

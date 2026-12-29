@@ -27,7 +27,7 @@ interface AddBooksProps {
   demo: boolean;
 }
 
-/** 책 추가. 휴대폰에서는 내비게이션 바 위에, 그 밖에서는 레일의 맨 위에 있다. 어디서든 내 책장에 꽂는다 */
+/** 책 추가. 화면의 오른쪽 아래(휴대폰에서는 내비게이션 바 위)에 떠 있다. 어디서든 내 책장에 꽂는다 */
 export function AddBooks({
   shelfId,
   years: initialYears,

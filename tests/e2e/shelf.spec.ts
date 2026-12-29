@@ -519,12 +519,12 @@ for (const size of [
     if (size.width >= 540) {
       expect([nav.x, nav.width]).toEqual([0, size.height <= 480 ? 80 : 96]);
       expect(nav.x + nav.width).toBeLessThanOrEqual(prev.x);
-      expect(add.y + add.height).toBeLessThanOrEqual(nav.y);
     } else {
       expect([nav.x, nav.width, nav.height, nav.y + nav.height]).toEqual([0, size.width, 64, size.height]);
-      // 책 추가는 화면 가장자리와 막대에서 16px 떨어져 떠 있다
-      expect([size.width - add.x - add.width, nav.y - add.y - add.height]).toEqual([16, 16]);
     }
+    // 책 추가는 어느 화면에서나 오른쪽 아래에, 화면 가장자리와 막대에서 16px 떨어져 떠 있다
+    const floor = size.width >= 540 ? Math.max(size.height, nav.y + nav.height) : nav.y;
+    expect([size.width - add.x - add.width, floor - add.y - add.height]).toEqual([16, 16]);
     expect([add.width, add.height]).toEqual([56, 56]);
     // 네 항목은 폭과 높이가 같고 이름이 잘리지 않는다
     const tabs = await page

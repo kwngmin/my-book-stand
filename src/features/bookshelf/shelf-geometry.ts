@@ -156,7 +156,7 @@ export interface StageLayout {
   /** 이보다 크거나 넓은 책(문제집 · 화보)만 비율을 지킨 채 줄인다(px) */
   maxHeight: number;
   maxWidth: number;
-  /** 떠 있는 책 추가 버튼을 비켜 가는 크기. 버튼이 레일에 있거나 책이 옆으로 비켜서 있으면 null */
+  /** 떠 있는 책 추가 버튼을 비켜 가는 크기. 레일이 있는 넓은 화면은 책이 버튼에 닿지 않으므로 null */
   corner: Corner | null;
   /** 화면이 낮아 책 이름을 책 옆에 두는지(가로로 든 휴대폰 · 크게 확대한 화면) */
   side: boolean;
@@ -199,8 +199,8 @@ const TYPICAL_WIDTH = 152;
 const MAX_SHELF_MM = 260;
 /** 떠 있는 책 추가 버튼(56px)과 화면 가장자리의 여백(16px). 내비게이션 바에서도 16px 떨어져 있다 */
 const FAB_REACH = 72;
-/** 책장 아래의 출처 한 줄(px). globals.css 의 --note-height */
-const NOTE = 20;
+/** 휴대폰에서 책장 아래의 출처 한 줄과 여백(px). globals.css 의 --note-height */
+const NOTE = 24;
 /** 내비게이션 바와 책장의 바닥 사이. 출처와 선반(6px)이 있다 */
 const BELOW_SHELF = NOTE + 6;
 /** 제목의 가장 긴 줄(px)과 양옆 여백 */
@@ -234,8 +234,10 @@ export function fitStage(
     ? height - MIN_LIFT - CAPTION.above - captionHeight(CAPTION, 2) < wanted
     : height < COMPACT_BELOW_HEIGHT;
   const caption = compact ? (phone || side ? COMPACT_CAPTION : LOW_CAPTION) : phone ? CAPTION : LARGE_CAPTION;
+  // 위쪽 줄까지 올라간 책장은 앱바의 여백이 바로 위에 있어 더 비우지 않는다
+  const clear = underHead ? 0 : caption.above;
   const info = captionHeight(caption, 2);
-  const above = side ? 4 : caption.above + info;
+  const above = side ? 4 : clear + info;
   // 높이 올라서느라 책이 작아지는 화면에서는 덜 올라선다
   const lift = Math.round(side ? lowLift : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
   const room = Math.max(100, height - lift - above);
@@ -262,9 +264,9 @@ export function fitStage(
     };
   }
   const top = Math.min(lift + room, Math.round(MAX_SHELF_MM * scale));
-  const shelf = Math.min(height - caption.above, top + info);
+  const shelf = Math.min(height - clear, top + info);
   // 위아래를 똑같이 비우되, 위에는 연도 줄과의 여백을 먼저 남긴다
-  const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - caption.above));
+  const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - clear));
   const captionTop = height - below - shelf;
   const captionInset = underHead && captionTop < HEAD_HEIGHT ? HEAD_SIDE : CAPTION_PADDING;
   return {

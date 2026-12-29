@@ -152,6 +152,15 @@ for (const [width, height] of [
       }),
     );
     expect(reachable).toEqual([true, true, true, true, true]);
+    // 레일의 네 항목은 위아래의 가운데에 모인다
+    if (width >= 540) {
+      const [rail, first, last] = [
+        await box(nav(page)),
+        await box(nav(page).getByRole("link").first()),
+        await box(nav(page).getByRole("link").last()),
+      ];
+      expect(Math.abs(first.y - rail.y - (rail.y + rail.height - last.y - last.height))).toBeLessThan(1);
+    }
     // 고른 표시는 누르자마자 옮겨 간다
     await page.route("**/rank**", () => {});
     await nav(page).getByRole("link", { name: "내 서재" }).click();
@@ -161,6 +170,8 @@ for (const [width, height] of [
 for (const [width, height] of [
   [390, 844],
   [320, 568],
+  [844, 390],
+  [768, 700],
 ] as const)
   test(`${width}×${height} 의 내 서재와 어워드에서 마지막 줄이 떠 있는 책 추가 버튼과 출처 위까지 올라온다`, async ({
     page,

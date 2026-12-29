@@ -325,9 +325,9 @@ describe("자리 계산", () => {
   ])(
     "%i×%i 에서 아래의 연도 줄에 내준 만큼 책장이 위쪽 줄로 올라가 책이 작아지지 않는다",
     (width, height) => {
-      // 출처(20) · 선반(6)과 위쪽 줄(64)을 뺀 자리, 그리고 위쪽 줄 대신 연도 줄(48)을 뺀 자리
+      // 예전의 출처(20) · 선반(6)과 위쪽 줄(64)을 뺀 자리, 그리고 지금의 출처(28) · 선반과 위쪽 줄 대신 연도 줄(48)을 뺀 자리
       const before = fitStage(width, height - 26 - 64, true);
-      const after = fitStage(width, height - 26 - 48, true, true);
+      const after = fitStage(width, height - 34 - 48, true, true);
       expect(after.scale).toBeGreaterThanOrEqual(before.scale);
       // 위쪽 줄과 나란한 책 이름은 그 줄의 화면 이름과 목록 열기를 비켜난다
       expect(after.captionTop).toBeLessThan(56);
@@ -359,8 +359,8 @@ describe("자리 계산", () => {
       expect(row.heights[0]).toBe(Math.round(225 * stage.scale));
       for (const [i, cover] of row.coverWidths.entries()) {
         const beside = width / 2 + cover / 2 <= width - 72 + 1;
-        // 버튼의 윗변은 내비게이션 바에서 72px, 책장의 바닥은 26px 위다
-        const above = 26 + stage.below + lifts[i]! >= 72 - 1;
+        // 버튼의 윗변은 내비게이션 바에서 72px, 책장의 바닥은 30px 위다
+        const above = 30 + stage.below + lifts[i]! >= 72 - 1;
         expect(beside || above, `${i}`).toBe(true);
       }
     },
