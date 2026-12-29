@@ -249,6 +249,9 @@ for (const [width, height] of [
   [768, 1024],
   [844, 390],
   [667, 375],
+  [1199, 800],
+  [1200, 800],
+  [1440, 900],
 ] as const)
   test(`${width}×${height} 의 레일은 내용 위에 겹쳐 펼쳐지고, 바깥 · Esc · 항목 고르기로 닫힌다`, async ({
     page,
@@ -322,50 +325,27 @@ for (const [width, height] of [
     await narrowRail(page);
   });
 
-test("1440×900 의 레일은 내용을 옆으로 밀고, 화면을 옮겨도 그대로이고, 새로 열면 접혀 있다", async ({
+test("빠르게 여러 번 눌러도 마지막 상태로 멎고, 휴대폰의 폭이 되거나 새로 열면 접혀 있으며, 어디에도 저장하지 않는다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await actAs(page, "demo-reader-1");
-  await open(page, "/");
-  const cover = page.locator('[aria-selected="true"]').first();
-  const logo = page.locator("header a");
-  await page.waitForTimeout(600);
-  const [book, at, fab] = [await box(cover), await box(logo), await box(page.locator("[data-fab]"))];
-  expect([fab.width, fab.height]).toEqual([56, 56]);
-  await menu(page).click();
-  await wideRail(page);
-  await still(page);
-  // 책은 크기 그대로 반만큼, 로고는 폭만큼 밀리고, 책 추가는 그 자리에서 옆으로 넓어진다
-  expect(await box(cover)).toEqual({ ...book, x: book.x + 62 });
-  expect(await box(logo)).toEqual({ ...at, x: at.x + 124 });
-  const wideFab = await box(page.locator("[data-fab]"));
-  expect([wideFab.x, wideFab.y, wideFab.height]).toEqual([fab.x, fab.y, 56]);
-  expect(wideFab.width).toBeGreaterThan(100);
-  await page.keyboard.press("Escape");
-  await page.mouse.click(900, 100);
-  await nav(page).getByRole("link", { name: "내 서재" }).click();
-  await expect(page.locator("[data-library-book]").first()).toBeVisible();
-  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
-  await nav(page).getByRole("link", { name: "더 보기" }).click();
-  await expect(page).toHaveURL(/\/support$/);
-  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
-  // 빠르게 여러 번 눌러도 마지막 상태로 멎는다
-  for (let i = 0; i < 5; i++) await menu(page).click({ delay: 0 });
+  await open(page, "/rank");
+  for (let i = 0; i < 6; i++) await menu(page).click({ delay: 0 });
   await still(page);
   await narrowRail(page);
-  expect((await box(logo)).x).toBe(at.x);
   await menu(page).click();
   await still(page);
+  await wideRail(page);
   expect(
     await page.evaluate(() =>
       [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].join(),
     ),
   ).not.toMatch(/rail|nav|menu/i);
-  // 좁아지면 접힌다
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  await narrowRail(page);
   await menu(page).click();
   await page.reload();
   await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
@@ -380,9 +360,7 @@ for (const [width, columns] of [
   [2560, 4],
   [3840, 4],
 ] as const)
-  test(`폭 ${width} 의 내 서재는 전체 폭에 ${columns}열로 서고, 레일을 펴도 열 수 · 폭 · 글의 줄이 그대로다`, async ({
-    page,
-  }) => {
+  test(`폭 ${width} 의 내 서재는 전체 폭에 ${columns}열로 서고, 레일을 펴도 그대로다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await actAs(page, "demo-reader-1");
     await open(page, "/");
@@ -402,38 +380,55 @@ for (const [width, columns] of [
     expect(before.lefts[0]).toBe(112);
     await menu(page).click();
     await still(page);
-    const after = await look();
-    expect(after.lefts).toHaveLength(columns);
-    expect(after.sizes).toEqual(before.sizes);
-    expect(after.lefts[0]).toBe(width >= 1200 ? 236 : 112);
+    expect(await look()).toEqual(before);
   });
 
-test("레일은 1199px 까지는 겹쳐 뜨고 1200px 부터는 내용을 민다. 펼친 채 그 사이를 오가도 남는 자리가 없다", async ({
-  page,
-}) => {
-  await actAs(page, "demo-reader-1");
-  await page.setViewportSize({ width: 1200, height: 800 });
-  await open(page, "/rank");
-  const left = async () => (await box(page.locator("header a"))).x;
-  const closed = await left();
-  await menu(page).click();
-  await still(page);
-  expect(await left()).toBe(closed + 124);
-  await page.setViewportSize({ width: 1199, height: 800 });
-  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
-  await narrowRail(page);
-  await expect.poll(left).toBe(closed);
-  await menu(page).click();
-  await wideRail(page);
-  await still(page);
-  expect(await left()).toBe(closed);
-  await page.setViewportSize({ width: 1200, height: 800 });
-  await still(page);
-  // 어느 쪽이든 내용은 레일의 오른쪽에서 시작한다
-  const rail = await box(nav(page));
-  await expect.poll(left).toBe(rail.x + rail.width + 16);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
+// 막대가 늘 자리를 차지하는 환경(맥의 "항상 보기", 윈도우)처럼 만든다. 화면이 넘치면 막대가 생기며 내용이 밀린다
+for (const [width, height] of [
+  [1440, 900],
+  [1200, 800],
+  [1199, 800],
+  [1024, 768],
+] as const)
+  test(`${width}×${height} 에서 레일을 펴고 접는 모든 프레임에 스크롤 막대가 생기지 않고 내용이 움직이지 않는다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page, "demo-reader-1");
+    for (const path of ["/", "/rank", "/support"]) {
+      await open(page, path);
+      await page.addStyleTag({ content: "::-webkit-scrollbar { width: 15px; height: 15px }" });
+      await page.waitForTimeout(600);
+      const looks = await page.evaluate(async () => {
+        const root = document.scrollingElement!;
+        const parts = [
+          ...document.querySelectorAll(
+            "header a, header button, main :is(li, h1, h2, [data-library-book]), footer p",
+          ),
+        ].filter((el) => el.checkVisibility());
+        const look = () =>
+          JSON.stringify([
+            [root.clientWidth, root.clientHeight, root.scrollWidth, root.scrollHeight],
+            parts.map((el) => {
+              const { x, y, width } = el.getBoundingClientRect();
+              return [x, y, width];
+            }),
+          ]);
+        const button = document.querySelector<HTMLElement>("nav button[aria-expanded]")!;
+        const seen = [look()];
+        for (let press = 0; press < 2; press++) {
+          button.click();
+          for (let frame = 0; frame < 36; frame++) {
+            await new Promise(requestAnimationFrame);
+            seen.push(look());
+          }
+        }
+        return { frames: seen.length, kinds: new Set(seen).size, parts: parts.length };
+      });
+      expect(looks.parts, path).toBeGreaterThan(3);
+      expect({ ...looks, parts: 0 }, path).toEqual({ frames: 73, kinds: 1, parts: 0 });
+    }
+  });
 
 test("동작 줄이기에서는 레일이 움직임 없이 바뀐다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

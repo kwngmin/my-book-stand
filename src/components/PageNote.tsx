@@ -11,7 +11,7 @@ import styles from "./navigation.module.css";
 export function PageNote({ demo }: { demo: boolean }) {
   if (useSelectedLayoutSegment() === "(more)") return null;
   return (
-    <footer data-slide="half" className={`beside-rail ${styles.note}`}>
+    <footer className={`beside-rail ${styles.note}`}>
       <SourceNote demo={demo} className="text-[length:inherit] text-inherit leading-[inherit]" />
     </footer>
   );

@@ -9,6 +9,7 @@ import {
   phoneStill,
   phoneSurface,
   usePhone,
+  wideTop,
 } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
 import { addHalf, YearSplitButton } from "@/components/YearSplitButton";
@@ -57,9 +58,10 @@ export function AddBookDialog(props: AddBookDialogProps) {
         finalFocus={props.finalFocus}
         overlayClassName={cn(phoneSurface, phoneStill.overlay)}
         className={cn(
-          "flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg",
+          "flex flex-col [--tallest:640px] sm:max-w-lg",
           phoneFullScreen,
           phoneStill.popup,
+          wideTop,
         )}
       >
         <AddBookForm {...props} />

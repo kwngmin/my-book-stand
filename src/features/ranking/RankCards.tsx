@@ -106,10 +106,10 @@ export function TopCard({ item }: { item: RankItem }) {
   const { titleOf, langOf } = useBookTitle();
   return (
     <li className={topCard}>
-      <span aria-hidden data-flow="box" className={topFace(first)} />
+      <span aria-hidden className={topFace(first)} />
       <StandingCover book={item.book} />
       <Medal rank={item.rank} />
-      <div data-flow className={topText}>
+      <div className={topText}>
         <Place
           id={`${id}-place`}
           rank={item.rank}
@@ -143,7 +143,7 @@ export function SmallCard({ item }: { item: RankItem }) {
   const id = useId();
   const { titleOf, langOf } = useBookTitle();
   return (
-    <li data-flow className={smallCard}>
+    <li className={smallCard}>
       <div className={smallCover}>
         <span aria-hidden>
           <FilledCover

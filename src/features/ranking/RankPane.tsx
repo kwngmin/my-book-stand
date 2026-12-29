@@ -24,7 +24,7 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
   };
   return (
     <>
-      <div data-bar data-cover data-slide="full" className={bars.bar}>
+      <div data-bar data-cover className={bars.bar}>
         <TitledYears title={t("nav.awards")}>
           <YearSelect years={years} selected={selected} onSelect={select} />
         </TitledYears>
@@ -39,7 +39,7 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
         {children}
       </div>
       {pending && (
-        <div data-slide="full" className={cn(bars.underBar, "pointer-events-none overflow-hidden")}>
+        <div className={cn(bars.underBar, "pointer-events-none overflow-hidden")}>
           <p role="status" className="sr-only">
             {t("awards.loading")}
           </p>

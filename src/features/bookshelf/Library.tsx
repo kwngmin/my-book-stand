@@ -103,7 +103,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
         aria-busy={books === null && !failed}
         className={`${styles.underBar} overflow-y-auto overscroll-contain`}
       >
-        <div data-slide="flow" className="px-4">
+        <div className="px-4">
           {books === null && !failed && (
             <>
               <p role="status" className="sr-only">
@@ -113,7 +113,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </>
           )}
           {books === null && failed && (
-            <div role="alert" data-flow className="mx-auto grid w-fit justify-items-center gap-3 py-24">
+            <div role="alert" className="mx-auto grid w-fit justify-items-center gap-3 py-24">
               <p>{t("library.failed")}</p>
               <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
                 {t("common.retry")}
@@ -121,9 +121,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </div>
           )}
           {books?.length === 0 && (
-            <p data-flow className="mx-auto w-fit py-24 text-center text-muted-foreground">
-              {t("library.empty")}
-            </p>
+            <p className="mx-auto w-fit py-24 text-center text-muted-foreground">{t("library.empty")}</p>
           )}
           {books && books.length > 0 && (
             // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
@@ -173,9 +171,9 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   }, [more, limit]);
 
   return (
-    <ul aria-label={t("library.all")} className={cn("takes-spare", styles.library)}>
+    <ul aria-label={t("library.all")} className={styles.library}>
       {books.slice(0, limit).map((book) => (
-        <li key={book.id} data-flow className={styles.libraryItem}>
+        <li key={book.id} className={styles.libraryItem}>
           <button
             type="button"
             data-library-book

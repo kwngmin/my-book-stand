@@ -85,6 +85,18 @@ export const phoneTop = [
 /** 그 창의 막(DialogContent 의 overlayClassName) */
 export const phoneTopOverlay = top.overlay;
 
+/**
+ * 휴대폰이 아닌 화면에서 글을 쓰는 창(내 정보 · 문의하기 · 책 추가. DialogContent 의 className). 태블릿의 자판에 가리지 않게
+ * 가운데가 아니라 위에 둔다. 고르거나 확인하는 창은 가운데에 둔다. 창의 위쪽은 앱바의 아래 끝, 곧 제목의 줄이 시작하는 선이다.
+ * 낮은 화면(699px 까지)에서는 앱바와 함께 56px 에서 44px 로 준다. 위쪽이 고정이라 내용이 늘어도 아래로만 길어진다.
+ * 자판이 올라오면 남은 자리에 맞춰 줄고, 모자라면 창 안에서 구른다. 창마다의 최대 높이는 --tallest 로 준다
+ */
+export const wideTop = [
+  "wide:top-[calc(var(--view-top,0px)+var(--app-bar))] wide:translate-y-0",
+  "wide:max-h-[min(var(--tallest,100dvh),calc(var(--view-height,100dvh)-var(--app-bar)-1rem))]",
+  "wide:overflow-y-auto wide:overscroll-contain",
+];
+
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
 export function followVisibleArea(popup: HTMLDivElement | null) {
   const view = window.visualViewport;

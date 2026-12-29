@@ -35,6 +35,12 @@
     @slot;
   }
 }
+/* 휴대폰이 아닌 화면. 조건이 쉼표로 이어진 phone 은 not-phone 으로 뒤집히지 않아 따로 둔다 */
+@custom-variant wide {
+  @media (width >= 640px) and (height > 480px) {
+    @slot;
+  }
+}
 
 @theme inline {
   /*
@@ -93,15 +99,9 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* 레일을 펴고 접으면 바뀌는 두 값(navigation.module.css). 물려주면 바뀔 때마다 그 아래의 모든 요소가 스타일을 다시 셈해,
-   책이 천 권인 내 서재에서 첫 프레임이 밀린다. 쓰는 요소에만 beside-rail 이나 takes-spare 를 붙여 바로 준다 */
+/* 왼쪽 레일을 뺀 자리(navigation.module.css). 없는 책장에서는 0 이 된다. 물려주면 바뀔 때 그 아래의 모든 요소가 스타일을 다시 셈하므로,
+   쓰는 요소에만 beside-rail 을 붙여 바로 준다 */
 @property --side-nav {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-/* 레일이 접혀 있어 더 넓은 만큼. 펼치면 0 이다. 내용을 미는 넓은 화면의 목록이 이것을 열 사이에 두어, 폭이 바뀌어도 글과 표지의 크기가 같다 */
-@property --spare {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;

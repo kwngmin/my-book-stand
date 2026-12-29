@@ -20,7 +20,7 @@ export function LibrarySkeleton({ rows = SHOWN }: { rows?: number }) {
     return () => void setTimeout(() => since === mine && (since = null));
   }, []);
   return (
-    <SkeletonGroup now={now} className={cn("takes-spare", styles.library)}>
+    <SkeletonGroup now={now} className={styles.library}>
       {Array.from({ length: Math.min(rows, SHOWN) }, (_, i) => (
         <div key={i} className={styles.libraryItem}>
           <Pulse index={i} className={`${styles.libraryRow} flex items-center gap-3 py-2`}>

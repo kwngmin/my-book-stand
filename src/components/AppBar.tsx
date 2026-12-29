@@ -44,7 +44,6 @@ export function AppBar({
       <Link
         href="/"
         prefetch={false}
-        data-slide="full"
         aria-label={t("app.home")}
         className="relative flex min-w-6 shrink-0 items-center gap-1.5 rounded-sm py-[8px] max-[359px]:py-[12px]"
       >

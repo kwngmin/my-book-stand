@@ -101,8 +101,8 @@
   .panes {
     grid-template-columns: 412px minmax(0, 1fr);
   }
-  /* 레일을 펴고 접어도 글의 줄이 바뀌지 않게, 펼쳤을 때의 폭으로 둔다 */
+  /* 글의 오른쪽을 비워 둔다 */
   .detail .inner {
-    max-width: min(42rem, 100% - var(--spare));
+    max-width: min(42rem, 100% - 124px);
   }
 }
