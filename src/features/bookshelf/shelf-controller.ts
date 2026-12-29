@@ -1,5 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { RestingCover } from "./memo-opening";
+import { CoverPress } from "./cover-press";
 import { preloadOrder, preloadPlan } from "./cover-loader";
 import {
   isSameRise,
@@ -14,6 +15,13 @@ import { needsSharp } from "./sharp-image";
 
 /** 이만큼 움직여야 끌기로 본다(그 아래는 클릭) */
 const DRAG_THRESHOLD = 5;
+/** 손가락이 위아래로 이만큼(px) 움직이면 누른 것이 아니다. 브라우저가 누른 것으로 쳐 주는 거리와 같다 */
+const PRESS_SLOP = 15;
+/**
+ * 손가락으로 이만큼(ms) 누르고 있었으면 click 을 기다리지 않고 떼는 순간 연다. 길게 누르면 click 이 오지 않는 브라우저가 있다.
+ * 짧게 누른 것은 늘 click 으로 연다
+ */
+const HELD_MS = 200;
 /** 놓는 빠르기는 마지막 이만큼(ms)의 움직임으로 잰다 */
 const VELOCITY_MS = 80;
 const WHEEL_GAIN = 0.6;
@@ -53,6 +61,7 @@ interface ShelfInput {
 
 interface BookNode {
   root: HTMLElement;
+  body: HTMLElement;
   spine: HTMLElement;
   cover: HTMLElement;
   x: number;
@@ -61,6 +70,15 @@ interface BookNode {
   opacity: number;
   scaleX: number;
   scaleY: number;
+}
+
+/** 펼친 책을 누르고 있는 손가락. box 는 작아지기 전의 표지 자리 */
+interface Press {
+  id: string;
+  box: RestingCover;
+  x: number;
+  y: number;
+  at: number;
 }
 
 /** 눈금이 있는 마우스 휠인지. 트랙패드는 잘게 쪼개진 값을 이어서 보낸다 */
@@ -90,6 +108,11 @@ export class ShelfController {
   private dragged = false;
   /** 손가락이 닿은 순간에 멈춰 서 있던 책. 누르지 않았으면 undefined */
   private pressed: string | null | undefined;
+  /** 메모를 열려고 누르고 있는 책 */
+  private press: Press | null = null;
+  /** 눌렀다가 그 책 위에서 뗐다. 책이 작아져 있어 가장자리에서는 click 이 책을 비켜 갈 수 있다 */
+  private tapped: string | null = null;
+  private readonly coverPress = new CoverPress();
   /** 멈춰 선 펼친 책을 누르거나 Enter 를 쳤을 때 */
   private onPick: ((id: string) => void) | undefined;
   private waiters: { done: () => boolean; resolve: () => void }[] = [];
@@ -126,8 +149,20 @@ export class ShelfController {
   mountBook = (id: string, root: HTMLElement) => {
     const spine = root.querySelector<HTMLElement>("[data-face=spine]");
     const cover = root.querySelector<HTMLElement>("[data-face=cover]");
-    if (!spine || !cover) return;
-    const node = { root, spine, cover, x: NaN, lift: NaN, open: NaN, opacity: NaN, scaleX: 1, scaleY: 1 };
+    const body = root.querySelector<HTMLElement>("[data-body]");
+    if (!body || !spine || !cover) return;
+    const node = {
+      root,
+      body,
+      spine,
+      cover,
+      x: NaN,
+      lift: NaN,
+      open: NaN,
+      opacity: NaN,
+      scaleX: 1,
+      scaleY: 1,
+    };
     this.nodes.set(id, node);
     return () => {
       if (this.nodes.get(id) === node) this.nodes.delete(id);
@@ -162,6 +197,8 @@ export class ShelfController {
     this.aim();
     return () => {
       controller.abort();
+      this.dropPress();
+      this.coverPress.clear();
       this.sharpener.dispose();
       clearTimeout(this.release);
       this.sharpener.hold(false);
@@ -270,6 +307,7 @@ export class ShelfController {
       face: node.cover,
       color: node.root.style.getPropertyValue("--c"),
       ink: node.root.style.getPropertyValue("--ink"),
+      release: (element) => this.coverPress.handTo(element),
     };
   }
 
@@ -333,8 +371,10 @@ export class ShelfController {
     // 낭독기처럼 손가락 없이 누르면 지금 멈춰 선 책을 본다
     const resting = this.pressed === undefined ? this.motion.restingId : this.pressed;
     this.pressed = undefined;
+    const { tapped } = this;
+    this.tapped = null;
     if (this.dragged || !this.track || !(event.target instanceof Element)) return;
-    const id = event.target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId;
+    const id = event.target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId ?? tapped;
     const index = this.motion.geometry.indexOf.get(id ?? "");
     if (index === undefined) return;
     if (this.onPick && id && id === resting) return this.onPick(id);
@@ -429,6 +469,8 @@ export class ShelfController {
   /** 그릴 범위나 펼친 책이 바뀌었을 때만 React 에 알린다 */
   private publish() {
     const { motion, view } = this;
+    // 누르고 있는 사이에 휠이나 글쇠로 다른 책으로 떠났다
+    if (this.press && motion.openId !== this.press.id) this.dropPress();
     const window = motion.window();
     const { openId } = motion;
     let activeId: string | null = null;
@@ -498,18 +540,50 @@ export class ShelfController {
 
   // ── 손가락 · 마우스 · 펜 ──
 
+  /** 멈춰 선 펼친 책을 눌렀으면 작아지기 시작한다 */
+  private startPress(e: PointerEvent) {
+    const id = this.motion.restingId;
+    if (!this.onPick || !id || !(e.target instanceof Element)) return;
+    if (e.target.closest<HTMLElement>("[data-book-id]")?.dataset.bookId !== id) return;
+    const box = this.restingCover(id);
+    if (!box) return;
+    this.press = { id, box, x: e.clientX, y: e.clientY, at: e.timeStamp };
+    if (!this.motion.reduced) this.coverPress.down(this.nodes.get(id)!.body);
+  }
+
+  /** 누르던 것을 그만둔다. 작아진 책은 돌아오고, 떼어도 메모를 열지 않는다 */
+  private dropPress = () => {
+    if (!this.press) return;
+    this.press = null;
+    this.pressed = null;
+    this.coverPress.up();
+  };
+
+  /** 아직 책을 누르고 있는 자리인지 */
+  private isPressing({ box, x, y }: Press, e: PointerEvent) {
+    const [left, top] = [e.clientX - box.left, e.clientY - box.top];
+    const inside = left >= 0 && left <= box.width && top >= 0 && top <= box.height;
+    return inside && (e.pointerType === "mouse" || Math.hypot(e.clientX - x, e.clientY - y) <= PRESS_SLOP);
+  }
+
   private listenPointer(scroller: HTMLElement, signal: AbortSignal) {
     // 처음 닿은 손가락 하나만 따라간다
     let pointer: number | null = null;
     let lastX = 0;
     let samples: { t: number; x: number }[] = [];
+    let touching = false;
+    /** 떼는 순간 이미 메모를 열었다 */
+    let picked = false;
 
     const finish = () => {
       pointer = null;
       delete scroller.dataset.dragging;
     };
 
-    this.cancelDrag = finish;
+    this.cancelDrag = () => {
+      this.dropPress();
+      finish();
+    };
 
     scroller.addEventListener(
       "pointerdown",
@@ -518,6 +592,10 @@ export class ShelfController {
         pointer = e.pointerId;
         this.dragged = false;
         this.pressed = this.motion.restingId;
+        this.tapped = null;
+        touching = e.pointerType !== "mouse";
+        picked = false;
+        this.startPress(e);
         this.motion.grab();
         lastX = e.clientX;
         samples = [{ t: e.timeStamp, x: e.clientX }];
@@ -530,9 +608,13 @@ export class ShelfController {
       "pointermove",
       (e) => {
         if (e.pointerId !== pointer) return;
+        // 마우스의 다른 버튼을 함께 누르거나 떼는 것을 놓쳤으면 누르던 것을 그만둔다
+        const { press } = this;
+        if (press && (!this.isPressing(press, e) || (!touching && e.buttons !== 1))) this.dropPress();
         if (!this.dragged) {
           if (Math.abs(e.clientX - lastX) < DRAG_THRESHOLD) return;
           this.dragged = true;
+          this.dropPress();
           // 문턱만큼 튀지 않게 여기서부터 잰다
           lastX = e.clientX;
           this.motion.beginDrag();
@@ -552,7 +634,11 @@ export class ShelfController {
     const release = (e: PointerEvent) => {
       if (e.pointerId !== pointer) return;
       finish();
-      const { motion } = this;
+      const { motion, press } = this;
+      const tapped = press && e.type === "pointerup" && this.isPressing(press, e);
+      if (!tapped) this.dropPress();
+      this.press = null;
+      this.coverPress.up();
       if (!this.dragged) {
         // 끌지 않고 뗐다 — 펼친 책은 그대로, 미끄러지던 책장은 그 자리의 책에 멈춘다
         if (motion.openId) motion.goTo(motion.openId);
@@ -565,9 +651,37 @@ export class ShelfController {
         motion.release(flung ? Math.max(-6, Math.min(6, -(last.x - first.x) / span)) : 0);
       }
       this.wake();
+      if (!tapped) return;
+      if (touching && e.timeStamp - press.at >= HELD_MS) {
+        this.pressed = null;
+        picked = true;
+        this.onPick?.(press.id);
+      } else this.tapped = press.id;
     };
     window.addEventListener("pointerup", release, { signal });
     window.addEventListener("pointercancel", release, { signal });
+    // 이미 열었으면 뒤늦은 click 이 막 열린 메모를 누르지 않게 한다
+    scroller.addEventListener(
+      "touchend",
+      (e) => {
+        if (picked && e.cancelable) e.preventDefault();
+        picked = false;
+      },
+      { passive: false, signal },
+    );
+    // 손가락으로 길게 누를 때 그림 메뉴가 뜨면 누르던 것이 끊긴다. 마우스의 메뉴는 그대로 둔다
+    scroller.addEventListener(
+      "contextmenu",
+      (e) => {
+        if (pointer !== null && touching) e.preventDefault();
+        else this.dropPress();
+      },
+      { signal },
+    );
+    // 두 번째 손가락이 닿거나, 창이 초점을 잃거나, 다른 앱으로 갔다
+    window.addEventListener("pointerdown", (e) => e.pointerId !== pointer && this.dropPress(), { signal });
+    window.addEventListener("blur", this.dropPress, { signal });
+    document.addEventListener("visibilitychange", this.dropPress, { signal });
     signal.addEventListener("abort", () => {
       if (pointer !== null) this.motion.land();
       finish();

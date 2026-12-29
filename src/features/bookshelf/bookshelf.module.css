@@ -109,7 +109,7 @@
   cursor: grabbing;
 }
 /* 누르면 메모가 열린다 */
-.scroller[data-memo]:not([data-dragging]) [aria-selected="true"] > .cover {
+.scroller[data-memo]:not([data-dragging]) [aria-selected="true"] .cover {
   cursor: pointer;
 }
 /* 책이 테두리를 가리지 않게, 초점은 맨 위에 얹은 상자로 보여 준다 */
@@ -145,6 +145,13 @@
   will-change: transform;
 }
 
+/* 책등과 표지를 담는 상자. 누르면 펼친 표지의 가운데로 작아진다(cover-press.ts). 레이어는 펼칠 때 미리 만들어 둔다 */
+.body {
+  position: absolute;
+  inset: 0;
+  transform-origin: calc(var(--w) / 2) 50%;
+}
+
 .spine,
 .cover {
   position: absolute;
@@ -156,7 +163,7 @@
   color: var(--ink);
   transform-origin: 0 50%;
 }
-.book[data-turning] :is(.spine, .cover) {
+.book[data-turning] :is(.body, .spine, .cover) {
   will-change: transform;
 }
 

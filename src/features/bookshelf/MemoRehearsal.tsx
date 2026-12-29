@@ -32,8 +32,9 @@ export function useMemoRehearsal(resting: () => Rehearsal | null, onRehearsed: (
   const begin = useEffectEvent(() => {
     const now = isOccupied() ? null : resting();
     if (!now) return false;
-    // 책장의 표지는 건드리지 않는다. 그림이 없는 빈 면으로 연습한다
-    const cover = { ...now.cover, face: now.cover.face.cloneNode(false) as HTMLElement };
+    // 책장의 표지는 건드리지 않는다. 그림이 없는 빈 면으로 연습하고, 누르고 있는 책의 크기도 가져가지 않는다
+    const face = now.cover.face.cloneNode(false) as HTMLElement;
+    const cover = { ...now.cover, face, release: undefined };
     // 나눠서 그리므로 그사이 책장을 끌어도 끊기지 않는다
     startTransition(() => setScene({ target: now.target, cover }));
     return true;

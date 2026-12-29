@@ -16,6 +16,8 @@ export interface RestingCover {
   face: HTMLElement;
   color: string;
   ink: string;
+  /** 눌려서 작아져 있으면, 뒤집히는 표지가 그 크기에서 이어서 돌아오게 한다 */
+  release?: (element: HTMLElement) => void;
 }
 
 interface Timing {
@@ -262,6 +264,7 @@ export class MemoOpening {
       [shade, (t) => ({ opacity: t })],
     ]);
     this.run("turn", target, lasts.turn, [[turner, (t) => ({ transform: this.tilt(t) })]]);
+    if (target) cover.release?.(turner);
     STEPS.forEach((step, i) => {
       const { gap, ...timing } = STEP_IN;
       // 도중에 되돌리면 앞의 움직임이 줄어든 만큼 기다리는 시간도 줄인다
