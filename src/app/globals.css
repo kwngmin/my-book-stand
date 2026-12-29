@@ -122,19 +122,20 @@
   --fab: 56px;
   --fab-round: 16px;
   --fab-margin: 16px;
-  /* 화면 맨 아래(내비게이션 바 위)의 출처 한 줄과 그 아래의 여백. 휴대폰의 합은 shelf-geometry.ts 의 NOTE 와 같다 */
-  --note-line: 20px;
+  /* 화면 맨 아래(내비게이션 바 위)에 떠 있는 출처 알약의 높이와 그 아래의 여백 */
+  --note-pill: 24px;
   --note-pad: 4px;
-  --note-height: calc(var(--note-line) + var(--note-pad));
+  /* 책장이 출처를 비켜나는 높이. 휴대폰의 것은 shelf-geometry.ts 의 NOTE 와 같다. 알약의 나머지 4px 은 선반(6px)의 자리에 걸친다 */
+  --note-height: calc(20px + var(--note-pad));
   /* 책장 위의 줄에 있는 버튼을 누르는 높이. 줄이 낮으면 그 아래까지 쓴다 */
   --bar-touch: 48px;
   /* 내비게이션 항목의 높이와, 홈 막대의 자리까지 더한 내비게이션 바의 높이 */
   --nav-item: 64px;
   --nav-bar: calc(var(--nav-item) + env(safe-area-inset-bottom));
-  /* 화면 아래에서 내용이 비켜나는 높이 */
+  /* 화면 아래에서 책장이 비켜나는 높이. 목록은 알약의 뒤까지 쓴다 */
   --dock: calc(var(--nav-bar) + var(--note-height));
-  /* 목록의 끝에 더 비우는 높이. 마지막 줄이 떠 있는 책 추가 버튼 위까지 올라온다 */
-  --list-end: calc(var(--fab) + 2 * var(--fab-margin) - var(--note-height));
+  /* 목록의 끝에 비우는 높이. 마지막 줄이 떠 있는 책 추가 버튼 위까지 올라온다 */
+  --list-end: calc(var(--fab) + 2 * var(--fab-margin));
   /* 토스트는 책 추가 버튼 위에 뜬다 */
   --toast-bottom: calc(var(--nav-bar) + var(--fab) + var(--fab-margin) + 12px);
   /* 왼쪽 레일의 폭. 공통 틀과 그 안의 beside-rail 에서는 --side-nav 로 쓴다(navigation.module.css) */
@@ -148,8 +149,8 @@
   --muted-foreground: #b9ad9c;
   /* 더 낮은 글(서재의 연도, 구매 링크) */
   --faint: #a09585;
-  /* 출처 표기. 바탕과 3.06:1 */
-  --signature: #6a6258;
+  /* 출처 표기. 70% 의 바탕 뒤로 흰 표지가 비쳐도 3.09:1 이다 */
+  --signature: #b9ad9c;
   /* primary 를 글자나 가는 선으로 쓸 때(로고의 Book, 링크, 초점, 고른 표시) */
   --gold: #e9c46a;
   /* 초점의 테두리 */
@@ -290,8 +291,8 @@
     --foreground: #1f1c18;
     --muted-foreground: #4a453e;
     --faint: var(--muted-foreground);
-    /* 바탕과 3.09:1 */
-    --signature: #8e8b86;
+    /* 뒤로 검은 표지가 비쳐도 3.26:1 */
+    --signature: #59544c;
 
     --primary: #5f4200;
     --primary-foreground: #ffffff;
@@ -418,8 +419,8 @@
     --rail-above-fab: 8px;
     --rail-below-fab: 40px;
     --nav-bar: env(safe-area-inset-bottom);
-    /* 책 추가가 레일 안에 있어 비켜 갈 것이 없다 */
-    --list-end: 0px;
+    /* 책 추가가 레일 안에 있어 출처만 비켜 간다 */
+    --list-end: calc(var(--note-pill) + var(--note-pad) + 8px);
     --toast-bottom: calc(var(--dock) + 12px);
   }
 }

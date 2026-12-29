@@ -178,7 +178,7 @@ test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼
           return {
             clear: beta.right <= first.left && profile.right <= innerWidth,
             inside: beta.top >= bar.top && beta.bottom <= bar.bottom,
-            note: note.top >= innerHeight - 90 && note.left >= 0 && note.right <= innerWidth,
+            note: note.top >= innerHeight - 92 && note.left >= 0 && note.right <= innerWidth,
             name: document.querySelector("header button .truncate")!.clientWidth,
           };
         },

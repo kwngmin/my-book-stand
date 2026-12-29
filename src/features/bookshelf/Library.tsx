@@ -2,7 +2,7 @@
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GaveUp } from "@/components/Loading";
-import { tuckBar } from "@/components/tuck-bar";
+import { floatBar } from "@/components/float-bar";
 import { Button } from "@/components/ui/button";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
@@ -59,7 +59,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
     scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [order]);
 
-  useLayoutEffect(() => tuckBar(scrollRef.current!), []);
+  useLayoutEffect(() => floatBar(scrollRef.current!), []);
 
   // 가려져 있는 동안 고친 것도 드러나기 전에 들어와 있어야 한다. 그래서 그리기 직전(layout)에 맞춘다
   useLayoutEffect(() => {
@@ -100,12 +100,11 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
       <div
         ref={scrollRef}
         data-library
-        data-tucks
         tabIndex={-1}
         aria-busy={books === null && !failed}
         className={`${styles.underBar} overflow-y-auto overscroll-contain`}
       >
-        <div data-slide="flow" className="px-4 pb-8">
+        <div data-slide="flow" className="px-4">
           {books === null && !failed && (
             <>
               <p role="status" className="sr-only">

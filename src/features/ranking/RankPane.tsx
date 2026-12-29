@@ -1,9 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useTransition, type ReactNode } from "react";
+import { useOptimistic, useTransition, type ReactNode } from "react";
 import { TitledYears } from "@/components/TitledYears";
-import { untuck } from "@/components/tuck-bar";
 import { YearSelect } from "@/components/YearSelect";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { useT } from "@/i18n/client";
@@ -16,10 +15,8 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
   const router = useRouter();
   const [pending, start] = useTransition();
   const [selected, setSelected] = useOptimistic(year);
-  const barRef = useRef<HTMLDivElement>(null);
   const select = (next: number) => {
     if (next === selected) return;
-    untuck(barRef.current);
     start(() => {
       setSelected(next);
       router.replace(`/rank?year=${next}`, { scroll: false });
@@ -27,7 +24,7 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
   };
   return (
     <>
-      <div ref={barRef} data-bar data-cover data-slide="full" className={bars.bar}>
+      <div data-bar data-cover={pending ? "waiting" : ""} data-slide="full" className={bars.bar}>
         <TitledYears title={t("nav.awards")}>
           <YearSelect years={years} selected={selected} onSelect={select} />
         </TitledYears>

@@ -63,7 +63,12 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
             own={viewer === null ? null : loadOwnBooks(ranked.map(({ isbn13 }) => isbn13))}
           >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
-            <KeptScroll key={year} tucks data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
+            <KeptScroll
+              key={year}
+              underBar
+              data-ranking
+              className={cn(bars.underBar, "overflow-y-auto overscroll-contain")}
+            >
               {/* duration 은 전환의 시간도 바꾼다. 레일이 폭을 바꾸면 바로 그 폭이어야 한다 */}
               <div
                 data-slide="flow"

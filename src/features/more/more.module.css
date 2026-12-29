@@ -2,7 +2,7 @@
    가로로 든 휴대폰은 넓어도 한 화면씩이다. 어느 쪽인지는 MorePanes.tsx 의 TWO_PANES 와 같은 조건이다 */
 .panes {
   position: absolute;
-  inset: var(--bar) 0 var(--dock);
+  inset: var(--bar) 0 var(--nav-bar);
 }
 .list,
 .detail {
@@ -16,7 +16,7 @@
 }
 .inner {
   max-width: 42rem;
-  padding: 0 16px calc(var(--list-end) + 32px);
+  padding: 0 16px var(--list-end);
 }
 /* display 로 감추면 보던 자리를 잃는다 */
 @media not all and (min-width: 840px) and (min-height: 480.02px) {

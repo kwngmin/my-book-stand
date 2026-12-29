@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** 어워드의 카드와, 기다리는 동안의 스켈레톤이 함께 쓰는 틀. 크기가 같아 바뀔 때 밀리지 않는다 */
-export const board = "px-4 pb-4";
+export const board = "px-4";
 export const topList = "grid grid-cols-1 gap-3 min-[1100px]:grid-cols-3";
 /**
  * 한 줄에 세 권, 아주 좁으면 두 권. 넓어지면 칸을 늘려 일곱(4~10위)이 한 줄에 서고, 그보다 넓으면 표지가 커져 폭을 다 쓴다.
