@@ -33,8 +33,6 @@ export const ko = {
   "year.choose": "연도 고르기",
   "year.chooseFrom": "{year}년, 연도 고르기",
   "year.close": "연도 닫기",
-  "year.older": "이전 연도",
-  "year.newer": "다음 연도",
   "year.books": "{count}권",
 
   "error.offline": "연결이 끊겼습니다. 다시 시도해 주세요",

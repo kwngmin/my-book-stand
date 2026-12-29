@@ -30,8 +30,6 @@ export const en: Messages = {
   "year.choose": "Choose year",
   "year.chooseFrom": "{year}, choose year",
   "year.close": "Close years",
-  "year.older": "Previous year",
-  "year.newer": "Next year",
   "year.books": { one: "{count} book", other: "{count} books" },
 
   "error.offline": "Connection lost. Please try again",

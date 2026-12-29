@@ -318,6 +318,24 @@ describe("자리 계산", () => {
   });
 
   test.each([
+    [1344, 844],
+    [1184, 664],
+    [928, 712],
+    [672, 968],
+  ])(
+    "%i×%i 에서 아래의 연도 줄에 내준 만큼 책장이 위쪽 줄로 올라가 책이 작아지지 않는다",
+    (width, height) => {
+      // 출처(20) · 선반(6)과 위쪽 줄(64)을 뺀 자리, 그리고 위쪽 줄 대신 연도 줄(48)을 뺀 자리
+      const before = fitStage(width, height - 26 - 64, true);
+      const after = fitStage(width, height - 26 - 48, true, true);
+      expect(after.scale).toBeGreaterThanOrEqual(before.scale);
+      // 위쪽 줄과 나란한 책 이름은 그 줄의 화면 이름과 목록 열기를 비켜난다
+      expect(after.captionTop).toBeLessThan(56);
+      expect(after.titleWidth).toBe(Math.min(672, width - 232));
+    },
+  );
+
+  test.each([
     [320, 390],
     [390, 486],
     [390, 634],

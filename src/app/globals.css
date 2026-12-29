@@ -116,6 +116,9 @@
   --nav-bar: calc(var(--nav-item) + env(safe-area-inset-bottom));
   /* 화면 아래에서 내용이 비켜나는 높이 */
   --dock: calc(var(--nav-bar) + var(--note-height));
+  /* 휴대폰이 아닌 화면의 아래에서 연도를 고르는 줄(기록부 · 어워드)과, 책장이 시작하는 자리. 아래에서 바꾼다 */
+  --year-bar: 0px;
+  --stage-top: var(--bar);
   /* 목록의 끝에 더 비우는 높이. 마지막 줄이 떠 있는 책 추가 버튼 위까지 올라온다 */
   --list-end: calc(var(--fab) + 2 * var(--fab-margin) - var(--note-height));
   /* 토스트는 책 추가 버튼 위에 뜬다 */
@@ -399,6 +402,14 @@
     --nav-bar: env(safe-area-inset-bottom);
     --list-end: 8px;
     --toast-bottom: calc(var(--dock) + 16px);
+  }
+}
+/* 휴대폰이 아닌 화면(phone 의 반대). 연도 줄은 아래에 서고, 책장은 그만큼 위쪽 줄의 빈 가운데로 올라간다 */
+@media (width >= 640px) and (height > 480px) {
+  :root {
+    --year-bar: 48px;
+    --stage-top: 0px;
+    --toast-bottom: calc(var(--dock) + var(--year-bar) + 16px);
   }
 }
 /* 가로로 든 휴대폰. 좁은 레일과 낮은 항목으로 다섯 가지가 다 들어간다 */

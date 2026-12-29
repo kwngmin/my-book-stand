@@ -98,7 +98,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
-  const stage = fitStage(size.width, size.height, size.railed);
+  const stage = fitStage(size.width, size.height, size.railed, size.underHead);
   const { scale, maxHeight, maxWidth, corner, side } = stage;
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map(titleOf);
@@ -231,6 +231,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
         style={
           {
             top: stage.captionTop,
+            paddingInline: side ? undefined : stage.captionInset,
             "--title": `${stage.caption.title}px`,
             "--title-line": `${stage.caption.titleLine}px`,
             "--meta": `${stage.caption.meta}px`,

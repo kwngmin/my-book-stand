@@ -196,7 +196,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 �
 
   // 가려져 있던 화면도 함께 바뀌어 있다
   await page.getByRole("link", { name: "読書記録" }).click();
-  await expect(page.getByRole("button", { name: "2025年、年を選ぶ" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "2025年", exact: true, pressed: true })).toBeVisible();
   await page.getByRole("link", { name: "アワード" }).click();
   await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
   await expect(page).toHaveTitle("アワード · MyBookStandard");
@@ -388,10 +388,14 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await openLanguages(page, words.pick);
       await check("언어");
       await shut();
-      await page.locator("main button[aria-haspopup]").first().click();
-      await check("연도");
-      await expect(popup.getByText(words.year, { exact: false }).first()).toBeVisible();
-      await shut();
+      if (width < 640 || height <= 480) {
+        await page.locator("main button[aria-haspopup]").first().click();
+        await check("연도");
+        await expect(popup.getByText(words.year, { exact: false }).first()).toBeVisible();
+        await shut();
+      } else {
+        await expect(page.locator("[data-year-bar] button").nth(1)).toContainText(words.year);
+      }
       await page.locator("main button[aria-haspopup=dialog]").last().click();
       await check("목록");
       await page.locator("[data-remove]").first().click();
@@ -573,8 +577,8 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
           let row: Element = title;
           while (row.parentElement!.tagName !== "MAIN") row = row.parentElement!;
           const buttons = [...row.querySelectorAll("button")].filter(shown);
-          // 연도만 보이는 화면의 이름은 낭독기에만 들린다. 연도는 버튼과 함께 잰다
-          const names = title.classList.contains("sr-only") ? [] : [range];
+          // 휴대폰에서 연도만 보이는 화면의 이름은 낭독기에만 들린다. 연도는 버튼과 함께 잰다
+          const names = title.getBoundingClientRect().width <= 1 ? [] : [range];
           return [...names, ...buttons].map((each) => {
             const { left, right, height } = each.getBoundingClientRect();
             return { left, right, height };

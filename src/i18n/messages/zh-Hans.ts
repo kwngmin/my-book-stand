@@ -30,8 +30,6 @@ export const zhHans: Messages = {
   "year.choose": "选择年份",
   "year.chooseFrom": "{year}年，选择年份",
   "year.close": "关闭年份列表",
-  "year.older": "上一年",
-  "year.newer": "下一年",
   "year.books": "{count}本",
 
   "error.offline": "网络连接已断开，请重试",

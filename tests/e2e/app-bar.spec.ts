@@ -91,42 +91,38 @@ test("프로필 메뉴를 연 채로 뒤로 가면 메뉴가 닫힌다", async (
   await expect(menu).toHaveCount(0);
 });
 
-for (const [name, start, button] of [
-  ["연도", "어워드", /연도 고르기$/],
-  ["정렬", "내 서재", /^정렬하기$/],
-] as const)
-  test(`${name} 메뉴를 연 채로 뒤로 갔다가 다시 와도 메뉴가 나타나지 않고 초점도 가져가지 않는다`, async ({
-    page,
-  }) => {
-    await actAs(page, "demo-reader-4");
-    await page.goto("/");
-    await expect(page.getByRole("listbox")).toBeVisible();
-    await tab(page, start).click();
-    await expect(page.getByRole("heading", { level: 1, name: start })).toBeVisible();
-    const opener = page.getByRole("button", { name: button });
-    await opener.click();
-    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
-    await page.goBack();
-    await expect(page.getByRole("listbox")).toBeVisible();
-    // 한순간 나타나는 것도 놓치지 않게 프레임마다 본다
-    await page.evaluate(() => {
-      const seen: string[] = [];
-      Object.assign(window, { seen });
-      const look = () => {
-        if (document.querySelector("[role=menu]")?.checkVisibility()) seen.push("메뉴");
-        if (document.activeElement?.closest("[role=menu]")) seen.push("초점");
-        requestAnimationFrame(look);
-      };
-      look();
-    });
-    await page.goForward();
-    await expect(opener).toBeVisible();
-    await page.waitForTimeout(400);
-    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
-    await expect(opener).toHaveCount(1);
-    await opener.click();
-    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+test("정렬 메뉴를 연 채로 뒤로 갔다가 다시 와도 메뉴가 나타나지 않고 초점도 가져가지 않는다", async ({
+  page,
+}) => {
+  await actAs(page, "demo-reader-4");
+  await page.goto("/");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await tab(page, "내 서재").click();
+  await expect(page.getByRole("heading", { level: 1, name: "내 서재" })).toBeVisible();
+  const opener = page.getByRole("button", { name: "정렬하기", exact: true });
+  await opener.click();
+  await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  // 한순간 나타나는 것도 놓치지 않게 프레임마다 본다
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      if (document.querySelector("[role=menu]")?.checkVisibility()) seen.push("메뉴");
+      if (document.activeElement?.closest("[role=menu]")) seen.push("초점");
+      requestAnimationFrame(look);
+    };
+    look();
   });
+  await page.goForward();
+  await expect(opener).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+  await expect(opener).toHaveCount(1);
+  await opener.click();
+  await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+});
 
 test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼, 출처 문구와 겹치지 않는다", async ({ page }) => {
   test.setTimeout(40_000);

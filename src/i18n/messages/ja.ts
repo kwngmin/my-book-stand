@@ -30,8 +30,6 @@ export const ja: Messages = {
   "year.choose": "年を選ぶ",
   "year.chooseFrom": "{year}年、年を選ぶ",
   "year.close": "年の一覧を閉じる",
-  "year.older": "前の年",
-  "year.newer": "次の年",
   "year.books": "{count}冊",
 
   "error.offline": "接続が切れました。もう一度お試しください",

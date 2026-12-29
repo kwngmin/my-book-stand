@@ -17,7 +17,10 @@ import { EarlyPress } from "@/components/EarlyPress";
 import { AddBookIcon, ListIcon } from "@/components/icons";
 import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { endSplash } from "@/components/entry";
+import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
+import { YearBar } from "@/components/YearBar";
+import { YearSelect } from "@/components/YearSelect";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { noteRemoved } from "@/features/ranking/adding";
@@ -43,7 +46,6 @@ import type { LibraryBook, ShelfBook, ShelfYear } from "./types";
 import { useElementSize } from "./use-element-size";
 import { useShelfYear } from "./use-shelf-year";
 import { useToast } from "./use-toast";
-import { YearPicker } from "./YearPicker";
 
 /** 주소의 view 값. list 는 커버플로우 위에 목록 창이 열린 상태다 */
 type ShelfView = "flow" | "list" | "library";
@@ -83,8 +85,9 @@ export function StandScreen(props: StandScreenProps) {
     width: measured.width,
     height: measured.height - PLANK,
     railed: measured.left > 0,
+    underHead: measured.top === 0,
   };
-  const stage = size && fitStage(size.width, size.height, size.railed);
+  const stage = size && fitStage(size.width, size.height, size.railed, size.underHead);
   const {
     shelf,
     years,
@@ -303,24 +306,21 @@ export function StandScreen(props: StandScreenProps) {
 
   const count = shelf.books.length;
 
-  const picker = (
-    <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
-      <YearPicker
-        years={choices}
-        selected={selected}
-        counts={counts}
-        visible={!inLibrary}
-        onSelect={(year) => void select(year)}
-        onIntent={prepare}
-      />
-    </div>
-  );
-  // 책장에서는 연도만, 서재에서는 그 자리에 제목이 보인다. 화면의 이름(h1)은 연도만 보일 때도 낭독기에 들린다
+  // 책장의 이름 · 연도와 서재의 제목이 같은 자리에 겹쳐 선다. 보이지 않는 쪽은 낭독기에도 들리지 않는다
   const LibraryTitle = inLibrary ? "h1" : "h2";
   const head = (
     <div className={styles.head}>
-      {!inLibrary && <h1 className="sr-only">{t("nav.stand")}</h1>}
-      {picker}
+      <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
+        <TitledYears title={t("nav.stand")}>
+          <YearSelect
+            years={choices}
+            selected={selected}
+            counts={counts}
+            visible={!inLibrary}
+            onSelect={(year) => void select(year)}
+          />
+        </TitledYears>
+      </div>
       {/* 목록(Library.tsx)과 함께 떠오른다 */}
       <LibraryTitle className={cn(barTitle, inLibrary ? "animate-in duration-200 fade-in-0" : "invisible")}>
         {t("nav.library")}
@@ -420,6 +420,14 @@ export function StandScreen(props: StandScreenProps) {
             </div>
           )}
         </div>
+
+        <YearBar
+          years={choices}
+          selected={selected}
+          hidden={inLibrary}
+          onSelect={(year) => void select(year)}
+          onIntent={prepare}
+        />
 
         <Activity mode={inLibrary ? "visible" : "hidden"}>
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">

@@ -25,8 +25,6 @@ const ICONS = {
   contrast: {},
   delete: {},
   group: { fill: true },
-  keyboard_arrow_down: {},
-  keyboard_arrow_up: {},
   language: {},
   list_arrow: {},
   login: {},

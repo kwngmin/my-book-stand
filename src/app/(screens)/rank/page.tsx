@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { KeptScroll } from "@/components/KeptScroll";
 import { SeenBy } from "@/components/ScreenBar";
 import { TitledYears } from "@/components/TitledYears";
+import { YearBarSkeleton } from "@/components/YearBar";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { loadOwnBooks, loadRankingScreen, toRankItems } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
@@ -34,9 +35,10 @@ function RankFallback() {
       <p className="sr-only">
         <T k="awards.loading" />
       </p>
-      <div className={bars.underBar}>
+      <div data-years className={cn(bars.underBar, "overflow-hidden")}>
         <RankSkeleton />
       </div>
+      <YearBarSkeleton />
     </main>
   );
 }
@@ -63,7 +65,7 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
             own={viewer === null ? null : loadOwnBooks(ranked.map(({ isbn13 }) => isbn13))}
           >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
-            <KeptScroll key={year} data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
+            <KeptScroll key={year} data-ranking data-years className={cn(bars.underBar, "overflow-y-auto")}>
               <div className={cn(board, "animate-in duration-200 fade-in-0")}>
                 {items.length === 0 ? (
                   <p className="py-24 text-center text-muted-foreground">

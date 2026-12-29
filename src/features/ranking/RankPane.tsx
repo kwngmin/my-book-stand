@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition, type ReactNode } from "react";
 import { TitledYears } from "@/components/TitledYears";
+import { YearBar } from "@/components/YearBar";
 import { YearSelect } from "@/components/YearSelect";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { useT } from "@/i18n/client";
@@ -15,22 +16,18 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
   const router = useRouter();
   const [pending, start] = useTransition();
   const [selected, setSelected] = useOptimistic(year);
+  const select = (next: number) => {
+    if (next === selected) return;
+    start(() => {
+      setSelected(next);
+      router.replace(`/rank?year=${next}`, { scroll: false });
+    });
+  };
   return (
     <>
       <div className={bars.bar}>
         <TitledYears title={t("nav.awards")}>
-          <div role="group" aria-label={t("year.title")} className="flex h-full items-center">
-            <YearSelect
-              years={years}
-              selected={selected}
-              onSelect={(y) =>
-                start(() => {
-                  setSelected(y);
-                  router.replace(`/rank?year=${y}`, { scroll: false });
-                })
-              }
-            />
-          </div>
+          <YearSelect years={years} selected={selected} onSelect={select} />
         </TitledYears>
       </div>
       <div
@@ -43,13 +40,14 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
         {children}
       </div>
       {pending && (
-        <div className={cn(bars.underBar, "pointer-events-none overflow-hidden")}>
+        <div data-years className={cn(bars.underBar, "pointer-events-none overflow-hidden")}>
           <p role="status" className="sr-only">
             {t("awards.loading")}
           </p>
           <RankSkeleton />
         </div>
       )}
+      <YearBar years={years} selected={selected} onSelect={select} />
     </>
   );
 }

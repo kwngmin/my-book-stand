@@ -200,12 +200,12 @@ test("스크립트가 붙기 전에 프로필 버튼과 책 카드를 눌렀으�
 });
 
 for (const { presses, from, to } of [
-  { presses: ["이전 연도", "이전 연도", "이전 연도"], from: 2025, to: 2024 },
-  { presses: ["이전 연도", "다음 연도"], from: 2024, to: 2025 },
-  // 올해가 끝이다. 더 갈 곳이 없다
-  { presses: ["다음 연도"], from: 2026, to: 2026 },
+  { presses: [2024, 2023, 2024], from: 2025, to: 2024 },
+  { presses: [2023, 2025], from: 2024, to: 2025 },
+  // 보던 해를 누르면 그대로다
+  { presses: [2026], from: 2026, to: 2026 },
 ])
-  test(`스크립트가 붙기 전에 ${from}년에서 누른 ${presses.join(", ")}는 마지막 쪽으로 한 해만 옮긴다`, async ({
+  test(`스크립트가 붙기 전에 ${from}년에서 누른 ${presses.join(", ")}은 마지막 연도로 한 번만 옮긴다`, async ({
     page,
   }) => {
     // 지나가는 연도도 적어 둔다
@@ -213,18 +213,20 @@ for (const { presses, from, to } of [
       const years: string[] = [];
       Object.assign(window, { years });
       new MutationObserver(() => {
-        const year = /\d{4}/.exec(document.querySelector("[title='연도 고르기']")?.textContent ?? "")?.[0];
+        const year = /\d{4}/.exec(
+          document.querySelector("[data-year-bar] [aria-pressed=true]")?.textContent ?? "",
+        )?.[0];
         if (year && year !== years.at(-1)) years.push(year);
-      }).observe(document, { childList: true, subtree: true, characterData: true });
+      }).observe(document, { childList: true, subtree: true, attributeFilter: ["aria-pressed"] });
     });
-    // 이 사람은 2023년부터 책이 있어, 연도는 거기까지 옮긴다
+    // 이 사람은 2023년부터 책이 있다
     const { release } = await openWithoutScripts(page, {
       path: `/s/dem2reader?year=${from}`,
       user: "demo-reader-0",
-      name: "이전 연도",
+      name: "2023년",
     });
-    // aria-disabled 인 버튼도 사람은 누를 수 있다
-    for (const name of presses) await page.getByRole("button", { name }).click({ force: true });
+    const press = (year: number) => page.getByRole("button", { name: `${year}년`, exact: true }).click();
+    for (const year of presses) await press(year);
     release();
     await expect(page.getByRole("option").first()).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`year=${to}`));
@@ -232,11 +234,9 @@ for (const { presses, from, to } of [
     await expect(page).toHaveURL(new RegExp(`year=${to}`));
     const years = await page.evaluate(() => (window as unknown as { years: string[] }).years);
     expect(years).toEqual([...new Set([from, to])].map(String));
-    // 그 뒤로는 누른 만큼 옮긴다
-    const older = page.getByRole("button", { name: "이전 연도" });
-    // 끝에 닿으면 aria-disabled 다
-    for (let i = 0; i < 2; i++) await older.click({ force: true });
-    await expect(page).toHaveURL(new RegExp(`year=${Math.max(to - 2, 2023)}`));
+    // 그 뒤로는 누르는 대로 옮긴다
+    await press(2023);
+    await expect(page).toHaveURL(/year=2023/);
   });
 
 for (const { presses, to } of [

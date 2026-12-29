@@ -82,7 +82,8 @@ const drawWholeLibrary = async (page) => {
   await wait(page, 600);
 };
 
-const yearStep = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const yearButton = (page, year) =>
+  page.locator("[data-year-bar]").getByRole("button", { name: `${year}년`, exact: true });
 const openList = (page) => page.getByRole("button", { name: "목록 열기" }).click();
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
@@ -158,19 +159,19 @@ const SCENARIOS = {
     }
     await wait(page, 500);
   },
-  "연도 위 · 아래 연타": async (page) => {
-    // 휴대폰에는 이 버튼이 없다
-    if ((await page.getByRole("button", { name: "이전 연도", exact: true }).count()) === 0) return;
-    for (const [name, times, gap] of [
-      ["이전 연도", 2, 700],
-      ["다음 연도", 2, 90],
-      ["이전 연도", 8, 90],
-      ["다음 연도", 8, 60],
-      ["이전 연도", 1, 90],
-      ["다음 연도", 1, 90],
+  "연도 줄 연타": async (page) => {
+    // 휴대폰에는 이 줄이 없다
+    if (!(await page.locator("[data-year-bar]").first().isVisible())) return;
+    for (const [years, gap] of [
+      [[2025, 2024], 700],
+      [[2025, 2026], 90],
+      [[2025, 2024, 2025, 2026, 2025, 2024], 90],
+      [[2025, 2026, 2025, 2024, 2025, 2026], 60],
+      [[2025], 90],
+      [[2026], 90],
     ]) {
-      for (let i = 0; i < times; i++) {
-        await yearStep(page, name);
+      for (const year of years) {
+        await yearButton(page, year).click();
         await wait(page, gap);
       }
       await wait(page, 700);
@@ -178,6 +179,8 @@ const SCENARIOS = {
   },
   "연도 시트 열고 닫기": async (page) => {
     const open = page.getByRole("button", { name: /연도 고르기$/ });
+    // 휴대폰에만 있다
+    if ((await open.count()) === 0) return;
     for (let i = 0; i < 3; i++) {
       await open.click();
       await wait(page, 600);
@@ -198,7 +201,10 @@ const SCENARIOS = {
   // 여닫는 동안과, 골라서 화면의 글자가 모두 바뀌는 순간. 끝나면 한국어로 돌아온다
   "언어 여닫고 고르기": async (page) => {
     const open = async () => {
-      await page.locator("header button").filter({ visible: true }).click();
+      const buttons = page.locator("header button").filter({ visible: true });
+      // 넓은 화면에서는 앱바의 첫 버튼이 언어다
+      if ((await buttons.count()) > 1) return buttons.first().click();
+      await buttons.click();
       await wait(page, 450);
       // 이름은 고른 언어로 바뀐다. 항목의 차례로 찾는다
       await page.locator("[data-menu-body] li button").nth(2).click();
@@ -212,7 +218,7 @@ const SCENARIOS = {
     for (const name of ["English", "日本語", "한국어"]) {
       await open();
       await wait(page, 500);
-      await page.locator(`[role=dialog] li button:text-is("${name}")`).click();
+      await page.locator(`:is([role=menuitemradio], [role=dialog] li button):text-is("${name}")`).click();
       await wait(page, 1200);
     }
   },
@@ -404,13 +410,18 @@ const SCENARIOS = {
     const nav = page.getByRole("navigation", { name: "화면" });
     await nav.getByRole("link", { name: /어워드/ }).click();
     await wait(page, 900);
-    for (const name of [/^2025년/, /^2024년/, /^2026년/]) {
-      await page.getByRole("button", { name: /연도 고르기$/ }).click();
-      await wait(page, 500);
-      await page
-        .getByRole("menuitemradio", { name })
-        .or(page.getByRole("dialog").getByRole("button", { name }))
-        .click();
+    const sheet = page.getByRole("button", { name: /연도 고르기$/ });
+    for (const year of [2025, 2024, 2026]) {
+      if ((await sheet.count()) > 0) {
+        await sheet.click();
+        await wait(page, 500);
+        await page
+          .getByRole("dialog")
+          .getByRole("button", { name: new RegExp(`^${year}년`) })
+          .click();
+      } else {
+        await yearButton(page, year).filter({ visible: true }).click();
+      }
       await wait(page, 1100);
     }
     await nav.getByRole("link", { name: "기록부" }).click();

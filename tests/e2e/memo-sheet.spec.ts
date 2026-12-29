@@ -405,11 +405,9 @@ for (const [width, height] of [
       await route.fulfill({ response, json: { ...body, books, years } });
     });
     await signIn(page, "");
-    await page.getByRole("button", { name: /연도 고르기$/ }).click();
-    await page
-      .getByRole("menuitemradio", { name: /^2025년/ })
-      .or(page.getByRole("dialog").getByRole("button", { name: /^2025년/ }))
-      .click();
+    // 휴대폰은 위의 버튼으로 시트를 열어, 그 밖에서는 아래의 줄에서 바로 고른다
+    if (width < 640 || height <= 480) await page.getByRole("button", { name: /연도 고르기$/ }).click();
+    await page.getByRole("button", { name: /^2025년(?!, 연도)/ }).click();
     await expect(page.locator("[role=listbox] ~ div h2")).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

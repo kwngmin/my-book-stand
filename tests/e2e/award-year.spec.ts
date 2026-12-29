@@ -310,11 +310,17 @@ for (const [name, width, height] of [
     const all = [2026, 2025, 2024, 2023, 1987];
 
     // 기록부
-    await page.getByRole("button", { name: "1987년, 연도 고르기" }).click();
-    await listed(all);
-    await expect(choice(1987)).toContainText("1권");
-    await choice(2026).click();
-    await expect(rows).toHaveCount(0);
+    if (name === "시트") {
+      await page.getByRole("button", { name: "1987년, 연도 고르기" }).click();
+      await listed(all);
+      await expect(choice(1987)).toContainText("1권");
+      await choice(2026).click();
+      await expect(rows).toHaveCount(0);
+    } else {
+      const bar = page.getByRole("main").getByRole("group", { name: "연도", exact: true });
+      await expect(bar.getByRole("button")).toHaveText(all.map((year) => `${year}년`));
+      await bar.getByRole("button", { name: "2026년" }).click();
+    }
     // 책 추가 창
     await page.getByRole("button", { name: "책 추가", exact: true }).click();
     await shown.getByRole("searchbox").fill("1984");

@@ -31,8 +31,6 @@ export const zhHant: Messages = {
   "year.choose": "選擇年份",
   "year.chooseFrom": "{year}年，選擇年份",
   "year.close": "關閉年份清單",
-  "year.older": "前一年",
-  "year.newer": "後一年",
   "year.books": "{count}本",
 
   "error.offline": "網路連線中斷，請再試一次",

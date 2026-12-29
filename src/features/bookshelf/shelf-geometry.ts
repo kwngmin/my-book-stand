@@ -116,9 +116,9 @@ const LARGE_CAPTION: CaptionSize = {
   starHit: 42,
   links: 44,
   bookGap: 7,
-  above: 16,
+  above: 8,
 };
-const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34 };
+const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34, above: 16 };
 const COMPACT_CAPTION: CaptionSize = {
   title: 22,
   titleLine: 28,
@@ -171,6 +171,8 @@ export interface StageLayout {
   caption: CaptionSize;
   /** 제목이 이 폭(px)을 넘으면 두 줄이 된다. 옆 배치에서는 쓰지 않는다 */
   titleWidth: number;
+  /** 책 이름 줄들의 양옆 여백(px). 위쪽 줄과 나란히 서면 그 줄의 화면 이름과 목록 열기를 비켜난다 */
+  captionInset: number;
   /** 양옆 화살표의 가운데. 펼친 보통 책의 가운데에 맞춘다(선반에서부터 px) */
   arrow: number;
 }
@@ -204,12 +206,21 @@ const BELOW_SHELF = NOTE + 6;
 /** 제목의 가장 긴 줄(px)과 양옆 여백 */
 const MAX_TITLE_WIDTH = 672;
 const CAPTION_PADDING = 20;
+/** 위쪽 줄의 높이와, 그 줄의 화면 이름 · 목록 열기가 양 끝에서 차지하는 폭(px) */
+const HEAD_HEIGHT = 56;
+const HEAD_SIDE = 116;
 
 /**
- * width 는 레일을 뺀 화면의 폭, height 는 위의 연도 줄과 아래의 출처 · 내비게이션 바를 뺀 높이.
+ * width 는 레일을 뺀 화면의 폭, height 는 위쪽 줄과 아래의 연도 줄 · 출처 · 내비게이션 바를 뺀 높이.
+ * underHead 면 위쪽 줄은 빼지 않는다. 가운데가 비어 있어 책 이름이 그 줄까지 올라간다. 아래의 연도 줄에 내준 높이를 여기서 되찾는다.
  * railed 는 내비게이션이 왼쪽의 레일인지. 레일이 있으면 휴대폰의 배치를 쓰지 않는다
  */
-export function fitStage(width: number, height: number, railed = width >= PHONE_WIDTH): StageLayout {
+export function fitStage(
+  width: number,
+  height: number,
+  railed = width >= PHONE_WIDTH,
+  underHead = false,
+): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && (railed || width >= SIDE_MIN_WIDTH);
   const phone = !side && !railed;
   const short = side && height < SHORT_BELOW_HEIGHT;
@@ -246,6 +257,7 @@ export function fitStage(width: number, height: number, railed = width >= PHONE_
       below: 0,
       captionTop,
       titleWidth: 0,
+      captionInset: 0,
       arrow: lift + middle,
     };
   }
@@ -253,6 +265,8 @@ export function fitStage(width: number, height: number, railed = width >= PHONE_
   const shelf = Math.min(height - caption.above, top + info);
   // 위아래를 똑같이 비우되, 위에는 연도 줄과의 여백을 먼저 남긴다
   const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - caption.above));
+  const captionTop = height - below - shelf;
+  const captionInset = underHead && captionTop < HEAD_HEIGHT ? HEAD_SIDE : CAPTION_PADDING;
   return {
     ...common,
     // 큰 판형은 절반만 올라서고 그만큼 크게 남는다
@@ -262,8 +276,9 @@ export function fitStage(width: number, height: number, railed = width >= PHONE_
       : null,
     height: shelf,
     below,
-    captionTop: height - below - shelf,
-    titleWidth: Math.min(MAX_TITLE_WIDTH, width - 2 * CAPTION_PADDING),
+    captionTop,
+    captionInset,
+    titleWidth: Math.min(MAX_TITLE_WIDTH, width - 2 * captionInset),
     arrow: top - middle,
   };
 }
