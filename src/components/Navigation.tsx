@@ -2,13 +2,24 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  type FocusEvent,
+} from "react";
 import { keptLibrary, loadLibraryAhead } from "@/features/bookshelf/library-memory";
+import { useAddBooks } from "@/features/book-search/add-books";
 import { useT } from "@/i18n/client";
+import { EarlyPress } from "./EarlyPress";
 import { useFreshScreens } from "./fresh-screens";
-import { AwardIcon, HomeIcon, LibraryIcon, MoreIcon } from "./icons";
+import { AddBookFabIcon, AwardIcon, HomeIcon, LibraryIcon, MenuIcon, MenuOpenIcon, MoreIcon } from "./icons";
 import { noteViewer } from "./my-shelf";
 import styles from "./navigation.module.css";
+import { PUSHES, RAIL, RailMotion } from "./rail-motion";
 
 type Tab = "home" | "library" | "rank" | "more";
 
@@ -41,12 +52,57 @@ const setView = (tab: Tab) => {
   window.history.replaceState(null, "", url);
 };
 
+/**
+ * 레일 펼치기. 넓은 화면에서는 내용을 옆으로 밀고 다시 누를 때까지 그대로 있다. 그보다 좁으면 내용 위에 겹쳐 뜨고,
+ * 바깥을 누르거나 Esc, 뒤로 가기, 항목을 고르면 닫힌다. 어디에도 저장하지 않아 새로 열면 접힌 모습이다
+ */
+function useRail(screen: string) {
+  const [open, setOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const motion = useRef<RailMotion>(null);
+  const change = (next: boolean) => {
+    const nav = navRef.current!;
+    motion.current ??= new RailMotion(nav, nav.closest<HTMLElement>("[data-frame]")!);
+    motion.current.set(next);
+    setOpen(next);
+  };
+  /** 겹쳐 떠 있을 때만 닫는다 */
+  const dismiss = () => {
+    if (open && !window.matchMedia(PUSHES).matches) change(false);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const close = () => {
+      if (window.matchMedia(PUSHES).matches) return;
+      motion.current?.set(false);
+      setOpen(false);
+    };
+    window.addEventListener("keydown", (event) => event.key === "Escape" && close(), { signal });
+    window.addEventListener("popstate", close, { signal });
+    // 휴대폰의 막대가 되거나, 미는 것과 겹치는 것이 바뀌면 움직임 없이 접는다
+    for (const query of [RAIL, PUSHES])
+      window.matchMedia(query).addEventListener(
+        "change",
+        () => {
+          motion.current?.set(false, true);
+          setOpen(false);
+        },
+        { signal },
+      );
+    return () => listeners.abort();
+  }, [open]);
+  useLayoutEffect(() => motion.current?.adopt(), [screen]);
+  return { open, navRef, toggle: () => change(!open), dismiss };
+}
+
 interface NavigationProps {
   /** 보는 사람의 책장. 로그인하지 않았으면 null */
   viewerShelf: string | null;
 }
 
-/** 독서기록부(home) · 내 서재(library) · 어워드(rank) · 더 보기(more)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 독서기록부(home) · 내 서재(library) · 어워드(rank) · 더 보기(more)를 오가고, 로그인했으면 책을 추가한다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Navigation({ viewerShelf }: NavigationProps) {
   const t = useT();
   const router = useRouter();
@@ -125,8 +181,76 @@ export function Navigation({ viewerShelf }: NavigationProps) {
     });
   };
 
+  const addBooks = useAddBooks();
+  const { open, navRef, toggle, dismiss } = useRail(`${pathname} ${here}`);
+  /** 겹쳐 뜬 레일은 초점이 밖으로 나가면 닫는다. 가려진 곳에 초점이 머물지 않는다 */
+  const leave = ({ currentTarget, relatedTarget }: FocusEvent) => {
+    if (relatedTarget && !currentTarget.contains(relatedTarget)) dismiss();
+  };
+
   return (
-    <nav aria-label={t("nav.label")} className={styles.nav}>
+    <nav ref={navRef} aria-label={t("nav.label")} className={styles.nav} onBlur={leave}>
+      <div
+        data-part="scrim"
+        data-open={open ? "" : undefined}
+        className={styles.scrim}
+        // 누르고 있던 버튼에서 초점을 빼앗지 않는다
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={dismiss}
+      />
+      <div data-part="sheet" className={styles.sheet} />
+      <EarlyPress opensNothing onEarlyPress={(pressed) => pressed.length % 2 && toggle()}>
+        {(type) => (
+          <button
+            type={type}
+            aria-label={t("nav.menu")}
+            aria-expanded={open}
+            title={t("nav.menu")}
+            data-press
+            className={styles.menu}
+            onClick={(event) => {
+              // 사파리는 누른 버튼에 초점을 주지 않는다
+              event.currentTarget.focus({ preventScroll: true });
+              toggle();
+            }}
+          >
+            <span data-part="menu">
+              <MenuIcon />
+            </span>
+            <span data-part="menu-open">
+              <MenuOpenIcon />
+            </span>
+          </button>
+        )}
+      </EarlyPress>
+      {viewerShelf && (
+        <EarlyPress onEarlyPress={addBooks.open}>
+          {(type) => (
+            <button
+              type={type}
+              aria-label={t("add.title")}
+              aria-haspopup="dialog"
+              title={t("add.title")}
+              data-fab
+              data-press
+              className={styles.fab}
+              onClick={() => {
+                dismiss();
+                addBooks.open();
+              }}
+            >
+              <span className={styles.fabClip}>
+                <span data-part="fab-face" className={styles.fabFace}>
+                  <span aria-hidden data-part="fab-label" className={styles.fabLabel}>
+                    {t("add.title")}
+                  </span>
+                </span>
+              </span>
+              <AddBookFabIcon />
+            </button>
+          )}
+        </EarlyPress>
+      )}
       {TABS.map(({ tab, label, Icon }) => {
         const href = hrefOf(tab);
         return (
@@ -136,16 +260,25 @@ export function Navigation({ viewerShelf }: NavigationProps) {
             prefetch={isAhead(tab)}
             aria-current={tab !== current ? undefined : tab === "more" && pathname !== href ? "true" : "page"}
             data-press
+            data-part="item"
             className={styles.item}
             onNavigate={(event) => {
               event.preventDefault();
+              dismiss();
               go(tab, href);
             }}
           >
-            <span className={styles.pill}>
-              <Icon filled={tab === current} />
+            <span className={styles.body}>
+              <span className={styles.icon}>
+                <span data-part="tone" className={styles.tone} />
+                <Icon filled={tab === current} />
+              </span>
+              <span data-part="label" className={styles.label}>
+                {t(label)}
+              </span>
+              {/* 펼치는 동안 아이콘 아래에서 사라지는 이름 */}
+              <span aria-hidden data-part="under" data-label={t(label)} className={styles.under} />
             </span>
-            <span className={styles.label}>{t(label)}</span>
           </Link>
         );
       })}

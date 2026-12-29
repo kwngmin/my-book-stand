@@ -35,7 +35,7 @@ function Out({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /**
- * 좁은 화면에서는 한 줄을 항목별로 쌓고, 넓은 화면에서는 표로 편다. 칸이 많은 표(stacked)는 늘 쌓는다.
+ * 좁은 자리에서는 한 줄을 항목별로 쌓고, 넓은 자리에서는 표로 편다. 칸이 많은 표(stacked)는 늘 쌓는다.
  * display 를 바꾸면 표의 뜻이 사라지는 브라우저가 있어 role 을 직접 적는다
  */
 function Table({
@@ -54,10 +54,13 @@ function Table({
     <table
       role="table"
       aria-label={name}
-      className={cn("block w-full border-t text-sm leading-relaxed", wide("md:table"))}
+      className={cn("block w-full border-t text-sm leading-relaxed", wide("@min-[600px]:table"))}
     >
-      <thead role="rowgroup" className={cn("sr-only", wide("md:not-sr-only md:table-header-group"))}>
-        <tr role="row" className={cn(wide("md:border-b"))}>
+      <thead
+        role="rowgroup"
+        className={cn("sr-only", wide("@min-[600px]:not-sr-only @min-[600px]:table-header-group"))}
+      >
+        <tr role="row" className={cn(wide("@min-[600px]:border-b"))}>
           {head.map((label) => (
             <th
               key={label}
@@ -70,9 +73,9 @@ function Table({
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup" className={cn("block", wide("md:table-row-group"))}>
+      <tbody role="rowgroup" className={cn("block", wide("@min-[600px]:table-row-group"))}>
         {rows.map((cells, row) => (
-          <tr key={row} role="row" className={cn("grid gap-2 border-b py-4", wide("md:table-row"))}>
+          <tr key={row} role="row" className={cn("grid gap-2 border-b py-4", wide("@min-[600px]:table-row"))}>
             {cells.map((cell, i) => (
               <td
                 key={i}
@@ -80,11 +83,13 @@ function Table({
                 className={cn(
                   "block",
                   i === 0 ? "text-[15px] font-semibold" : "grid grid-cols-[5.5rem_1fr] gap-x-3",
-                  wide("md:table-cell md:py-3 md:pr-4 md:align-top md:text-sm md:last:pr-0"),
+                  wide(
+                    "@min-[600px]:table-cell @min-[600px]:py-3 @min-[600px]:pr-4 @min-[600px]:align-top @min-[600px]:text-sm @min-[600px]:last:pr-0",
+                  ),
                 )}
               >
                 {i > 0 && (
-                  <span aria-hidden className={cn("text-muted-foreground", wide("md:hidden"))}>
+                  <span aria-hidden className={cn("text-muted-foreground", wide("@min-[600px]:hidden"))}>
                     {head[i]}
                   </span>
                 )}
@@ -101,7 +106,7 @@ function Table({
 /** 개인정보처리방침의 본문. 한국어로만 둔다. 저장하는 것이나 보이는 범위를 바꾸면 여기도 함께 고친다 */
 export function PrivacyPolicy() {
   return (
-    <div lang="ko" className="pt-5 leading-[1.75] break-keep wrap-anywhere">
+    <div lang="ko" className="@container pt-5 leading-[1.75] break-keep wrap-anywhere">
       <p>
         김광민(이하 &ldquo;운영자&rdquo;)은 {SERVICE_NAME}(https://my-book-stand.vercel.app)를 운영하면서
         이용자의 개인정보를 「개인정보 보호법」에 따라 처리합니다. 어떤 정보를 왜 다루고 언제 지우는지 이

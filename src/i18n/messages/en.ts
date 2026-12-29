@@ -20,6 +20,7 @@ export const en: Messages = {
   "language.close": "Close languages",
 
   "nav.label": "Screens",
+  "nav.menu": "Menu",
   "nav.stand": "Book Log",
   "nav.library": "My Library",
   "nav.awards": "Awards",
@@ -233,20 +234,19 @@ export const en: Messages = {
   "theme.light": "Light",
   "theme.save": "Save",
 
-  "export.about":
-    "Puts your library and yearly records in one Excel file, with book titles, ratings and notes",
+  "export.about": "Includes yearly records, ratings and notes",
   "export.button": "Download Excel file",
   "export.book": "Title",
   "export.rating": "Rating",
   "export.naming": "Checking titles, {done} of {total}",
   "export.making": "Making the file",
-  "export.done": "The file is ready. If it was not saved, press the button again",
+  "export.done": "File ready. Not saved? Press again",
   "export.empty": "There are no books to download",
   "export.unnamed": {
     one: "Could not get the title of {count} book",
     other: "Could not get the titles of {count} books",
   },
-  "export.withIsbn": "Download with ISBNs instead",
+  "export.withIsbn": "Use ISBNs",
 
   "account.private": "Only you can see your nickname and join date",
   "account.joined": "Joined",

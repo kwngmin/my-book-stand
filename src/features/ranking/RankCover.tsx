@@ -55,7 +55,7 @@ export function StandingCover({ book }: { book: BookInfo }) {
   const { thickness, edge, cover } = standBook(book);
   const title = titleOf(book);
   return (
-    <span aria-hidden data-stand className={topStand}>
+    <span aria-hidden data-flow data-stand className={topStand}>
       {/* 책의 온 높이로 세우고, 넘치는 아래쪽은 카드가 자른다 */}
       <span
         className="absolute inset-x-0 top-0 block h-(--book)"

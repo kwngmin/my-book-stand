@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import { KeptScroll } from "@/components/KeptScroll";
 import { SeenBy } from "@/components/ScreenBar";
 import { TitledYears } from "@/components/TitledYears";
-import { YearBarSkeleton } from "@/components/YearBar";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { loadOwnBooks, loadRankingScreen, toRankItems } from "@/features/ranking/ranking-data";
 import { SmallCard, TopCard } from "@/features/ranking/RankCards";
@@ -29,16 +28,15 @@ export default function RankPage({ searchParams }: PageProps<"/rank">) {
 function RankFallback() {
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy>
-      <div className={bars.bar}>
+      <div data-slide="full" className={bars.bar}>
         <TitledYears title={<T k="nav.awards" />} />
       </div>
       <p className="sr-only">
         <T k="awards.loading" />
       </p>
-      <div data-years className={cn(bars.underBar, "overflow-hidden")}>
+      <div data-slide="full" className={cn(bars.underBar, "overflow-hidden")}>
         <RankSkeleton />
       </div>
-      <YearBarSkeleton />
     </main>
   );
 }
@@ -65,10 +63,14 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
             own={viewer === null ? null : loadOwnBooks(ranked.map(({ isbn13 }) => isbn13))}
           >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
-            <KeptScroll key={year} data-ranking data-years className={cn(bars.underBar, "overflow-y-auto")}>
-              <div className={cn(board, "animate-in duration-200 fade-in-0")}>
+            <KeptScroll key={year} tucks data-ranking className={cn(bars.underBar, "overflow-y-auto")}>
+              {/* duration 은 전환의 시간도 바꾼다. 레일이 폭을 바꾸면 바로 그 폭이어야 한다 */}
+              <div
+                data-slide="flow"
+                className={cn(board, "animate-in transition-none duration-200 fade-in-0")}
+              >
                 {items.length === 0 ? (
-                  <p className="py-24 text-center text-muted-foreground">
+                  <p data-flow className="mx-auto w-fit py-24 text-center text-muted-foreground">
                     <T k="awards.empty" year={year} />
                   </p>
                 ) : (

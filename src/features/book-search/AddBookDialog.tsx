@@ -33,6 +33,8 @@ interface AddBookDialogProps {
   counts: Readonly<Record<number, number>>;
   demo: boolean;
   onAdded: (added: AddedBooks) => void;
+  /** 닫은 뒤에 초점이 갈 버튼 */
+  finalFocus: () => HTMLElement | null;
 }
 
 const PLATE = { color: "#4a4038", ink: "#f1ece4" };
@@ -52,6 +54,7 @@ export function AddBookDialog(props: AddBookDialogProps) {
     >
       <DialogContent
         ref={followVisibleArea}
+        finalFocus={props.finalFocus}
         overlayClassName={cn(phoneSurface, phoneStill.overlay)}
         className={cn(
           "flex max-h-[min(640px,calc(100dvh-2rem))] flex-col sm:max-w-lg",

@@ -199,46 +199,6 @@ test("스크립트가 붙기 전에 프로필 버튼과 책 카드를 눌렀으�
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-for (const { presses, from, to } of [
-  { presses: [2024, 2023, 2024], from: 2025, to: 2024 },
-  { presses: [2023, 2025], from: 2024, to: 2025 },
-  // 보던 해를 누르면 그대로다
-  { presses: [2026], from: 2026, to: 2026 },
-])
-  test(`스크립트가 붙기 전에 ${from}년에서 누른 ${presses.join(", ")}은 마지막 연도로 한 번만 옮긴다`, async ({
-    page,
-  }) => {
-    // 지나가는 연도도 적어 둔다
-    await page.addInitScript(() => {
-      const years: string[] = [];
-      Object.assign(window, { years });
-      new MutationObserver(() => {
-        const year = /\d{4}/.exec(
-          document.querySelector("[data-year-bar] [aria-pressed=true]")?.textContent ?? "",
-        )?.[0];
-        if (year && year !== years.at(-1)) years.push(year);
-      }).observe(document, { childList: true, subtree: true, attributeFilter: ["aria-pressed"] });
-    });
-    // 이 사람은 2023년부터 책이 있다
-    const { release } = await openWithoutScripts(page, {
-      path: `/s/dem2reader?year=${from}`,
-      user: "demo-reader-0",
-      name: "2023년",
-    });
-    const press = (year: number) => page.getByRole("button", { name: `${year}년`, exact: true }).click();
-    for (const year of presses) await press(year);
-    release();
-    await expect(page.getByRole("option").first()).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`year=${to}`));
-    await page.waitForTimeout(900);
-    await expect(page).toHaveURL(new RegExp(`year=${to}`));
-    const years = await page.evaluate(() => (window as unknown as { years: string[] }).years);
-    expect(years).toEqual([...new Set([from, to])].map(String));
-    // 그 뒤로는 누르는 대로 옮긴다
-    await press(2023);
-    await expect(page).toHaveURL(/year=2023/);
-  });
-
 for (const { presses, to } of [
   { presses: ["다음 책", "다음 책"], to: 17 },
   { presses: ["다음 책", "이전 책"], to: 15 },

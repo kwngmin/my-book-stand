@@ -3,10 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { noteChanged } from "@/components/fresh-screens";
-import { EarlyPress } from "@/components/EarlyPress";
-import { AddBookFabIcon } from "@/components/icons";
 import { Toast } from "@/components/Toast";
-import styles from "@/components/navigation.module.css";
 import type { AddedBooks } from "@/features/bookshelf/actions";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { useToast } from "@/features/bookshelf/use-toast";
@@ -27,7 +24,7 @@ interface AddBooksProps {
   demo: boolean;
 }
 
-/** 책 추가. 화면의 오른쪽 아래(휴대폰에서는 내비게이션 바 위)에 떠 있다. 어디서든 내 책장에 꽂는다 */
+/** 책 추가 창과 그 알림. 여는 버튼은 내비게이션(Navigation.tsx)에 있다. 어디서든 내 책장에 꽂는다 */
 export function AddBooks({
   shelfId,
   years: initialYears,
@@ -46,8 +43,11 @@ export function AddBooks({
   const addedCounts = useRef<Record<number, number>>({});
   const [target, setTarget] = useState({ open: false, counts: initialCounts, year: initialYears[0]! });
   const { toast, notify } = useToast();
+  /** 창을 연 버튼. 누른 버튼에 초점을 주지 않는 브라우저에서는 내비게이션의 책 추가로 친다 */
+  const opener = useRef<Element | null>(null);
 
   const open = () => {
+    opener.current = document.activeElement;
     const shelf = link.myShelf();
     const latest = Math.max(
       ...(shelf?.years ?? initialYears),
@@ -86,23 +86,10 @@ export function AddBooks({
 
   return (
     <>
-      <EarlyPress onEarlyPress={open}>
-        {(type) => (
-          <button
-            type={type}
-            aria-label={t("add.title")}
-            aria-haspopup="dialog"
-            title={t("add.title")}
-            data-fab
-            data-press
-            className={styles.fab}
-            onClick={open}
-          >
-            <AddBookFabIcon />
-          </button>
-        )}
-      </EarlyPress>
-      <Toast text={toast} className="fixed! bottom-(--toast-bottom) left-[calc(var(--side-nav)+16px)]" />
+      <Toast
+        text={toast}
+        className="beside-rail fixed! bottom-(--toast-bottom) left-[calc(var(--side-nav)+16px)]"
+      />
       <AddBookDialog
         open={target.open}
         onOpenChange={(next) => setTarget((prev) => ({ ...prev, open: next }))}
@@ -110,6 +97,11 @@ export function AddBooks({
         counts={target.counts}
         demo={demo}
         onAdded={onAdded}
+        finalFocus={() => {
+          const from = opener.current;
+          if (from instanceof HTMLButtonElement && from.checkVisibility()) return from;
+          return document.querySelector<HTMLElement>("[data-fab]");
+        }}
       />
     </>
   );

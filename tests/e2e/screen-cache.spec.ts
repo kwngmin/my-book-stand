@@ -14,10 +14,10 @@ const openSupport = async (page: Page) => {
   await tab(page, "더 보기").click();
 };
 /**
- * 책장을 떠나 어워드 · 더 보기 · 개인정보처리방침을 거친다. Next 는 떠난 화면을 셋까지만 남기므로 책장의 DOM 이 버려진다.
- * 공지는 더 보기와 한 자리로 세어, 다녀와도 책장이 남는다
+ * 책장을 떠나 어워드 · 더 보기 · 개인정보처리방침을 거친다. 더 보기에 딸린 화면은 한 자리로 세어, Next 가 남기는 셋을 넘지 않는다.
+ * 그래서 다녀와도 처음의 책장이 그대로 있다
  */
-const pushShelfOut = async (page: Page) => {
+const visitAll = async (page: Page) => {
   await shelf(page).evaluate((el) => el.setAttribute("data-old", ""));
   await tab(page, "어워드").click();
   await expect(cards(page).first()).toBeVisible();
@@ -26,7 +26,7 @@ const pushShelfOut = async (page: Page) => {
   await page.locator('main a[href="/privacy"]').filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/privacy$/);
 };
-const isNewShelf = (page: Page) => expect(shelf(page)).not.toHaveAttribute("data-old");
+const isSameShelf = (page: Page) => expect(shelf(page)).toHaveAttribute("data-old");
 const rested = (page: Page) => page.waitForLoadState("networkidle");
 
 /** 화면과 API 의 답을 모두 늦춘다. 미리 받기도 함께 늦어진다 */
@@ -169,14 +169,14 @@ test("책을 빼고 여러 화면을 다녀와도 뺀 책이 기록부와 내 �
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await pushShelfOut(page);
+  await visitAll(page);
   await slowDown(page, 700);
   await tab(page, "기록부").click();
   await expect(shelf(page)).toBeVisible();
-  await isNewShelf(page);
+  await isSameShelf(page);
   // 늦춘 답이 오기 전의 첫 모습이다
   expect(await shelf(page).getByRole("option").count()).toBe(size - 1);
-  await record(page, "[data-library-book] .truncate:first-child");
+  await record(page, "li:nth-child(-n + 12) > [data-library-book] [lang]:first-child");
   await tab(page, "내 서재").click();
   await expect(library(page).first()).toBeVisible();
   await page.waitForTimeout(1500);
@@ -271,9 +271,7 @@ const openMemo = async (page: Page) => {
 };
 const closed = (page: Page) => expect(memo(page)).toHaveCount(0);
 
-test("메모를 쓰거나 지우고 다른 화면에 다녀와도, 책장이 새로 만들어져도 고친 메모가 나온다", async ({
-  page,
-}) => {
+test("메모를 쓰거나 지우고 다른 화면에 다녀와도, 모든 화면을 거쳐도 고친 메모가 나온다", async ({ page }) => {
   test.setTimeout(60_000);
   await actAs(page, "demo-reader-5");
   await page.goto("/");
@@ -294,10 +292,10 @@ test("메모를 쓰거나 지우고 다른 화면에 다녀와도, 책장이 새
     await page.keyboard.press("Escape");
     await closed(page);
 
-    await pushShelfOut(page);
+    await visitAll(page);
     await tab(page, "기록부").click();
     await expect(shelf(page)).toBeVisible();
-    await isNewShelf(page);
+    await isSameShelf(page);
     await expect(await openMemo(page)).toHaveValue(text, { timeout: 1 });
     await page.keyboard.press("Escape");
     await closed(page);

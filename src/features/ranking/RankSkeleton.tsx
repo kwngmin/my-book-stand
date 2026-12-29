@@ -23,7 +23,7 @@ export const RankSkeleton = () => (
     <div className={topList}>
       {[true, false, false].map((first, i) => (
         <div key={i} className={cn("grid rounded-xl", first ? "bg-winner" : "bg-floor")}>
-          <Pulse index={i} className={cn(topCard(first), "bg-transparent")}>
+          <Pulse index={i} className={topCard}>
             <Bone className={cn(topStand, "rounded-[3px]! rounded-b-none!")} />
             <Bone className={cn(topMedal(first), "rounded-full!")} />
             <div className={topText}>

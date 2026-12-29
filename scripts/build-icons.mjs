@@ -30,6 +30,7 @@ const ICONS = {
   login: {},
   logout: {},
   menu: {},
+  menu_open: {},
   more_horiz: { fill: true },
   newsstand: { fill: true },
   search: {},

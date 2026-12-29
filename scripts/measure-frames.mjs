@@ -10,6 +10,7 @@ const BASE = process.env.BASE ?? "http://127.0.0.1:3112";
 const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const DEVICES = {
   휴대폰: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  태블릿: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2 },
   데스크톱: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   "세로 모니터": { viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 },
   "데스크톱 2x": { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
@@ -82,8 +83,6 @@ const drawWholeLibrary = async (page) => {
   await wait(page, 600);
 };
 
-const yearButton = (page, year) =>
-  page.locator("[data-year-bar]").getByRole("button", { name: `${year}년`, exact: true });
 const openList = (page) => page.getByRole("button", { name: "목록 열기" }).click();
 /** 데스크톱은 닫기 버튼, 휴대폰은 바텀시트의 손잡이 */
 const closeList = (page) => page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
@@ -159,28 +158,8 @@ const SCENARIOS = {
     }
     await wait(page, 500);
   },
-  "연도 줄 연타": async (page) => {
-    // 휴대폰에는 이 줄이 없다
-    if (!(await page.locator("[data-year-bar]").first().isVisible())) return;
-    for (const [years, gap] of [
-      [[2025, 2024], 700],
-      [[2025, 2026], 90],
-      [[2025, 2024, 2025, 2026, 2025, 2024], 90],
-      [[2025, 2026, 2025, 2024, 2025, 2026], 60],
-      [[2025], 90],
-      [[2026], 90],
-    ]) {
-      for (const year of years) {
-        await yearButton(page, year).click();
-        await wait(page, gap);
-      }
-      await wait(page, 700);
-    }
-  },
   "연도 시트 열고 닫기": async (page) => {
     const open = page.getByRole("button", { name: /연도 고르기$/ });
-    // 휴대폰에만 있다
-    if ((await open.count()) === 0) return;
     for (let i = 0; i < 3; i++) {
       await open.click();
       await wait(page, 600);
@@ -343,6 +322,38 @@ const SCENARIOS = {
       await wait(page, 700);
     }
   },
+  "레일 펼치고 접기": async (page) => {
+    const menu = page.getByRole("button", { name: "메뉴", exact: true });
+    // 휴대폰과 옛 빌드에는 없다
+    if ((await menu.count()) === 0) return;
+    for (let i = 0; i < 6; i++) {
+      await menu.click();
+      await wait(page, 700);
+    }
+    // 도중에 되돌리기
+    for (const gap of [90, 60, 140, 40, 90, 700]) {
+      await menu.click();
+      await wait(page, gap);
+    }
+  },
+  "내 서재 · 어워드 스크롤": async (page, touch) => {
+    const { width, height } = page.viewportSize();
+    for (const name of ["내 서재", /어워드/]) {
+      await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
+      await wait(page, 900);
+      // 위쪽 줄이 숨고 나오는 것이 여러 번 섞이게 오르내린다
+      for (const yDistance of [-500, 200, -400, 300, -200, 900])
+        await page.cdp.send("Input.synthesizeScrollGesture", {
+          x: width / 2,
+          y: yDistance < 0 ? height * 0.8 : height * 0.3,
+          yDistance: Math.max(-height * 0.6, Math.min(height * 0.5, yDistance)),
+          speed: 1200,
+          gestureSourceType: touch ? "touch" : "mouse",
+        });
+    }
+    await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name: "기록부" }).click();
+    await wait(page, 900);
+  },
   "내 서재 열고 닫기": async (page) => {
     const library = page.getByRole("link", { name: "내 서재" });
     for (let i = 0; i < 3; i++) {
@@ -412,16 +423,13 @@ const SCENARIOS = {
     await wait(page, 900);
     const sheet = page.getByRole("button", { name: /연도 고르기$/ });
     for (const year of [2025, 2024, 2026]) {
-      if ((await sheet.count()) > 0) {
-        await sheet.click();
-        await wait(page, 500);
-        await page
-          .getByRole("dialog")
-          .getByRole("button", { name: new RegExp(`^${year}년`) })
-          .click();
-      } else {
-        await yearButton(page, year).filter({ visible: true }).click();
-      }
+      const name = new RegExp(`^${year}년`);
+      await sheet.click();
+      await wait(page, 500);
+      await page
+        .getByRole("menuitemradio", { name })
+        .or(page.getByRole("dialog").getByRole("button", { name }))
+        .click();
       await wait(page, 1100);
     }
     await nav.getByRole("link", { name: "기록부" }).click();

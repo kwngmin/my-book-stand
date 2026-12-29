@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { LoadingIndicator } from "@/components/Loading";
 import { myShelf } from "@/components/my-shelf";
 import { TitledYears } from "@/components/TitledYears";
-import { YearBarSkeleton } from "@/components/YearBar";
 import { useT } from "@/i18n/client";
 import { barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
@@ -38,21 +37,20 @@ function Frame({ head, library = false }: { head: ReactNode; library?: boolean }
   const t = useT();
   return (
     <main className="relative flex-1 overflow-hidden" aria-busy>
-      <div className={styles.bar}>{head}</div>
+      <div data-slide="full" className={styles.bar}>
+        {head}
+      </div>
       {library ? (
         <div className={styles.underBar}>
           <p className="sr-only">{t("library.loading")}</p>
-          <div className="mx-auto max-w-4xl px-4">
+          <div data-slide="flow" className="px-4">
             <LibrarySkeleton />
           </div>
         </div>
       ) : (
-        <>
-          <div className={`${styles.stage} ${shelfIndicator}`}>
-            <LoadingIndicator label={t("shelf.loading")} />
-          </div>
-          <YearBarSkeleton />
-        </>
+        <div data-slide="half" className={`${styles.stage} ${shelfIndicator}`}>
+          <LoadingIndicator label={t("shelf.loading")} />
+        </div>
       )}
     </main>
   );

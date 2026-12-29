@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import top from "./top-dialog.module.css";
 
 /** globals.css 의 phone 과 같은 조건 */
 const PHONE = "(width < 640px), (max-height: 480px)";
@@ -79,9 +80,10 @@ export const phoneTop = [
   "phone:top-[calc(var(--view-top,0px)+var(--gap-top))] phone:translate-y-0",
   "phone:max-h-[calc(var(--view-height,100dvh)-var(--gap-top)-max(0.5rem,var(--view-bottom,env(safe-area-inset-bottom))))]",
   "phone:overflow-y-auto phone:overscroll-contain",
-  "phone:data-open:slide-in-from-top-6 phone:data-open:zoom-in-100",
-  "phone:data-closed:slide-out-to-top-6 phone:data-closed:zoom-out-100",
+  top.popup,
 ];
+/** 그 창의 막(DialogContent 의 overlayClassName) */
+export const phoneTopOverlay = top.overlay;
 
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
 export function followVisibleArea(popup: HTMLDivElement | null) {

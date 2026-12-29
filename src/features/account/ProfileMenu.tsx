@@ -10,7 +10,6 @@ import {
   useTransition,
   type ComponentType,
   type KeyboardEvent,
-  type MouseEvent,
 } from "react";
 import { barIcon } from "@/components/bar-icon";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
@@ -95,46 +94,10 @@ function Entries({ entries, onPick }: { entries: MenuEntry[]; onPick: () => void
 /** 구분선. 양 끝을 위아래의 글과 버튼에 맞춘다 */
 const Divider = () => <hr className="mx-3 my-1 phone:mx-5" />;
 
-/** 줄이 밀리다 멈춘 뒤 이만큼(ms)은 막 밀려온 것으로 본다. 두 번 누르는 사이가 이쯤이다 */
-const SETTLE_MS = 300;
-
-/**
- * 내려받기 묶음의 상태 글과 버튼이 열리고 접히면 그 아래의 줄이 모두 밀린다. 다른 것을 누르던 손가락 밑으로
- * 막 들어온 줄은 누른 것으로 치지 않는다. 시트는 아래가 고정이라 줄이 움직이지 않는다. 다 들어가지 않아 안에서 구를 때만 밀린다
- */
-function useShiftGuard(phone: boolean) {
-  const shiftedAt = useRef(-Infinity);
-  /** 내려받기 묶음에 단다 */
-  const watch = useCallback(
-    (above: HTMLElement | null) => {
-      if (!above) return;
-      let height = above.offsetHeight;
-      const observer = new ResizeObserver(() => {
-        if (above.offsetHeight === height) return;
-        height = above.offsetHeight;
-        const body = above.closest("[data-menu-body]")!;
-        if (!phone || body.scrollHeight > body.clientHeight + 1) shiftedAt.current = performance.now();
-      });
-      observer.observe(above);
-      return () => observer.disconnect();
-    },
-    [phone],
-  );
-  /** 밀리는 줄들에 단다. 키보드로 누른 것(detail 이 0)은 막지 않는다 */
-  const onClickCapture = (event: MouseEvent) => {
-    if (event.detail === 0 || performance.now() - shiftedAt.current > SETTLE_MS) return;
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  return { watch, onClickCapture };
-}
-
 /** 메뉴처럼 위아래 방향키와 Home · End 로도 옮겨 다닌다. Tab 은 그대로 된다 */
 function moveFocus(event: KeyboardEvent<HTMLElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-menu-body] :is(a, button)")]
-    // 접혀 있는 버튼은 뺀다
-    .filter((el) => !el.closest("[inert]"));
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-menu-body] :is(a, button)")];
   const at = stops.indexOf(document.activeElement as HTMLElement);
   const to = {
     ArrowDown: stops[at + 1] ?? stops[0],
@@ -215,7 +178,6 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
   const show = phone ? setNext : setShowing;
   const { attach, grab } = useSheet(open && phone, close);
 
-  const { watch, onClickCapture } = useShiftGuard(phone);
   const list = (...entries: MenuEntry[]) => <Entries entries={entries} onPick={close} />;
   const body = (
     // 내려가는 동안 손가락 밑으로 지나가는 다른 항목이 눌리지 않게 한다
@@ -225,36 +187,32 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
     >
       {signedIn && (
         <>
-          <div ref={watch}>
-            <ExportSection task={download} className="px-3 pt-3 pb-3 phone:px-5 phone:pt-0" />
-          </div>
+          <ExportSection task={download} className="px-3 pt-3 pb-3 phone:px-5 phone:pt-0" />
           <Divider />
         </>
       )}
-      <div onClickCapture={onClickCapture}>
-        {list(
-          signedIn
-            ? { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") }
-            : { Icon: LoginIcon, label: t("profile.login"), href: "/login" },
-          // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
-          { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
-        )}
-        {phone && (
-          <>
-            <Divider />
-            {list(
-              { Icon: LanguageIcon, label: t("language.title"), onSelect: () => show("language") },
-              { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
-            )}
-          </>
-        )}
-        {signedIn && (
-          <>
-            <Divider />
-            {list({ Icon: LogoutIcon, label: t("profile.logout"), onSelect: () => start(() => signOut()) })}
-          </>
-        )}
-      </div>
+      {list(
+        signedIn
+          ? { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") }
+          : { Icon: LoginIcon, label: t("profile.login"), href: "/login" },
+        // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
+        { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
+      )}
+      {phone && (
+        <>
+          <Divider />
+          {list(
+            { Icon: LanguageIcon, label: t("language.title"), onSelect: () => show("language") },
+            { Icon: ColorModeIcon, label: t("profile.theme"), onSelect: () => show("theme") },
+          )}
+        </>
+      )}
+      {signedIn && (
+        <>
+          <Divider />
+          {list({ Icon: LogoutIcon, label: t("profile.logout"), onSelect: () => start(() => signOut()) })}
+        </>
+      )}
     </div>
   );
 
@@ -366,7 +324,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
       <p
         role="status"
         className={cn(
-          "pointer-events-none fixed right-4 left-[calc(var(--side-nav)+16px)] top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
+          "beside-rail pointer-events-none fixed right-4 left-[calc(var(--side-nav)+16px)] top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
           !toast && "opacity-0",
         )}
       >

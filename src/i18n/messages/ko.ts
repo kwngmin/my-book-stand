@@ -23,6 +23,7 @@ export const ko = {
   "language.close": "언어 닫기",
 
   "nav.label": "화면",
+  "nav.menu": "메뉴",
   "nav.stand": "기록부",
   "nav.library": "내 서재",
   "nav.awards": "어워드",
@@ -225,16 +226,16 @@ export const ko = {
   "theme.light": "라이트",
   "theme.save": "저장",
 
-  "export.about": "내 서재와 연도별 기록을 엑셀 파일 하나로 만듭니다. 책 이름, 별점, 메모가 들어갑니다",
+  "export.about": "서재와 연도별 기록, 별점, 메모를 담습니다",
   "export.button": "엑셀 파일 내려받기",
   "export.book": "책 이름",
   "export.rating": "별점",
   "export.naming": "책 이름 확인 중, {total}권 중 {done}권",
   "export.making": "파일을 만드는 중",
-  "export.done": "파일을 만들었습니다. 저장되지 않았으면 다시 눌러 주세요",
+  "export.done": "만들었습니다. 저장이 안 됐으면 다시 눌러 주세요",
   "export.empty": "내려받을 책이 없습니다",
   "export.unnamed": "{count}권의 이름을 받지 못했습니다",
-  "export.withIsbn": "이름 대신 ISBN을 넣어 받기",
+  "export.withIsbn": "ISBN으로 받기",
 
   "account.private": "닉네임과 가입일은 나에게만 보입니다",
   "account.joined": "가입일",

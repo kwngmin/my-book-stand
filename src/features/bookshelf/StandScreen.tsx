@@ -19,7 +19,6 @@ import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { endSplash } from "@/components/entry";
 import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
-import { YearBar } from "@/components/YearBar";
 import { YearSelect } from "@/components/YearSelect";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
@@ -85,9 +84,8 @@ export function StandScreen(props: StandScreenProps) {
     width: measured.width,
     height: measured.height - PLANK,
     railed: measured.left > 0,
-    underHead: measured.top === 0,
   };
-  const stage = size && fitStage(size.width, size.height, size.railed, size.underHead);
+  const stage = size && fitStage(size.width, size.height, size.railed);
   const {
     shelf,
     years,
@@ -309,7 +307,7 @@ export function StandScreen(props: StandScreenProps) {
   // 책장의 이름 · 연도와 서재의 제목이 같은 자리에 겹쳐 선다. 보이지 않는 쪽은 낭독기에도 들리지 않는다
   const LibraryTitle = inLibrary ? "h1" : "h2";
   const head = (
-    <div className={styles.head}>
+    <div data-slide="full" className={styles.head}>
       <div className={styles.years} data-hidden={inLibrary ? "" : undefined}>
         <TitledYears title={t("nav.stand")}>
           <YearSelect
@@ -349,7 +347,7 @@ export function StandScreen(props: StandScreenProps) {
       )}
 
       <main className={styles.screen}>
-        <div className={styles.bar}>
+        <div data-bar className={styles.bar}>
           {head}
           {inLibrary ? (
             // 정렬하기(Library.tsx)가 서는 자리
@@ -402,6 +400,7 @@ export function StandScreen(props: StandScreenProps) {
           {count === 0 && !waiting && (
             <div
               key={shelf.year}
+              data-slide="half"
               className={cn(
                 "absolute inset-0 grid animate-in place-content-center justify-items-center gap-4 px-6 text-center transition-opacity duration-150 fade-in-0",
                 // 다른 해로 떠나는 순간 사라진다. 지나온 해의 글이 새 연도 옆에 남지 않는다
@@ -421,14 +420,6 @@ export function StandScreen(props: StandScreenProps) {
           )}
         </div>
 
-        <YearBar
-          years={choices}
-          selected={selected}
-          hidden={inLibrary}
-          onSelect={(year) => void select(year)}
-          onIntent={prepare}
-        />
-
         <Activity mode={inLibrary ? "visible" : "hidden"}>
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">
             <Library
@@ -446,7 +437,7 @@ export function StandScreen(props: StandScreenProps) {
 
         {waiting && (
           // 서재의 목록 위에서는 둥근 바탕을 깐다. 책장에서는 책이 이미 비켜났다
-          <div className={cn(styles.stage, shelfIndicator)}>
+          <div data-slide="half" className={cn(styles.stage, shelfIndicator)}>
             <LoadingIndicator now contained={inLibrary} label={t("shelf.loadingYear", { year: selected })} />
           </div>
         )}

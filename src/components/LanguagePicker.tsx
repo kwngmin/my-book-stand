@@ -78,7 +78,9 @@ function useLanguage() {
     onPick: (value: Locale) => setPicked(value === locale ? null : value),
     setMoving,
     names: { button: t("language.choose"), title: t("language.title"), close: t("language.close") },
-    toast: <Toast text={toast} className="fixed! top-16 left-[calc(var(--side-nav,0px)+16px)] z-20" />,
+    toast: (
+      <Toast text={toast} className="beside-rail fixed! top-16 left-[calc(var(--side-nav)+16px)] z-20" />
+    ),
   };
 }
 

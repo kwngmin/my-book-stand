@@ -2,6 +2,7 @@
 
 import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GaveUp } from "@/components/Loading";
+import { tuckBar } from "@/components/tuck-bar";
 import { Button } from "@/components/ui/button";
 import { BookByline, BookTitle } from "@/features/books/PendingBook";
 import { useBookTitle } from "@/features/books/use-book-title";
@@ -18,6 +19,8 @@ import type { LibraryBook } from "./types";
 
 const PENDING_RETRY_MS = 3000;
 const PENDING_RETRIES = 12;
+/** 표지의 너비. bookshelf.module.css 의 --cover 와 같다 */
+const COVER_SIZES = "(min-width: 640px) and (min-height: 481px) clamp(96px, 32.5px + 5.3vw, 240px), 44px";
 /** 한 번에 그리는 수. 책이 아주 많아도 여는 순간이 밀리지 않는다 */
 const PAGE = 40;
 
@@ -56,6 +59,8 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
     scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [order]);
 
+  useLayoutEffect(() => tuckBar(scrollRef.current!), []);
+
   // 가려져 있는 동안 고친 것도 드러나기 전에 들어와 있어야 한다. 그래서 그리기 직전(layout)에 맞춘다
   useLayoutEffect(() => {
     const read = () => setBooks(keptLibrary(shelfId));
@@ -88,18 +93,19 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
 
   return (
     <>
-      <div className={styles.bar}>
+      <div data-bar data-cover="under" className={styles.bar}>
         {/* 제목은 연도 버튼과 같은 자리라 StandScreen.tsx 에 있다 */}
         <div className="ml-auto">{books && books.length > 0 && <SortPicker onSettle={settle} />}</div>
       </div>
       <div
         ref={scrollRef}
         data-library
+        data-tucks
         tabIndex={-1}
         aria-busy={books === null && !failed}
         className={`${styles.underBar} overflow-y-auto overscroll-contain`}
       >
-        <div className="mx-auto max-w-4xl px-4 pb-8">
+        <div data-slide="flow" className="px-4 pb-8">
           {books === null && !failed && (
             <>
               <p role="status" className="sr-only">
@@ -109,7 +115,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </>
           )}
           {books === null && failed && (
-            <div role="alert" className="grid justify-items-center gap-3 py-24">
+            <div role="alert" data-flow className="mx-auto grid w-fit justify-items-center gap-3 py-24">
               <p>{t("library.failed")}</p>
               <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
                 {t("common.retry")}
@@ -117,7 +123,9 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </div>
           )}
           {books?.length === 0 && (
-            <p className="py-24 text-center text-muted-foreground">{t("library.empty")}</p>
+            <p data-flow className="mx-auto w-fit py-24 text-center text-muted-foreground">
+              {t("library.empty")}
+            </p>
           )}
           {books && books.length > 0 && (
             // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
@@ -148,6 +156,11 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   const { titleOf, langOf } = useBookTitle();
   const [limit, setLimit] = useState(PAGE);
   const moreRef = useRef<HTMLLIElement>(null);
+  // 부르는 쪽이 다시 그려져도 줄은 다시 그리지 않는다. 천 줄이면 프레임이 밀린다
+  const acts = useRef({ onIntent, onOpen });
+  useLayoutEffect(() => {
+    acts.current = { onIntent, onOpen };
+  }, [onIntent, onOpen]);
 
   const more = books.length > limit;
   useEffect(() => {
@@ -162,34 +175,51 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   }, [more, limit]);
 
   return (
-    <ul aria-label={t("library.all")} className="md:grid md:grid-cols-2 md:gap-x-8">
+    <ul aria-label={t("library.all")} className={cn("takes-spare", styles.library)}>
       {books.slice(0, limit).map((book) => (
-        <li key={book.id} className={`${styles.libraryItem} border-b`}>
+        <li key={book.id} data-flow className={styles.libraryItem}>
           <button
             type="button"
             data-library-book
-            onClick={() => onOpen(book)}
-            onPointerDown={() => onIntent(book)}
-            onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-            className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 state-layer"
+            onClick={() => acts.current.onOpen(book)}
+            onPointerDown={() => acts.current.onIntent(book)}
+            onPointerEnter={(event) => event.pointerType === "mouse" && acts.current.onIntent(book)}
+            className={cn(
+              styles.libraryRow,
+              "flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 state-layer",
+            )}
           >
             {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
             <span aria-hidden className="shrink-0">
-              <BookThumb book={book} className="w-11" sizes="44px" />
+              <BookThumb book={book} className={styles.libraryCover} sizes={COVER_SIZES} large />
             </span>
             <span className="min-w-0">
               <span
                 lang={langOf(book)}
-                className={cn("block truncate text-base font-medium", titleFont(titleOf(book)))}
+                className={cn(
+                  styles.libraryTitle,
+                  styles.libraryTitleSize,
+                  "text-base font-medium",
+                  titleFont(titleOf(book)),
+                )}
               >
                 <BookTitle book={book} />
               </span>
-              <span lang="ko" className="block truncate text-sm text-muted-foreground">
+              <span
+                lang="ko"
+                className={cn(styles.libraryBylineSize, "block truncate text-sm text-muted-foreground")}
+              >
                 <BookByline book={book}>
                   {[book.author, book.publisher].filter(Boolean).join(" · ")}
                 </BookByline>
               </span>
-              <span data-years className="block text-[13px] leading-[18px] text-faint tabular-nums">
+              <span
+                data-years
+                className={cn(
+                  styles.libraryYearsSize,
+                  "block text-[13px] leading-[18px] text-faint tabular-nums",
+                )}
+              >
                 {/* 낭독기는 샵 대신 글로 읽는다 */}
                 <span aria-hidden>{book.years.map((year) => `#${year}`).join(" ")}</span>
                 <span className="sr-only">

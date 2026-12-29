@@ -27,6 +27,7 @@ const spilled = (page: Page) =>
   });
 
 test("로그인하지 않아도 더 보기와 로그인, 소개 화면에서 방침으로 간다", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
   for (const from of ["/support", "/login", "/"]) {
     await page.goto(from);
     await page.getByRole("link", { name: TITLES.ko }).click();
@@ -34,7 +35,10 @@ test("로그인하지 않아도 더 보기와 로그인, 소개 화면에서 방
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(TITLES.ko);
     await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠다드`);
   }
-  await expect(page.locator("article time")).toHaveAttribute("datetime", PRIVACY_EFFECTIVE_DATE);
+  await expect(page.locator("article time").filter({ visible: true })).toHaveAttribute(
+    "datetime",
+    PRIVACY_EFFECTIVE_DATE,
+  );
   await page.locator("main").getByRole("link", { name: "더 보기" }).click();
   await expect(page).toHaveURL(/\/support$/);
 });
@@ -47,7 +51,7 @@ test("다른 언어에서는 제목과 링크를 옮기고, 본문이 한국어�
       await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
     }
     await page.goto("/privacy");
-    const article = page.locator("article");
+    const article = page.locator("article").filter({ visible: true });
     await expect(article.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(article.locator("> [lang=ko] h2")).toHaveCount(11);
     const note = article.locator("> p");

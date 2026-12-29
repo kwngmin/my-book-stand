@@ -98,7 +98,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const t = useT();
   const { titleOf, langOf } = useBookTitle();
   const { books, year } = shelf;
-  const stage = fitStage(size.width, size.height, size.railed, size.underHead);
+  const stage = fitStage(size.width, size.height, size.railed);
   const { scale, maxHeight, maxWidth, corner, side } = stage;
   const covers = books.map((book) => book.coverUrl);
   const titles = books.map(titleOf);
@@ -174,6 +174,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   const flow = (
     <div
       ref={scrollerRef}
+      data-slide="half"
       className={styles.scroller}
       role="listbox"
       tabIndex={0}
@@ -223,15 +224,15 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
   return (
     <>
       {flow}
-      <div className={cn(styles.fade, styles.fadeLeft)} />
+      <div data-slide="full" className={cn(styles.fade, styles.fadeLeft)} />
       <div className={cn(styles.fade, styles.fadeRight)} />
       <div
+        data-slide="half"
         className={styles.caption}
         data-on={settled}
         style={
           {
             top: stage.captionTop,
-            paddingInline: side ? undefined : stage.captionInset,
             "--title": `${stage.caption.title}px`,
             "--title-line": `${stage.caption.titleLine}px`,
             "--meta": `${stage.caption.meta}px`,
@@ -297,6 +298,7 @@ export function CoverFlow({ shelf, size, visible, focus, handle, onRate, onPick,
             <button
               key={label}
               type="button"
+              data-slide={step < 0 ? "full" : undefined}
               aria-label={t(label)}
               // disabled 로 끄면 끝에 닿는 순간 키보드 초점이 사라진다
               aria-disabled={atEnd}
