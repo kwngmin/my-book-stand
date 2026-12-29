@@ -1,0 +1,44 @@
+/* 휴대폰에서 화면 위쪽에 뜨는 창(phone-dialog.ts 의 phoneTop)의 여닫기. 조건은 globals.css 의 phone 과 같다.
+   막이 먼저 어두워지기 시작하고, 창은 80ms 늦게 떠나 32px 위에서 살짝 내려오며 또렷해진다. 닫을 때는 짧게 위로 사라진다.
+   Material 3 의 웹 구현(material-web 의 dialog/internal/animations.ts: -50px, 500ms, emphasized, 닫기 150ms)보다 거리와 시간을 줄였다.
+   도중에 뒤집혀도 이어지게 키프레임 대신 전환을 쓰고, transform 과 opacity 만 움직인다 */
+@media (width < 640px), (max-height: 480px) {
+  .popup {
+    animation: none;
+    transform: translate3d(0, 0, 0);
+    transition:
+      transform 400ms cubic-bezier(0.2, 0, 0, 1) 80ms,
+      opacity 200ms linear 80ms,
+      /* 자판이 올라와 줄어들 때 */ top 100ms ease,
+      max-height 100ms ease;
+    will-change: transform, opacity;
+  }
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    transform: translate3d(0, -32px, 0);
+  }
+  .popup[data-ending-style] {
+    transition:
+      transform 150ms cubic-bezier(0.3, 0, 0.8, 0.15),
+      opacity 150ms linear;
+  }
+  .overlay {
+    animation: none;
+    transition: opacity 280ms linear;
+  }
+  .overlay[data-starting-style],
+  .overlay[data-ending-style] {
+    opacity: 0;
+  }
+  .overlay[data-ending-style] {
+    transition-duration: 150ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    transition:
+      transform 1ms,
+      opacity 100ms linear !important;
+  }
+}

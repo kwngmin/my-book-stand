@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { followVisibleArea, phoneStill, phoneTop } from "@/components/phone-dialog";
+import { followVisibleArea, phoneStill, phoneTop, phoneTopOverlay } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocale, useT } from "@/i18n/client";
@@ -41,7 +41,7 @@ export function AccountDialog({
       <DialogContent
         ref={followVisibleArea}
         finalFocus={finalFocus}
-        overlayClassName={phoneStill.overlay}
+        overlayClassName={cn(phoneTopOverlay, phoneStill.overlay)}
         className={cn("gap-5 p-5", phoneTop, phoneStill.scroller)}
       >
         <DialogHeader>
