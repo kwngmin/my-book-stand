@@ -144,7 +144,7 @@ test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼
   await actAs(page, "demo-reader-1");
   for (const [lang, [word, name]] of Object.entries(BETA)) {
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
-    await page.goto("/support");
+    await page.goto("/rank");
     await expect(page.getByRole("link", { name, exact: true })).toContainText(word!);
     await expect(page.locator("header button")).toHaveCount(3);
     for (const [width, height] of [

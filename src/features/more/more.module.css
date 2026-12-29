@@ -18,6 +18,12 @@
   max-width: 42rem;
   padding: 0 16px var(--list-end);
 }
+/* 레일이 있으면 아래에 떠 있는 것이 없다(출처는 더 보기에 없고, 책 추가는 레일 안에 있다). 조건은 globals.css 와 같다 */
+@media (min-width: 640px), (min-width: 540px) and (max-height: 480px) {
+  .inner {
+    padding-bottom: 16px;
+  }
+}
 /* visibility 는 안쪽에 transition 이 있으면 늦게 바뀌어 둘이 겹쳐 보인다. opacity 는 이 상자에서 한 번에 안쪽까지 가린다.
    display 로 감추면 보던 자리를 잃고, 돌아올 때마다 목록이 다시 서서히 나타난다 */
 @media not all and (min-width: 840px) and (min-height: 480.02px) {
