@@ -435,7 +435,7 @@ test("레일은 1199px 까지는 겹쳐 뜨고 1200px 부터는 내용을 민다
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("동작 줄이기에서는 레일과 위쪽 줄이 움직임 없이 바뀐다", async ({ page }) => {
+test("동작 줄이기에서는 레일이 움직임 없이 바뀐다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 768, height: 500 });
   await actAs(page, "demo-reader-1");
@@ -447,7 +447,6 @@ test("동작 줄이기에서는 레일과 위쪽 줄이 움직임 없이 바뀐�
   await wideRail(page);
   await page.keyboard.press("Escape");
   await narrowRail(page);
-  await expect(page.locator("main [data-bar]")).toHaveCSS("transition-property", "none");
 });
 
 for (const [width, height] of [
@@ -455,81 +454,126 @@ for (const [width, height] of [
   [844, 390],
   [768, 600],
 ] as const)
-  test(`${width}×${height} 의 내 서재와 어워드에서 위쪽 줄은 내려가면 숨고 올라가면 나온다`, async ({
+  test(`${width}×${height} 의 내 서재와 어워드에서 위쪽 줄은 제자리에 떠 있고 목록이 그 뒤로 지나간다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await actAs(page, "demo-reader-1");
     await open(page, "/");
     const main = page.locator("main:visible");
-    const by = async (list: string, ...steps: number[]) => {
-      for (const step of steps) {
-        await page
-          .locator(list)
-          .evaluate((el, step) => el.scrollBy({ top: step, behavior: "instant" }), step);
-        await page.waitForTimeout(40);
-      }
-    };
-    const shown = () => expect(main).not.toHaveAttribute("data-tucked", "");
-    const hidden = () => expect(main).toHaveAttribute("data-tucked", "");
-    for (const [name, list, held] of [
+    for (const [name, list, button] of [
       ["내 서재", "[data-library]", "정렬하기"],
       ["어워드", "[data-ranking]", /연도 고르기$/],
     ] as const) {
       await nav(page).getByRole("link", { name }).click();
       const scroller = page.locator(list);
       await expect(scroller.locator("li").first()).toBeVisible();
-      const inner = () => scroller.evaluate((el) => el.scrollHeight);
-      const tall = await inner();
-      await by(list, 1, 30);
-      await shown(); // 줄의 높이만큼은 늘 보인다
-      await by(list, 100, 30);
-      await hidden();
-      // 앱바 위로 비치지 않고 앱바는 그대로다
-      const bar = page.locator("main:visible [data-bar]").first();
-      await expect
-        .poll(async () => (await box(bar)).y + (await box(bar)).height)
-        .toBeLessThanOrEqual((await box(page.locator("main:visible"))).y);
-      await expect(page.locator("header")).toBeInViewport();
-      // 처음 보이는 줄의 높이가 예상과 달라 바뀌는 몇 px 뿐이다
-      expect(Math.abs((await inner()) - tall)).toBeLessThan(6);
-      await by(list, -4, 4, -4); // 떨림
-      await hidden();
-      await by(list, -20);
-      await shown();
-      await by(list, 6, -6, 6);
-      await shown();
-      // 창의 높이가 바뀌어 끌려 온 것(주소 막대)에는 움직이지 않는다
-      await by(list, 40);
-      await hidden();
-      await page.locator(list).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
-      await page.setViewportSize({ width, height: height + 60 });
-      await page.waitForTimeout(100);
-      await hidden();
-      await page.setViewportSize({ width, height });
-      // 다른 화면에 다녀오면 보던 자리에서 보이는 채로 시작한다
-      const at = await scroller.evaluate((el) => el.scrollTop);
-      await nav(page).getByRole("link", { name: "더 보기" }).click();
-      await expect(page).toHaveURL(/support/);
-      await nav(page).getByRole("link", { name }).click();
-      await expect(scroller).toBeVisible();
-      await page.waitForTimeout(100);
-      expect(Math.abs((await scroller.evaluate((el) => el.scrollTop)) - at)).toBeLessThan(2);
-      await shown();
-      // 초점이 있는 동안에는 숨지 않는다
-      const button = main.getByRole("button", { name: held }).filter({ visible: true });
-      if ((await button.count()) > 0) {
-        await by(list, -200, -10);
-        await page.keyboard.press("Tab");
-        await button.focus();
-        await by(list, 60, 60);
-        await shown();
-        await button.blur();
+      const cover = main.locator("[data-cover]");
+      const shade = () => cover.evaluate((el) => getComputedStyle(el, "::before").opacity);
+      const floating = main.getByRole("button", { name: button }).filter({ visible: true });
+      const places = async () => [await box(cover), await box(floating), await box(scroller)];
+      const at = await places();
+      // 목록은 앱바의 바로 밑에서부터 있고, 첫 줄은 떠 있는 줄의 아래에서 시작한다. 맨 위에서는 첫 줄을 덮지 않는다
+      expect(at[2]!.y).toBe((await box(main)).y);
+      expect((await box(scroller.locator("li").first())).y).toBe(at[0]!.y + at[0]!.height);
+      expect(await shade()).toBe("0");
+      for (const step of [30, 40, 60, -20, 25, -25, 25, -25, 400, -300]) {
+        await scroller.evaluate((el, top) => el.scrollBy({ top, behavior: "instant" }), step);
+        await page.waitForTimeout(40);
+        expect(await places()).toEqual(at);
+      }
+      await expect.poll(shade).toBe("1");
+      // 글과 빈자리는 뒤의 목록이, 버튼은 버튼이 받는다
+      const { y, height: tall } = at[0]!;
+      const hit = (x: number) =>
+        scroller.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [
+          x,
+          y + tall / 2,
+        ] as const);
+      const spot = at[1]!;
+      expect(await hit(spot.x + spot.width / 2)).toBe(false);
+      expect(await hit(at[0]!.x + at[0]!.width / 2)).toBe(true);
+      const before = await scroller.evaluate((el) => el.scrollTop);
+      await page.mouse.move(at[0]!.x + at[0]!.width / 2, y + tall / 2);
+      await page.mouse.wheel(0, 40);
+      await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(before);
+      // 뒤로 옮긴 초점이 떠 있는 줄에 가리지 않는다
+      const items = scroller.locator("li button");
+      await scroller.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+      await items.last().focus();
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const focused = page.locator(":focus");
+        if (!(await scroller.evaluate((el) => el.contains(document.activeElement)))) break;
+        // 보이는 자리보다 큰 카드(가로로 든 휴대폰의 어워드)는 가운데에 선다
+        const { y: top, height: size } = await box(focused);
+        if (size <= at[2]!.height - tall - 88) expect(top).toBeGreaterThanOrEqual(y + tall - 1);
       }
       await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
-      await shown();
+      await expect.poll(shade).toBe("0");
     }
   });
+
+// 다르면 Safari 에서는 스크롤할 때 새 줄이 그려질 때마다 보던 줄이 밀린다
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [768, 1024],
+] as const)
+  test(`${width}×${height} 의 내 서재에서 아직 그리지 않은 줄의 높이가 그린 줄과 같다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page, "demo-reader-1");
+    await open(page, "/");
+    await nav(page).getByRole("link", { name: "내 서재" }).click();
+    const rows = page.locator("[data-library] li:has(button)");
+    await expect(rows.first()).toBeVisible();
+    const tall = await rows.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    expect(tall.length).toBeGreaterThan(20);
+    expect(Math.max(...tall) - Math.min(...tall)).toBeLessThan(0.1);
+  });
+
+test("출처 알약은 어느 언어에서나 책 추가와 겹치지 않고, 바깥은 뒤의 목록이 눌린다", async ({ page }) => {
+  await actAs(page, "demo-reader-1");
+  for (const [lang, text] of [
+    ["ko", "도서 정보 제공: "],
+    ["en", "Book info by "],
+    ["zh-Hans", "图书信息提供："],
+    ["zh-Hant", "書籍資訊提供："],
+    ["ja", "書籍情報提供: "],
+  ] as const) {
+    await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page, "/rank");
+    await expect(page.locator("[data-fab]")).toBeVisible();
+    // 예시 데이터에는 링크가 없다. 실제 화면과 같은 글과 링크를 넣는다
+    await page.locator("footer p").evaluate((el, text) => {
+      const link = Object.assign(document.createElement("a"), { href: "#", textContent: "YES24" });
+      el.replaceChildren(text, link);
+    }, text);
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [844, 390],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const pill = await box(page.locator("footer p"));
+      const fab = await box(page.locator("[data-fab]"));
+      const where = `${lang} ${width}`;
+      expect(pill.height, where).toBe(24);
+      if (width < 540) expect(pill.x + pill.width, where).toBeLessThan(fab.x);
+      const hits = await page.evaluate(
+        ({ x, y, width }) =>
+          [x + 4, x + width - 4, x - 6, x + width + 6].map((at) => {
+            const hit = document.elementFromPoint(at, y + 12);
+            return hit?.closest("footer a") ? "link" : hit?.closest("main") ? "main" : hit?.tagName;
+          }),
+        pill,
+      );
+      expect(hits, where).toEqual(["link", "link", "main", "main"]);
+    }
+  }
+});
 
 for (const scheme of ["dark", "light"] as const)
   test(`출처는 바탕과 3:1 쯤으로 옅고, 올리거나 대비를 높이면 진해진다 (${scheme})`, async ({ page }) => {

@@ -35,30 +35,42 @@
   padding-inline: 4px calc(4px + env(safe-area-inset-right));
   pointer-events: none;
 }
-.bar > * {
+/* 글과 빈자리는 뒤의 목록이 눌리고 스크롤된다 */
+.bar :is(a, button) {
   pointer-events: auto;
 }
-/* 목록이 밑으로 지나가는 줄(내 서재 · 어워드). 스크롤에 따라 앱바 뒤로 올라가고 내려온다(components/tuck-bar.ts) */
+/* 목록이 뒤로 지나가는 줄(내 서재 · 어워드). 앱바의 바탕에서 아래로 갈수록 옅어져, 지나가는 책이 앱바에 닿기 전에 서서히 사라진다.
+   목록이 맨 위에 있을 때는 첫 줄을 덮지 않게 감춘다(components/float-bar.ts). 불투명도만 바뀐다 */
 .bar[data-cover] {
   right: var(--gutter, 0);
-  background: var(--background);
-  pointer-events: auto;
+}
+.bar[data-cover]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -24px;
+  z-index: -1;
+  background: linear-gradient(
+    var(--background) 36%,
+    color-mix(in srgb, var(--background) 92%, transparent) 50%,
+    color-mix(in srgb, var(--background) 72%, transparent) 64%,
+    color-mix(in srgb, var(--background) 38%, transparent) 79%,
+    color-mix(in srgb, var(--background) 11%, transparent) 92%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 150ms linear;
+}
+:global(main[data-over]) .bar[data-cover]::before {
+  opacity: 1;
+}
+/* 다른 해를 기다리는 동안에는 스켈레톤이 맨 위부터 선다. 보던 순위가 사라지는 때(RankPane.tsx)에 맞춘다 */
+:global(main[data-over]) .bar[data-cover="waiting"]::before {
+  opacity: 0;
+  transition-delay: 200ms;
 }
 /* 화면 이름은 이 줄이 아니라 함께 겹쳐 선 줄에 있다 */
 .bar[data-cover="under"] {
   z-index: 2;
-}
-:global(main[data-tucks]) .bar {
-  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-}
-:global(main[data-tucked]) .bar {
-  transform: translateY(-100%);
-}
-@media (prefers-reduced-motion: reduce) {
-  :global(main[data-tucks]) .bar {
-    transition: none;
-  }
 }
 /* 연도 고르기와 서재의 제목이 겹쳐 서는 자리. 남는 폭을 다 써서 오른쪽 버튼을 끝으로 민다 */
 .head {
@@ -80,19 +92,12 @@
   visibility: hidden;
   opacity: 0;
 }
-/* 내 서재는 그 아래에서 스크롤된다 */
+/* 내 서재와 어워드의 목록. 위쪽 줄의 뒤에서부터 화면 끝(휴대폰은 내비게이션 바의 위)까지 쓰고, 첫 줄은 그 줄의 아래에서 시작한다 */
 .underBar {
   position: absolute;
-  inset: var(--bar) 0 var(--dock);
-  padding-bottom: var(--list-end);
-  scroll-padding-bottom: var(--list-end);
-}
-
-/* 위쪽 줄이 숨는 화면의 목록은 그 줄의 밑에서 시작한다. 첫 줄의 자리는 그대로다 */
-.underBar[data-tucks] {
-  top: 0;
-  padding-top: var(--bar);
-  scroll-padding-top: var(--bar);
+  inset: 0 0 var(--nav-bar);
+  padding-block: var(--bar) var(--list-end);
+  scroll-padding-block: var(--bar) var(--list-end);
 }
 .pane {
   transition:
@@ -463,7 +468,8 @@
 }
 .libraryItem {
   content-visibility: auto;
-  contain-intrinsic-size: auto 83px;
+  /* 표지 66 + 위아래 16. 아래의 선(1px)은 따로 더해진다. 그린 높이와 다르면 Safari 에서는 새 줄이 그려질 때마다 보던 줄이 밀린다 */
+  contain-intrinsic-size: auto 82px;
   border-bottom: 1px solid var(--border);
 }
 .libraryCover {
