@@ -65,7 +65,7 @@ const PLANK = 6;
 export function StandScreen(props: StandScreenProps) {
   const t = useT();
   const { shelfId, currentYear, demo } = props;
-  // 홈과 내 서재는 주소의 view 로 나뉜다(툴바 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
+  // 홈과 내 서재는 주소의 view 로 나뉜다(내비게이션 · 뒤로 가기). 순위에 가 있는 동안에는 보던 것을 붙든다
   const isHere = usePathname() === `/s/${shelfId}`;
   const askedLibrary = useSearchParams().get("view") === "library";
   const [inLibrary, setInLibrary] = useState(props.initialView === "library");
@@ -79,8 +79,12 @@ export function StandScreen(props: StandScreenProps) {
   const listRef = useRef<ShelfListHandle>(null);
   const listButtonRef = useRef<HTMLButtonElement>(null);
   const measured = useElementSize(stageRef);
-  const size = measured && { width: measured.width, height: measured.height - PLANK };
-  const stage = size && fitStage(size.width, size.height);
+  const size = measured && {
+    width: measured.width,
+    height: measured.height - PLANK,
+    railed: measured.left > 0,
+  };
+  const stage = size && fitStage(size.width, size.height, size.railed);
   const {
     shelf,
     years,
@@ -439,7 +443,7 @@ export function StandScreen(props: StandScreenProps) {
           </div>
         )}
         {/* 목록 창이 열려 있으면 그 안에 띄운다 */}
-        <Toast text={listing ? "" : toast} className="bottom-[calc(var(--dock)+16px)]" />
+        <Toast text={listing ? "" : toast} className="bottom-(--toast-bottom)" />
       </main>
 
       <ShelfListDialog

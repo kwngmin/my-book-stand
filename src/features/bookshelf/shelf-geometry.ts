@@ -28,13 +28,27 @@ export const MIN_SPINE = 18;
 /** 이보다 얇은 책은 누르는 자리를 이만큼 넓게 잡는다(px) */
 const MIN_TARGET = 28;
 
+/** 책 추가 버튼이 떠 있는 오른쪽 아래. 펼친 책이 width 보다 좁거나 height 보다 낮으면(위로 비켜서면) 닿지 않는다(px) */
+export interface Corner {
+  width: number;
+  height: number;
+}
+
 export function buildGeometry(
   books: readonly SizedBook[],
   scale: number,
   maxHeight = Infinity,
   maxWidth = Infinity,
+  corner: Corner | null = null,
 ): ShelfGeometry {
-  const scales = books.map((book) => Math.min(scale, maxHeight / book.heightMm, maxWidth / book.widthMm));
+  const scales = books.map(({ widthMm, heightMm }) =>
+    Math.min(
+      scale,
+      maxHeight / heightMm,
+      maxWidth / widthMm,
+      corner ? Math.max(corner.width / widthMm, corner.height / heightMm) : Infinity,
+    ),
+  );
   const lefts: number[] = [];
   const centers: number[] = [];
   const thicknesses: number[] = [];
@@ -117,8 +131,8 @@ const COMPACT_CAPTION: CaptionSize = {
   bookGap: 4,
   above: 4,
 };
-/** 낮지만 넓은 화면. 툴바가 왼쪽에 있어 휴대폰보다 자리가 남는다 */
-const LOW_CAPTION: CaptionSize = { ...COMPACT_CAPTION, above: 12 };
+/** 낮지만 넓은 화면. 내비게이션이 왼쪽에 있어 휴대폰보다 자리가 남는다 */
+const LOW_CAPTION: CaptionSize = { ...COMPACT_CAPTION, above: 8 };
 export const META_GAP = 2;
 /** 별점과 구매 버튼 사이(px). 누르는 자리끼리 이만큼 비워, 별을 누르려다 판매처가 열리지 않게 한다 */
 export const LINKS_GAP = 8;
@@ -142,6 +156,8 @@ export interface StageLayout {
   /** 이보다 크거나 넓은 책(문제집 · 화보)만 비율을 지킨 채 줄인다(px) */
   maxHeight: number;
   maxWidth: number;
+  /** 떠 있는 책 추가 버튼을 비켜 가는 크기. 버튼이 레일에 있거나 책이 옆으로 비켜서 있으면 null */
+  corner: Corner | null;
   /** 화면이 낮아 책 이름을 책 옆에 두는지(가로로 든 휴대폰 · 크게 확대한 화면) */
   side: boolean;
   /** 아주 낮아(작은 휴대폰을 가로로) 옆에 둔 제목을 한 줄로 줄이는지 */
@@ -163,7 +179,7 @@ const COMPACT_BELOW_HEIGHT = 600;
 const SIDE_BELOW_HEIGHT = 410;
 const SIDE_MIN_WIDTH = 540;
 const SHORT_BELOW_HEIGHT = 225;
-/** 이보다 좁으면 휴대폰. 툴바가 아래에 있어 높이가 모자란다 */
+/** 이보다 좁으면 휴대폰. 내비게이션 바가 아래에 있어 높이가 모자란다 */
 const PHONE_WIDTH = 640;
 /** 보통 책이 올라서는 높이(px). 자리가 모자라면 MIN_LIFT 까지 덜 올라서서 책의 크기를 지킨다 */
 const MAX_LIFT = 56;
@@ -179,19 +195,29 @@ const TYPICAL_WIDTH = 152;
  * 258 아래로는 휴대폰에서 보통 단행본까지 줄어든다
  */
 const MAX_SHELF_MM = 260;
-/** 제목의 가장 긴 줄(px)과 양옆 여백, 640~999px 에서 책 이름이 비켜나는 왼쪽 툴바의 폭 */
+/** 떠 있는 책 추가 버튼(56px)과 화면 가장자리의 여백(16px). 내비게이션 바에서도 16px 떨어져 있다 */
+const FAB_REACH = 72;
+/** 책장 아래의 출처 한 줄(px). globals.css 의 --note-height */
+const NOTE = 20;
+/** 내비게이션 바와 책장의 바닥 사이. 출처와 선반(6px)이 있다 */
+const BELOW_SHELF = NOTE + 6;
+/** 제목의 가장 긴 줄(px)과 양옆 여백 */
 const MAX_TITLE_WIDTH = 672;
 const CAPTION_PADDING = 20;
-const SIDE_NAV = 108;
 
-/** width 는 화면의 폭, height 는 위의 연도 줄과 아래의 툴바를 뺀 높이 */
-export function fitStage(width: number, height: number): StageLayout {
-  const side = height < SIDE_BELOW_HEIGHT && width >= SIDE_MIN_WIDTH;
-  const phone = !side && width < PHONE_WIDTH;
+/**
+ * width 는 레일을 뺀 화면의 폭, height 는 위의 연도 줄과 아래의 출처 · 내비게이션 바를 뺀 높이.
+ * railed 는 내비게이션이 왼쪽의 레일인지. 레일이 있으면 휴대폰의 배치를 쓰지 않는다
+ */
+export function fitStage(width: number, height: number, railed = width >= PHONE_WIDTH): StageLayout {
+  const side = height < SIDE_BELOW_HEIGHT && (railed || width >= SIDE_MIN_WIDTH);
+  const phone = !side && !railed;
   const short = side && height < SHORT_BELOW_HEIGHT;
   const widest = Math.min(MAX_SCALE, (width * (side ? 0.3 : 0.6)) / TYPICAL_WIDTH);
   const wanted = widest * TYPICAL_HEIGHT;
   const highest = Math.min(MAX_LIFT, height * 0.08);
+  // 가로로 든 휴대폰에서는 출처 한 줄만큼 덜 올라서서 책의 크기를 지킨다
+  const lowLift = Math.max(MIN_LIFT, Math.round((height + NOTE) * 0.08) - NOTE);
   // 휴대폰에서는 글자를 줄여서라도 책을 크게 그린다
   const compact = phone
     ? height - MIN_LIFT - CAPTION.above - captionHeight(CAPTION, 2) < wanted
@@ -200,7 +226,7 @@ export function fitStage(width: number, height: number): StageLayout {
   const info = captionHeight(caption, 2);
   const above = side ? 4 : caption.above + info;
   // 높이 올라서느라 책이 작아지는 화면에서는 덜 올라선다
-  const lift = Math.round(side ? highest : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
+  const lift = Math.round(side ? lowLift : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
   const room = Math.max(100, height - lift - above);
   const scale = Math.max(MIN_SCALE, Math.min(widest, room / TYPICAL_HEIGHT));
   const maxWidth = width * (side ? 0.36 : phone ? 0.74 : 0.6);
@@ -212,7 +238,16 @@ export function fitStage(width: number, height: number): StageLayout {
       0,
       Math.round((height - captionHeight(caption, short ? 1 : 2) + caption.bookGap) / 2),
     );
-    return { ...common, maxHeight: room, height, below: 0, captionTop, titleWidth: 0, arrow: lift + middle };
+    return {
+      ...common,
+      corner: null,
+      maxHeight: room,
+      height,
+      below: 0,
+      captionTop,
+      titleWidth: 0,
+      arrow: lift + middle,
+    };
   }
   const top = Math.min(lift + room, Math.round(MAX_SHELF_MM * scale));
   const shelf = Math.min(height - caption.above, top + info);
@@ -222,13 +257,13 @@ export function fitStage(width: number, height: number): StageLayout {
     ...common,
     // 큰 판형은 절반만 올라서고 그만큼 크게 남는다
     maxHeight: top - Math.round(lift / 2),
+    corner: phone
+      ? { width: width - 2 * FAB_REACH, height: top - Math.max(0, FAB_REACH - BELOW_SHELF - below) }
+      : null,
     height: shelf,
     below,
     captionTop: height - below - shelf,
-    titleWidth: Math.min(
-      MAX_TITLE_WIDTH,
-      width - 2 * CAPTION_PADDING - (width >= PHONE_WIDTH && width < 1000 ? SIDE_NAV : 0),
-    ),
+    titleWidth: Math.min(MAX_TITLE_WIDTH, width - 2 * CAPTION_PADDING),
     arrow: top - middle,
   };
 }

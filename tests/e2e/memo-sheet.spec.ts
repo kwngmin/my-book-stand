@@ -307,7 +307,6 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await open();
   await expect(menu.getByRole("listitem")).toHaveText([
     "내 정보",
-    "고객센터",
     "문의하기",
     "언어",
     "화면모드",

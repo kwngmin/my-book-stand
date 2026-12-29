@@ -23,6 +23,7 @@ export const ja: Messages = {
   "nav.stand": "読書記録",
   "nav.library": "マイ書斎",
   "nav.awards": "アワード",
+  "nav.more": "その他",
 
   "year.title": "年",
   "year.value": "{year}年",
@@ -61,6 +62,7 @@ export const ja: Messages = {
   "intro.lead": "読んだ本を年ごとに残す、私の読書記録",
   "intro.description": `${SERVICE_NAME_LATIN} は、読んだ本を年ごとに残すオンラインの読書記録です。本ごとに評価と自分だけのメモを残せます`,
   "intro.sample": "サンプルの本 · 左右にスワイプ",
+  "intro.support": "サポート",
   "intro.start": "ログインして始める",
   "intro.years": "年ごとの読書記録",
   "intro.yearsBody":
@@ -212,7 +214,6 @@ export const ja: Messages = {
   "profile.info": "登録情報",
   "profile.export": "ダウンロード",
   "profile.theme": "画面モード",
-  "profile.support": "サポート",
   "profile.inquiry": "お問い合わせ",
   "profile.logout": "ログアウト",
 

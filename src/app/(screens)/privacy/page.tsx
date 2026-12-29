@@ -11,7 +11,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
   title: (await getT())("privacy.title"),
 });
 
-/** 개인정보처리방침. 로그인하지 않아도 본다. 생김새는 고객센터의 글과 같다 */
+/** 개인정보처리방침. 로그인하지 않아도 본다. 생김새는 공지사항의 글과 같다 */
 export default function PrivacyPage() {
   return (
     <>
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
             className="-ml-[8px] inline-flex h-12 items-center gap-1 rounded-md pr-3 pl-1 -outline-offset-2"
           >
             <BackIcon />
-            <T k="profile.support" />
+            <T k="nav.more" />
           </Link>
         }
         plainTitle

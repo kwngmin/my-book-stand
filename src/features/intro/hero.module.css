@@ -82,7 +82,6 @@
   /* 책과 이름표가 바뀔 때 페이지 전체를 다시 배치하지 않는다 */
   contain: size layout style;
   --ground: 0px;
-  --side-nav: 0px;
 }
 .ruler {
   position: absolute;

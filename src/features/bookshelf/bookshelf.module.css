@@ -10,25 +10,16 @@
   overflow: hidden;
   background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
 }
-/* 책장이 서는 자리. 위의 줄과 아래의 툴바를 비켜난다. 왼쪽 툴바는 --side-nav 만큼 안에서 비켜난다 */
+/* 책장이 서는 자리. 위의 줄과 아래의 내비게이션 바를 비켜난다. 왼쪽 레일은 공통 틀이 비워 둔다 */
 .stage {
   position: absolute;
   inset: var(--bar) 0 var(--dock);
-  /* 책이 서는 가운데(scroller 안의 자리). 툴바가 왼쪽에 있어도 화면의 가운데를 지킨다 */
-  --center: calc(50% - var(--side-nav) / 2);
-  /* 책 이름의 왼쪽 끝. 오른쪽 끝은 화면 끝이다 */
-  --caption-left: 0px;
+  /* 책이 서는 가운데(scroller 안의 자리) */
+  --center: 50%;
   /* 책이 서는 바닥. 세로로 긴 화면에서는 선반 아래를 비우고 올라간다(shelf-geometry.ts 의 below) */
   --ground: calc(var(--plank) + var(--below));
 }
 
-/* 가운데에 두면 표지가 왼쪽 화살표에 닿는 폭에서는 남은 자리의 가운데로 옮긴다 */
-@media (min-width: 640px) and (max-width: 999px) {
-  .stage {
-    --center: 50%;
-    --caption-left: var(--side-nav);
-  }
-}
 /* 낮은 화면에서는 책 이름에 왼쪽을 내주고 오른쪽으로 비킨다 */
 .stage[data-side] {
   --center: 70%;
@@ -42,15 +33,8 @@
   display: flex;
   align-items: center;
   height: var(--bar);
-  padding-inline: calc(4px + env(safe-area-inset-left)) calc(4px + env(safe-area-inset-right));
+  padding-inline: 4px calc(4px + env(safe-area-inset-right));
   pointer-events: none;
-}
-/* 가로로 든 휴대폰은 낮아서 왼쪽 툴바가 이 줄의 옆까지 올라온다 */
-@media (min-width: 540px) and (max-height: 480px) {
-  .bar {
-    left: var(--side-nav);
-    padding-left: 4px;
-  }
 }
 .bar > * {
   pointer-events: auto;
@@ -75,11 +59,12 @@
   visibility: hidden;
   opacity: 0;
 }
-/* 내 서재는 그 아래에서 스크롤된다. 마지막 줄이 툴바 위까지 올라온다 */
+/* 내 서재는 그 아래에서 스크롤된다 */
 .underBar {
   position: absolute;
-  inset: var(--bar) 0 0;
-  padding: 0 var(--side-right) calc(var(--dock) + 8px) var(--side-nav);
+  inset: var(--bar) 0 var(--dock);
+  padding-bottom: var(--list-end);
+  scroll-padding-bottom: var(--list-end);
 }
 
 .pane {
@@ -97,7 +82,7 @@
 
 .scroller {
   position: absolute;
-  inset: 0 0 var(--ground) var(--side-nav);
+  inset: 0 0 var(--ground);
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -120,7 +105,7 @@
   content: "";
   position: absolute;
   /* 책 이름이 맨 위까지 오는 화면에서 글자에 걸리지 않게 위로 조금 넘긴다 */
-  inset: -4px 3px calc(var(--ground) + 3px) calc(var(--side-nav) + 3px);
+  inset: -4px 3px calc(var(--ground) + 3px);
   z-index: 2;
   border: var(--focus-width) solid var(--focus);
   border-radius: 8px;
@@ -272,8 +257,7 @@
 }
 .fadeLeft {
   left: 0;
-  width: calc(var(--side-nav) + min(14%, 140px));
-  background: linear-gradient(90deg, var(--background) var(--side-nav), transparent);
+  background: linear-gradient(90deg, var(--background), transparent);
 }
 .fadeRight {
   right: 0;
@@ -297,7 +281,11 @@
 }
 .arrowLeft {
   border-radius: 0 12px 12px 0;
-  left: max(var(--side-nav), env(safe-area-inset-left));
+  left: env(safe-area-inset-left);
+}
+/* 공통 틀에서는 레일이 카메라 자리를 비운다 */
+.stage .arrowLeft {
+  left: 0;
 }
 .arrowRight {
   border-radius: 12px 0 0 12px;
@@ -326,7 +314,7 @@
 /* 책장의 맨 위에 고정한다. 자리(top)와 글자 크기는 shelf-geometry.ts 에서 정하고, 펼친 책이 바로 아래까지 올라온다 */
 .caption {
   position: absolute;
-  inset-inline: var(--caption-left) 0;
+  inset-inline: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -360,13 +348,12 @@
     visibility 0s;
 }
 .stage[data-side] .caption {
-  left: var(--side-nav);
-  right: calc((100% - var(--side-nav)) * 0.5);
+  right: 50%;
   /* 왼쪽 화살표를 비켜난다 */
   padding-inline: 48px 0;
 }
 .stage[data-side] .fadeLeft {
-  width: calc(var(--side-nav) + (100% - var(--side-nav)) * 0.5);
+  width: 50%;
   background: linear-gradient(90deg, var(--background) 78%, transparent);
 }
 .caption :is(a, button) {

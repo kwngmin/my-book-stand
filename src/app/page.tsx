@@ -92,7 +92,7 @@ async function HomeOrShelf() {
               <T k="login.awards" />
             </Link>
             <Link href="/support">
-              <T k="profile.support" />
+              <T k="intro.support" />
             </Link>
             <Link href="/privacy" className={styles.policy}>
               <T k="privacy.title" />

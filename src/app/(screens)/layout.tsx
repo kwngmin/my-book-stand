@@ -1,11 +1,11 @@
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { AppBar } from "@/components/AppBar";
+import { Navigation } from "@/components/Navigation";
 import { PageNote } from "@/components/PageNote";
 import { Screen } from "@/components/Screen";
 import { ScreenBar, ScreenBarProvider } from "@/components/ScreenBar";
-import { Toolbar } from "@/components/Toolbar";
-import styles from "@/components/toolbar.module.css";
+import styles from "@/components/navigation.module.css";
 import { nicknameOf } from "@/features/account/nickname";
 import { AddBooks } from "@/features/book-search/AddBooks";
 import { AddBooksProvider } from "@/features/book-search/AddBooksProvider";
@@ -13,11 +13,11 @@ import { loadMyYears } from "@/features/bookshelf/shelf-data";
 import { getScreenViewer } from "@/lib/auth/viewer";
 import { usesDemoBooks } from "@/lib/demo";
 
-/** 독서기록부 · 내 서재 · 어워드 · 고객센터의 공통 틀. 화면을 오가도 앱바와 툴바, 책 꽂기, 출처는 그대로 둔다 */
+/** 독서기록부 · 내 서재 · 어워드 · 더 보기의 공통 틀. 화면을 오가도 앱바와 내비게이션, 책 추가, 출처는 그대로 둔다 */
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>
-      <div className="relative flex min-h-(--screen-min) flex-1 flex-col">
+      <div className={styles.frame}>
         <AddBooksProvider>
           <ScreenBarProvider>
             <Suspense fallback={<AppBar />}>
@@ -59,7 +59,6 @@ async function Fixtures() {
     <>
       <PageNote demo={demo} />
       <div className={styles.dock}>
-        <Toolbar viewerShelf={shelf?.viewer.publicId ?? null} />
         {shelf && (
           <AddBooks
             key={shelf.viewer.publicId}
@@ -70,6 +69,7 @@ async function Fixtures() {
             demo={demo}
           />
         )}
+        <Navigation viewerShelf={shelf?.viewer.publicId ?? null} />
       </div>
     </>
   );

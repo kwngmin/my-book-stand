@@ -317,6 +317,42 @@ describe("자리 계산", () => {
     expect(Math.max(...geometry.coverWidths)).toBeLessThan(width * 0.75);
   });
 
+  test.each([
+    [320, 390],
+    [390, 486],
+    [390, 634],
+  ])(
+    "%i×%i 휴대폰에서 펼친 책이 떠 있는 책 추가 버튼에 가리지 않고, 보통 책은 줄지 않는다",
+    (width, height) => {
+      const stage = fitStage(width, height);
+      const sizes = [
+        [152, 225],
+        [225, 225],
+        [250, 200],
+        [210, 297],
+      ].map(([widthMm, heightMm], i) => ({
+        id: String(i),
+        widthMm: widthMm!,
+        heightMm: heightMm!,
+        thicknessMm: 10,
+      }));
+      const row = buildGeometry(sizes, stage.scale, stage.maxHeight, stage.maxWidth, stage.corner);
+      const { lifts } = raise(row, stage, [2, 2, 2, 2]);
+      expect(row.heights[0]).toBe(Math.round(225 * stage.scale));
+      for (const [i, cover] of row.coverWidths.entries()) {
+        const beside = width / 2 + cover / 2 <= width - 72 + 1;
+        // 버튼의 윗변은 내비게이션 바에서 72px, 책장의 바닥은 26px 위다
+        const above = 26 + stage.below + lifts[i]! >= 72 - 1;
+        expect(beside || above, `${i}`).toBe(true);
+      }
+    },
+  );
+
+  test("레일이 있으면 책장이 좁아져도 휴대폰의 배치를 쓰지 않는다", () => {
+    expect(fitStage(544, 674, true).corner).toBeNull();
+    expect(fitStage(488, 228, true).side).toBe(true);
+  });
+
   test("세로로 긴 모니터에서는 책장이 최대 높이를 넘지 않고, 남는 자리를 위아래로 똑같이 나눈다", () => {
     const [tall, taller] = [fitStage(1080, 1756), fitStage(1080, 2396)];
     expect(tall.height).toBe(808);

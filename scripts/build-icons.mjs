@@ -32,11 +32,11 @@ const ICONS = {
   login: {},
   logout: {},
   menu: {},
+  more_horiz: { fill: true },
   newsstand: { fill: true },
   search: {},
   shelves: { fill: true },
   star: { fill: true },
-  support_agent: {},
   tune: {},
 };
 

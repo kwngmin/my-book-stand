@@ -24,6 +24,7 @@ export const zhHant: Messages = {
   "nav.stand": "讀書紀錄",
   "nav.library": "我的書房",
   "nav.awards": "排行榜",
+  "nav.more": "更多",
 
   "year.title": "年份",
   "year.value": "{year}年",
@@ -62,6 +63,7 @@ export const zhHant: Messages = {
   "intro.lead": "依年份記下讀過的書，我的讀書紀錄",
   "intro.description": `${SERVICE_NAME_LATIN} 是依年份記下讀過的書的線上讀書紀錄。可以為每本書評分，寫下只有自己看得到的筆記`,
   "intro.sample": "範例書籍 · 左右滑動看看",
+  "intro.support": "服務中心",
   "intro.start": "登入並開始",
   "intro.years": "每年的\u200b讀書紀錄",
   "intro.yearsBody": "今年讀的書，你有多喜歡？記錄下來吧。\n想讀的書，也可以先加進來。",
@@ -211,7 +213,6 @@ export const zhHant: Messages = {
   "profile.info": "我的資訊",
   "profile.export": "下載",
   "profile.theme": "顯示模式",
-  "profile.support": "服務中心",
   "profile.inquiry": "聯絡我們",
   "profile.logout": "登出",
 

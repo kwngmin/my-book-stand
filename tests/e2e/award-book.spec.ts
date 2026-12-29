@@ -205,9 +205,7 @@ for (const [width, height] of [
   [844, 390],
   [1440, 900],
 ] as const)
-  test(`${width}×${height} 세 화면과 고객센터의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({
-    page,
-  }) => {
+  test(`${width}×${height} 네 화면의 제목 줄은 글자의 왼쪽 끝과 높이, 굵기가 같다`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await actAs(page);
     await page.goto("/");
@@ -230,7 +228,8 @@ for (const [width, height] of [
     }
     for (const [path, each] of Object.entries(seen)) expect(each, path).toEqual(seen[shelf]);
     expect(seen[shelf]).toMatchObject({
-      x: width === 844 ? expect.any(Number) : 16,
+      // 레일의 폭만큼 들어온다
+      x: 16 + (width === 844 ? 80 : width === 1440 ? 96 : 0),
       fontSize: "19px",
       lineHeight: "28px",
       fontWeight: "700",

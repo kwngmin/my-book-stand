@@ -47,6 +47,12 @@ export function useMenuOrSheet({
     [],
   );
 
+  // 메뉴와 시트가 바뀌면 버튼이 사라지기도 한다(앱바의 언어). 닫히던 메뉴가 엉뚱한 자리로 튀지 않게 바로 치운다
+  useLayoutEffect(() => {
+    if (phone && !hold) actionsRef.current?.unmount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 바뀐 순간에만 한다
+  }, [phone]);
+
   const trigger = {
     // 스크립트가 붙기 전에 누른 것은 붙은 뒤에 연다. 메뉴인지 시트인지는 그때의 phone 이 정한다
     onEarlyPress: () => setOpen(true),

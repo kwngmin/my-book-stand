@@ -106,7 +106,7 @@ test("어워드의 응답에는 책별 인원과 평균만 있고 사람을 가�
   }
 });
 
-test("로그인하지 않고 기록부나 툴바를 누르면 로그인 화면으로, 로그인하면 내 기록부로 간다", async ({
+test("로그인하지 않고 기록부나 내비게이션을 누르면 로그인 화면으로, 로그인하면 내 기록부로 간다", async ({
   page,
 }) => {
   await page.goto(`/s/${THEIRS}?year=2025`);
@@ -124,7 +124,7 @@ test("로그인하지 않고 기록부나 툴바를 누르면 로그인 화면�
   await expect(shelfBox(page)).toBeVisible();
 });
 
-test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바로 내 기록부에 간다. 프로필 메뉴에는 없다", async ({
+test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 내비게이션으로 내 기록부에 간다. 프로필 메뉴에는 없다", async ({
   page,
 }) => {
   await actAs(page, "demo-reader-0");
@@ -148,10 +148,7 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 툴바로
     await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
     await expect(page.getByRole("dialog").getByRole("listitem")).toHaveText([
       "내 정보",
-      "고객센터",
       "문의하기",
-      "언어",
-      "화면모드",
       "로그아웃",
     ]);
   }
@@ -220,16 +217,12 @@ for (const [name, next] of [
     await expect(shelfBox(page)).toHaveCount(0);
   });
 
-test("다른 탭에서 로그아웃하고 고객센터에 다녀오면 남아 있던 책장이 사라진다", async ({ page }) => {
+test("다른 탭에서 로그아웃하고 더 보기에 다녀오면 남아 있던 책장이 사라진다", async ({ page }) => {
   await actAs(page, "demo-reader-16");
   await page.goto("/");
   await expect(shelfBox(page)).toBeVisible();
   await page.context().clearCookies();
-  await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
-  await page
-    .getByRole("dialog", { name: /프로필 메뉴$/ })
-    .getByRole("link", { name: "고객센터" })
-    .click();
+  await tab(page, "더 보기").click();
   await expect(page).toHaveURL(/\/support/);
   // 알아채고 문서를 새로 받는 중에 뒤로 가면 그 요청이 끊긴다. 다 받은 뒤에 간다
   await expect(page.getByRole("button", { name: /프로필 메뉴$/ })).toHaveText("메뉴");

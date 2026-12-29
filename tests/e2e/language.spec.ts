@@ -28,9 +28,17 @@ async function signIn(page: Page, query = "") {
   if (query) await page.goto(new URL(page.url()).pathname + query);
   await expect(page.getByRole("option").first()).toBeVisible();
 }
-const profileButton = (page: Page) => page.locator("header button").filter({ visible: true });
-/** 프로필 메뉴의 "언어"를 누른다. name 은 지금 언어로 적은 "언어"다. 뜬 창을 돌려준다 */
+const profileButton = (page: Page) => page.locator("header button").filter({ visible: true }).last();
+/** 휴대폰이 아닐 때 앱바에 있는 언어 버튼 */
+const languageButton = (page: Page) => page.locator("header button").filter({ visible: true }).first();
+/** 언어 고르기를 연다. 휴대폰에서는 프로필 메뉴의 "언어"(name 은 지금 언어로 적은 것)이고 창이, 그 밖에서는 앱바의 버튼이고 메뉴가 뜬다 */
 async function openLanguages(page: Page, name = "언어") {
+  if (page.viewportSize()!.width >= 640) {
+    await languageButton(page).click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitemradio")).toHaveText(LANGUAGES);
+    return menu;
+  }
   await profileButton(page).click();
   await page.locator("[data-menu-body]").getByRole("button", { name, exact: true }).click();
   const dialog = page.getByRole("dialog", { name, exact: true });
@@ -149,7 +157,7 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await context.close();
 });
 
-test("넓은 화면에서 언어는 창으로 뜨고, 내 서재의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
+test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
   page,
 }) => {
   await signIn(page, "?year=2025");
@@ -166,17 +174,16 @@ test("넓은 화면에서 언어는 창으로 뜨고, 내 서재의 정렬과 �
   const rows = await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents();
 
   const languages = await openLanguages(page);
-  await expect(languages.locator("[aria-current]")).toHaveText("한국어");
-  await expect(languages.locator("[aria-current]")).toBeFocused();
-  // 고르지 않고 닫아도 초점은 프로필 버튼으로 돌아온다
+  await expect(languages.locator("[aria-checked=true]")).toHaveText("한국어");
+  // 고르지 않고 닫아도 초점은 누른 버튼으로 돌아온다
   await page.keyboard.press("Escape");
   await expect(languages).toHaveCount(0);
-  await expect(profileButton(page)).toBeFocused();
-  await (await openLanguages(page)).getByRole("button", { name: "日本語" }).click();
+  await expect(languageButton(page)).toBeFocused();
+  await (await openLanguages(page)).getByRole("menuitemradio", { name: "日本語" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await expect(page.getByRole("heading", { name: "マイ書斎" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(profileButton(page)).toBeFocused();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(languageButton(page)).toBeFocused();
   expect(await library.evaluate((el) => el.scrollTop)).toBe(700);
   expect(await page.locator("[data-library-book] .min-w-0 > [lang=ko]").allTextContents()).toEqual(rows);
   await page.getByRole("button", { name: "並べ替え" }).click();
@@ -196,7 +203,7 @@ test("넓은 화면에서 언어는 창으로 뜨고, 내 서재의 정렬과 �
   await expect(page.getByText("많이 읽은")).toHaveCount(0);
 
   // 되돌린다
-  await (await openLanguages(page, "言語")).getByRole("button", { name: "한국어" }).click();
+  await (await openLanguages(page, "言語")).getByRole("menuitemradio", { name: "한국어" }).click();
   await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
 });
 
@@ -205,13 +212,13 @@ test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류
   await page.route("**/s/**", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
-  await (await openLanguages(page)).getByRole("button", { name: "English" }).click();
+  await (await openLanguages(page)).getByRole("menuitemradio", { name: "English" }).click();
   await expect(page.getByText("연결이 끊겼습니다. 다시 시도해 주세요")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
   const again = await openLanguages(page);
-  await expect(again.locator("[aria-current]")).toHaveText("한국어");
+  await expect(again.locator("[aria-checked=true]")).toHaveText("한국어");
   await page.unroute("**/s/**");
-  await again.getByRole("button", { name: "English" }).click();
+  await again.getByRole("menuitemradio", { name: "English" }).click();
   await page.getByRole("button", { name: "Add books" }).click();
   await page.getByRole("searchbox").fill("변신 4");
   await page.keyboard.press("Enter");
@@ -338,12 +345,12 @@ for (const lang of Object.keys(WORDS) as Lang[])
         await page.waitForTimeout(350); // 나타나는 움직임이 끝나기를 기다린다
         expect(await flaws(page, ours), where).toEqual([]);
       };
-      const toolbar = () =>
+      const navigation = () =>
         page
           .locator("nav:has(> a[aria-current])")
           .evaluate((nav) => [nav.clientWidth, nav.clientHeight, nav.children.length].join("×"));
       await page.goto("/rank");
-      const korean = await toolbar();
+      const korean = await navigation();
       await speak(page, lang);
 
       await page.goto("/nope");
@@ -359,12 +366,13 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await check("기록부");
-      expect(await toolbar()).toBe(korean);
-      // 로고와 프로필은 한 줄에 겹치지 않고 선다
+      expect(await navigation()).toBe(korean);
+      // 로고와 버튼들은 한 줄에 겹치지 않고 선다
       const parts = await page
         .locator("header > a, header button")
+        .filter({ visible: true })
         .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
-      expect(parts).toHaveLength(2);
+      expect(parts).toHaveLength(width < 640 || height <= 480 ? 2 : 4);
       for (const [i, part] of parts.slice(1).entries())
         expect(part.x).toBeGreaterThanOrEqual(parts[i]!.x + parts[i]!.width);
       expect(new Set(parts.map((part) => Math.round(part.y + part.height / 2))).size).toBe(1);
@@ -406,7 +414,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(popup).toHaveCount(1);
       await shut();
       await profile.click();
-      await entry(2).click();
+      await entry(1).click();
       await page.locator("textarea").filter({ visible: true }).fill("x".repeat(1003));
       await check("문의하기");
       await page.keyboard.press("Escape");
@@ -424,7 +432,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await popup.last().getByRole("button").last().click();
       await expect(popup).toHaveCount(0);
 
-      const add = page.locator("nav + form button");
+      const add = page.locator("[data-fab]");
       await add.click();
       // 검색은 한 사람이 1분에 스무 번까지다. 한 크기에서만 찾아본다
       if (width === 390) {
@@ -460,13 +468,13 @@ for (const lang of Object.keys(WORDS) as Lang[])
     });
   }
 
-test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
+test("내비게이션의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["기록부", "내 서재", "어워드"],
-    en: ["Book Log", "My Library", "Awards"],
-    "zh-Hans": ["读书记录", "我的书房", "榜单"],
-    "zh-Hant": ["讀書紀錄", "我的書房", "排行榜"],
-    ja: ["読書記録", "マイ書斎", "アワード"],
+    ko: ["기록부", "내 서재", "어워드", "더 보기"],
+    en: ["Book Log", "My Library", "Awards", "More"],
+    "zh-Hans": ["读书记录", "我的书房", "榜单", "更多"],
+    "zh-Hant": ["讀書紀錄", "我的書房", "排行榜", "更多"],
+    ja: ["読書記録", "マイ書斎", "アワード", "その他"],
   };
   await signIn(page);
   const mine = new URL(page.url()).pathname;
@@ -495,7 +503,7 @@ test("툴바의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고
         expect(boxes, `${lang} ${path} ${width}`).toEqual((places[width] ??= boxes));
         const labels = await tabs.evaluateAll((els) =>
           els.map((el) => {
-            const label = el.querySelector("span")!;
+            const label = el.lastElementChild!;
             const range = document.createRange();
             range.selectNodeContents(label);
             const [box, text] = [el.getBoundingClientRect(), range.getBoundingClientRect()];

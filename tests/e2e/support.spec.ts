@@ -1,23 +1,34 @@
 import { expect, test } from "@playwright/test";
 
-test("고객센터는 누구나 보고, 공개한 공지만 글 그대로 나온다", async ({ page, request }) => {
+test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온다", async ({ page, request }) => {
   await page.goto("/rank");
-  await page.getByRole("button", { name: "프로필 메뉴" }).click();
-  await page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("link", { name: "고객센터" }).click();
+  const nav = page.getByRole("navigation", { name: "화면" });
+  const more = nav.getByRole("link", { name: "더 보기" });
+  await more.click();
   await expect(page).toHaveURL(/\/support$/);
+  await expect(page).toHaveTitle("더 보기 · 마이북스탠다드");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("더 보기");
   const notices = page.locator("main li a").filter({ visible: true });
   await expect(notices).toHaveText([
     /^책마다 메모를 남길 수 있습니다2026년 12월 28일$/,
     /^마이북스탠다드를 엽니다/,
   ]);
-  await expect(page.getByRole("navigation", { name: "화면" }).locator("[aria-current]")).toHaveCount(0);
+  await expect(more).toHaveAttribute("aria-current", "page");
   await notices.first().click();
   const article = page.locator("article");
   await expect(article.getByRole("heading", { name: "책마다 메모를 남길 수 있습니다" })).toBeVisible();
   await expect(article).toContainText("<b>이 줄은 꾸밈 없이 그대로 보입니다</b>");
   await expect(article.getByRole("link")).toHaveAttribute("href", "https://example.com/notes");
   await expect(page).toHaveTitle("책마다 메모를 남길 수 있습니다 · 마이북스탠다드");
-  await page.locator("main").getByRole("link", { name: "고객센터" }).click();
+  // 안으로 들어가도 더 보기가 고른 상태이고, 돌아가는 링크와 더 보기 어느 쪽으로도 나온다
+  await expect(nav.locator("[aria-current]")).toHaveText("더 보기");
+  await page.locator("main").getByRole("link", { name: "더 보기" }).click();
+  await expect(notices).toHaveCount(2);
+  await page.locator('main a[href="/privacy"]').filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(nav.locator("[aria-current]")).toHaveText("더 보기");
+  await more.click();
+  await expect(page).toHaveURL(/\/support$/);
   await expect(notices).toHaveCount(2);
   const draft = "/support/00000000-0000-4000-8000-0000000000a3";
   await page.goto(draft);
@@ -79,7 +90,7 @@ test("공지사항 상세와 개인정보처리방침의 돌아가는 화살표�
     await page.goto("/support");
     await to.filter({ visible: true }).first().click();
     await page.waitForURL(/\/support\/.|\/privacy$/);
-    const back = page.locator("main").getByRole("link", { name: "고객센터" }).filter({ visible: true });
+    const back = page.locator("main").getByRole("link", { name: "더 보기" }).filter({ visible: true });
     await expect(back).toBeVisible();
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(48);
     const icon = await back.locator("path").evaluate((el) => el.getBoundingClientRect().left);

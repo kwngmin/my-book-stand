@@ -34,7 +34,7 @@ async function pickYear(page: Page, year: number) {
     .click();
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
-/** 네 화면을 오가는 툴바 */
+/** 세 화면을 오가는 내비게이션 */
 const tab = (page: Page, name: "기록부" | "내 서재" | "어워드") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록 열기" }).click();
@@ -382,7 +382,7 @@ test("책이 없거나 불러오지 못한 내 서재에는 정렬하기가 없�
   await expect(sortButton(page)).toHaveCount(0);
 });
 
-test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도와 책으로 돌아온다", async ({ page }) => {
+test("세 화면을 오가도 내비게이션은 그대로 있고, 홈은 보던 연도와 책으로 돌아온다", async ({ page }) => {
   await signIn(page);
   const nav = await page.getByRole("navigation", { name: "화면" }).elementHandle();
   const place = await nav!.boundingBox();
@@ -414,7 +414,7 @@ test("세 화면을 오가도 툴바는 그대로 있고, 홈은 보던 연도�
   await expect(activeTitle(page)).toHaveText(book!);
   await expect(yearButton(page)).toHaveText("2025년");
   expect(await page.getByRole("listbox").boundingBox()).toEqual(size);
-  // 새로 그린 것이 아니라 같은 툴바다
+  // 새로 그린 것이 아니라 같은 내비게이션이다
   expect(await nav!.isVisible()).toBe(true);
   expect(await nav!.boundingBox()).toEqual(place);
 });
@@ -473,7 +473,7 @@ for (const size of [
   { width: 568, height: 320 },
   { width: 844, height: 390 }, // 가로로 든 휴대폰 — 책 이름은 책 옆에 놓인다
 ]) {
-  test(`${size.width}×${size.height} 에서 툴바 · 위쪽 줄 · 화살표 · 책 추가가 화면 안에 있고 서로 겹치지 않는다`, async ({
+  test(`${size.width}×${size.height} 에서 내비게이션 · 위쪽 줄 · 화살표 · 책 추가가 화면 안에 있고 서로 겹치지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
@@ -486,8 +486,11 @@ for (const size of [
     // 가장 낮은 화면은 예시 데이터를 알리는 띠만큼 길어 2px 스크롤된다. 끝까지 내리고 잰다
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
-    const toolbar = await boxOf(page.getByRole("navigation", { name: "화면" }));
-    const rail = await boxOf(page.getByRole("group", { name: "연도" }));
+    const nav = await boxOf(page.getByRole("navigation", { name: "화면" }));
+    // 묶음은 남는 폭을 다 쓰므로 눈에 보이는 끝까지만 본다
+    const group = await boxOf(page.getByRole("group", { name: "연도" }));
+    const end = await boxOf(size.width < 640 || size.height <= 480 ? yearButton(page) : newer(page));
+    const rail = { ...group, width: end.x + end.width - group.x };
     const stars = await boxOf(page.locator("main").getByRole("group", { name: /별점$/ }).first());
     const title = await boxOf(activeTitle(page));
     const book = await boxOf(selected(page).locator("[data-face=cover]"));
@@ -496,7 +499,7 @@ for (const size of [
     const next = await boxOf(page.getByRole("button", { name: "다음 책" }));
     const yes24 = await boxOf(page.locator("main").getByRole("link", { name: /예스24에서 보기/ }));
     const aladin = await boxOf(page.locator("main").getByRole("link", { name: /알라딘에서 보기/ }));
-    const source = await boxOf(page.getByRole("contentinfo"));
+    const source = await boxOf(page.getByRole("contentinfo").locator("p"));
     const list = await boxOf(page.getByRole("button", { name: "목록 열기" }));
     // 책장의 맨 위 한 줄. 왼쪽이 연도, 오른쪽이 목록 열기다. 한 해씩 옮기는 버튼은 휴대폰에는 없다
     const phone = size.width < 640 || size.height <= 480;
@@ -509,12 +512,18 @@ for (const size of [
       expect(box.x + box.width).toBeLessThanOrEqual(rail.x + rail.width);
     }
     expect(rail.y + rail.height).toBeLessThanOrEqual(title.y);
-    // 휴대폰에서는 툴바가 아래에, 넓은 화면과 가로로 든 휴대폰에서는 왼쪽에 세로로 있다
+    // 휴대폰에서는 화면 아래에 붙는 전체 너비의 막대가, 넓은 화면과 가로로 든 휴대폰에서는 왼쪽 가장자리에 레일이 있다
     if (size.width >= 540) {
-      expect(toolbar.height).toBeGreaterThan(toolbar.width);
-      expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(prev.x);
-    } else expect(toolbar.y).toBeGreaterThanOrEqual(book.y + book.height);
-    // 세 버튼은 폭과 높이가 같고 이름이 잘리지 않는다
+      expect([nav.x, nav.width]).toEqual([0, size.height <= 480 ? 80 : 96]);
+      expect(nav.x + nav.width).toBeLessThanOrEqual(prev.x);
+      expect(add.y + add.height).toBeLessThanOrEqual(nav.y);
+    } else {
+      expect([nav.x, nav.width, nav.height, nav.y + nav.height]).toEqual([0, size.width, 64, size.height]);
+      // 책 추가는 화면 가장자리와 막대에서 16px 떨어져 떠 있다
+      expect([size.width - add.x - add.width, nav.y - add.y - add.height]).toEqual([16, 16]);
+    }
+    expect([add.width, add.height]).toEqual([56, 56]);
+    // 네 항목은 폭과 높이가 같고 이름이 잘리지 않는다
     const tabs = await page
       .getByRole("navigation", { name: "화면" })
       .getByRole("link")
@@ -526,14 +535,14 @@ for (const size of [
           return { width: box.width, height: box.height, fits: text.width <= box.width + 0.5 };
         }),
       );
-    expect(tabs).toHaveLength(3);
+    expect(tabs).toHaveLength(4);
     for (const each of tabs) {
       expect(Math.abs(each.width - tabs[0]!.width)).toBeLessThan(0.1);
       expect(Math.abs(each.height - tabs[0]!.height)).toBeLessThan(0.1);
       expect(Math.min(each.width, each.height)).toBeGreaterThanOrEqual(40);
       expect(each.fits).toBe(true);
     }
-    expect(toolbar.y + toolbar.height).toBeLessThanOrEqual(size.height);
+    expect(nav.y + nav.height).toBeLessThanOrEqual(size.height);
     expect(source.y + source.height).toBeLessThanOrEqual(size.height);
     expect(yes24.x).toBeLessThan(aladin.x);
     // 구매 버튼은 별점 아래, 표지 바로 위에 있다(가로로 든 휴대폰은 책 옆에 둔다)
@@ -546,13 +555,16 @@ for (const size of [
       expect(book.y - yes24.y - yes24.height).toBeGreaterThanOrEqual(3.5);
       expect(book.y - yes24.y - yes24.height).toBeLessThanOrEqual(12);
     }
-    // 출처는 화면의 가운데에 있다
-    const note = await boxOf(page.getByRole("contentinfo").locator("p"));
-    expect(Math.abs(note.x + note.width / 2 - size.width / 2)).toBeLessThan(1);
+    // 출처는 맨 아래(휴대폰에서는 막대 바로 위), 레일을 뺀 자리의 가운데에 있다. 펼친 책과 같은 세로선이다
+    const left = size.width < 540 ? 0 : nav.width;
+    expect(Math.abs(source.x + source.width / 2 - (left + size.width) / 2)).toBeLessThan(1);
+    if (size.height > 480)
+      expect(Math.abs(source.x + source.width / 2 - book.x - book.width / 2)).toBeLessThan(1);
+    expect(source.y).toBeGreaterThanOrEqual(book.y + book.height);
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드)$/;
+        /(프로필 메뉴|연도 고르기)$|^(목록 열기|이전 연도|다음 연도|이전 책|다음 책|책 추가|기록부|내 서재|어워드|더 보기)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];
@@ -571,7 +583,7 @@ for (const size of [
     });
     expect(small).toEqual([]);
     const boxes = {
-      toolbar,
+      nav,
       rail,
       stars,
       title,
@@ -749,7 +761,7 @@ for (const [width, height] of [
 }
 
 for (const width of [280, 390, 1440]) {
-  test(`글자를 200% 로 키워도(폭 ${width}) 툴바의 이름이 잘리지 않고 연도가 목록 열기와 겹치지 않는다`, async ({
+  test(`글자를 200% 로 키워도(폭 ${width}) 내비게이션의 이름이 잘리지 않고 연도가 목록 열기와 겹치지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -1602,7 +1614,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await expect(page.getByText("2011년에 추가한 책이 없습니다").filter({ visible: true })).toBeVisible();
   expect(await yearsOf()).not.toContain(2011);
 
-  // 툴바의 책 추가도 보고 있는 연도로 열린다. 다른 화면에서는 책장에 있는 최근 연도다
+  // 책 추가 버튼도 보고 있는 연도로 열린다. 다른 화면에서는 책장에 있는 최근 연도다
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
   await pickBook(page);
   await expect(addYear(page)).toHaveText("2011년");

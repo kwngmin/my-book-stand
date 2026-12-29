@@ -26,6 +26,7 @@ export const ko = {
   "nav.stand": "기록부",
   "nav.library": "내 서재",
   "nav.awards": "어워드",
+  "nav.more": "더 보기",
 
   "year.title": "연도",
   "year.value": "{year}년",
@@ -64,6 +65,7 @@ export const ko = {
   "intro.lead": "읽은 책을 연도별로 기록하는 나의 독서기록부",
   "intro.description": `${SERVICE_NAME}는 읽은 책을 연도별로 기록하는 온라인 독서기록부입니다. 책마다 별점과 나만 보는 메모를 남길 수 있습니다`,
   "intro.sample": "예시 책 · 좌우로 밀어 보세요",
+  "intro.support": "고객센터",
   "intro.start": "로그인하고 시작하기",
   "intro.years": "연도별 독서기록부",
   "intro.yearsBody": "올해 읽은 책들이 얼마나 좋았는지 남겨 보세요.\n읽고 싶은 책도 미리 추가해 보세요.",
@@ -217,7 +219,6 @@ export const ko = {
   /** 메뉴의 항목이자 열린 창의 제목 */
   "profile.export": "내려받기",
   "profile.theme": "화면모드",
-  "profile.support": "고객센터",
   "profile.inquiry": "문의하기",
   "profile.logout": "로그아웃",
 

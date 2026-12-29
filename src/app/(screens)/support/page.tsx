@@ -11,15 +11,15 @@ import { getT } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({
-  title: (await getT())("profile.support"),
+  title: (await getT())("nav.more"),
 });
 
-/** 고객센터. 공지사항의 목록 */
+/** 더 보기. 개인정보처리방침과 공지사항의 목록 */
 export default function SupportPage() {
   return (
     <Suspense
       fallback={
-        <TitledScreen title={<T k="profile.support" />} busy>
+        <TitledScreen title={<T k="nav.more" />} busy>
           <p className="sr-only">
             <T k="common.loading" />
           </p>
@@ -69,7 +69,7 @@ async function Support() {
   const notices = await loadNotices();
   return (
     <>
-      <TitledScreen title={<T k="profile.support" />}>
+      <TitledScreen title={<T k="nav.more" />}>
         <PolicyLink />
         <Head />
         {notices.length === 0 ? (
