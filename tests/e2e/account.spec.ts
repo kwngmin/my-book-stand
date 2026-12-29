@@ -439,17 +439,19 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
       const body = page.locator("[data-menu-body]");
       await page.waitForTimeout(400);
       const seen = await body.evaluate((el) => ({
-        order: [...el.querySelectorAll("h3, section > button, hr, li")].map((part) => part.tagName).join(" "),
+        order: [...el.querySelectorAll("section button, section p, hr, li")]
+          .map((part) => part.tagName)
+          .join(" "),
         wide: el.scrollWidth > el.clientWidth,
-        cut: [...el.querySelectorAll("h3, li > *, button")].filter(
+        cut: [...el.querySelectorAll("li > *, button, section p")].filter(
           (part) => part.scrollWidth > part.clientWidth,
         ).length,
-        named: el.querySelector("section")!.getAttribute("aria-labelledby") === el.querySelector("h3")!.id,
-        // 제목, 설명, 버튼, 구분선, 아이콘의 왼쪽 끝
+        named: Boolean(el.querySelector("section")!.getAttribute("aria-label")),
+        // 버튼과 설명의 자리, 구분선, 아이콘의 왼쪽 끝
         lefts: [
           ...new Set(
-            [...el.querySelectorAll("h3, section > p:not(.sr-only), section > button, hr, li svg")].map(
-              (part) => Math.round(part.getBoundingClientRect().left),
+            [...el.querySelectorAll("section p, section button, hr, li svg")].map((part) =>
+              Math.round(part.getBoundingClientRect().left),
             ),
           ),
         ],
@@ -458,7 +460,7 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
         ),
       }));
       expect(seen.order, where).toBe(
-        width === 280 ? "H3 BUTTON HR LI LI HR LI LI HR LI" : "H3 BUTTON HR LI LI HR LI",
+        width === 280 ? "BUTTON P HR LI LI HR LI LI HR LI" : "BUTTON P HR LI LI HR LI",
       );
       expect([seen.wide, seen.cut], where).toEqual([false, 0]);
       expect(seen.named, where).toBe(true);

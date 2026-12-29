@@ -219,7 +219,7 @@ export const zhHans: Messages = {
   "theme.light": "浅色",
   "theme.save": "保存",
 
-  "export.about": "将书房和各年份的记录导出为一个 Excel 文件，包含书名、评分和笔记",
+  "export.about": "包含书房、各年份记录、评分和笔记",
   "export.button": "下载 Excel 文件",
   "export.book": "书名",
   "export.rating": "评分",
@@ -228,7 +228,7 @@ export const zhHans: Messages = {
   "export.done": "文件已生成。如果没有保存，请再按一次",
   "export.empty": "没有可下载的图书",
   "export.unnamed": "有{count}本书未能获取书名",
-  "export.withIsbn": "用 ISBN 代替书名下载",
+  "export.withIsbn": "用 ISBN 下载",
 
   "account.private": "昵称和注册日期仅自己可见",
   "account.joined": "注册日期",

@@ -27,7 +27,7 @@ test("누르면 서비스 이름과 날짜의 엑셀 파일을 받고, 다시 �
     expect(bytes.toString("utf8")).toContain('<sheet name="내 서재" sheetId="1"');
   }
   expect(asked).toBe(2); // 기록 한 번, 이름 한 번
-  await expect(dialogOf(page).getByRole("status")).toContainText("파일을 만들었습니다");
+  await expect(dialogOf(page).getByRole("status")).toContainText("만들었습니다");
 });
 
 test("이름을 묻는 동안 몇 권인지 보이고, 닫으면 요청이 멈추고 파일이 생기지 않는다", async ({ page }) => {
@@ -78,7 +78,7 @@ test("이름을 못 받은 책은 몇 권인지 알리고, 다시 시도하거�
   expect(((await again).postDataJSON() as { isbns: string[] }).isbns).toHaveLength(2);
   await expect(status).toHaveText("2권의 이름을 받지 못했습니다");
   const waiting = page.waitForEvent("download");
-  await dialogOf(page).getByRole("button", { name: "이름 대신 ISBN을 넣어 받기" }).click();
+  await dialogOf(page).getByRole("button", { name: "ISBN으로 받기" }).click();
   const content = readFileSync(await (await waiting).path(), "utf8");
   for (const isbn of lost) expect(content).toContain(`>${isbn}<`);
 });
@@ -97,25 +97,29 @@ test("책이 없으면 내려받을 책이 없다고, 연결이 끊기면 다시
   await expect(status).toHaveText("내려받을 책이 없습니다");
 });
 
-/** 프레임마다 메뉴의 위 끝과 아래 끝을 적는다 */
-const watchEdges = (page: Page) =>
+/** 프레임마다 메뉴의 위아래 끝과 항목의 자리를 적는다 */
+const watchPlaces = (page: Page) =>
   page.evaluate(() => {
-    const edges: { top: number; bottom: number }[] = [];
-    Object.assign(window, { edges });
+    const places = new Set<string>();
+    Object.assign(window, { places });
     const look = () => {
-      const box = document.querySelector("[role=dialog][data-open]")?.getBoundingClientRect();
-      if (box) edges.push({ top: box.top, bottom: box.bottom });
+      const menu = document.querySelector("[role=dialog][data-open]");
+      if (menu) {
+        const { top, bottom } = menu.getBoundingClientRect();
+        const rows = [...menu.querySelectorAll("li")].map((row) => row.getBoundingClientRect().top);
+        places.add([top, bottom, ...rows].map(Math.round).join());
+      }
       requestAnimationFrame(look);
     };
     look();
   });
-const edgesOf = (page: Page) =>
-  page.evaluate(() => (window as unknown as { edges: { top: number; bottom: number }[] }).edges);
+const placesOf = (page: Page) =>
+  page.evaluate(() => [...(window as unknown as { places: Set<string> }).places]);
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 for (const phone of [true, false])
-  test(`${phone ? "휴대폰의 시트" : "데스크톱의 메뉴"}는 상태 글이 나와도 튀지 않고 조금씩 커진다`, async ({
+  test(`${phone ? "휴대폰의 시트" : "데스크톱의 메뉴"}에서 안내는 설명이 있던 한 줄에서 글만 바뀌고, 높이와 항목의 자리는 그대로다`, async ({
     browser,
   }) => {
     const page = await browser.newPage({ ...(phone ? PHONE : {}), locale: "ko-KR" });
@@ -125,16 +129,20 @@ for (const phone of [true, false])
     });
     await open(page);
     await page.waitForTimeout(500);
-    await watchEdges(page);
+    const status = dialogOf(page).getByRole("status");
+    await expect(status).toHaveText("서재와 연도별 기록, 별점, 메모를 담습니다");
+    await expect(status).toHaveCSS("line-height", "20px");
+    expect((await status.boundingBox())!.height).toBe(20);
+    expect((await status.boundingBox())!.y).toBeGreaterThan((await button(page).boundingBox())!.y);
+    await watchPlaces(page);
     await button(page).click();
-    await expect(dialogOf(page).getByRole("status")).toContainText("파일을 만들었습니다");
-    await page.waitForTimeout(400);
-    const edges = await edgesOf(page);
-    const [still, moving] = phone ? (["bottom", "top"] as const) : (["top", "bottom"] as const);
-    expect(new Set(edges.map((edge) => Math.round(edge[still]))).size).toBe(1);
-    const steps = edges.slice(1).map((edge, i) => Math.abs(edge[moving] - edges[i]![moving]));
-    expect(Math.abs(edges.at(-1)![moving] - edges[0]![moving])).toBeGreaterThan(20);
-    expect(Math.max(...steps)).toBeLessThan(12);
+    await expect(dialogOf(page).getByRole("status")).toContainText("만들었습니다");
+    expect(await placesOf(page)).toHaveLength(1);
+    // 닫았다 열면 처음의 설명으로 돌아온다
+    await page.keyboard.press("Escape");
+    await expect(dialogOf(page)).toHaveCount(0);
+    await page.getByRole("button", { name: /프로필 메뉴$/ }).click();
+    await expect(status).toHaveText("서재와 연도별 기록, 별점, 메모를 담습니다");
     await page.close();
   });
 
@@ -157,7 +165,7 @@ test("내려받는 중에는 화면의 폭이 바뀌어 메뉴와 시트가 서�
   await page.setViewportSize({ width: 1280, height: 800 });
   await waiting;
   await expect(dialogOf(page)).toHaveCount(1);
-  await expect(dialogOf(page).getByRole("status")).toContainText("파일을 만들었습니다");
+  await expect(dialogOf(page).getByRole("status")).toContainText("만들었습니다");
   await page.keyboard.press("Escape");
   await expect(dialogOf(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /프로필 메뉴$/ })).toBeFocused();
@@ -193,7 +201,7 @@ for (const [width, height, size] of [
   });
 
 for (const phone of [true, false])
-  test(`${phone ? "휴대폰" : "데스크톱"}에서 ISBN 으로 받기를 잇달아 눌러도 밀려온 항목이 눌리지 않고, 멈춘 뒤에는 눌린다`, async ({
+  test(`${phone ? "휴대폰" : "데스크톱"}에서 ISBN 으로 받는 버튼이 나와도 항목이 밀리지 않고, 잇달아 눌러도 다른 것이 눌리지 않는다`, async ({
     browser,
   }) => {
     const page = await browser.newPage({ ...(phone ? PHONE : {}), locale: "ko-KR" });
@@ -204,19 +212,13 @@ for (const phone of [true, false])
     });
     await open(page);
     await page.waitForTimeout(500);
-    const edges = () =>
-      dialogOf(page)
-        .locator("li")
-        .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().top)));
-    const before = await edges();
+    await watchPlaces(page);
     await button(page).click();
-    const other = dialogOf(page).getByRole("button", { name: "이름 대신 ISBN을 넣어 받기" });
+    const other = dialogOf(page).getByRole("button", { name: "ISBN으로 받기" });
     await expect(other).toBeVisible();
     await page.waitForTimeout(400);
-    // 시트는 아래가 고정이라 항목이 그대로 있고, 메뉴는 모두 같은 만큼 밀린다
-    const moved = (await edges()).map((top, i) => top - before[i]!);
-    if (phone) expect(new Set(moved)).toEqual(new Set([0]));
-    else expect(Math.min(...moved)).toBeGreaterThan(70);
+    // 두 버튼은 한 줄에 나란히 서서 아래의 항목이 밀리지 않는다
+    expect(await placesOf(page)).toHaveLength(1);
     const address = page.url();
     const { x, y, width, height } = (await other.boundingBox())!;
     for (const wait of [0, 60, 120, 120, 100]) {

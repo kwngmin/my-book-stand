@@ -408,10 +408,11 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await shut();
       await profile.click();
       await check("프로필");
-      await popup.locator("section > button").click();
-      await expect(popup.locator("[data-export-status]").last()).not.toHaveText("");
+      const status = popup.locator("section p[role=status]");
+      const about = await status.innerText();
+      await popup.locator("section button").first().click();
+      await expect(status).not.toHaveText(about);
       await check("내려받기");
-      await page.waitForTimeout(600); // 막 밀려온 줄은 잠깐 눌리지 않는다
       await entry(0).click();
       await expect(page.locator("#nickname")).toBeVisible();
       await check("내 정보");

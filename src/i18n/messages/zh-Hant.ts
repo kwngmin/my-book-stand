@@ -220,7 +220,7 @@ export const zhHant: Messages = {
   "theme.light": "淺色",
   "theme.save": "儲存",
 
-  "export.about": "將書房和各年份的紀錄匯出為一個 Excel 檔案，包含書名、評分和筆記",
+  "export.about": "包含書房、各年份紀錄、評分和筆記",
   "export.button": "下載 Excel 檔案",
   "export.book": "書名",
   "export.rating": "評分",
@@ -229,7 +229,7 @@ export const zhHant: Messages = {
   "export.done": "檔案已完成。如果沒有儲存，請再按一次",
   "export.empty": "沒有可下載的書籍",
   "export.unnamed": "有{count}本書無法取得書名",
-  "export.withIsbn": "以 ISBN 代替書名下載",
+  "export.withIsbn": "以 ISBN 下載",
 
   "account.private": "暱稱和註冊日期只有自己看得到",
   "account.joined": "註冊日期",
