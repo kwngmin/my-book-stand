@@ -25,13 +25,14 @@ const slowActions = (page: Page, ms: number) =>
     await route.continue().catch(() => {});
   });
 
-/** 화면 아래의 연도 줄에서 고른다 */
-const pickYear = (page: Page, year: number) =>
-  page
+/** 위 왼쪽의 연도 메뉴에서 고른다 */
+const pickYear = async (page: Page, year: number) => {
+  await page
     .getByRole("main")
-    .getByRole("group", { name: "연도", exact: true })
-    .getByRole("button", { name: `${year}년`, exact: true })
+    .getByRole("button", { name: /연도 고르기$/ })
     .click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${year}년`) }).click();
+};
 
 for (const [name, width, height] of [
   ["바텀시트", 390, 844],
@@ -218,8 +219,8 @@ for (const [width, height] of [
     const seen: Record<string, unknown> = {};
     for (const path of [shelf, `${shelf}?view=library`, "/rank", "/support"]) {
       await page.goto(path);
-      // 휴대폰의 기록부와 어워드에서는 화면 이름 대신 연도 버튼이 보인다
-      const years = (width < 640 || height <= 480) && (path === shelf || path === "/rank");
+      // 기록부와 어워드에서는 화면 이름 대신 연도 버튼이 보인다
+      const years = path === shelf || path === "/rank";
       const text = page.locator(`main ${years ? "button" : "h1"}.bar-title:visible`);
       await expect(text).toHaveCount(1);
       await page.waitForTimeout(250);

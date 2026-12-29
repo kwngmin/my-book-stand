@@ -12,10 +12,11 @@ import {
   type FocusEvent,
 } from "react";
 import { keptLibrary, loadLibraryAhead } from "@/features/bookshelf/library-memory";
+import { useAddBooks } from "@/features/book-search/add-books";
 import { useT } from "@/i18n/client";
 import { EarlyPress } from "./EarlyPress";
 import { useFreshScreens } from "./fresh-screens";
-import { AwardIcon, HomeIcon, LibraryIcon, MenuIcon, MenuOpenIcon, MoreIcon } from "./icons";
+import { AddBookFabIcon, AwardIcon, HomeIcon, LibraryIcon, MenuIcon, MenuOpenIcon, MoreIcon } from "./icons";
 import { noteViewer } from "./my-shelf";
 import styles from "./navigation.module.css";
 import { PUSHES, RAIL, RailMotion } from "./rail-motion";
@@ -101,7 +102,7 @@ interface NavigationProps {
   viewerShelf: string | null;
 }
 
-/** 독서기록부(home) · 내 서재(library) · 어워드(rank) · 더 보기(more)를 오간다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
+/** 독서기록부(home) · 내 서재(library) · 어워드(rank) · 더 보기(more)를 오가고, 로그인했으면 책을 추가한다. 공통 틀에 있어 화면이 바뀌어도 그대로 남는다 */
 export function Navigation({ viewerShelf }: NavigationProps) {
   const t = useT();
   const router = useRouter();
@@ -180,6 +181,7 @@ export function Navigation({ viewerShelf }: NavigationProps) {
     });
   };
 
+  const addBooks = useAddBooks();
   const { open, navRef, toggle, dismiss } = useRail(`${pathname} ${here}`);
   /** 겹쳐 뜬 레일은 초점이 밖으로 나가면 닫는다. 가려진 곳에 초점이 머물지 않는다 */
   const leave = ({ currentTarget, relatedTarget }: FocusEvent) => {
@@ -221,6 +223,34 @@ export function Navigation({ viewerShelf }: NavigationProps) {
           </button>
         )}
       </EarlyPress>
+      {viewerShelf && (
+        <EarlyPress onEarlyPress={addBooks.open}>
+          {(type) => (
+            <button
+              type={type}
+              aria-label={t("add.title")}
+              aria-haspopup="dialog"
+              title={t("add.title")}
+              data-fab
+              data-press
+              className={styles.fab}
+              onClick={() => {
+                dismiss();
+                addBooks.open();
+              }}
+            >
+              <span className={styles.fabClip}>
+                <span data-part="fab-face" className={styles.fabFace}>
+                  <span aria-hidden data-part="fab-label" className={styles.fabLabel}>
+                    {t("add.title")}
+                  </span>
+                </span>
+              </span>
+              <AddBookFabIcon />
+            </button>
+          )}
+        </EarlyPress>
+      )}
       {TABS.map(({ tab, label, Icon }) => {
         const href = hrefOf(tab);
         return (

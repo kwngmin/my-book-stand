@@ -366,7 +366,7 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
       <p
         role="status"
         className={cn(
-          "pointer-events-none fixed right-4 left-[calc(var(--side-nav)+16px)] top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
+          "beside-rail pointer-events-none fixed right-4 left-[calc(var(--side-nav)+16px)] top-16 z-20 mx-auto w-fit rounded-lg bg-foreground px-4 py-2 text-center text-sm font-medium text-background transition-opacity",
           !toast && "opacity-0",
         )}
       >

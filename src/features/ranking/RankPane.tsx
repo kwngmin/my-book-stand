@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useTransition, type ReactNode } from "react";
 import { TitledYears } from "@/components/TitledYears";
 import { untuck } from "@/components/tuck-bar";
-import { YearBar } from "@/components/YearBar";
 import { YearSelect } from "@/components/YearSelect";
 import bars from "@/features/bookshelf/bookshelf.module.css";
 import { useT } from "@/i18n/client";
@@ -43,18 +42,13 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
         {children}
       </div>
       {pending && (
-        <div
-          data-years
-          data-slide="half"
-          className={cn(bars.underBar, "pointer-events-none overflow-hidden")}
-        >
+        <div data-slide="full" className={cn(bars.underBar, "pointer-events-none overflow-hidden")}>
           <p role="status" className="sr-only">
             {t("awards.loading")}
           </p>
           <RankSkeleton />
         </div>
       )}
-      <YearBar years={years} selected={selected} onSelect={select} />
     </>
   );
 }

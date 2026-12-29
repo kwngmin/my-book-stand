@@ -47,13 +47,14 @@ const watch = (page: Page) =>
 const seen = (page: Page) =>
   page.evaluate(() => (window as unknown as { seen: { early: number; shift: number } }).seen);
 
-/** 화면 아래의 연도 줄에서 고른다 */
-const pickYear = (page: Page, year: number) =>
-  page
+/** 위 왼쪽의 연도 메뉴에서 고른다 */
+const pickYear = async (page: Page, year: number) => {
+  await page
     .getByRole("main")
-    .getByRole("group", { name: "연도", exact: true })
-    .getByRole("button", { name: `${year}년`, exact: true })
+    .getByRole("button", { name: /연도 고르기$/ })
     .click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${year}년`) }).click();
+};
 
 for (const [name, mark] of [
   ["어워드", "[data-skeleton]"],

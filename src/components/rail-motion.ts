@@ -2,14 +2,16 @@
 //
 // 진행(0 접힘 ~ 1 펼침) 하나를 스프링으로 움직이고, 레일의 조각들과 옆으로 밀리는 내용을 거기에 맞춘다. transform 과 opacity 만 쓰는
 // 웹 애니메이션이라 화면을 옮기느라 바쁜 동안에도 합성 스레드에서 이어지고, 도중에 되돌리면 그 자리와 빠르기에서 이어진다.
-// 펼친 배치(data-wide)는 레일의 몇 조각만 다시 놓는다. 내용을 미는 넓은 화면에서도 책장과 목록은 접힌 배치 그대로 옮겨지기만 하고,
+// 펼친 배치(data-wide)는 레일의 몇 조각만 다시 놓는다. 내용을 미는 넓은 화면에서도 책장은 접힌 배치 그대로 옮겨지기만 하고,
 // 다 펼쳐져 멎은 뒤에(접을 때는 떠나기 전에) 한 번만 제 폭으로 놓인다. 그 전후의 그림은 같다.
+// 폭을 다 쓰는 목록(data-slide="flow")은 떠나기 전에 펼친 뒤의 폭으로 한 번 놓고(data-squeezed), 그 안의 것(data-flow)이 저마다
+// 제자리까지 옮겨 간다. 글과 표지는 두 폭에서 크기가 같아(--spare) 줄이 바뀌지 않는다.
 
 import { springAt, type PressState } from "@/features/bookshelf/cover-press";
 
 /** 내비게이션이 레일인 화면과, 그중 펼친 레일이 내용을 미는 화면. navigation.module.css 와 같은 조건 */
 export const RAIL = "(min-width: 640px), (min-width: 540px) and (max-height: 480px)";
-export const PUSHES = "(min-width: 87.5rem) and (min-height: 480.02px)";
+export const PUSHES = "(min-width: 75rem) and (min-height: 480.02px)";
 
 /**
  * 머터리얼 3 의 표준 스프링(StandardMotionTokens). Compose 의 WideNavigationRail 처럼 내용을 밀 때는 default spatial,
@@ -48,6 +50,10 @@ const placesOf = (nav: HTMLElement): Place[] =>
 /** 내용에서 옆으로 밀리는 것들. 가려진 화면의 것은 뺀다 */
 const slidesIn = (frame: HTMLElement) =>
   [...frame.querySelectorAll<HTMLElement>("[data-slide]")].filter((el) => el.getClientRects().length > 0);
+
+/** 화면에 보이는 높이에 있는지. 바로 위아래의 것까지 친다 */
+const isNear = ({ top, bottom, height }: DOMRect) =>
+  height > 0 && bottom > -200 && top < window.innerHeight + 200;
 
 export class RailMotion {
   private open = false;
@@ -90,8 +96,8 @@ export class RailMotion {
   adopt() {
     const since = this.clock?.startTime ?? null;
     if (since === null || this.shift === 0) return;
-    for (const element of slidesIn(this.frame))
-      if (!this.running.has(element)) this.run(element, this.slide(element), since);
+    for (const [element, frame] of [...this.flows(), ...this.slides()])
+      if (!this.running.has(element)) this.run(element, frame, since);
   }
 
   private get clock(): Animation | undefined {
@@ -136,12 +142,42 @@ export class RailMotion {
   private settle() {
     this.nav.toggleAttribute("data-wide", this.open);
     this.frame.toggleAttribute("data-pushed", this.open && window.matchMedia(PUSHES).matches);
+    this.frame.removeAttribute("data-squeezed");
     this.stop();
   }
 
-  private slide(element: HTMLElement): Frame {
-    const by = this.shift * (element.dataset.slide === "half" ? 0.5 : 1);
-    return (p) => ({ translate: `${(by * p).toFixed(3)}px` });
+  private slides(): [HTMLElement, Frame][] {
+    return slidesIn(this.frame).map((element) => {
+      const by = this.shift * (element.dataset.slide === "half" ? 0.5 : 1);
+      return [element, (p) => ({ translate: `${(by * p).toFixed(3)}px` })];
+    });
+  }
+
+  /** 폭을 다 쓰는 목록을 펼친 뒤의 폭으로 놓고, 보이는 것마다 두 배치에서의 자리를 잇는다. 바탕(box)은 폭도 잇는다 */
+  private flows(): [HTMLElement, Frame][] {
+    const { frame } = this;
+    frame.removeAttribute("data-squeezed");
+    const seen = slidesIn(frame)
+      .filter((list) => list.dataset.slide === "flow")
+      .flatMap((list) => [...list.querySelectorAll<HTMLElement>("[data-flow]")])
+      .filter((element) => !this.running.has(element))
+      .map((element) => ({ element, at: element.getBoundingClientRect() }))
+      .filter(({ at }) => isNear(at));
+    frame.setAttribute("data-squeezed", "");
+    // 목록의 왼쪽 끝은 두 배치에서 같다
+    return seen
+      .map(({ element, at }) => ({ element, at, to: element.getBoundingClientRect() }))
+      .map(({ element, at, to }) => {
+        const by = at.left - to.left;
+        const wide = element.dataset.flow === "box" ? at.width / to.width : 1;
+        return [
+          element,
+          (p) => ({
+            translate: `${(by * (1 - p)).toFixed(3)}px`,
+            ...(wide !== 1 && { scale: `${lerp(wide, 1, p).toFixed(4)} 1` }),
+          }),
+        ];
+      });
   }
 
   /** 두 배치를 견주어 조각마다의 움직임을 정한다. 다시 놓이는 것은 레일의 조각뿐이다. 끝나면 펼친 배치로 둔다 */
@@ -178,7 +214,17 @@ export class RailMotion {
       opacity: ramp(p, 0.3, 0.9),
       transform: `translateX(${(-8 * (1 - p)).toFixed(3)}px)`,
     }));
-    if (pushes) for (const element of slidesIn(this.frame)) moves.push([element, this.slide(element)]);
+    const [face] = parts(nav, "fab-face");
+    if (face) {
+      const by = face.offsetWidth - face.offsetHeight;
+      add("fab-face", () => (p) => ({ transform: `translateX(${(by * (p - 1)).toFixed(3)}px)` }));
+      // 판이 움직인 만큼 되돌려 글자는 제자리에서 드러난다
+      add("fab-label", () => (p) => ({
+        opacity: ramp(p, 0.3, 0.9),
+        transform: `translateX(${(by * (1 - p)).toFixed(3)}px)`,
+      }));
+    }
+    if (pushes) moves.push(...this.flows(), ...this.slides());
     return moves;
   }
 }

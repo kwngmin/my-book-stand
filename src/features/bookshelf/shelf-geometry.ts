@@ -116,9 +116,9 @@ const LARGE_CAPTION: CaptionSize = {
   starHit: 42,
   links: 44,
   bookGap: 7,
-  above: 8,
+  above: 16,
 };
-const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34, above: 16 };
+const CAPTION: CaptionSize = { ...LARGE_CAPTION, title: 26, titleLine: 34 };
 const COMPACT_CAPTION: CaptionSize = {
   title: 22,
   titleLine: 28,
@@ -132,7 +132,7 @@ const COMPACT_CAPTION: CaptionSize = {
   above: 4,
 };
 /** 낮지만 넓은 화면. 내비게이션이 왼쪽에 있어 휴대폰보다 자리가 남는다 */
-const LOW_CAPTION: CaptionSize = { ...COMPACT_CAPTION, above: 8 };
+const LOW_CAPTION: CaptionSize = { ...COMPACT_CAPTION, above: 12 };
 export const META_GAP = 2;
 /** 별점과 구매 버튼 사이(px). 누르는 자리끼리 이만큼 비워, 별을 누르려다 판매처가 열리지 않게 한다 */
 export const LINKS_GAP = 8;
@@ -171,8 +171,6 @@ export interface StageLayout {
   caption: CaptionSize;
   /** 제목이 이 폭(px)을 넘으면 두 줄이 된다. 옆 배치에서는 쓰지 않는다 */
   titleWidth: number;
-  /** 책 이름 줄들의 양옆 여백(px). 위쪽 줄과 나란히 서면 그 줄의 화면 이름과 목록 열기를 비켜난다 */
-  captionInset: number;
   /** 양옆 화살표의 가운데. 펼친 보통 책의 가운데에 맞춘다(선반에서부터 px) */
   arrow: number;
 }
@@ -186,8 +184,6 @@ const PHONE_WIDTH = 640;
 /** 보통 책이 올라서는 높이(px). 자리가 모자라면 MIN_LIFT 까지 덜 올라서서 책의 크기를 지킨다 */
 const MAX_LIFT = 56;
 const MIN_LIFT = 3;
-/** 위쪽 줄까지 올라간 책장에서는 책을 이만큼까지 줄여서라도 올라선다. 덜 올라서면 빠르게 넘길 때 책이 책 정보에 닿는다 */
-const HEAD_SCALE = 0.975;
 const MAX_SCALE = 2.3;
 const MIN_SCALE = 0.5;
 /** 보통 책의 크기(mm). 거의 모든 단행본이 이 안에 들어온다 */
@@ -208,21 +204,12 @@ const BELOW_SHELF = NOTE + 6;
 /** 제목의 가장 긴 줄(px)과 양옆 여백 */
 const MAX_TITLE_WIDTH = 672;
 const CAPTION_PADDING = 20;
-/** 위쪽 줄의 높이와, 그 줄의 화면 이름 · 목록 열기가 양 끝에서 차지하는 폭(px) */
-const HEAD_HEIGHT = 56;
-const HEAD_SIDE = 116;
 
 /**
- * width 는 레일을 뺀 화면의 폭, height 는 위쪽 줄과 아래의 연도 줄 · 출처 · 내비게이션 바를 뺀 높이.
- * underHead 면 위쪽 줄은 빼지 않는다. 가운데가 비어 있어 책 이름이 그 줄까지 올라간다. 아래의 연도 줄에 내준 높이를 여기서 되찾는다.
+ * width 는 레일을 뺀 화면의 폭, height 는 위쪽 줄과 아래의 출처 · 내비게이션 바를 뺀 높이.
  * railed 는 내비게이션이 왼쪽의 레일인지. 레일이 있으면 휴대폰의 배치를 쓰지 않는다
  */
-export function fitStage(
-  width: number,
-  height: number,
-  railed = width >= PHONE_WIDTH,
-  underHead = false,
-): StageLayout {
+export function fitStage(width: number, height: number, railed = width >= PHONE_WIDTH): StageLayout {
   const side = height < SIDE_BELOW_HEIGHT && (railed || width >= SIDE_MIN_WIDTH);
   const phone = !side && !railed;
   const short = side && height < SHORT_BELOW_HEIGHT;
@@ -236,16 +223,10 @@ export function fitStage(
     ? height - MIN_LIFT - CAPTION.above - captionHeight(CAPTION, 2) < wanted
     : height < COMPACT_BELOW_HEIGHT;
   const caption = compact ? (phone || side ? COMPACT_CAPTION : LOW_CAPTION) : phone ? CAPTION : LARGE_CAPTION;
-  // 위쪽 줄까지 올라간 책장에서는 책 이름이 앱바의 경계에 붙어 보이지 않게 더 띄운다
-  const clear = underHead ? (compact ? 12 : 16) : caption.above;
   const info = captionHeight(caption, 2);
-  const above = side ? 4 : clear + info;
+  const above = side ? 4 : caption.above + info;
   // 높이 올라서느라 책이 작아지는 화면에서는 덜 올라선다
-  const lift = Math.round(
-    side
-      ? lowLift
-      : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted * (underHead ? HEAD_SCALE : 1))),
-  );
+  const lift = Math.round(side ? lowLift : Math.min(highest, Math.max(MIN_LIFT, height - above - wanted)));
   const room = Math.max(100, height - lift - above);
   const scale = Math.max(MIN_SCALE, Math.min(widest, room / TYPICAL_HEIGHT));
   const maxWidth = width * (side ? 0.36 : phone ? 0.74 : 0.6);
@@ -265,16 +246,13 @@ export function fitStage(
       below: 0,
       captionTop,
       titleWidth: 0,
-      captionInset: 0,
       arrow: lift + middle,
     };
   }
   const top = Math.min(lift + room, Math.round(MAX_SHELF_MM * scale));
-  const shelf = Math.min(height - clear, top + info);
+  const shelf = Math.min(height - caption.above, top + info);
   // 위아래를 똑같이 비우되, 위에는 연도 줄과의 여백을 먼저 남긴다
-  const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - clear));
-  const captionTop = height - below - shelf;
-  const captionInset = underHead && captionTop < HEAD_HEIGHT ? HEAD_SIDE : CAPTION_PADDING;
+  const below = Math.max(0, Math.min(Math.round((height - shelf) / 2), height - shelf - caption.above));
   return {
     ...common,
     // 큰 판형은 절반만 올라서고 그만큼 크게 남는다
@@ -284,9 +262,8 @@ export function fitStage(
       : null,
     height: shelf,
     below,
-    captionTop,
-    captionInset,
-    titleWidth: Math.min(MAX_TITLE_WIDTH, width - 2 * captionInset),
+    captionTop: height - below - shelf,
+    titleWidth: Math.min(MAX_TITLE_WIDTH, width - 2 * CAPTION_PADDING),
     arrow: top - middle,
   };
 }

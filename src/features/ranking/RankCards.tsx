@@ -17,6 +17,7 @@ import {
   smallText,
   smallTitle,
   topCard,
+  topFace,
   topPlace,
   topText,
   topTitle,
@@ -104,10 +105,11 @@ export function TopCard({ item }: { item: RankItem }) {
   const first = item.rank === 1;
   const { titleOf, langOf } = useBookTitle();
   return (
-    <li className={topCard(first)}>
+    <li className={topCard}>
+      <span aria-hidden data-flow="box" className={topFace(first)} />
       <StandingCover book={item.book} />
       <Medal rank={item.rank} />
-      <div className={topText}>
+      <div data-flow className={topText}>
         <Place
           id={`${id}-place`}
           rank={item.rank}
@@ -141,10 +143,14 @@ export function SmallCard({ item }: { item: RankItem }) {
   const id = useId();
   const { titleOf, langOf } = useBookTitle();
   return (
-    <li className={smallCard}>
+    <li data-flow className={smallCard}>
       <div className={smallCover}>
         <span aria-hidden>
-          <FilledCover book={item.book} frame={2 / 3} sizes="(min-width: 640px) 120px, 45vw" />
+          <FilledCover
+            book={item.book}
+            frame={2 / 3}
+            sizes="(min-width: 1200px) 14vw, (min-width: 640px) 120px, 45vw"
+          />
         </span>
         {/* 밝은 표지에서도 어두운 표지에서도 읽힌다 */}
         <Place

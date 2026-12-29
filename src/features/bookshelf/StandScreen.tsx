@@ -19,7 +19,6 @@ import { GaveUp, LoadingIndicator } from "@/components/Loading";
 import { endSplash } from "@/components/entry";
 import { TitledYears } from "@/components/TitledYears";
 import { Toast } from "@/components/Toast";
-import { YearBar } from "@/components/YearBar";
 import { YearSelect } from "@/components/YearSelect";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
@@ -85,9 +84,8 @@ export function StandScreen(props: StandScreenProps) {
     width: measured.width,
     height: measured.height - PLANK,
     railed: measured.left > 0,
-    underHead: measured.top === 0,
   };
-  const stage = size && fitStage(size.width, size.height, size.railed, size.underHead);
+  const stage = size && fitStage(size.width, size.height, size.railed);
   const {
     shelf,
     years,
@@ -421,14 +419,6 @@ export function StandScreen(props: StandScreenProps) {
             </div>
           )}
         </div>
-
-        <YearBar
-          years={choices}
-          selected={selected}
-          hidden={inLibrary}
-          onSelect={(year) => void select(year)}
-          onIntent={prepare}
-        />
 
         <Activity mode={inLibrary ? "visible" : "hidden"}>
           <div className="absolute inset-0 animate-in duration-200 fade-in-0">

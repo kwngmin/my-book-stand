@@ -1,0 +1,100 @@
+/* 더 보기. 좁으면 목록과 상세가 저마다 한 화면이고, 840px 부터는 나란히 선다(Material 3 의 list-detail: 목록 360, 1200px 부터 412, 사이 24).
+   가로로 든 휴대폰은 넓어도 한 화면씩이다. 어느 쪽인지는 MorePanes.tsx 의 TWO_PANES 와 같은 조건이다 */
+.panes {
+  position: absolute;
+  inset: var(--bar) 0 var(--dock);
+}
+.list,
+.detail {
+  position: absolute;
+  inset: 0;
+}
+.pane {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.inner {
+  max-width: 42rem;
+  padding: 0 16px calc(var(--list-end) + 32px);
+}
+/* display 로 감추면 보던 자리를 잃는다 */
+@media not all and (min-width: 840px) and (min-height: 480.02px) {
+  .panes[data-view="list"] .detail,
+  .panes[data-view="detail"] .list {
+    visibility: hidden;
+  }
+}
+/* 고른 줄의 바탕은 글보다 12px 넓고, 글의 왼쪽 끝은 제목과 한 선이다 */
+.row {
+  position: relative;
+  isolation: isolate;
+}
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 4px -12px;
+  z-index: -1;
+  border-radius: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row:hover::before {
+    background: color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+}
+.wideOnly {
+  display: none;
+}
+
+@media (min-width: 840px) and (min-height: 480.02px) {
+  .panes {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(360px, 1fr);
+    gap: 24px;
+    padding-inline: 16px;
+  }
+  .list,
+  .detail {
+    position: relative;
+    inset: auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  .list .inner {
+    max-width: none;
+    padding-inline: 0;
+  }
+  /* 고른 줄의 바탕이 잘리지 않는다 */
+  .list .pane {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .detail {
+    border-left: 1px solid var(--border);
+  }
+  .detail .inner {
+    padding-inline: 24px 0;
+  }
+  .row[data-selected]::before {
+    background: var(--secondary-container);
+  }
+  .policy.policy[data-selected] {
+    border-color: var(--muted-foreground);
+    background: var(--secondary-container);
+  }
+  .narrowOnly {
+    display: none;
+  }
+  .wideOnly {
+    display: block;
+  }
+}
+@media (min-width: 1200px) and (min-height: 480.02px) {
+  .panes {
+    grid-template-columns: 412px minmax(0, 1fr);
+  }
+  /* 레일을 펴고 접어도 글의 줄이 바뀌지 않게, 펼쳤을 때의 폭으로 둔다 */
+  .detail .inner {
+    max-width: min(42rem, 100% - var(--spare));
+  }
+}

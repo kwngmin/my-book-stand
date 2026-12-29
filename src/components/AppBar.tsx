@@ -34,7 +34,13 @@ export function AppBar({
 }) {
   const t = useT();
   return (
-    <header className="relative z-[4] flex h-(--app-bar) shrink-0 items-center gap-2 bg-background pr-2 pl-[16px]">
+    <header
+      className={cn(
+        "relative z-[4] flex h-(--app-bar) shrink-0 items-center gap-2 bg-background pr-2 pl-[16px]",
+        // 넓은 화면에서는 프로필 버튼의 오른쪽 끝도 콘텐츠의 끝(16px)에 맞춘다
+        !languageOnly && "pr-[16px] phone:pr-2",
+      )}
+    >
       <Link
         href="/"
         prefetch={false}

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온다", async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/rank");
   const nav = page.getByRole("navigation", { name: "화면" });
   const more = nav.getByRole("link", { name: "더 보기" });
@@ -15,7 +16,7 @@ test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온�
   ]);
   await expect(more).toHaveAttribute("aria-current", "page");
   await notices.first().click();
-  const article = page.locator("article");
+  const article = page.locator("article").filter({ visible: true });
   await expect(article.getByRole("heading", { name: "책마다 메모를 남길 수 있습니다" })).toBeVisible();
   await expect(article).toContainText("<b>이 줄은 꾸밈 없이 그대로 보입니다</b>");
   await expect(article.getByRole("link")).toHaveAttribute("href", "https://example.com/notes");
@@ -102,4 +103,52 @@ test("공지사항 상세와 개인정보처리방침의 돌아가는 화살표�
     arrows.push(await back.locator("path").getAttribute("d"));
   }
   expect(arrows[1]).toBe(arrows[0]);
+});
+
+test("넓은 화면의 더 보기는 목록 옆에 가장 새 공지를 보이고, 고른 것이 옆에서 바뀌며 목록은 보던 자리에 남는다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/support");
+  const main = page.locator("main").filter({ visible: true });
+  const article = page.locator("article").filter({ visible: true });
+  const rows = main.locator("li a").filter({ visible: true });
+  const title = "책마다 메모를 남길 수 있습니다";
+  // 아직 고르지 않았으면 화면의 제목은 더 보기 하나다
+  await expect(article.getByRole("heading", { level: 2 })).toHaveText(title);
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("더 보기");
+  await expect(rows.first()).toHaveAttribute("aria-current", "true");
+  await expect(main.getByRole("link", { name: "더 보기" }).filter({ visible: true })).toHaveCount(0);
+  const [list, detail] = [(await rows.first().boundingBox())!, (await article.boundingBox())!];
+  expect(detail.x).toBeGreaterThanOrEqual(list.x + list.width + 24);
+  await main
+    .locator("ul")
+    .first()
+    .evaluate((el) => (el.dataset.same = "yes"));
+
+  await rows.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/support\/./);
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠다드를 엽니다");
+  await expect(rows.nth(1)).toHaveAttribute("aria-current", "page");
+  await expect(rows.first()).not.toHaveAttribute("aria-current");
+  await expect(rows.nth(1)).toBeFocused();
+  await expect(page.locator("[data-same]")).toBeVisible();
+  await main.locator('a[href="/privacy"]').filter({ visible: true }).first().click();
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("개인정보처리방침");
+  await page.goBack();
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠다드를 엽니다");
+
+  // 좁히면 고른 공지만 남고, 돌아가는 링크로 목록에 간다. 다시 넓히면 나란하다
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(rows).toHaveCount(0);
+  await expect(article).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(rows).toHaveCount(2);
+  await expect(article).toBeVisible();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await main.getByRole("link", { name: "더 보기" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/support$/);
+  await expect(rows).toHaveCount(2);
+  await expect(article).toHaveCount(0);
 });

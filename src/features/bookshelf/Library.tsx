@@ -103,7 +103,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
         aria-busy={books === null && !failed}
         className={`${styles.underBar} overflow-y-auto overscroll-contain`}
       >
-        <div data-slide="half" className="mx-auto max-w-4xl px-4 pb-8">
+        <div data-slide="flow" className="px-4 pb-8">
           {books === null && !failed && (
             <>
               <p role="status" className="sr-only">
@@ -113,7 +113,7 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </>
           )}
           {books === null && failed && (
-            <div role="alert" className="grid justify-items-center gap-3 py-24">
+            <div role="alert" data-flow className="mx-auto grid w-fit justify-items-center gap-3 py-24">
               <p>{t("library.failed")}</p>
               <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>
                 {t("common.retry")}
@@ -121,7 +121,9 @@ export function Library({ shelfId, version, total, onIntent, onOpen }: LibraryPr
             </div>
           )}
           {books?.length === 0 && (
-            <p className="py-24 text-center text-muted-foreground">{t("library.empty")}</p>
+            <p data-flow className="mx-auto w-fit py-24 text-center text-muted-foreground">
+              {t("library.empty")}
+            </p>
           )}
           {books && books.length > 0 && (
             // 정렬이 바뀌면 처음 몇 줄만 있는 새 목록으로 갈아 끼운다. 천 줄을 옮기지 않는다
@@ -152,6 +154,11 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   const { titleOf, langOf } = useBookTitle();
   const [limit, setLimit] = useState(PAGE);
   const moreRef = useRef<HTMLLIElement>(null);
+  // 부르는 쪽이 다시 그려져도 줄은 다시 그리지 않는다. 천 줄이면 프레임이 밀린다
+  const acts = useRef({ onIntent, onOpen });
+  useLayoutEffect(() => {
+    acts.current = { onIntent, onOpen };
+  }, [onIntent, onOpen]);
 
   const more = books.length > limit;
   useEffect(() => {
@@ -166,25 +173,32 @@ function LibraryList({ books, onIntent, onOpen }: LibraryListProps) {
   }, [more, limit]);
 
   return (
-    <ul aria-label={t("library.all")} className="md:grid md:grid-cols-2 md:gap-x-8">
+    <ul aria-label={t("library.all")} className={cn("takes-spare", styles.library)}>
       {books.slice(0, limit).map((book) => (
-        <li key={book.id} className={`${styles.libraryItem} border-b`}>
+        <li key={book.id} data-flow className={styles.libraryItem}>
           <button
             type="button"
             data-library-book
-            onClick={() => onOpen(book)}
-            onPointerDown={() => onIntent(book)}
-            onPointerEnter={(event) => event.pointerType === "mouse" && onIntent(book)}
-            className="flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 state-layer"
+            onClick={() => acts.current.onOpen(book)}
+            onPointerDown={() => acts.current.onIntent(book)}
+            onPointerEnter={(event) => event.pointerType === "mouse" && acts.current.onIntent(book)}
+            className={cn(
+              styles.libraryRow,
+              "flex w-full items-center gap-3 rounded-md py-2 text-left -outline-offset-2 state-layer",
+            )}
           >
             {/* 표지가 없으면 제목을 그리므로 낭독기가 두 번 읽지 않게 한다 */}
             <span aria-hidden className="shrink-0">
-              <BookThumb book={book} className="w-11" sizes="44px" />
+              <BookThumb
+                book={book}
+                className={styles.libraryCover}
+                sizes="(min-width: 640px) and (min-height: 481px) 96px, 44px"
+              />
             </span>
             <span className="min-w-0">
               <span
                 lang={langOf(book)}
-                className={cn("block truncate text-base font-medium", titleFont(titleOf(book)))}
+                className={cn(styles.libraryTitle, "text-base font-medium", titleFont(titleOf(book)))}
               >
                 <BookTitle book={book} />
               </span>
