@@ -106,6 +106,8 @@
   --bar-title: min(1.1875rem, 31px, (100vw - 60px) / 8);
   /* 책 추가 버튼과, 내비게이션 바에서 떨어뜨리는 폭 */
   --fab: 56px;
+  --fab-icon: 24px;
+  --fab-round: 16px;
   --fab-margin: 16px;
   /* 화면 맨 아래(내비게이션 바 위)의 출처 한 줄과 그 아래의 여백. 휴대폰의 합은 shelf-geometry.ts 의 NOTE 와 같다 */
   --note-line: 20px;
@@ -136,6 +138,8 @@
   --muted-foreground: #b9ad9c;
   /* 더 낮은 글(서재의 연도, 구매 링크) */
   --faint: #a09585;
+  /* 출처 표기. 바탕과 3.06:1 */
+  --signature: #6a6258;
   /* primary 를 글자나 가는 선으로 쓸 때(로고의 Book, 링크, 초점, 고른 표시) */
   --gold: #e9c46a;
   /* 초점의 테두리 */
@@ -147,8 +151,6 @@
   /* 준 별의 아주 가는 가장자리. 라이트에서만 두어 밝은 바탕에 번지지 않게 한다 */
   --star-edge: none;
   --floor: #1f1c19;
-  --deep: #0e0c0a;
-  --glow: #2b2622;
   --line: rgb(241 236 228 / 0.14);
   /* 기다리는 동안의 스켈레톤 */
   --bone: rgb(241 236 228 / 0.12);
@@ -278,6 +280,8 @@
     --foreground: #1f1c18;
     --muted-foreground: #4a453e;
     --faint: var(--muted-foreground);
+    /* 바탕과 3.09:1 */
+    --signature: #8e8b86;
 
     --primary: #5f4200;
     --primary-foreground: #ffffff;
@@ -308,8 +312,6 @@
     --floor: #ffffff;
     --raised: #ffffff;
     --popover: #ffffff;
-    --deep: #ebeae7;
-    --glow: #faf9f7;
     --muted: #efeeeb;
     --accent: #efeeeb;
     --tonal: var(--secondary-container);
@@ -396,8 +398,12 @@
 /* 내비게이션을 왼쪽 레일로 두는 화면. navigation.module.css 와 같은 조건 */
 @media (min-width: 640px), (min-width: 540px) and (max-height: 480px) {
   :root {
-    --rail: calc(96px + env(safe-area-inset-left));
+    --rail-body: 96px;
+    --rail: calc(var(--rail-body) + env(safe-area-inset-left));
     --rail-between: 4px;
+    /* 펼친 레일의 폭(글자를 크게 하면 360px 까지)과 항목의 높이 */
+    --rail-wide: calc(clamp(220px, 13.75rem, 360px) + env(safe-area-inset-left));
+    --rail-item-wide: 56px;
     --nav-bar: env(safe-area-inset-bottom);
   }
 }
@@ -407,7 +413,10 @@
     --year-bar: 48px;
     --stage-top: 0px;
     --note-pad: 8px;
-    --toast-bottom: calc(var(--dock) + var(--year-bar) + 12px);
+    /* Material 3 의 medium FAB */
+    --fab: 80px;
+    --fab-icon: 28px;
+    --fab-round: 20px;
   }
 }
 /* 가로로 든 휴대폰. 좁은 레일과 낮은 항목으로 네 항목이 다 들어간다 */
@@ -415,7 +424,7 @@
   :root {
     --bar-row: 42px;
     --icon-button: 40px;
-    --rail: calc(80px + env(safe-area-inset-left));
+    --rail-body: 80px;
     --nav-item: 56px;
     --screen-min: calc(var(--app-bar) + 250px + var(--dock));
   }
@@ -425,6 +434,7 @@
   :root {
     --rail-between: 0px;
     --nav-item: 52px;
+    --rail-item-wide: 52px;
   }
 }
 

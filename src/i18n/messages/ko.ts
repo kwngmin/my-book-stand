@@ -23,6 +23,7 @@ export const ko = {
   "language.close": "언어 닫기",
 
   "nav.label": "화면",
+  "nav.menu": "메뉴",
   "nav.stand": "기록부",
   "nav.library": "내 서재",
   "nav.awards": "어워드",

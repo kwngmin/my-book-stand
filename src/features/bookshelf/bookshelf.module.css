@@ -8,7 +8,6 @@
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 20%, var(--glow) 0%, var(--background) 60%, var(--deep) 100%);
 }
 /* 책장이 서는 자리. 아래의 연도 줄 · 출처 · 내비게이션 바를 비켜난다. 왼쪽 레일은 공통 틀이 비워 둔다.
    넓은 화면에서는 연도 줄에 내준 만큼 위쪽 줄의 빈 가운데까지 올라간다(--stage-top) */
@@ -39,6 +38,28 @@
 }
 .bar > * {
   pointer-events: auto;
+}
+/* 목록이 밑으로 지나가는 줄(내 서재 · 어워드). 스크롤에 따라 앱바 뒤로 올라가고 내려온다(components/tuck-bar.ts) */
+.bar[data-cover] {
+  right: var(--gutter, 0);
+  background: var(--background);
+  pointer-events: auto;
+}
+/* 화면 이름은 이 줄이 아니라 함께 겹쳐 선 줄에 있다 */
+.bar[data-cover="under"] {
+  z-index: 2;
+}
+:global(main[data-tucks]) .bar {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+:global(main[data-tucked]) .bar {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  :global(main[data-tucks]) .bar {
+    transition: none;
+  }
 }
 /* 연도 고르기와 서재의 제목이 겹쳐 서는 자리. 남는 폭을 다 써서 오른쪽 버튼을 끝으로 민다 */
 .head {
@@ -98,6 +119,12 @@
   scroll-padding-bottom: var(--list-end);
 }
 
+/* 위쪽 줄이 숨는 화면의 목록은 그 줄의 밑에서 시작한다. 첫 줄의 자리는 그대로다 */
+.underBar[data-tucks] {
+  top: 0;
+  padding-top: var(--bar);
+  scroll-padding-top: var(--bar);
+}
 /* 어워드의 목록은 연도 줄 위에서 끝난다 */
 .underBar[data-years] {
   --list-end: calc(var(--fab) + 2 * var(--fab-margin) - var(--note-height) - var(--year-bar));

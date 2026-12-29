@@ -20,6 +20,7 @@ export const en: Messages = {
   "language.close": "Close languages",
 
   "nav.label": "Screens",
+  "nav.menu": "Menu",
   "nav.stand": "Book Log",
   "nav.library": "My Library",
   "nav.awards": "Awards",

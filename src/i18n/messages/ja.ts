@@ -20,6 +20,7 @@ export const ja: Messages = {
   "language.close": "言語を閉じる",
 
   "nav.label": "画面",
+  "nav.menu": "メニュー",
   "nav.stand": "読書記録",
   "nav.library": "マイ書斎",
   "nav.awards": "アワード",

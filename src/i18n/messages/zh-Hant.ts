@@ -21,6 +21,7 @@ export const zhHant: Messages = {
   "language.close": "關閉語言清單",
 
   "nav.label": "頁面",
+  "nav.menu": "選單",
   "nav.stand": "讀書紀錄",
   "nav.library": "我的書房",
   "nav.awards": "排行榜",

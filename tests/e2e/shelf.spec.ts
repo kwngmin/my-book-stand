@@ -525,7 +525,7 @@ for (const size of [
     // 책 추가는 어느 화면에서나 오른쪽 아래에, 화면 가장자리와 막대에서 16px 떨어져 떠 있다
     const floor = size.width >= 540 ? Math.max(size.height, nav.y + nav.height) : nav.y;
     expect([size.width - add.x - add.width, floor - add.y - add.height]).toEqual([16, 16]);
-    expect([add.width, add.height]).toEqual([56, 56]);
+    expect([add.width, add.height]).toEqual(phone ? [56, 56] : [80, 80]);
     // 네 항목은 폭과 높이가 같고 이름이 잘리지 않는다
     const tabs = await page
       .getByRole("navigation", { name: "화면" })

@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const actAs = (page: Page, user: string) =>
   page.context().addCookies([{ name: "mbs-demo-user", value: user, url: "http://127.0.0.1:3113" }]);
 const nav = (page: Page) => page.getByRole("navigation", { name: "화면" });
+const menu = (page: Page) => nav(page).getByRole("button", { name: "메뉴", exact: true });
 const language = (page: Page) => page.getByRole("button", { name: "언어 고르기" });
 const theme = (page: Page) => page.getByRole("button", { name: "화면모드", exact: true });
 const profile = (page: Page) => page.getByRole("button", { name: /프로필 메뉴$/ });
@@ -152,15 +153,19 @@ for (const [width, height] of [
       }),
     );
     expect(reachable).toEqual([true, true, true, true, true]);
-    // 레일의 네 항목은 위아래의 가운데에 모인다
+    // 레일의 메뉴 버튼은 앱바와 한 줄에 있고, 네 항목은 그 아래에 위쪽부터 선다. 휴대폰의 막대에는 메뉴 버튼이 없다
     if (width >= 540) {
-      const [rail, first, last] = [
-        await box(nav(page)),
+      const [button, bar, first, icon] = [
+        await box(menu(page)),
+        await box(page.locator("header")),
         await box(nav(page).getByRole("link").first()),
-        await box(nav(page).getByRole("link").last()),
+        await box(nav(page).locator("a svg").first()),
       ];
-      expect(Math.abs(first.y - rail.y - (rail.y + rail.height - last.y - last.height))).toBeLessThan(1);
-    }
+      expect([button.width, button.height]).toEqual([48, 48]);
+      expect(button.y + 24).toBe(bar.y + bar.height / 2);
+      expect(button.x + 24).toBe(icon.x + 12);
+      expect(first.y - button.y - 48).toBe(40);
+    } else await expect(menu(page)).toBeHidden();
     // 고른 표시는 누르자마자 옮겨 간다
     await page.route("**/rank**", () => {});
     await nav(page).getByRole("link", { name: "내 서재" }).click();
@@ -215,3 +220,240 @@ test("내 서재에서 공지 상세까지 들어갔다 나와도 기록부로 �
   await expect(page).toHaveURL(/\/s\//);
   expect(await page.evaluate(() => (window as unknown as { paths: string[] }).paths)).toEqual([]);
 });
+
+/** 레일의 움직임이 멎을 때까지 */
+const still = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.querySelector("[data-part=sheet]")!.getAnimations().length))
+    .toBe(0);
+const wideRail = (page: Page) => expect(nav(page)).toHaveAttribute("data-wide", "");
+const narrowRail = (page: Page) => expect(nav(page)).not.toHaveAttribute("data-wide", "");
+
+for (const [width, height] of [
+  [768, 1024],
+  [844, 390],
+  [667, 375],
+] as const)
+  test(`${width}×${height} 의 레일은 내용 위에 겹쳐 펼쳐지고, 바깥 · Esc · 항목 고르기로 닫힌다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page, "demo-reader-1");
+    await open(page, "/");
+    const [logo, icon] = [page.locator("header a"), nav(page).locator("a svg").first()];
+    const [before, iconBefore] = [await box(logo), await box(icon)];
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await menu(page).click();
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+    await wideRail(page);
+    await still(page);
+    expect((await box(nav(page))).width).toBe(220);
+    expect(await box(logo)).toEqual(before);
+    // 아이콘은 옆으로 움직이지 않고 글자가 그 오른쪽에 온다
+    expect((await box(icon)).x).toBe(iconBefore.x);
+    const label = await box(nav(page).locator("[data-part=label]").first());
+    expect(label.x).toBe(iconBefore.x + 32);
+    for (const link of await nav(page).getByRole("link").all()) {
+      const { y, height: tall } = await box(link);
+      expect(y + tall).toBeLessThanOrEqual(height);
+      // 폭 전체가 눌린다
+      expect(
+        await link.evaluate((el) => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return document.elementFromPoint(x + width - 4, y + height / 2)?.closest("a") === el;
+        }),
+      ).toBe(true);
+    }
+    // 바깥을 누르면 닫히고, 가려진 것은 눌리지 않으며, 초점은 버튼에 남는다
+    await page.mouse.click(width - 40, height - 60);
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(menu(page)).toBeFocused();
+    await still(page);
+    await narrowRail(page);
+    // 키보드로 열고 Esc 로 닫는다
+    await page.keyboard.press("Enter");
+    await wideRail(page);
+    await page.keyboard.press("Tab");
+    await expect(nav(page).getByRole("link").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await still(page);
+    await narrowRail(page);
+    await expect(nav(page).getByRole("link").first()).toBeFocused();
+    // 항목을 고르면 닫히며 옮겨 간다
+    await menu(page).click();
+    await nav(page).getByRole("link", { name: "어워드" }).click();
+    await expect(page).toHaveURL(/\/rank$/);
+    await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+    await still(page);
+    await narrowRail(page);
+  });
+
+test("1440×900 의 레일은 내용을 옆으로 밀고, 화면을 옮겨도 그대로이고, 새로 열면 접혀 있다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await actAs(page, "demo-reader-1");
+  await open(page, "/");
+  const cover = page.locator('[aria-selected="true"]').first();
+  const logo = page.locator("header a");
+  await page.waitForTimeout(600);
+  const [book, at, fab] = [await box(cover), await box(logo), await box(page.locator("[data-fab]"))];
+  expect([fab.width, fab.height]).toEqual([80, 80]);
+  await menu(page).click();
+  await wideRail(page);
+  await still(page);
+  // 책은 크기 그대로 반만큼, 로고는 폭만큼 밀리고, 책 추가는 그 자리다
+  expect(await box(cover)).toEqual({ ...book, x: book.x + 62 });
+  expect(await box(logo)).toEqual({ ...at, x: at.x + 124 });
+  expect(await box(page.locator("[data-fab]"))).toEqual(fab);
+  await page.keyboard.press("Escape");
+  await page.mouse.click(900, 100);
+  await nav(page).getByRole("link", { name: "내 서재" }).click();
+  await expect(page.locator("[data-library-book]").first()).toBeVisible();
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+  await nav(page).getByRole("link", { name: "더 보기" }).click();
+  await expect(page).toHaveURL(/\/support$/);
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "true");
+  // 빠르게 여러 번 눌러도 마지막 상태로 멎는다
+  for (let i = 0; i < 5; i++) await menu(page).click({ delay: 0 });
+  await still(page);
+  await narrowRail(page);
+  expect((await box(logo)).x).toBe(at.x);
+  await menu(page).click();
+  await still(page);
+  expect(
+    await page.evaluate(() =>
+      [document.cookie, ...Object.keys(localStorage), ...Object.keys(sessionStorage)].join(),
+    ),
+  ).not.toMatch(/rail|nav|menu/i);
+  // 좁아지면 접힌다
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await menu(page).click();
+  await page.reload();
+  await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
+});
+
+test("동작 줄이기에서는 레일과 위쪽 줄이 움직임 없이 바뀐다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 768, height: 500 });
+  await actAs(page, "demo-reader-1");
+  await open(page, "/rank");
+  await menu(page).click();
+  expect(await page.evaluate(() => document.querySelector("[data-part=sheet]")!.getAnimations().length)).toBe(
+    0,
+  );
+  await wideRail(page);
+  await page.keyboard.press("Escape");
+  await narrowRail(page);
+  await expect(page.locator("main [data-bar]")).toHaveCSS("transition-property", "none");
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+  [768, 600],
+] as const)
+  test(`${width}×${height} 의 내 서재와 어워드에서 위쪽 줄은 내려가면 숨고 올라가면 나온다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await actAs(page, "demo-reader-1");
+    await open(page, "/");
+    const main = page.locator("main:visible");
+    const by = async (list: string, ...steps: number[]) => {
+      for (const step of steps) {
+        await page
+          .locator(list)
+          .evaluate((el, step) => el.scrollBy({ top: step, behavior: "instant" }), step);
+        await page.waitForTimeout(40);
+      }
+    };
+    const shown = () => expect(main).not.toHaveAttribute("data-tucked", "");
+    const hidden = () => expect(main).toHaveAttribute("data-tucked", "");
+    for (const [name, list, held] of [
+      ["내 서재", "[data-library]", "정렬하기"],
+      ["어워드", "[data-ranking]", /연도 고르기$/],
+    ] as const) {
+      await nav(page).getByRole("link", { name }).click();
+      const scroller = page.locator(list);
+      await expect(scroller.locator("li").first()).toBeVisible();
+      const inner = () => scroller.evaluate((el) => el.scrollHeight);
+      const tall = await inner();
+      await by(list, 1, 30);
+      await shown(); // 줄의 높이만큼은 늘 보인다
+      await by(list, 100, 30);
+      await hidden();
+      // 앱바 위로 비치지 않고 앱바는 그대로다
+      const bar = page.locator("main:visible [data-bar]").first();
+      await expect
+        .poll(async () => (await box(bar)).y + (await box(bar)).height)
+        .toBeLessThanOrEqual((await box(page.locator("main:visible"))).y);
+      await expect(page.locator("header")).toBeInViewport();
+      // 처음 보이는 줄의 높이가 예상과 달라 바뀌는 몇 px 뿐이다
+      expect(Math.abs((await inner()) - tall)).toBeLessThan(6);
+      await by(list, -4, 4, -4); // 떨림
+      await hidden();
+      await by(list, -20);
+      await shown();
+      await by(list, 6, -6, 6);
+      await shown();
+      // 창의 높이가 바뀌어 끌려 온 것(주소 막대)에는 움직이지 않는다
+      await by(list, 40);
+      await hidden();
+      await page.locator(list).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+      await page.setViewportSize({ width, height: height + 60 });
+      await page.waitForTimeout(100);
+      await hidden();
+      await page.setViewportSize({ width, height });
+      // 다른 화면에 다녀오면 보던 자리에서 보이는 채로 시작한다
+      const at = await scroller.evaluate((el) => el.scrollTop);
+      await nav(page).getByRole("link", { name: "더 보기" }).click();
+      await expect(page).toHaveURL(/support/);
+      await nav(page).getByRole("link", { name }).click();
+      await expect(scroller).toBeVisible();
+      await page.waitForTimeout(100);
+      expect(Math.abs((await scroller.evaluate((el) => el.scrollTop)) - at)).toBeLessThan(2);
+      await shown();
+      // 초점이 있는 동안에는 숨지 않는다
+      const button = main.getByRole("button", { name: held }).filter({ visible: true });
+      if ((await button.count()) > 0) {
+        await by(list, -200, -10);
+        await page.keyboard.press("Tab");
+        await button.focus();
+        await by(list, 60, 60);
+        await shown();
+        await button.blur();
+      }
+      await scroller.evaluate((el) => el.scrollTo({ top: 0 }));
+      await shown();
+    }
+  });
+
+for (const scheme of ["dark", "light"] as const)
+  test(`출처는 바탕과 3:1 쯤으로 옅고, 올리거나 대비를 높이면 진해진다 (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/rank");
+    const contrast = () =>
+      page.evaluate(() => {
+        const light = (color: string) => {
+          const [r, g, b] = color.match(/[\d.]+/g)!.map((n) => {
+            const c = Number(n) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+        };
+        const [a, b] = [
+          light(getComputedStyle(document.querySelector("footer p")!).color),
+          light(getComputedStyle(document.body).backgroundColor),
+        ].sort((a, b) => b - a);
+        return (a! + 0.05) / (b! + 0.05);
+      });
+    await expect(page.locator("footer p")).toBeVisible();
+    expect(await contrast()).toBeGreaterThan(3);
+    expect(await contrast()).toBeLessThan(3.2);
+    await page.emulateMedia({ colorScheme: scheme, contrast: "more" });
+    expect(await contrast()).toBeGreaterThan(12);
+  });

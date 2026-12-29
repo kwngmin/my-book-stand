@@ -17,7 +17,7 @@ import { usesDemoBooks } from "@/lib/demo";
 export default function ScreensLayout({ children }: { children: ReactNode }) {
   return (
     <Screen>
-      <div className={styles.frame}>
+      <div data-frame className={styles.frame}>
         <AddBooksProvider>
           <ScreenBarProvider>
             <Suspense fallback={<AppBar />}>

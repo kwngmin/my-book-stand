@@ -29,13 +29,13 @@ export default function RankPage({ searchParams }: PageProps<"/rank">) {
 function RankFallback() {
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy>
-      <div className={bars.bar}>
+      <div data-slide="full" className={bars.bar}>
         <TitledYears title={<T k="nav.awards" />} />
       </div>
       <p className="sr-only">
         <T k="awards.loading" />
       </p>
-      <div data-years className={cn(bars.underBar, "overflow-hidden")}>
+      <div data-years data-slide="half" className={cn(bars.underBar, "overflow-hidden")}>
         <RankSkeleton />
       </div>
       <YearBarSkeleton />
@@ -65,8 +65,14 @@ async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams"
             own={viewer === null ? null : loadOwnBooks(ranked.map(({ isbn13 }) => isbn13))}
           >
             {/* 연도를 바꾸면 맨 위부터 보여 준다 */}
-            <KeptScroll key={year} data-ranking data-years className={cn(bars.underBar, "overflow-y-auto")}>
-              <div className={cn(board, "animate-in duration-200 fade-in-0")}>
+            <KeptScroll
+              key={year}
+              tucks
+              data-ranking
+              data-years
+              className={cn(bars.underBar, "overflow-y-auto")}
+            >
+              <div data-slide="half" className={cn(board, "animate-in duration-200 fade-in-0")}>
                 {items.length === 0 ? (
                   <p className="py-24 text-center text-muted-foreground">
                     <T k="awards.empty" year={year} />

@@ -10,6 +10,7 @@ const BASE = process.env.BASE ?? "http://127.0.0.1:3112";
 const THROTTLE = Number(process.env.THROTTLE ?? 4);
 const DEVICES = {
   휴대폰: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+  태블릿: { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2 },
   데스크톱: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   "세로 모니터": { viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 },
   "데스크톱 2x": { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
@@ -342,6 +343,38 @@ const SCENARIOS = {
       await page.keyboard.press("ArrowRight");
       await wait(page, 700);
     }
+  },
+  "레일 펼치고 접기": async (page) => {
+    const menu = page.getByRole("button", { name: "메뉴", exact: true });
+    // 휴대폰과 옛 빌드에는 없다
+    if ((await menu.count()) === 0) return;
+    for (let i = 0; i < 6; i++) {
+      await menu.click();
+      await wait(page, 700);
+    }
+    // 도중에 되돌리기
+    for (const gap of [90, 60, 140, 40, 90, 700]) {
+      await menu.click();
+      await wait(page, gap);
+    }
+  },
+  "내 서재 · 어워드 스크롤": async (page, touch) => {
+    const { width, height } = page.viewportSize();
+    for (const name of ["내 서재", /어워드/]) {
+      await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name }).click();
+      await wait(page, 900);
+      // 위쪽 줄이 숨고 나오는 것이 여러 번 섞이게 오르내린다
+      for (const yDistance of [-500, 200, -400, 300, -200, 900])
+        await page.cdp.send("Input.synthesizeScrollGesture", {
+          x: width / 2,
+          y: yDistance < 0 ? height * 0.8 : height * 0.3,
+          yDistance: Math.max(-height * 0.6, Math.min(height * 0.5, yDistance)),
+          speed: 1200,
+          gestureSourceType: touch ? "touch" : "mouse",
+        });
+    }
+    await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name: "기록부" }).click();
+    await wait(page, 900);
   },
   "내 서재 열고 닫기": async (page) => {
     const library = page.getByRole("link", { name: "내 서재" });

@@ -31,7 +31,13 @@ export function YearBar({ years, selected, hidden, onSelect, onIntent }: YearBar
   };
   return (
     <div className={bars.yearBar} data-hidden={hidden ? "" : undefined}>
-      <div role="group" aria-label={t("year.title")} data-year-bar className={connectedGroup}>
+      <div
+        data-slide="half"
+        role="group"
+        aria-label={t("year.title")}
+        data-year-bar
+        className={connectedGroup}
+      >
         <EarlyPress opensNothing onEarlyPress={selectEarly}>
           {(type) =>
             years.map((year, i) => (
@@ -66,7 +72,7 @@ export function YearBar({ years, selected, hidden, onSelect, onIntent }: YearBar
 
 /** 연도를 아직 모를 때. 늘 나오는 해의 수(올해부터 2024년까지)만큼 세워 둔다 */
 export const YearBarSkeleton = () => (
-  <div className={bars.yearBar}>
+  <div data-slide="half" className={bars.yearBar}>
     <SkeletonGroup className={connectedGroup}>
       {[0, 1, 2].map((i) => (
         <Pulse key={i} index={i}>

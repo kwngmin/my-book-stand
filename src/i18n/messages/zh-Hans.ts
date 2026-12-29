@@ -20,6 +20,7 @@ export const zhHans: Messages = {
   "language.close": "关闭语言列表",
 
   "nav.label": "页面",
+  "nav.menu": "菜单",
   "nav.stand": "读书记录",
   "nav.library": "我的书房",
   "nav.awards": "榜单",

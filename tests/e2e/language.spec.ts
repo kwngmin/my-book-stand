@@ -507,7 +507,7 @@ test("내비게이션의 이름은 다섯 언어 모두 어느 폭에서나 한 
         expect(boxes, `${lang} ${path} ${width}`).toEqual((places[width] ??= boxes));
         const labels = await tabs.evaluateAll((els) =>
           els.map((el) => {
-            const label = el.lastElementChild!;
+            const label = el.querySelector("[data-part=label]")!;
             const range = document.createRange();
             range.selectNodeContents(label);
             const [box, text] = [el.getBoundingClientRect(), range.getBoundingClientRect()];

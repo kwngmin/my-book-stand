@@ -21,10 +21,14 @@ export function TitledScreen({
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden" aria-busy={busy}>
       <div className={bars.bar}>
-        <Title className={cn(barTitle, "flex-1")}>{title}</Title>
+        <Title data-slide="full" className={cn(barTitle, "flex-1")}>
+          {title}
+        </Title>
       </div>
       <KeptScroll className={cn(bars.underBar, "overflow-y-auto overscroll-contain")}>
-        <div className="mx-auto max-w-2xl px-4 pb-8">{children}</div>
+        <div data-slide="half" className="mx-auto max-w-2xl px-4 pb-8">
+          {children}
+        </div>
       </KeptScroll>
     </main>
   );
