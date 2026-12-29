@@ -94,40 +94,42 @@ export function Book({
         } as CSSProperties
       }
     >
-      <div className={styles.spine} data-face="spine">
-        {faces?.spine}
-        {!faces && !spineUrl && book.status !== "pending" && (
-          <span
-            className={styles.spineText}
-            style={spineTextStyle(`${height}px`, title, thickness >= 22 ? book.author : "")}
-          >
-            <span lang={langOf(book)} className={cn(styles.spineTitle, titleFont(title))}>
-              {title}
-            </span>
-            {thickness >= 22 && (
-              <span lang="ko" className={styles.spineAuthor}>
-                {book.author}
+      <div className={styles.body} data-body>
+        <div className={styles.spine} data-face="spine">
+          {faces?.spine}
+          {!faces && !spineUrl && book.status !== "pending" && (
+            <span
+              className={styles.spineText}
+              style={spineTextStyle(`${height}px`, title, thickness >= 22 ? book.author : "")}
+            >
+              <span lang={langOf(book)} className={cn(styles.spineTitle, titleFont(title))}>
+                {title}
               </span>
-            )}
-          </span>
-        )}
-        {!faces && spineUrl && (
-          <BookImage src={spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />
-        )}
-      </div>
-      <div className={styles.cover} data-face="cover">
-        {faces?.cover}
-        {!faces &&
-          !coverUrl &&
-          (book.status === "pending" ? <PendingCover>{written}</PendingCover> : written)}
-        {!faces && coverUrl && (
-          <BookImage
-            src={coverUrl}
-            hidden={!selected}
-            className="object-cover"
-            onFail={() => setCoverFailed(true)}
-          />
-        )}
+              {thickness >= 22 && (
+                <span lang="ko" className={styles.spineAuthor}>
+                  {book.author}
+                </span>
+              )}
+            </span>
+          )}
+          {!faces && spineUrl && (
+            <BookImage src={spineUrl} className="object-fill" onFail={() => setSpineFailed(true)} />
+          )}
+        </div>
+        <div className={styles.cover} data-face="cover">
+          {faces?.cover}
+          {!faces &&
+            !coverUrl &&
+            (book.status === "pending" ? <PendingCover>{written}</PendingCover> : written)}
+          {!faces && coverUrl && (
+            <BookImage
+              src={coverUrl}
+              hidden={!selected}
+              className="object-cover"
+              onFail={() => setCoverFailed(true)}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
