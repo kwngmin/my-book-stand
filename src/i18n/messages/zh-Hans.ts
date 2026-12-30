@@ -195,6 +195,7 @@ export const zhHans: Messages = {
 
   "support.notices": "公告",
   "support.empty": "暂无公告",
+  "support.choose": "请选择公告或隐私政策。",
   "support.missing": "找不到这条公告",
 
   "privacy.title": "隐私政策",

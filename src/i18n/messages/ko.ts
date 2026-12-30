@@ -200,6 +200,7 @@ export const ko = {
 
   "support.notices": "공지사항",
   "support.empty": "아직 공지사항이 없습니다",
+  "support.choose": "공지사항이나 개인정보처리방침을 선택해 주세요.",
   "support.missing": "찾을 수 없는 공지입니다",
 
   "privacy.title": "개인정보처리방침",
