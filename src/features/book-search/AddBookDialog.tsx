@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
+import { useCallback, useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { CheckIcon, ClearIcon, SearchIcon } from "@/components/icons";
 import { Bone, BoneLine, LoadingIndicator, Pulse, SkeletonGroup } from "@/components/Loading";
 import {
   followVisibleArea,
+  isPhone,
   phoneFullScreen,
   phoneStill,
   phoneSurface,
@@ -76,7 +77,13 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
   const [picked, setPicked] = useState<BookSearchItem[]>([]);
   const [message, setMessage] = useState("");
   const [adding, startAdd] = useTransition();
+  const phone = usePhone();
   const queryRef = useRef<HTMLInputElement>(null);
+  /** 창이 생기는 순간 초점을 준다. 휴대폰은 autoFocus 가 하고, 태블릿은 화면이 밀리지 않게 여기서 준다 */
+  const attachQuery = useCallback((field: HTMLInputElement | null) => {
+    queryRef.current = field;
+    if (field && !isPhone()) field.focus({ preventScroll: true });
+  }, []);
   const resultsRef = useRef<HTMLDivElement>(null);
   const originsRef = useRef<HTMLDivElement>(null);
   const { origin, shown, searching, search, changeOrigin } = useBookSearch({
@@ -168,14 +175,14 @@ function AddBookForm({ year: initialYear, counts, demo, onAdded, onOpenChange }:
           <SearchIcon />
         </button>
         <input
-          ref={queryRef}
+          ref={attachQuery}
           type="search"
           name="query"
           aria-label={t("add.query")}
           placeholder={t("add.query")}
           required
           maxLength={100}
-          autoFocus
+          autoFocus={phone}
           enterKeyHint="search"
           className="peer h-full min-w-0 flex-1 appearance-none bg-transparent px-[4px] text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />

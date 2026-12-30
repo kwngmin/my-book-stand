@@ -131,3 +131,121 @@ test("고르는 창(화면모드 · 어워드의 책)은 정가운데 그대로�
   await page.locator("[data-rank-book]").first().click();
   await centered(page.getByRole("dialog"));
 });
+
+// 아이패드의 사파리는 자판이 떠 있으면 overflow: hidden 인 페이지도 밀 수 있게 풀고, 입력칸이 초점을 받으면 스스로 민다.
+// 크롬은 그러지 않으므로, 끌기는 페이지를 일부러 길게 만들어 보고 초점은 밀지 말라는 옵션으로 들어가는지 본다
+test.describe("손가락으로 쓰는 태블릿", () => {
+  test.use({ viewport: { width: 1133, height: 656 }, hasTouch: true, isMobile: true });
+  const FIELD = { "내 정보": /닉네임/, 문의하기: /내용/, "책 추가": /제목/, 메모: /메모/ };
+
+  for (const name of [...NAMES, "메모"] as const)
+    test(`${name} 창을 끌거나 입력칸에 초점이 가도 화면이 밀리지 않고, 창 안은 구른다`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const landed: boolean[] = [];
+        Object.assign(window, { landed });
+        let still = false;
+        // 사파리처럼 초점의 소식을 다 알린 뒤에 옵션을 적는다
+        const focus = HTMLElement.prototype.focus;
+        HTMLElement.prototype.focus = function (options) {
+          focus.call(this, options);
+          if (this.matches("input, textarea")) still = options?.preventScroll === true;
+        };
+        document.addEventListener(
+          "focus",
+          ({ target }) => {
+            if (!(target instanceof Element && target.matches("input, textarea"))) return;
+            still = false;
+            requestAnimationFrame(() => landed.push(still));
+          },
+          true,
+        );
+      });
+      await start(page, 1133, 656);
+      let dialog: Locator;
+      if (name === "메모") {
+        await page.goto("/login");
+        await page.getByRole("button", { name: /시작하기/ }).click();
+        await page.waitForURL(/\/s\//);
+        await page.waitForTimeout(1200);
+        await page.locator("[role=option][aria-selected=true] [data-face=cover]").tap();
+        dialog = page.getByRole("dialog", { name });
+        await expect(dialog.locator("[data-turned]")).toHaveCount(1);
+        await page.waitForTimeout(800);
+      } else dialog = await openDialog(page, name);
+      await expect(dialog).not.toHaveAttribute("data-arriving"); // 문의하기의 내용이 다 나타났다
+      const field = dialog.getByRole(name === "책 추가" ? "searchbox" : "textbox", { name: FIELD[name] });
+
+      // 칸을 누르고, 다른 데로 갔다가 자판의 ⌃⌄ 처럼 브라우저가 옮겨 온 초점도 밀지 않는다
+      await dialog.evaluate((el) => {
+        (document.activeElement as HTMLElement).blur();
+        el.focus();
+      });
+      await field.tap();
+      await expect(field).toBeFocused();
+      if (name !== "메모") {
+        await page.keyboard.press("Shift+Tab");
+        await expect(field).not.toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(field).toBeFocused();
+      }
+      await page.waitForTimeout(50);
+      const landed = await page.evaluate(() => (window as unknown as { landed: boolean[] }).landed);
+      // 창이 열리며, 눌러서, 옮겨 와서
+      expect(landed).toEqual(Array(name === "메모" ? 2 : 3).fill(true));
+      await field.pressSequentially("가나");
+      await expect(field).toHaveValue(/가나/);
+
+      if (name === "책 추가") await search(dialog);
+      await page.addStyleTag({
+        content: "html, body { overflow: visible !important; height: auto !important; min-height: 1400px }",
+      });
+      const session = await page.context().newCDPSession(page);
+      const drag = async (x: number, y: number, by: number) => {
+        const at = (y: number) => [{ x, y }];
+        await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(y) });
+        for (let i = 1; i <= 8; i++) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: at(y + (by * i) / 8),
+          });
+          await page.waitForTimeout(16);
+        }
+        await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await page.waitForTimeout(150);
+      };
+      const scrolled = () => page.evaluate(() => window.scrollY);
+      const seen = (await (name === "메모" ? dialog.locator("[data-turned]") : dialog).boundingBox())!;
+      const input = (await field.boundingBox())!;
+      const places = {
+        막: [40, 400],
+        "창의 제목": [seen.x + 30, seen.y + 24],
+        입력칸: [input.x + 60, input.y + 20],
+        "창의 아래": [seen.x + 60, seen.y + seen.height - 12],
+      };
+      for (const [place, [x, y]] of Object.entries(places) as [string, [number, number]][])
+        for (const by of [-200, 200]) {
+          await drag(x, y, by);
+          expect(await scrolled(), `${place} ${by}`).toBe(0);
+        }
+
+      // 긴 것은 창 안에서 구르고, 끝에 닿은 뒤 더 끌어도 화면으로 번지지 않는다
+      let inner = field;
+      if (name === "책 추가") {
+        await page.addStyleTag({ content: "[role=dialog] li { padding-block: 60px }" });
+        inner = dialog.getByRole("list", { name: "검색 결과" }).locator("..");
+      } else if (name === "내 정보") {
+        await page.addStyleTag({ content: "[role=dialog] dl { padding-bottom: 600px }" });
+        inner = dialog;
+      } else await field.fill("줄\n".repeat(80));
+      await inner.evaluate((el) => (el.scrollTop = 0));
+      const area = (await inner.boundingBox())!;
+      const top = () => inner.evaluate((el) => [el.scrollTop, el.scrollHeight - el.clientHeight]);
+      await drag(area.x + 40, area.y + 170, -150);
+      expect((await top())[0]).toBeGreaterThan(50);
+      await inner.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await drag(area.x + 40, area.y + 170, -150);
+      const [now, end] = await top();
+      expect(Math.abs(now! - end!)).toBeLessThanOrEqual(1);
+      expect(await scrolled()).toBe(0);
+    });
+});

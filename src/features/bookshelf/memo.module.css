@@ -97,7 +97,7 @@
 /* 자판이 올라온 동안 끌어도 화면이 밀리지 않게 한다. 까닭은 components/phone-dialog.ts 의 phoneStill 에 있다.
    메모는 짧아도 1px 은 구르게 해서 끌기를 받고, 뒤집히는 동안과 막은 세로로 끄는 것을 맡지 않는다.
    뒤집힘이 끝날 때 짜임이 바뀌지 않게 처음부터 붙여 둔다. 확대한 동안에는 화면을 옮겨 볼 수 있게 푼다 */
-@media (pointer: coarse) and ((width < 640px) or (max-height: 480px)) {
+@media (pointer: coarse) {
   .popup:not([data-zoomed]) {
     touch-action: pan-x pinch-zoom;
   }

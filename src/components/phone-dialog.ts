@@ -42,19 +42,29 @@ export const phoneSurface = "phone:bg-popover";
  * 자판이 올라온 동안 창을 끌어도 화면이 밀리지 않게 한다. iOS Safari 는 자판이 보이는 영역만 줄이면 body 가
  * overflow: hidden 이어도 그만큼 페이지를 밀 수 있게 풀고(WebKit 버그 240860 · 332417), 자리를 따라가는 창은 한 박자 늦어 흔들린다.
  * 그래서 스크롤할 것이 없는 자리에서는 세로로 끄는 것을 브라우저가 맡지 않게 한다. 가로 스크롤과 확대는 그대로 되고,
- * 확대한 동안(data-zoomed)에는 화면을 옮겨 볼 수 있게 푼다
+ * 확대한 동안(data-zoomed)에는 화면을 옮겨 볼 수 있게 푼다. 태블릿(wide 이고 손가락으로 쓰는 기기)도 같다.
+ * 초점을 받을 때 저절로 밀리는 것은 focusInPlace 가 막는다
  */
 export const phoneStill = {
-  overlay: "phone:not-[:has(~[data-zoomed])]:[touch-action:pan-x_pinch-zoom]",
+  overlay: [
+    "phone:not-[:has(~[data-zoomed])]:[touch-action:pan-x_pinch-zoom]",
+    "wide:pointer-coarse:not-[:has(~[data-zoomed])]:[touch-action:pan-x_pinch-zoom]",
+  ],
   /**
    * 투명도 0 에서 나타나면 그사이 초점을 받은 입력칸 때문에, 자판을 한 번 내릴 때까지 창 안의 목록이 구르지 않고 페이지가 밀린다
    * (iOS 27.2 에서 0 · 0.01 은 그렇고 0.1 부터는 괜찮았다)
    */
-  popup: "phone:not-data-zoomed:[touch-action:pan-x_pinch-zoom] phone:data-open:fade-in-20",
+  popup: [
+    "phone:not-data-zoomed:[touch-action:pan-x_pinch-zoom] phone:data-open:fade-in-20",
+    "wide:pointer-coarse:not-data-zoomed:[touch-action:pan-x_pinch-zoom] wide:pointer-coarse:data-open:fade-in-20",
+  ],
   /** 창 안에서 구르는 목록. 내용이 짧아도 1px 은 구르게 해서, 끌면 페이지가 아니라 목록이 받아 제자리에 머문다 */
   list: [
     "phone:relative phone:after:pointer-events-none phone:after:absolute phone:after:top-0 phone:after:left-0",
     "phone:after:h-[calc(100%+1px)] phone:after:w-px phone:in-data-zoomed:after:hidden",
+    "wide:pointer-coarse:relative wide:pointer-coarse:after:pointer-events-none wide:pointer-coarse:after:absolute",
+    "wide:pointer-coarse:after:top-0 wide:pointer-coarse:after:left-0 wide:pointer-coarse:after:h-[calc(100%+1px)]",
+    "wide:pointer-coarse:after:w-px wide:pointer-coarse:in-data-zoomed:after:hidden",
   ],
   /**
    * 창이 통째로 구르는 창(문의하기 · 내 정보)에서 popup 대신 쓴다. 세로로 끄는 것을 막으면 내용이 길 때 버튼까지 구르지 못하므로,
@@ -66,6 +76,9 @@ export const phoneStill = {
     "phone:pointer-coarse:after:pointer-events-none phone:pointer-coarse:after:absolute phone:pointer-coarse:after:top-0",
     "phone:pointer-coarse:after:left-0 phone:pointer-coarse:after:h-[calc(100%+1px)] phone:pointer-coarse:after:w-px",
     "phone:data-zoomed:after:hidden",
+    "wide:pointer-coarse:overscroll-none wide:pointer-coarse:after:pointer-events-none wide:pointer-coarse:after:absolute",
+    "wide:pointer-coarse:after:top-0 wide:pointer-coarse:after:left-0 wide:pointer-coarse:after:h-[calc(100%+1px)]",
+    "wide:pointer-coarse:after:w-px wide:pointer-coarse:data-zoomed:after:hidden",
   ],
 };
 
@@ -99,6 +112,45 @@ export const wideTop = [
 /** 자판이 줄이는 높이는 이보다 크다(px). 주소창이 접히고 펴지는 것과 가른다 */
 const KEYBOARD_MIN = 100;
 
+/**
+ * 태블릿에서 입력칸이 초점을 받을 때 화면이 밀리지 않게 한다. iPad Safari 는 칸이나 커서가 자판에서 50pt 안쪽이거나 그 아래면
+ * 칸이 가운데에 오게 화면을 민다(WebKit 의 WKWebView _zoomToFocusRect). preventScroll 로 준 초점에서만 밀지 않으므로,
+ * 누르거나 자판의 ⌃⌄ 로 옮기는 초점도 그렇게 준다. 글자를 칠 때는 고정된(fixed) 창 안이라 밀지 않는다.
+ * 휴대폰은 창이 보이는 자리에 맞춰 서므로 그대로 둔다
+ */
+function focusInPlace(popup: HTMLElement) {
+  const off = () =>
+    isPhone() || !window.matchMedia("(pointer: coarse)").matches || popup.hasAttribute("data-zoomed");
+  const fieldAt = ({ target }: Event) =>
+    target instanceof Element ? target.closest<HTMLElement>("input, textarea") : null;
+  const take = (event: Event, field: HTMLElement | null | undefined) => {
+    if (off() || !field || field === document.activeElement) return;
+    event.preventDefault();
+    field.focus({ preventScroll: true });
+  };
+  const onPress = (event: Event) => take(event, fieldAt(event));
+  // 이름표를 눌러도 그 칸이 초점을 받는다
+  const onClick = (event: Event) =>
+    take(event, event.target instanceof Element ? event.target.closest("label")?.control : null);
+  // 자판의 ⌃⌄ 로 옮겨 오거나 창(Base UI)이 열리며 준 초점. 이미 초점이 있는 칸에 다시 주면 옵션만 바뀐다.
+  // iOS 27 은 이 소식을 알린 뒤에 처음의 옵션을 적는다. 자판이 떠 있으면 여기서 준 것이 남고, 아니면 덮이므로 끝난 뒤에 또 준다
+  const onFocus = (event: Event) => {
+    const field = fieldAt(event);
+    if (off() || !field) return;
+    const again = () => field === document.activeElement && field.focus({ preventScroll: true });
+    again();
+    queueMicrotask(again);
+  };
+  popup.addEventListener("mousedown", onPress);
+  popup.addEventListener("click", onClick);
+  popup.addEventListener("focus", onFocus, true);
+  return () => {
+    popup.removeEventListener("mousedown", onPress);
+    popup.removeEventListener("click", onClick);
+    popup.removeEventListener("focus", onFocus, true);
+  };
+}
+
 /** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다. onFit 은 잴 때마다 자판이 있는지와 함께 불린다 */
 export function followVisibleArea(
   popup: HTMLDivElement | null,
@@ -119,9 +171,11 @@ export function followVisibleArea(
     onFit?.(keyboard, view);
   };
   fit();
+  const letGo = focusInPlace(popup);
   view.addEventListener("resize", fit);
   view.addEventListener("scroll", fit);
   return () => {
+    letGo();
     view.removeEventListener("resize", fit);
     view.removeEventListener("scroll", fit);
   };
