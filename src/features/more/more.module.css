@@ -1,5 +1,5 @@
 /* 더 보기. 좁으면 목록과 상세가 저마다 한 화면이고, 840px 부터는 나란히 선다(Material 3 의 list-detail: 목록 360, 1200px 부터 412, 사이 24).
-   가로로 든 휴대폰은 넓어도 한 화면씩이다. 어느 쪽인지는 MorePanes.tsx 의 TWO_PANES 와 같은 조건이다 */
+   가로로 든 휴대폰은 넓어도 한 화면씩이다. */
 .panes {
   position: absolute;
   inset: var(--bar) 0 var(--nav-bar);
@@ -32,6 +32,28 @@
     visibility: hidden;
     opacity: 0;
   }
+}
+/* 더 보기 안에서 옮기면(MorePanes.tsx 의 useFade) 앞의 것은 곧바로 비우고 새것만 제자리에서 나타난다. 시간과 곡선은 connected-button.ts 와 같다.
+   한 프레임만큼 지난 데서 시작해 첫 프레임이 비지 않는다 */
+@media (prefers-reduced-motion: no-preference) {
+  .panes[data-fade] .detail :is(.inner, .unchosen),
+  .panes[data-fade][data-view="list"] .list .inner {
+    animation: appear 200ms cubic-bezier(0.2, 0.8, 0.2, 1) -17ms;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.unchosen {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  padding: 24px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
 }
 /* 고른 줄의 바탕은 글보다 12px 넓고, 글의 왼쪽 끝은 제목과 한 선이다 */
 .row {
@@ -71,6 +93,8 @@
   .list .inner {
     max-width: none;
     padding-inline: 0;
+    /* 늘 보이는 목록은 다시 나타나지 않는다. 이름은 두어야 좁아질 때 새로 시작하지 않는다 */
+    animation-duration: 0s !important;
   }
   /* 고른 줄의 바탕이 잘리지 않는다 */
   .list .pane {

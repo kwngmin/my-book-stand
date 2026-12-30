@@ -105,7 +105,7 @@ test("공지사항 상세와 개인정보처리방침의 돌아가는 화살표�
   expect(arrows[1]).toBe(arrows[0]);
 });
 
-test("넓은 화면의 더 보기는 목록 옆에 가장 새 공지를 보이고, 고른 것이 옆에서 바뀌며 목록은 보던 자리에 남는다", async ({
+test("넓은 화면의 더 보기는 고르기 전에 옆을 비워 두고, 고른 것이 옆에서 바뀌며 목록은 보던 자리에 남는다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -113,13 +113,15 @@ test("넓은 화면의 더 보기는 목록 옆에 가장 새 공지를 보이�
   const main = page.locator("main").filter({ visible: true });
   const article = page.locator("article").filter({ visible: true });
   const rows = main.locator("li a").filter({ visible: true });
-  const title = "책마다 메모를 남길 수 있습니다";
-  // 아직 고르지 않았으면 화면의 제목은 더 보기 하나다
-  await expect(article.getByRole("heading", { level: 2 })).toHaveText(title);
+  const guide = main.getByText("공지사항이나 개인정보처리방침을 선택해 주세요.");
+  // 아직 고르지 않았으면 안내뿐이고 고른 표시가 없다
+  await expect(guide).toBeVisible();
+  await expect(article).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("더 보기");
-  await expect(rows.first()).toHaveAttribute("aria-current", "true");
+  await expect(rows).toHaveCount(2);
+  await expect(main.locator("[aria-current], [data-selected]")).toHaveCount(0);
   await expect(main.getByRole("link", { name: "더 보기" }).filter({ visible: true })).toHaveCount(0);
-  const [list, detail] = [(await rows.first().boundingBox())!, (await article.boundingBox())!];
+  const [list, detail] = [(await rows.first().boundingBox())!, (await guide.boundingBox())!];
   expect(detail.x).toBeGreaterThanOrEqual(list.x + list.width + 24);
   await main
     .locator("ul")
@@ -130,6 +132,7 @@ test("넓은 화면의 더 보기는 목록 옆에 가장 새 공지를 보이�
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/support\/./);
   await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠다드를 엽니다");
+  await expect(guide).toBeHidden();
   await expect(rows.nth(1)).toHaveAttribute("aria-current", "page");
   await expect(rows.first()).not.toHaveAttribute("aria-current");
   await expect(rows.nth(1)).toBeFocused();

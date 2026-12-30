@@ -41,10 +41,9 @@ const Head = () => (
 );
 
 /** 공지사항 묶음의 위. 목록의 폭을 다 쓰는 외곽선 버튼이다 */
-const PolicyLink = ({ shownFirst = false }: { shownFirst?: boolean }) => (
+const PolicyLink = () => (
   <PaneLink
     href="/privacy"
-    shownFirst={shownFirst}
     className={cn(
       buttonVariants({ variant: "outline", size: "dialog" }),
       styles.policy,
@@ -81,7 +80,7 @@ async function Choices() {
   const notices = await loadNotices();
   return (
     <>
-      <PolicyLink shownFirst={notices.length === 0} />
+      <PolicyLink />
       <Head />
       {notices.length === 0 ? (
         <p className="py-20 text-center text-muted-foreground">
@@ -94,7 +93,6 @@ async function Choices() {
             <li key={id} className="border-b">
               <PaneLink
                 href={`/support/${id}`}
-                shownFirst={i === 0}
                 // 앞의 몇 개는 본문까지 미리 받는다. 나머지는 틀만 받는다
                 prefetch={i < 5 || "auto"}
                 className={cn(styles.row, "grid gap-1 rounded-md py-3.5 -outline-offset-2")}

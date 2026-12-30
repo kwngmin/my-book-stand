@@ -197,6 +197,7 @@ export const ja: Messages = {
 
   "support.notices": "お知らせ",
   "support.empty": "まだお知らせはありません",
+  "support.choose": "お知らせかプライバシーポリシーを選んでください。",
   "support.missing": "お知らせが見つかりません",
 
   "privacy.title": "プライバシーポリシー",

@@ -196,6 +196,7 @@ export const zhHant: Messages = {
 
   "support.notices": "公告",
   "support.empty": "目前沒有公告",
+  "support.choose": "請選擇公告或隱私權政策。",
   "support.missing": "找不到這則公告",
 
   "privacy.title": "隱私權政策",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { BackIcon } from "@/components/icons";
 import { KeptScroll } from "@/components/KeptScroll";
 import { barTitle } from "@/features/bookshelf/bar-button";
@@ -12,25 +12,45 @@ import { cn } from "@/lib/utils";
 import styles from "./more.module.css";
 
 const ROOT = "/support";
-/** more.module.css 와 같은 조건 */
-const TWO_PANES = "(min-width: 840px) and (min-height: 480.02px)";
 
-const watchPanes = (notify: () => void) => {
-  const query = window.matchMedia(TWO_PANES);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
-const useTwoPanes = () =>
-  useSyncExternalStore(
-    watchPanes,
-    () => window.matchMedia(TWO_PANES).matches,
-    () => false,
-  );
+/**
+ * 더 보기 안에서 링크로 옮겼을 때만 새로 보이는 쪽이 서서히 나타나게 표시한다(more.module.css 의 data-fade).
+ * 처음 열거나 다른 화면에서 왔을 때, 브라우저가 이미 움직여 보인 뒤로·앞으로 가기에는 표시하지 않는다
+ */
+function useFade(at: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const from = useRef<string>(null);
+  /** 브라우저가 스스로 움직여 보인(또는 그런지 알 수 없는) 뒤로 가기의 주소 */
+  const moved = useRef<string>(null);
+  useLayoutEffect(() => {
+    const panes = ref.current!;
+    const note = (event: PopStateEvent) => {
+      if (event.hasUAVisualTransition === false) return;
+      // Next 가 먼저 듣고 화면을 벌써 바꾸었을 수 있다. 아직 그리기 전이니 표시만 걷는다
+      if (from.current === location.pathname) panes.removeAttribute("data-fade");
+      else moved.current = location.pathname;
+    };
+    window.addEventListener("popstate", note);
+    // 다른 화면으로 떠나 가려질 때 돈다
+    return () => {
+      window.removeEventListener("popstate", note);
+      from.current = null;
+      panes.removeAttribute("data-fade");
+    };
+  }, []);
+  // 주소와 내용이 함께 바뀐 뒤, 그리기 전이다
+  useLayoutEffect(() => {
+    ref.current!.toggleAttribute("data-fade", from.current !== null && moved.current !== at);
+    from.current = at;
+    moved.current = null;
+  }, [at]);
+  return ref;
+}
 
 interface PanesProps {
   /** 개인정보처리방침과 공지의 목록 */
   list: ReactNode;
-  /** 고른 것. 더 보기의 첫 화면에서는 가장 새 공지이고, 두 열일 때만 보인다 */
+  /** 고른 것. 더 보기의 첫 화면에서는 고르라는 안내이고, 두 열일 때만 보인다 */
   children: ReactNode;
 }
 
@@ -43,11 +63,17 @@ export function MorePanes(props: PanesProps) {
   // 다른 화면으로 떠나면 가려진 채 남는다. 그동안에는 보던 것을 붙든다
   const [at, setAt] = useState(pathname);
   if (pathname !== at && /^\/(support|privacy)(\/|$)/.test(pathname)) setAt(pathname);
-  return <Panes {...props} root={at === ROOT} />;
+  const ref = useFade(at);
+  return <Panes {...props} ref={ref} root={at === ROOT} />;
 }
 
 /** 주소를 아직 모를 때는 상세로 친다. 더 보기의 첫 화면은 미리 그려 두어 기다리지 않는다 */
-export function Panes({ list, children, root = false }: PanesProps & { root?: boolean }) {
+export function Panes({
+  list,
+  children,
+  root = false,
+  ref,
+}: PanesProps & { root?: boolean; ref?: Ref<HTMLDivElement> }) {
   const t = useT();
   const title = t("nav.more");
   // 떠난 화면은 가려진 채 남지만 이 정리는 떠날 때 돈다
@@ -76,7 +102,7 @@ export function Panes({ list, children, root = false }: PanesProps & { root?: bo
           </>
         )}
       </div>
-      <div data-view={root ? "list" : "detail"} className={styles.panes}>
+      <div ref={ref} data-view={root ? "list" : "detail"} className={styles.panes}>
         <div className={styles.list}>
           <Pane>{list}</Pane>
         </div>
@@ -93,30 +119,25 @@ export const Pane = ({ children }: { children: ReactNode }) => (
   </KeptScroll>
 );
 
-/** 목록에서 고르는 것. shownFirst 는 더 보기의 첫 화면에서 옆 열에 보이는 것이다 */
+/** 목록에서 고르는 것 */
 export function PaneLink({
   href,
-  shownFirst = false,
   prefetch,
   className,
   children,
 }: {
   href: string;
-  shownFirst?: boolean;
   prefetch?: boolean | "auto";
   className: string;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
-  const twoPanes = useTwoPanes();
-  const here = pathname === href;
-  const beside = shownFirst && pathname === ROOT;
+  const here = usePathname() === href;
   return (
     <Link
       href={href}
       prefetch={prefetch}
-      aria-current={here ? "page" : beside && twoPanes ? "true" : undefined}
-      data-selected={here || beside ? "" : undefined}
+      aria-current={here ? "page" : undefined}
+      data-selected={here ? "" : undefined}
       className={className}
     >
       {children}

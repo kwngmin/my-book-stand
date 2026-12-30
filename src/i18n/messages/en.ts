@@ -210,6 +210,7 @@ export const en: Messages = {
 
   "support.notices": "Notices",
   "support.empty": "No notices yet",
+  "support.choose": "Choose a notice or the Privacy Policy.",
   "support.missing": "Notice not found",
 
   "privacy.title": "Privacy Policy",
