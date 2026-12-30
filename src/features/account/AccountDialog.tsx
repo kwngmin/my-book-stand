@@ -220,7 +220,9 @@ function DeleteAccount({ shelfId }: { shelfId: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("account.leaveTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("account.leaveBody")}</AlertDialogDescription>
+            <AlertDialogDescription className="[&:lang(ko)]:break-keep">
+              {t("account.leaveBody")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           {/* 창의 양 끝까지 닿는 줄. 화면이 낮으면 창이 통째로 굴러 버튼까지 닿는다 */}
           <div className="-mx-4">
