@@ -84,14 +84,15 @@ export const phoneTop = [
 export const phoneTopOverlay = top.overlay;
 
 /**
- * 휴대폰이 아닌 화면에서 글을 쓰는 창(내 정보 · 문의하기 · 책 추가. DialogContent 의 className). 태블릿의 자판에 가리지 않게
+ * 휴대폰이 아닌 화면에서 글을 쓰는 창(내 정보 · 문의하기 · 책 추가. DialogContent 의 className). 태블릿의 자판에 덜 가리게
  * 가운데가 아니라 위에 둔다. 고르거나 확인하는 창은 가운데에 둔다. 창의 위쪽은 앱바의 아래 끝, 곧 제목의 줄이 시작하는 선이다.
  * 낮은 화면(699px 까지)에서는 앱바와 함께 56px 에서 44px 로 준다. 위쪽이 고정이라 내용이 늘어도 아래로만 길어진다.
- * 자판이 올라오면 남은 자리에 맞춰 줄고, 모자라면 창 안에서 구른다. 창마다의 최대 높이는 --tallest 로 준다
+ * 자판이 올라와도 자리와 높이는 그대로이고 자판이 창의 아래를 덮는다. 그래서 followVisibleArea 의 --view-* 를 쓰지 않는다.
+ * 내용이 화면보다 길면 창 안에서 구른다. 창마다의 최대 높이는 --tallest 로 준다
  */
 export const wideTop = [
-  "wide:top-[calc(var(--view-top,0px)+var(--app-bar))] wide:translate-y-0",
-  "wide:max-h-[min(var(--tallest,100dvh),calc(var(--view-height,100dvh)-var(--app-bar)-1rem))]",
+  "wide:top-(--app-bar) wide:translate-y-0",
+  "wide:max-h-[min(var(--tallest,100dvh),calc(100dvh-var(--app-bar)-1rem))]",
   "wide:overflow-y-auto wide:overscroll-contain",
 ];
 
@@ -130,7 +131,7 @@ export function followVisibleArea(
  * 보이는 높이가 이만큼(ms) 그대로면 자판이 다 올라온 것으로 본다. 높이를 여러 번에 나눠 알리는 브라우저도 있고,
  * 창은 알린 높이까지 100ms(DialogContent 의 duration-100) 걸려 줄어들므로 그보다 길어야 한다
  */
-const KEYBOARD_QUIET = 150;
+export const KEYBOARD_QUIET = 150;
 /**
  * 자판이 올라오지 않으면(하드웨어 자판, 막힌 자동 초점) 이만큼(ms)만 기다린다. 자판은 iOS 가 250ms(애플 포럼에 올라온
  * keyboardWillShow 기록), Android 가 285ms(AOSP InsetsController 의 ANIMATION_DURATION_SYNC_IME_MS) 동안 올라오고,

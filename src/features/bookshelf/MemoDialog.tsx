@@ -1,7 +1,15 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { useCallback, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { CloseIcon } from "@/components/icons";
 import { followVisibleArea } from "@/components/phone-dialog";
 import { SourceNote } from "@/components/SourceNote";
@@ -62,11 +70,13 @@ interface FlippingCoverProps {
   /** 여닫기 시작하는 순간, 화면에 그려지기 전에 불린다 */
   onTurn: (opening: boolean) => void;
   onDone: (opened: boolean) => void;
+  /** 여닫는 움직임. 창이 옮겨 가면 MemoSeat 이 알린다 */
+  motionRef: RefObject<MemoOpening | null>;
   children: ReactNode;
 }
 
 /** 표지가 뒤집히며 창이 되는 움직임. children 은 그 위에 나타나는 메모 */
-function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: FlippingCoverProps) {
+function FlippingCover({ opening, ready, coverOf, onTurn, onDone, motionRef, children }: FlippingCoverProps) {
   const shade = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const leaf = useRef<HTMLDivElement>(null);
@@ -74,7 +84,6 @@ function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: Fl
   const front = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const motion = useRef<MemoOpening | null>(null);
   const latest = useRef({ coverOf, onTurn, onDone });
   useLayoutEffect(() => {
     latest.current = { coverOf, onTurn, onDone };
@@ -96,23 +105,17 @@ function FlippingCover({ opening, ready, coverOf, onTurn, onDone, children }: Fl
       () => latest.current.coverOf(),
       (opened) => latest.current.onDone(opened),
     );
-    motion.current = made;
+    motionRef.current = made;
     window.addEventListener("resize", made.refit);
-    // 자판이 보이는 자리만 줄이는 기기에서는 창(MemoSeat)이 이것을 듣고 옮겨 간다
-    const view = window.visualViewport;
-    view?.addEventListener("resize", made.refit);
-    view?.addEventListener("scroll", made.refit);
     return () => {
       window.removeEventListener("resize", made.refit);
-      view?.removeEventListener("resize", made.refit);
-      view?.removeEventListener("scroll", made.refit);
       made.dispose();
     };
-  }, []);
+  }, [motionRef]);
   useLayoutEffect(() => {
     latest.current.onTurn(opening);
-    motion.current?.play(opening ? 1 : 0);
-  }, [opening]);
+    motionRef.current?.play(opening ? 1 : 0);
+  }, [opening, motionRef]);
 
   return (
     <>
@@ -169,11 +172,19 @@ export function MemoDialog({
   const book = shown?.book;
   const title = book ? titleOf(book) : "";
 
+  const motionRef = useRef<MemoOpening | null>(null);
   const seat = useRef<MemoSeat | null>(null);
   const attach = useCallback((popup: HTMLDivElement | null) => {
     popupRef.current = popup;
-    seat.current = popup && new MemoSeat(popup);
-    return followVisibleArea(popup, seat.current?.fit);
+    if (!popup) return;
+    const made = (seat.current = new MemoSeat(popup, () => motionRef.current?.refit()));
+    const unfollow = followVisibleArea(popup, made.fit);
+    return () => {
+      popupRef.current = null;
+      seat.current = null;
+      made.dispose();
+      unfollow?.();
+    };
   }, []);
   useLayoutEffect(() => {
     if (ready) seat.current?.turn("open");
@@ -296,6 +307,7 @@ export function MemoDialog({
             opening={target !== null}
             ready={ready}
             coverOf={() => (shown ? coverOf(shown.book.id) : null)}
+            motionRef={motionRef}
             onTurn={(opening) => {
               seat.current?.turn(opening ? "opening" : "closing");
               moveFocus(opening);

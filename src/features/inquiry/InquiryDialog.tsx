@@ -178,7 +178,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
         finalFocus={finalFocus}
         overlayClassName={cn(phoneSurface, phoneStill.overlay)}
         className={cn(
-          "flex flex-col overflow-y-auto sm:max-w-md wide:scroll-pb-20",
+          "flex flex-col overflow-y-auto sm:max-w-md",
           phoneFullScreen,
           phoneStill.scroller,
           wideTop,
@@ -204,7 +204,7 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
             placeholder={t("inquiry.placeholder")}
             className={cn(
               field,
-              "h-48 min-h-[64px] opacity-0 resize-none py-2 leading-relaxed phone:h-auto phone:flex-1",
+              "h-48 opacity-0 resize-none py-2 leading-relaxed phone:h-auto phone:min-h-[64px] phone:flex-1",
             )}
           />
           <div
@@ -252,27 +252,19 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
             <div aria-hidden className="absolute size-0 overflow-hidden">
               <input ref={trapRef} type="text" name="inquiry-extra" tabIndex={-1} autoComplete="off" />
             </div>
-            {/* 태블릿의 자판이 창을 줄이면 알림과 이 줄은 창의 아래에 붙어 있고 나머지가 그 뒤로 구른다 */}
-            <div className="flex shrink-0 flex-col gap-3 wide:sticky wide:-bottom-4 wide:-mx-4 wide:-mt-3 wide:-mb-4 wide:bg-popover wide:px-4 wide:pt-3 wide:pb-4">
-              <p id="inquiry-message" role="alert" className="shrink-0 text-destructive empty:hidden">
-                {message}
+            <p id="inquiry-message" role="alert" className="shrink-0 text-destructive empty:hidden">
+              {message}
+            </p>
+            <div className="flex shrink-0 items-center justify-end gap-3">
+              <p
+                id="inquiry-left"
+                className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
+              >
+                {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
               </p>
-              <div className="flex shrink-0 items-center justify-end gap-3">
-                <p
-                  id="inquiry-left"
-                  className={cn("text-xs text-muted-foreground tabular-nums", left < 0 && "text-destructive")}
-                >
-                  {left < 0 ? t("writing.over", { count: -left }) : t("writing.left", { count: left })}
-                </p>
-                <Button
-                  type="submit"
-                  className="h-12 px-5"
-                  busy={sending}
-                  disabled={length === 0 || left < 0}
-                >
-                  {t("inquiry.send")}
-                </Button>
-              </div>
+              <Button type="submit" className="h-12 px-5" busy={sending} disabled={length === 0 || left < 0}>
+                {t("inquiry.send")}
+              </Button>
             </div>
           </div>
         </form>

@@ -80,54 +80,38 @@ for (const [width, height, keyboard] of [
   [768, 1024, 320],
   [820, 1180, 320],
 ] as const)
-  test(`${width}×${height} 에서 자판(${keyboard}px)이 올라와도 입력칸과 버튼, 검색 결과가 가려지지 않는다`, async ({
+  test(`${width}×${height} 에서 자판(${keyboard}px)이 오르내려도 세 창의 자리와 높이가 그대로고, 내리면 끝까지 닿는다`, async ({
     page,
   }) => {
-    /** 자판 위에 다 보이고, 다른 것에 덮이지 않았다 */
-    const clear = (part: Locator) =>
-      expect
-        .poll(() =>
-          part.evaluate((el, end) => {
-            const { x, y, width, bottom, height } = el.getBoundingClientRect();
-            const hit = document.elementFromPoint(x + width / 2, y + height / 2);
-            return y >= 0 && bottom <= end && el.contains(hit);
-          }, height - keyboard),
-        )
-        .toBe(true);
     for (const name of NAMES) {
       await start(page, width, height);
       const dialog = await openDialog(page, name);
-      const { y } = await box(dialog);
-      await raiseKeyboard(page, keyboard);
-      if (name === "내 정보") {
-        await dialog.getByRole("textbox").fill("새 이름");
-        await clear(dialog.getByRole("textbox"));
-        await clear(dialog.getByRole("button", { name: /닉네임/ }));
-      } else if (name === "문의하기") {
-        const [content, email] = [/내용/, /이메일/].map((name) => dialog.getByRole("textbox", { name }));
-        const send = dialog.getByRole("button", { name: "보내기" });
-        await content!.fill("줄\n".repeat(30));
-        await clear(content!);
-        await clear(send);
-        await email!.fill("x");
-        await clear(email!);
-        await send.click();
-        await expect(dialog.getByRole("alert")).not.toBeEmpty();
-        await clear(dialog.getByRole("alert"));
-        await clear(send);
-      } else {
-        const first = await search(dialog);
-        await clear(dialog.getByRole("searchbox"));
-        await clear(first);
+      if (name === "책 추가") await search(dialog);
+      const before = await box(dialog);
+      await dialog.evaluate((el) => {
+        const seen = new Set<string>();
+        Object.assign(window, { seen });
+        const look = () => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          seen.add([x, y, width, height].join());
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      for (const part of [0.5, 1, 0.5, 0]) {
+        await raiseKeyboard(page, keyboard * part);
+        await page.waitForTimeout(150);
       }
-      // 100ms 에 걸쳐 줄어든다
-      await expect
-        .poll(async () => {
-          const now = await box(dialog);
-          return now.y + now.height;
-        }, name)
-        .toBeLessThanOrEqual(height - keyboard);
-      expect((await box(dialog)).y, name).toBe(y);
+      const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+      expect(seen, name).toEqual([[before.x, before.y, before.width, before.height].join()]);
+      const last =
+        name === "내 정보"
+          ? dialog.getByRole("button", { name: "탈퇴" })
+          : name === "문의하기"
+            ? dialog.getByRole("button", { name: "보내기" })
+            : dialog.getByRole("list", { name: "검색 결과" }).getByRole("button").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last, name).toBeInViewport({ ratio: 1 });
     }
   });
 
