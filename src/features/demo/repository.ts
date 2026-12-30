@@ -21,6 +21,8 @@ interface DemoStore {
   /** 사용자마다 둔 연도 */
   years: Map<string, Set<number>>;
   inquiries: (NewInquiry & { at: number })[];
+  /** 달과 종류, 값마다의 개수 */
+  leaveCounts: Map<string, number>;
   clock: number;
 }
 
@@ -64,6 +66,7 @@ function seed(): DemoStore {
     entries: [],
     years: new Map(),
     inquiries: [],
+    leaveCounts: new Map(),
     clock: 0,
   };
   const thisYear = currentYear();
@@ -151,6 +154,11 @@ export const demoRepository: Repository = {
     store.inquiries = store.inquiries.filter((q) => q.profileId !== id);
   },
 
+  async addLeaveCount(month, { kind, value }) {
+    const key = `${month} ${kind} ${value}`;
+    store.leaveCounts.set(key, (store.leaveCounts.get(key) ?? 0) + 1);
+  },
+
   async listYears(profileId) {
     const mine = store.entries.filter((e) => e.profileId === profileId);
     return [...new Set([...years(mine), ...(store.years.get(profileId) ?? [])])]
@@ -226,7 +234,7 @@ export const demoRepository: Repository = {
     if (store.inquiries.some((q) => q.id === inquiry.id)) return true;
     const recent = store.inquiries.filter((q) => q.at > Date.now() - windowMs);
     const mine = recent.filter((q) => q.profileId === inquiry.profileId);
-    if (recent.length >= total || (inquiry.profileId && mine.length >= perProfile)) return false;
+    if (recent.length >= total || mine.length >= perProfile) return false;
     store.inquiries.push({ ...inquiry, at: Date.now() });
     return true;
   },

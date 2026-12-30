@@ -249,8 +249,14 @@ export const zhHans: Messages = {
   "account.nicknameCheck": "请检查昵称",
   "account.leave": "注销账号",
   "account.leaveTitle": "确定要注销账号吗？",
-  "account.leaveBody":
-    "读书记录中的所有图书、评分、笔记、读书记录地址，以及登录后发送的咨询内容将立即删除，且无法恢复",
+  "account.leaveBody": "读书记录中的所有图书、评分、笔记，以及发送过的咨询内容将立即删除，且无法恢复",
+  "account.leaveWhy": "请选择注销原因",
+  "account.leaveWhy.unused": "不怎么用了",
+  "account.leaveWhy.inconvenient": "用起来不方便",
+  "account.leaveWhy.feature": "没有想要的功能",
+  "account.leaveWhy.book": "找不到想要的书",
+  "account.leaveWhy.privacy": "担心个人信息",
+  "account.leaveWhy.unsaid": "不想说",
   "account.leaving": "正在删除",
   "account.leaveFailed": "账号注销未能完成，请稍后重试",
 
@@ -269,5 +275,6 @@ export const zhHans: Messages = {
   "inquiry.max": "内容最多 {inquiryMax} 个字",
   "inquiry.badEmail": "请检查邮箱地址",
   "inquiry.failed": "发送失败，请稍后重新发送",
+  "inquiry.signedOut": "登录已失效，未能发送。请先复制已写的内容，再重新登录",
   "inquiry.busy": "目前咨询较多，暂时无法接收，请稍后重新发送",
 };

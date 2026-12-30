@@ -24,6 +24,9 @@ const getAccount = cache(async (): Promise<{ id: string; provider: unknown } | n
 /** 검증된 로그인 사용자의 인증 id */
 export const getAuthUserId = async () => (await getAccount())?.id ?? null;
 
+/** 가입한 간편 로그인. 모르는 곳이면 null */
+export const getAuthProvider = async () => providerOf((await getAccount())?.provider);
+
 /** 지금 보고 있는 사람. 로그인하지 않았거나 탈퇴했으면 null */
 export const getViewer = cache(async (): Promise<Profile | null> => {
   const id = await getAuthUserId();
@@ -37,7 +40,7 @@ export type ScreenViewer = Profile & { provider: LoginProvider | null };
 async function readViewer(): Promise<ScreenViewer | null> {
   await io();
   const viewer = await getViewer();
-  return viewer && { ...viewer, provider: providerOf((await getAccount())?.provider) };
+  return viewer && { ...viewer, provider: await getAuthProvider() };
 }
 
 async function readViewerAhead() {

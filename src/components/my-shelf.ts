@@ -63,6 +63,22 @@ const openedAt = typeof window === "undefined" ? "" : window.location.pathname;
 /** 문서와 함께 온 화면이면 방금 읽은 것이고, 아니면 미리 받아 둔 것이라 몇 분 전의 것일 수 있다 */
 export const cameWithDocument = (pathname: string) => pathname === openedAt;
 
+let held = false;
+/** 문서를 붙잡아 둔 사이에 로그인이 풀린 것을 알았는지 */
+let signedOut = false;
+/**
+ * 쓰던 문의를 잃지 않게, 로그인이 풀려도 문서를 버리지 않고 기다린다. 다른 계정으로 바뀌었으면 기다리지 않는다.
+ * 돌려주는 것은 그만 붙잡는 함수다. 그사이 로그인이 풀렸으면 다시 물어, 여전히 그러면 그때 버린다
+ */
+export const holdDocument = () => {
+  held = true;
+  return () => {
+    held = false;
+    if (signedOut) void askViewer(() => {});
+    signedOut = false;
+  };
+};
+
 let asking = false;
 /**
  * 지금 로그인한 사람이 화면을 받을 때의 그 사람인지 서버에 묻는다. 로그아웃했거나 계정을 바꿨으면 문서를 새로 받아
@@ -76,6 +92,7 @@ export async function askViewer(onSignedIn: () => void) {
     if (!response.ok) return;
     const { shelf } = (await response.json()) as { shelf: string | null };
     if (mine === null && shelf) onSignedIn();
+    else if (held && shelf === null) signedOut = true;
     else noteViewer(shelf);
   } catch {
     // 연결이 끊겼다

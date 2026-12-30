@@ -250,8 +250,14 @@ export const zhHant: Messages = {
   "account.nicknameCheck": "請檢查暱稱",
   "account.leave": "刪除帳號",
   "account.leaveTitle": "確定要刪除帳號嗎？",
-  "account.leaveBody":
-    "讀書紀錄中的所有書籍、評分、筆記、讀書紀錄網址，以及登入後傳送的詢問內容將立即刪除，且無法復原",
+  "account.leaveBody": "讀書紀錄中的所有書籍、評分、筆記，以及傳送過的詢問內容將立即刪除，且無法復原",
+  "account.leaveWhy": "請選擇刪除帳號的原因",
+  "account.leaveWhy.unused": "不太常用了",
+  "account.leaveWhy.inconvenient": "用起來不方便",
+  "account.leaveWhy.feature": "沒有想要的功能",
+  "account.leaveWhy.book": "找不到想要的書",
+  "account.leaveWhy.privacy": "擔心個人資料",
+  "account.leaveWhy.unsaid": "不想說",
   "account.leaving": "正在刪除",
   "account.leaveFailed": "未能完成刪除帳號，請稍後再試",
 
@@ -270,5 +276,6 @@ export const zhHant: Messages = {
   "inquiry.max": "內容最多 {inquiryMax} 個字",
   "inquiry.badEmail": "請檢查電子郵件地址",
   "inquiry.failed": "無法傳送，請稍後重新傳送",
+  "inquiry.signedOut": "登入已失效，未能傳送。請先複製已寫的內容，再重新登入",
   "inquiry.busy": "目前詢問較多，暫時無法受理，請稍後重新傳送",
 };

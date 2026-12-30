@@ -6,10 +6,11 @@ import { DEMO_USER_ID } from "@/features/demo/repository";
 import { DEMO_COOKIE } from "@/features/demo/session";
 import type { ActionResult } from "@/features/bookshelf/types";
 import { getT, issueMessage } from "@/i18n/server";
-import { getAuthUserId, getViewer } from "@/lib/auth/viewer";
+import { getAuthProvider, getAuthUserId, getViewer } from "@/lib/auth/viewer";
 import { isDemoMode } from "@/lib/demo";
 import { siteUrl } from "@/lib/env";
 import { getRepository } from "@/lib/repository";
+import { leaveMonth, leaveReasonSchema, type LeaveCount } from "./leave-counts";
 import { nicknameSchema } from "./nickname";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -71,21 +72,38 @@ export async function changeNickname(
   }
 }
 
+/** 다 지운 뒤에 센다. 세지 못해도(표가 아직 없는 DB 등) 탈퇴는 끝난 것이다 */
+async function countLeaving(count: LeaveCount) {
+  try {
+    await (await getRepository()).addLeaveCount(leaveMonth(new Date()), count);
+  } catch (error) {
+    // 오류의 글에는 세려던 값이 들어 있을 수 있어 종류만 남긴다. 기록에는 시각이 남는다
+    const { name, code } = error as { name?: string; code?: string };
+    console.error("탈퇴한 수를 세지 못했습니다", name, code);
+  }
+}
+
 /**
  * 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 책장은 남지 않고, 다시 시도할 수 있다.
  * shelfId 는 창에 보이는 사람의 책장이다. 그사이 바뀐 다른 계정은 지우지 않는다
  */
-export async function deleteAccount(shelfId: string): Promise<{ message: string }> {
+export async function deleteAccount(shelfId: string, input: unknown): Promise<{ message: string }> {
+  const reason = leaveReasonSchema.safeParse(input);
+  if (!reason.success) return { message: (await getT())("error.input") };
   try {
     const id = await getAuthUserId();
     const viewer = await getViewer();
     // 프로필만 지워진 채 다시 시도하는 것은 막지 않는다
     if (!id || (viewer && viewer.publicId !== shelfId)) return { message: (await getT())("error.signedOut") };
+    // 화면이 보낸 값이 아니라 검증된 로그인 정보에서 읽는다
+    const provider = (await getAuthProvider()) ?? "other";
     await (await getRepository()).deleteProfile(id);
     if (!isDemoMode()) {
       const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(id);
       if (error) throw error;
     }
+    await countLeaving({ kind: "reason", value: reason.data });
+    await countLeaving({ kind: "provider", value: provider });
     await clearSession();
   } catch (error) {
     console.error(error);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import { CloseIcon } from "@/components/icons";
+import { holdDocument } from "@/components/my-shelf";
 import {
   followVisibleArea,
   phoneFullScreen,
@@ -51,7 +53,7 @@ interface InquiryDialogProps {
 const field =
   "w-full min-w-0 rounded-lg bg-field px-3 text-base outline-hidden placeholder:text-muted-foreground focus:bg-field-focus";
 
-/** 문의하기. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 위쪽 가운데의 창이다. 로그인하지 않아도 보낼 수 있다 */
+/** 문의하기. 휴대폰에서는 화면을 다 쓰고, 넓은 화면에서는 위쪽 가운데의 창이다. 로그인한 사람만 보낼 수 있다 */
 export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDialogProps) {
   const t = useT();
   const phone = usePhone();
@@ -120,6 +122,10 @@ export function InquiryDialog({ open, onClose, finalFocus, onSent }: InquiryDial
     },
     [],
   );
+
+  // 쓰는 사이에 로그인이 풀려도 쓴 글이 사라지지 않게 한다
+  const written = open && content.trim() !== "";
+  useEffect(() => (written ? holdDocument() : undefined), [written]);
 
   const length = memoLength(tidyMemo(content));
   const left = INQUIRY_MAX - length;
