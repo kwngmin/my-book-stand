@@ -52,12 +52,16 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+}
+.bar[data-cover]::before,
+.listEdge {
   background: linear-gradient(
-    var(--background) var(--from),
-    color-mix(in srgb, var(--background) 90%, transparent) calc(var(--from) + var(--fade) * 0.2),
-    color-mix(in srgb, var(--background) 65%, transparent) calc(var(--from) + var(--fade) * 0.4),
-    color-mix(in srgb, var(--background) 35%, transparent) calc(var(--from) + var(--fade) * 0.6),
-    color-mix(in srgb, var(--background) 10%, transparent) calc(var(--from) + var(--fade) * 0.8),
+    var(--to, 180deg),
+    var(--cover, var(--background)) var(--from),
+    color-mix(in srgb, var(--cover, var(--background)) 90%, transparent) calc(var(--from) + var(--fade) * 0.2),
+    color-mix(in srgb, var(--cover, var(--background)) 65%, transparent) calc(var(--from) + var(--fade) * 0.4),
+    color-mix(in srgb, var(--cover, var(--background)) 35%, transparent) calc(var(--from) + var(--fade) * 0.6),
+    color-mix(in srgb, var(--cover, var(--background)) 10%, transparent) calc(var(--from) + var(--fade) * 0.8),
     transparent
   );
 }
@@ -403,6 +407,18 @@
   }
 }
 
+/* 시안: 목록 창의 목록이 제목 쪽에서 서서히 사라진다. 목록 위에 덮고 늘 켜 둔다. 제목과의 틈(12px)과 첫 줄의
+   여백(16px)만 덮으므로 맨 위에서 첫 책을 흐리지 않는다 */
+.listEdge {
+  --cover: var(--popover);
+  --from: 0px;
+  --fade: 100%;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 28px;
+  pointer-events: none;
+}
 /* 목록의 줄은 여는 순간에 다 그리지 않고, 보이는 줄부터 나눠 그린다(row-drawing.ts).
    그리기 전의 높이는 그린 뒤와 같아야 한다. 다르면 위로 스크롤할 때 새 줄이 들어올 때마다 보던 줄이 밀린다
    (Safari 는 밀린 만큼 되돌려 주지 않는다). 표지와, 제목 · 지은이 · 별을 쌓은 것 가운데 높은 쪽이다 */
