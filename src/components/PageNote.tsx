@@ -1,8 +1,8 @@
 "use client";
 
 import { useSelectedLayoutSegment } from "next/navigation";
-import { SourceNote } from "./SourceNote";
 import styles from "./navigation.module.css";
+import { SourcePill } from "./SourcePill";
 
 /**
  * 책 정보의 출처. 더 보기에 딸린 화면((screens)/(more))에는 책 정보가 없어 두지 않는다.
@@ -12,7 +12,7 @@ export function PageNote({ demo }: { demo: boolean }) {
   if (useSelectedLayoutSegment() === "(more)") return null;
   return (
     <footer className={`beside-rail ${styles.note}`}>
-      <SourceNote demo={demo} className="text-[length:inherit] text-inherit leading-[inherit]" />
+      <SourcePill demo={demo} />
     </footer>
   );
 }

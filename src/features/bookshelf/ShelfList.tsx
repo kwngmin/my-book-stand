@@ -232,13 +232,13 @@ export function ShelfList(props: ShelfListProps) {
   }, []);
 
   return (
-    <div className="relative isolate -mt-3 flex min-h-0 flex-1 flex-col">
+    <div className="relative isolate -mt-3 flex min-h-0 flex-1 flex-col overflow-hidden wide:rounded-b-xl">
       <div
         ref={scrollRef}
         tabIndex={-1}
         aria-busy={waiting}
         className={cn(
-          "relative min-h-0 flex-1 scroll-pt-3 overflow-y-auto pt-3 overscroll-contain outline-none transition-opacity duration-150",
+          "relative min-h-0 flex-1 scroll-pt-3 scroll-pb-(--list-end) overflow-y-auto pt-3 pb-(--list-end) overscroll-contain outline-none transition-opacity duration-150",
           waiting && "opacity-30",
         )}
       >

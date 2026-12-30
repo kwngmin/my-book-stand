@@ -182,54 +182,12 @@
   display: none;
 }
 
-/* 출처. 더 보기에는 없다(PageNote.tsx). 화면 맨 아래(휴대폰에서는 막대 바로 위)에 떠 있는 작은 알약. 레일을 뺀 자리의 가운데로, 펼친 책과 같은 세로선이다.
+/* 출처 알약(SourcePill.tsx)의 자리. 더 보기에는 없다(PageNote.tsx). 화면 맨 아래(휴대폰에서는 막대 바로 위)에 떠 있다. 레일을 뺀 자리의 가운데로, 펼친 책과 같은 세로선이다.
    목록은 그 뒤와 양옆까지 쓴다. 기록부에서는 책등의 아래에 비운 자리 안에 선다 */
 .note {
   position: absolute;
   inset: auto 0 calc(var(--nav-bar) + var(--note-pad)) var(--side-nav);
   z-index: 20;
-  display: flex;
-  justify-content: center;
-  color: var(--signature);
-  font-size: clamp(12px, 0.75rem, 13px);
-  line-height: var(--note-pill);
-  white-space: nowrap;
-  pointer-events: none;
-}
-/* 뒤의 표지와 글자가 비친다. 이보다 옅으면 다크의 흰 표지 위에서 문구가 3:1 에 못 미친다. 흐림(backdrop-filter)은 스크롤이 끊길 수 있어 쓰지 않는다 */
-.note > p {
-  position: relative;
-  padding-inline: 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--background) 70%, transparent);
-}
-.note a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  outline: none;
-  pointer-events: auto;
-}
-/* 알약 전체가 눌린다 */
-.note a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.note a:focus-visible::after {
-  border-radius: 12px;
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: 2px;
-}
-.note a:is(:hover, :focus-visible) {
-  color: var(--foreground);
-}
-@media (prefers-contrast: more), (forced-colors: active) {
-  .note {
-    color: var(--foreground);
-  }
-  .note > p {
-    background: var(--background);
-  }
 }
 
 /* 레일. 화면의 왼쪽 가장자리에 위에서 아래까지 서고, 메뉴 버튼은 화면 제목과 한 줄에(낮은 화면에서는 앱바와), 책 추가와 네 항목은 그 아래에 위쪽부터 선다.
