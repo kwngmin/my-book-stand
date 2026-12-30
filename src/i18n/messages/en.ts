@@ -268,7 +268,14 @@ export const en: Messages = {
   "account.leave": "Delete account",
   "account.leaveTitle": "Delete your account?",
   "account.leaveBody":
-    "All the books in your book log, your ratings, notes, book log address, and any messages you sent us while logged in will be deleted immediately. This can't be undone",
+    "All the books in your book log, your ratings, notes, and any messages you sent us will be deleted immediately. This can't be undone",
+  "account.leaveWhy": "Choose a reason for leaving",
+  "account.leaveWhy.unused": "I don't use it much anymore",
+  "account.leaveWhy.inconvenient": "It's hard to use",
+  "account.leaveWhy.feature": "It doesn't have a feature I want",
+  "account.leaveWhy.book": "I can't find the books I'm looking for",
+  "account.leaveWhy.privacy": "I'm worried about my privacy",
+  "account.leaveWhy.unsaid": "I'd rather not say",
   "account.leaving": "Deleting",
   "account.leaveFailed": "Couldn't finish deleting your account. Please try again shortly",
 
@@ -288,5 +295,7 @@ export const en: Messages = {
   "inquiry.max": "Messages can be up to {inquiryMax} characters",
   "inquiry.badEmail": "Please check the email address",
   "inquiry.failed": "Couldn't send your message. Please try again shortly",
+  "inquiry.signedOut":
+    "You've been signed out, so your message wasn't sent. Copy your message, then log in again",
   "inquiry.busy": "We're getting a lot of messages right now. Please try again shortly",
 };

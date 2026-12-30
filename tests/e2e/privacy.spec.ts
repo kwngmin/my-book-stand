@@ -70,6 +70,9 @@ for (const width of [320, 390, 640, 768, 1440])
   });
 
 test("문의 창은 언제 지우는지 알리고, 방침은 쓰던 글을 두고 새 창으로 연다", async ({ page, context }) => {
+  await page.goto("/login");
+  const url = new URL("/", page.url()).toString();
+  await page.context().addCookies([{ name: "mbs-demo-user", value: "demo-reader-7", url }]);
   await page.goto("/support");
   await page.getByRole("button", { name: "프로필 메뉴" }).click();
   await page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("button", { name: "문의하기" }).click();

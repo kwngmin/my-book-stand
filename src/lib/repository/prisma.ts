@@ -63,6 +63,14 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
       await prisma.profile.deleteMany({ where: { id } });
     },
 
+    async addLeaveCount(month, { kind, value }) {
+      await prisma.leaveCount.upsert({
+        where: { month_kind_value: { month, kind, value } },
+        create: { month, kind, value, count: 1 },
+        update: { count: { increment: 1 } },
+      });
+    },
+
     async listYears(profileId) {
       const where = { profileId };
       const [added, filled] = await Promise.all([
@@ -182,8 +190,7 @@ export function createPrismaRepository(prisma: PrismaClient): Repository {
         const createdAt = { gt: new Date(Date.now() - windowMs) };
         const { profileId } = inquiry;
         if ((await tx.inquiry.count({ where: { createdAt } })) >= total) return false;
-        if (profileId && (await tx.inquiry.count({ where: { createdAt, profileId } })) >= perProfile)
-          return false;
+        if ((await tx.inquiry.count({ where: { createdAt, profileId } })) >= perProfile) return false;
         await tx.inquiry.create({ data: { id, ...inquiry }, select: { id: true } });
         return true;
       });

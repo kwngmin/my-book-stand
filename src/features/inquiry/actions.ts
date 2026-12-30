@@ -28,17 +28,20 @@ const inquirySchema = z.object({
   trap: z.string().max(1000),
 });
 
-/** 문의를 저장한다. 로그인하지 않아도 보낼 수 있다 */
+/** 문의를 저장한다. 로그인한 사람만 보낼 수 있다 */
 export async function sendInquiry(input: unknown): Promise<ActionResult> {
   const t = await getT();
   const failed = { ok: false, message: t("inquiry.failed") } as const;
   try {
+    const viewer = await getViewer();
+    if (!viewer) return { ok: false, message: t("inquiry.signedOut") };
     const parsed = inquirySchema.safeParse(input);
     if (!parsed.success) return { ok: false, message: await issueMessage(parsed.error) };
     const { trap, ...inquiry } = parsed.data;
     if (trap) return failed;
-    const profileId = (await getViewer())?.id ?? null;
-    const saved = await (await getRepository()).addInquiry({ ...inquiry, profileId }, INQUIRY_LIMITS);
+    const saved = await (
+      await getRepository()
+    ).addInquiry({ ...inquiry, profileId: viewer.id }, INQUIRY_LIMITS);
     return saved ? { ok: true } : { ok: false, message: t("inquiry.busy") };
   } catch (error) {
     // DB 오류의 글에는 저장하려던 내용과 이메일이 들어 있을 수 있어 종류만 남긴다

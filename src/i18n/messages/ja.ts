@@ -252,7 +252,14 @@ export const ja: Messages = {
   "account.leave": "退会する",
   "account.leaveTitle": "本当に退会しますか？",
   "account.leaveBody":
-    "読書記録に追加したすべての本と評価、メモ、読書記録のアドレス、ログインして送ったお問い合わせがすぐに削除され、元に戻せません",
+    "読書記録に追加したすべての本と評価、メモ、送ったお問い合わせがすぐに削除され、元に戻せません",
+  "account.leaveWhy": "退会する理由を選んでください",
+  "account.leaveWhy.unused": "あまり使わなくなった",
+  "account.leaveWhy.inconvenient": "使いにくい",
+  "account.leaveWhy.feature": "ほしい機能がない",
+  "account.leaveWhy.book": "探している本がない",
+  "account.leaveWhy.privacy": "個人情報が心配",
+  "account.leaveWhy.unsaid": "答えたくない",
   "account.leaving": "削除中",
   "account.leaveFailed": "退会を完了できませんでした。しばらくしてからもう一度お試しください",
 
@@ -272,5 +279,7 @@ export const ja: Messages = {
   "inquiry.max": "内容は{inquiryMax}文字まで書けます",
   "inquiry.badEmail": "メールアドレスを確認してください",
   "inquiry.failed": "送信できませんでした。しばらくしてからもう一度送信してください",
+  "inquiry.signedOut":
+    "ログアウトされたため送信できませんでした。書いた内容をコピーしてから、もう一度ログインしてください",
   "inquiry.busy": "ただいまお問い合わせが多く、受け付けられません。しばらくしてからもう一度送信してください",
 };

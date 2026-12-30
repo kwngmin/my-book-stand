@@ -28,12 +28,9 @@ const signInAs = async (page: Page, user: string) => {
   await page.context().addCookies([{ name: "mbs-demo-user", value: user, url }]);
 };
 
-test("로그인하지 않아도 보내고, 실패하면 글이 남아 다시 보내며, 두 번 눌러도 한 번만 간다", async ({
-  page,
-}) => {
+test("보내기에 실패하면 글이 남아 다시 보내며, 두 번 눌러도 한 번만 간다", async ({ page }) => {
+  await signInAs(page, "demo-reader-8");
   await page.goto("/rank");
-  // 이름이 없어도 빈 버튼이 아니다
-  await expect(page.getByRole("button", { name: "프로필 메뉴" })).toHaveText("메뉴");
   await open(page);
   await expect(submit(page)).toBeDisabled();
   await expect(email(page)).toHaveValue("");
@@ -90,7 +87,55 @@ test("로그인하지 않아도 보내고, 실패하면 글이 남아 다시 보
   await expect(content(page)).toHaveValue("");
 });
 
+test("로그인하지 않으면 어느 화면의 메뉴에도 문의하기가 없다", async ({ page }) => {
+  for (const at of ["/rank", "/support", "/privacy"]) {
+    await page.goto(at);
+    // 이름이 없어도 빈 버튼이 아니다
+    await expect(page.getByRole("button", { name: "프로필 메뉴" })).toHaveText("메뉴");
+    await page.getByRole("button", { name: "프로필 메뉴" }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "로그인" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "문의하기" })).toHaveCount(0);
+  }
+});
+
+test("쓰는 사이에 로그인이 풀려도 글이 남고, 다시 로그인하면 그대로 보낸다", async ({ page }) => {
+  await signInAs(page, "demo-reader-12");
+  await page.goto("/rank");
+  await open(page);
+  await content(page).fill("잃으면 안 되는 글");
+  await page.context().clearCookies({ name: "mbs-demo-user" });
+  await submit(page).click();
+  await expect(inquiry(page).getByRole("alert")).toContainText("복사해 두고 다시 로그인");
+  // 다른 앱에 다녀와 로그인이 풀린 것을 알아채도 문서를 버리지 않는다
+  const asked = page.waitForResponse("**/api/viewer");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await asked;
+  await page.waitForTimeout(500);
+  await expect(content(page)).toHaveValue("잃으면 안 되는 글");
+  const url = new URL("/", page.url()).toString();
+  await page.context().addCookies([{ name: "mbs-demo-user", value: "demo-reader-12", url }]);
+  await submit(page).click();
+  await expect(sent(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/rank/);
+});
+
+test("로그인이 풀린 채 문의를 버리고 닫으면 앞사람의 문서도 버린다", async ({ page }) => {
+  await signInAs(page, "demo-reader-13");
+  await page.goto("/rank");
+  await open(page);
+  await content(page).fill("버릴 글");
+  await page.context().clearCookies({ name: "mbs-demo-user" });
+  const asked = page.waitForResponse("**/api/viewer");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await asked;
+  await page.waitForTimeout(300);
+  await inquiry(page).getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "보내지 않고 닫기" }).click();
+  await expect(page.getByRole("button", { name: "프로필 메뉴" })).toHaveText("메뉴");
+});
+
 test("쓰던 글이 있으면 닫기 · 바깥 · 뒤로 가기에 한 번 묻고, 없으면 그냥 닫힌다", async ({ page }) => {
+  await signInAs(page, "demo-reader-9");
   await page.goto("/rank");
   const url = page.url();
   await open(page);
@@ -199,6 +244,7 @@ for (const [width, height] of [
   }) => {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
+    await signInAs(page, "demo-reader-10");
     await page.goto("/rank");
     const profile = page.getByRole("button", { name: "프로필 메뉴" });
     await profile.tap();
@@ -277,6 +323,7 @@ test.describe("휴대폰에서 차례로 나타난다", () => {
     test(
       keyboard ? "자판이 다 올라온 뒤에 입력칸이 나타난다" : "자판이 없어도 오래 비어 있지 않다",
       async ({ page }) => {
+        await signInAs(page, "demo-reader-11");
         await page.goto("/rank");
         await page.getByRole("button", { name: "프로필 메뉴" }).tap();
         await page.waitForTimeout(400);
@@ -319,6 +366,7 @@ test.describe("휴대폰에서 차례로 나타난다", () => {
 
   test("동작 줄이기에서는 한 번에 나타난다", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await signInAs(page, "demo-reader-11");
     await page.goto("/rank");
     await page.getByRole("button", { name: "프로필 메뉴" }).tap();
     await watchSteps(page);

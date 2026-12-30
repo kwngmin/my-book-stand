@@ -257,7 +257,14 @@ export const ko = {
   "account.leave": "탈퇴하기",
   "account.leaveTitle": "정말 탈퇴할까요?",
   "account.leaveBody":
-    "독서기록부에 추가한 모든 책과 별점, 메모, 독서기록부 주소, 로그인해서 보낸 문의가 바로 지워지고 되돌릴 수 없습니다",
+    "독서기록부에 추가한 모든 책과 별점, 메모, 보낸 문의가 바로 지워지고 되돌릴 수 없습니다",
+  "account.leaveWhy": "탈퇴하는 이유를 골라 주세요",
+  "account.leaveWhy.unused": "잘 쓰지 않게 됐어요",
+  "account.leaveWhy.inconvenient": "쓰기 불편해요",
+  "account.leaveWhy.feature": "원하는 기능이 없어요",
+  "account.leaveWhy.book": "찾는 책이 없어요",
+  "account.leaveWhy.privacy": "개인정보가 걱정돼요",
+  "account.leaveWhy.unsaid": "말하지 않을래요",
   "account.leaving": "지우는 중",
   "account.leaveFailed": "탈퇴를 마치지 못했습니다. 잠시 뒤 다시 시도해 주세요",
 
@@ -277,5 +284,6 @@ export const ko = {
   "inquiry.max": "내용은 {inquiryMax}자까지 쓸 수 있습니다",
   "inquiry.badEmail": "이메일 주소를 확인해 주세요",
   "inquiry.failed": "문의를 보내지 못했습니다. 잠시 뒤 다시 보내 주세요",
+  "inquiry.signedOut": "로그인이 풀려 보내지 못했습니다. 쓴 글을 복사해 두고 다시 로그인해 주세요",
   "inquiry.busy": "지금은 문의가 많아 받지 못했습니다. 잠시 뒤 다시 보내 주세요",
 } as const;

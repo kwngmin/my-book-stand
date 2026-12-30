@@ -53,14 +53,14 @@ model ShelfYear {
   @@map("shelf_years")
 }
 
-/// 이용자가 보낸 문의. 앱에는 읽는 화면도 API 도 없다. 로그인해서 보낸 것은 탈퇴할 때 함께 지운다.
+/// 이용자가 보낸 문의. 앱에는 읽는 화면도 API 도 없다. 로그인한 사람만 보내고, 탈퇴할 때 함께 지운다.
 model Inquiry {
   id        String   @id @db.Uuid
   /// 1000자까지
   content   String
   /// 답장 받을 주소. 적지 않았으면 null
   email     String?
-  /// 로그인하지 않고 보냈으면 null
+  /// 로그인하지 않고도 보낼 수 있던 때의 것만 null. 1년이 지나면 모두 지워진다
   profileId String?  @map("profile_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   profile   Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
@@ -68,6 +68,19 @@ model Inquiry {
   @@index([createdAt])
   @@index([profileId, createdAt])
   @@map("inquiries")
+}
+
+/// 달마다 탈퇴한 사람의 수. 누구인지 알 수 없게 이유와 간편 로그인 방식을 따로 세고 개수만 둔다.
+model LeaveCount {
+  /// 한국 시간의 연 · 월(2027-01)
+  month String @db.Char(7)
+  /// reason(이유) 또는 provider(간편 로그인 방식)
+  kind  String
+  value String
+  count Int
+
+  @@id([month, kind, value])
+  @@map("leave_counts")
 }
 
 /// 공지사항. 운영자가 Supabase 의 표 편집기에서 쓰고, 앱은 공개한 글을 읽기만 한다.

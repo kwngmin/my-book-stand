@@ -191,13 +191,13 @@ export function ProfileMenu({ viewer }: ProfileMenuProps) {
           <Divider />
         </>
       )}
-      {list(
-        signedIn
-          ? { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") }
-          : { Icon: LoginIcon, label: t("profile.login"), href: "/login" },
-        // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
-        { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
-      )}
+      {signedIn
+        ? list(
+            { Icon: AccountIcon, label: t("profile.info"), onSelect: () => show("info") },
+            // 누른 그 순간에 열어야 iOS 가 자판을 올린다. 시트가 내려가기를 기다리지 않고 그 위로 덮는다
+            { Icon: ContactIcon, label: t("profile.inquiry"), onSelect: () => setShowing("inquiry") },
+          )
+        : list({ Icon: LoginIcon, label: t("profile.login"), href: "/login" })}
       {phone && (
         <>
           <Divider />

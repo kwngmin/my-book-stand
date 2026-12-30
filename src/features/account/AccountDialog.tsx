@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent, type RefObject } from "react";
+import { useId, useState, useTransition, type FormEvent, type RefObject } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,11 +13,13 @@ import {
 import { followVisibleArea, phoneStill, phoneTop, phoneTopOverlay, wideTop } from "@/components/phone-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { RadioRow } from "@/components/ui/radio-row";
 import { useLocale, useT } from "@/i18n/client";
 import { NICKNAME_EXAMPLES } from "@/i18n/messages/nickname-examples";
 import { cn } from "@/lib/utils";
 import { changeNickname, deleteAccount } from "./actions";
 import { KakaoSymbol } from "./KakaoSymbol";
+import { LEAVE_REASONS, type LeaveReason } from "./leave-counts";
 import type { MenuViewer } from "./ProfileMenu";
 
 /** 내 정보: 닉네임 변경, 로그인, 가입일. 탈퇴는 선 아래에 따로 둔다 */
@@ -196,6 +198,8 @@ function NicknameForm({
 function DeleteAccount({ shelfId }: { shelfId: string }) {
   const t = useT();
   const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<LeaveReason | null>(null);
+  const why = useId();
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
   return (
@@ -204,7 +208,11 @@ function DeleteAccount({ shelfId }: { shelfId: string }) {
         variant="ghost"
         // 글자의 끝이 위의 선 끝과 맞는다. 보이는 높이는 32px, 누르는 자리는 48px
         className="touch-target -mr-[calc(0.625rem+1px)] -mb-1 text-destructive hover:text-destructive"
-        onClick={() => setAsking(true)}
+        onClick={() => {
+          setReason(null);
+          setMessage("");
+          setAsking(true);
+        }}
       >
         {t("account.leave")}
       </Button>
@@ -212,8 +220,29 @@ function DeleteAccount({ shelfId }: { shelfId: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("account.leaveTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("account.leaveBody")}</AlertDialogDescription>
+            <AlertDialogDescription className="[&:lang(ko)]:break-keep">
+              {t("account.leaveBody")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
+          {/* 창의 양 끝까지 닿는 줄. 화면이 낮으면 창이 통째로 굴러 버튼까지 닿는다 */}
+          <div className="-mx-4">
+            <p id={why} className="px-4 pb-1 text-sm font-medium phone:px-5">
+              {t("account.leaveWhy")}
+            </p>
+            <div role="radiogroup" aria-labelledby={why} aria-required>
+              {LEAVE_REASONS.map((value) => (
+                <RadioRow
+                  key={value}
+                  name="leave-reason"
+                  value={value}
+                  checked={value === reason}
+                  onChange={() => !pending && setReason(value)}
+                >
+                  {t(`account.leaveWhy.${value}`)}
+                </RadioRow>
+              ))}
+            </div>
+          </div>
           {message && (
             <p role="alert" className="text-sm text-destructive">
               {message}
@@ -225,7 +254,8 @@ function DeleteAccount({ shelfId }: { shelfId: string }) {
               variant="destructive"
               size="dialog"
               busy={pending}
-              onClick={() => start(async () => setMessage((await deleteAccount(shelfId)).message))}
+              disabled={reason === null}
+              onClick={() => start(async () => setMessage((await deleteAccount(shelfId, reason)).message))}
             >
               {t("account.leave")}
             </Button>

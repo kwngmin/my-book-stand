@@ -55,6 +55,12 @@ beforeAll(async () => {
   await server.start();
   pool = new Pool({ connectionString: `postgres://postgres@${server.getServerConn()}/postgres`, max: 5 });
   repository = createPrismaRepository(new PrismaClient({ adapter: new PrismaPg(pool) }));
+  // 탈퇴한 수를 세는 표를 아직 만들지 않은 DB
+  const count = { kind: "reason", value: "unused" } as const;
+  uncounted = await repository.addLeaveCount("2027-01", count).then(
+    () => false,
+    () => true,
+  );
   // 문의 표를 아직 만들지 않은 DB 에서 새 앱이 먼저 뜬 때
   withoutInquiries = await useEverything();
   await db.exec(migration("20261228000000_inquiries"));
@@ -82,6 +88,7 @@ beforeAll(async () => {
   expectedFriends = [{ profile_id: saver, friend_id: other }];
   const kept = await snapshot();
   await db.exec(migration("20261231000000_drop_friends"));
+  await db.exec(migration("20270101000000_leave_counts"));
   droppedFriendsOnly = JSON.stringify(await snapshot()) === JSON.stringify(kept);
 });
 
@@ -97,6 +104,7 @@ const snapshot = async () => {
   for (const row of rows.flat()) delete row.finished_on;
   return rows;
 };
+let uncounted: boolean;
 let before: unknown[][];
 let withoutInquiries: Awaited<ReturnType<typeof useEverything>>;
 let withFinishedOn: Awaited<ReturnType<typeof useEverything>>;
@@ -136,12 +144,18 @@ async function useEverything() {
 }
 
 const LIMITS = { windowMs: 3_600_000, total: 1000, perProfile: 5 };
-const inquiry = (profileId: string | null, content = "문의합니다") => ({
+const inquiry = (profileId: string, content = "문의합니다") => ({
   id: randomUUID(),
   content,
   email: null as string | null,
   profileId,
 });
+/** 로그인하지 않고도 보낼 수 있던 때의 문의 */
+const oldInquiry = (content: string, createdAt = new Date()) =>
+  db.query(`INSERT INTO "inquiries" ("id", "content", "created_at") VALUES (gen_random_uuid(), $1, $2)`, [
+    content,
+    createdAt,
+  ]);
 
 afterAll(async () => {
   await pool.end();
@@ -298,7 +312,7 @@ test("문의 표가 없어도 다른 것은 그대로 되고, 표를 더하고 �
   expect(after.map(mine)).toEqual(before);
 });
 
-test("문의는 로그인하지 않아도 남고, 같은 것을 다시 보내도 한 번만, 탈퇴하면 그 사람 것만 지워진다", async () => {
+test("같은 문의를 다시 보내도 한 번만, 탈퇴하면 그 사람 것만 지워진다", async () => {
   const [me, other] = [await join(), await join()];
   const stored = async () =>
     (await db.query<{ content: string }>(`SELECT * FROM "inquiries" ORDER BY "content"`)).rows;
@@ -306,14 +320,14 @@ test("문의는 로그인하지 않아도 남고, 같은 것을 다시 보내도
   const results = await Promise.all([1, 2, 3].map(() => repository.addInquiry(mine, LIMITS)));
   expect(results).toEqual([true, true, true]);
   await repository.addInquiry(inquiry(other, "나"), LIMITS);
-  await repository.addInquiry(inquiry(null, "다"), LIMITS);
+  await oldInquiry("다");
   expect(await stored()).toMatchObject([
     { id: mine.id, content: mine.content, email: mine.email, profile_id: me },
     { content: "나", email: null, profile_id: other },
     { content: "다", email: null, profile_id: null },
   ]);
-  await expect(repository.addInquiry(inquiry(null, "가".repeat(1001)), LIMITS)).rejects.toThrow();
-  await expect(repository.addInquiry(inquiry(null, ""), LIMITS)).rejects.toThrow();
+  await expect(repository.addInquiry(inquiry(me, "가".repeat(1001)), LIMITS)).rejects.toThrow();
+  await expect(repository.addInquiry(inquiry(me, ""), LIMITS)).rejects.toThrow();
   await repository.deleteProfile(me);
   expect((await stored()).map(({ content }) => content)).toEqual(["나", "다"]);
   await db.exec(`DELETE FROM "inquiries"`);
@@ -323,14 +337,14 @@ test("오래된 문의를 지울 때 로그인 여부와 상관없이 1년이 �
   const me = await join();
   const now = Date.now();
   const cutoff = inquiryCutoff(new Date(now));
-  const at = async (profileId: string | null, content: string, createdAt: Date) => {
+  const at = async (profileId: string, content: string, createdAt: Date) => {
     const sent = inquiry(profileId, content);
     await repository.addInquiry(sent, LIMITS);
     await db.query(`UPDATE "inquiries" SET "created_at" = $1 WHERE "id" = $2`, [createdAt, sent.id]);
   };
-  await at(null, "1년 넘음", new Date(cutoff.getTime() - 1));
-  await at(null, "꼭 1년", cutoff);
-  await at(null, "방금", new Date(now));
+  await oldInquiry("1년 넘음", new Date(cutoff.getTime() - 1));
+  await oldInquiry("꼭 1년", cutoff);
+  await oldInquiry("방금", new Date(now));
   await at(me, "로그인, 1년 넘음", new Date(cutoff.getTime() - 1));
   await at(me, "로그인, 꼭 1년", cutoff);
   const left = async () =>
@@ -345,12 +359,12 @@ test("오래된 문의를 지울 때 로그인 여부와 상관없이 1년이 �
 });
 
 test("문의는 한꺼번에 와도 한 시간의 상한을 넘지 않고, 시간이 지나면 다시 받는다", async () => {
-  const me = await join();
+  const [me, ...others] = [await join(), await join(), await join()] as const;
   const limits = { ...LIMITS, total: 8, perProfile: 5 };
-  const send = (profileId: string | null) => repository.addInquiry(inquiry(profileId), limits);
+  const send = (profileId: string) => repository.addInquiry(inquiry(profileId), limits);
   const mine = await Promise.all(Array.from({ length: 7 }, () => send(me)));
   expect(mine.filter(Boolean)).toHaveLength(5);
-  const all = await Promise.all(Array.from({ length: 5 }, () => send(null)));
+  const all = await Promise.all([0, 1, 0, 1, 0].map((i) => send(others[i]!)));
   expect(all.filter(Boolean)).toHaveLength(3);
   await db.exec(`UPDATE "inquiries" SET "created_at" = now() - interval '61 minutes'`);
   expect(await send(me)).toBe(true);
@@ -500,11 +514,27 @@ test("공지는 제목 · 본문만 적어도 만들어지고, 공개한 글만 
   expect(await repository.findNotice(rows[0]!.id)).toBeNull();
 });
 
+test("탈퇴한 수는 이유와 로그인 방식을 따로, 달마다 개수만 더한다. 표가 없으면 세지 못할 뿐이다", async () => {
+  expect(uncounted).toBe(true);
+  const add = repository.addLeaveCount;
+  await Promise.all([1, 2, 3].map(() => add("2027-01", { kind: "reason", value: "unused" })));
+  await add("2027-01", { kind: "provider", value: "kakao" });
+  await add("2027-02", { kind: "reason", value: "unused" });
+  // 줄에 있는 것은 이 네 칸이 전부다
+  expect((await db.query(`SELECT * FROM "leave_counts" ORDER BY 1, 2, 3`)).rows).toEqual([
+    { month: "2027-01", kind: "provider", value: "kakao", count: 1 },
+    { month: "2027-01", kind: "reason", value: "unused", count: 3 },
+    { month: "2027-02", kind: "reason", value: "unused", count: 1 },
+  ]);
+  await expect(add("2027-13", { kind: "reason", value: "unused" })).rejects.toThrow();
+  await db.exec(`DELETE FROM "leave_counts"`);
+});
+
 test("모든 테이블에 RLS 가 켜져 있고 정책은 없다", async () => {
   const { rows } = await db.query(
-    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years','inquiries','notices')",
+    "SELECT relname, relrowsecurity FROM pg_class WHERE relname IN ('profiles','shelf_entries','shelf_years','inquiries','notices','leave_counts')",
   );
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(6);
   expect(rows.every((r) => (r as { relrowsecurity: boolean }).relrowsecurity)).toBe(true);
   expect((await db.query("SELECT 1 FROM pg_policies")).rows).toHaveLength(0);
 });

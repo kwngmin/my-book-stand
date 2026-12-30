@@ -1,3 +1,5 @@
+import type { LeaveCount } from "@/features/account/leave-counts";
+
 export interface Profile {
   id: string;
   publicId: string;
@@ -50,15 +52,14 @@ export interface NewInquiry {
   id: string;
   content: string;
   email: string | null;
-  /** 로그인하지 않았으면 null */
-  profileId: string | null;
+  profileId: string;
 }
 
 export interface InquiryLimits {
   windowMs: number;
   /** 그동안 받는 전체 건수 */
   total: number;
-  /** 그동안 한 사람(로그인한 사용자)이 보낼 수 있는 건수 */
+  /** 그동안 한 사람이 보낼 수 있는 건수 */
   perProfile: number;
 }
 
@@ -85,8 +86,10 @@ export interface Repository {
    */
   ensureProfile(id: string): Promise<Profile>;
   setDisplayName(id: string, displayName: string): Promise<boolean>;
-  /** 책장 기록과 로그인해서 보낸 문의까지 함께 지운다 */
+  /** 책장 기록과 보낸 문의까지 함께 지운다 */
   deleteProfile(id: string): Promise<void>;
+  /** 탈퇴한 이유나 로그인 방식을 그 달의 개수에 하나 더한다. 누구인지는 받지 않는다 */
+  addLeaveCount(month: string, count: LeaveCount): Promise<void>;
 
   /** 책이 있거나 꽂은 적이 있는 연도. 최근 연도부터 */
   listYears(profileId: string): Promise<StoredYear[]>;

@@ -7,6 +7,7 @@ import { sheetClass, SheetHead, useSheet } from "./BottomSheet";
 import { applyMode, COLOR_MODES, currentMode, saveMode, type ColorMode } from "./color-mode";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import { RadioRow } from "./ui/radio-row";
 
 interface ColorModeDialogProps {
   open: boolean;
@@ -76,27 +77,15 @@ function Choices({ onSave }: { onSave: (mode: ColorMode) => void }) {
         className="min-h-0 overflow-y-auto overscroll-contain"
       >
         {COLOR_MODES.map((mode) => (
-          <label
+          <RadioRow
             key={mode}
-            className="flex min-h-12 cursor-pointer touch-manipulation items-center gap-4 px-4 py-2 text-base -outline-offset-2 outline-focus select-none hover:bg-accent active:bg-accent has-checked:font-semibold has-focus-visible:outline-(length:--focus-width) phone:px-5"
+            name="color-mode"
+            value={mode}
+            checked={mode === picked}
+            onChange={() => setPicked(mode)}
           >
-            {/* 테두리와 점은 색이 아니라 모양으로도 고른 것을 알린다 */}
-            <input
-              type="radio"
-              name="color-mode"
-              value={mode}
-              checked={mode === picked}
-              onChange={() => setPicked(mode)}
-              className="peer sr-only"
-            />
-            <span
-              aria-hidden
-              className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-muted-foreground peer-checked:border-gold peer-checked:*:scale-100"
-            >
-              <span className="size-2.5 scale-0 rounded-full bg-gold transition-[scale] duration-150 motion-reduce:transition-none" />
-            </span>
             {t(`theme.${mode}`)}
-          </label>
+          </RadioRow>
         ))}
       </div>
       <div className="px-4">
