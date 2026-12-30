@@ -471,18 +471,88 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
     }
   });
 
-test("로그인하지 않은 메뉴는 로그인 · 문의하기이고, 휴대폰에서는 언어 · 화면모드가 더 있다", async ({
+test("로그인하지 않은 메뉴에는 문의하기 없이 로그인만 있고, 휴대폰에서는 언어 · 화면모드가 더 있다", async ({
   page,
 }) => {
   await page.goto("/rank");
   await openMenu(page);
   const parts = page.locator("[data-menu-body]").locator("h3, hr, li");
-  await expect(parts).toHaveText(["로그인", "문의하기"]);
+  await expect(parts).toHaveText(["로그인"]);
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await openMenu(page);
-  await expect(parts).toHaveText(["로그인", "문의하기", "", "언어", "화면모드"]);
+  await expect(parts).toHaveText(["로그인", "", "언어", "화면모드"]);
 });
+
+const openLeaving = async (page: Page, user: string) => {
+  await page.goto("/login");
+  await actAs(page, user);
+  await page.goto("/support");
+  await openMenu(page);
+  await page.getByRole("dialog").getByRole("button", { name: "내 정보" }).click();
+  await page.getByRole("dialog", { name: "내 정보" }).getByRole("button", { name: "탈퇴하기" }).click();
+  const asking = page.getByRole("alertdialog");
+  await expect(asking).toBeVisible();
+  return { asking, leave: asking.getByRole("button", { name: "탈퇴하기" }) };
+};
+
+test("이유를 고르기 전에는 탈퇴할 수 없고, 키보드로 골라 탈퇴한다. 다시 열면 고른 것이 없다", async ({
+  page,
+}) => {
+  const { asking, leave } = await openLeaving(page, "demo-reader-20");
+  const reasons = asking.getByRole("radiogroup", { name: "탈퇴하는 이유를 골라 주세요" }).getByRole("radio");
+  await expect(reasons).toHaveCount(6);
+  await expect(asking.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(leave).toBeDisabled();
+  await expect(asking.getByRole("button", { name: "그대로 두기" })).toBeEnabled();
+  await asking.getByText("찾는 책이 없어요").click();
+  await expect(leave).toBeEnabled();
+  await asking.getByRole("button", { name: "그대로 두기" }).click();
+  await expect(asking).toHaveCount(0);
+
+  await page.getByRole("dialog", { name: "내 정보" }).getByRole("button", { name: "탈퇴하기" }).click();
+  await expect(asking.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(leave).toBeDisabled();
+  await reasons.first().focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await expect(asking.getByRole("radio", { name: "쓰기 불편해요" })).toBeChecked();
+  await leave.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/login\?bye=1$/);
+});
+
+for (const [width, height, zoom] of [
+  [390, 600, 1],
+  [844, 390, 1],
+  [390, 844, 2],
+  [390, 600, 2],
+] as const)
+  test(`${width}×${height} 글자 ${zoom * 100}% 에서 탈퇴 창의 이유와 버튼에 모두 닿고, 누르는 높이는 48px 이상이다`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((zoom) => {
+      addEventListener("DOMContentLoaded", () => {
+        document.documentElement.style.fontSize = `${zoom * 100}%`;
+      });
+    }, zoom);
+    const { asking, leave } = await openLeaving(page, "demo-reader-21");
+    const box = (await asking.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    for (const row of await asking.locator("label").all()) {
+      await row.click();
+      await expect(row.getByRole("radio")).toBeChecked();
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    }
+    for (const button of [leave, asking.getByRole("button", { name: "그대로 두기" })]) {
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport({ ratio: 1 });
+      await button.click({ trial: true });
+    }
+    expect(await asking.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  });
 
 for (const scheme of ["dark", "light"] as const)
   test(`닉네임 칸은 선 없이 배경으로 보이고 초점은 배경으로, 강제 색상에서는 선으로 안다 (${scheme})`, async ({
