@@ -85,7 +85,13 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
           styles.listWindow,
         )}
       >
-        <SheetHead closeLabel={t("list.close")} onClose={() => onOpenChange(false)} onGrab={grab}>
+        <SheetHead
+          closeLabel={t("list.close")}
+          onClose={() => onOpenChange(false)}
+          onGrab={grab}
+          // 제목 아래의 12px 로는 목록이 비쳐 지나가지만, 손가락은 여기서도 시트를 잡는다
+          className="phone:relative phone:z-1 phone:-mb-3 phone:pb-3"
+        >
           <DialogTitle className="px-4 text-lg font-bold">
             {t("year.value", { year: list.shelf.year })}
           </DialogTitle>
