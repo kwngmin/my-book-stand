@@ -33,18 +33,45 @@
     opacity: 0;
   }
 }
-/* 더 보기 안에서 옮기면(MorePanes.tsx 의 useFade) 앞의 것은 곧바로 비우고 새것만 제자리에서 나타난다. 시간과 곡선은 connected-button.ts 와 같다.
-   한 프레임만큼 지난 데서 시작해 첫 프레임이 비지 않는다 */
+/* 더 보기 안에서 옮기면(MorePanes.tsx 의 useFadeThrough) 앞의 것이 다 사라진 뒤에 새것이 나타난다(Material 3 의 fade through 에서 크기 변화는 뺐다).
+   빠르기는 .panes 의 두 값만 바꾼다 */
+.panes {
+  --fade-out: 120ms;
+  --fade-in: 240ms;
+}
 @media (prefers-reduced-motion: no-preference) {
   .panes[data-fade] .detail :is(.inner, .unchosen),
+  .panes[data-fade="open"] .close,
   .panes[data-fade][data-view="list"] .list .inner {
-    animation: appear 200ms cubic-bezier(0.2, 0.8, 0.2, 1) -17ms;
+    animation: appear var(--fade-in) cubic-bezier(0.3, 0.2, 0.4, 1);
+  }
+  .panes[data-leaving] .detail :is(.inner, .unchosen),
+  .panes[data-leaving="close"] .close {
+    animation: vanish var(--fade-out) linear forwards;
+  }
+}
+/* 넓은 화면의 목록은 늘 보인다 */
+@media (prefers-reduced-motion: no-preference) and (max-width: 839.98px),
+  (prefers-reduced-motion: no-preference) and (max-height: 480.01px) {
+  .panes[data-leaving][data-view="list"] .list .inner {
+    animation: vanish var(--fade-out) linear forwards;
   }
 }
 @keyframes appear {
   from {
+    opacity: var(--appear-from, 0);
+  }
+}
+@keyframes vanish {
+  from {
+    opacity: var(--vanish-from, 1);
+  }
+  to {
     opacity: 0;
   }
+}
+.close {
+  display: none;
 }
 .unchosen {
   display: grid;
@@ -104,8 +131,21 @@
   .detail {
     border-left: 1px solid var(--border);
   }
+  /* 스크롤 막대는 화면 가장자리의 여백에 두고, 글은 닫기 버튼(48px)의 밑으로 지나가지 않게 비켜 둔다 */
+  .detail .pane {
+    margin-right: -16px;
+    padding-right: 16px;
+  }
   .detail .inner {
-    padding-inline: 24px 0;
+    max-width: calc(42rem + 56px);
+    padding-inline: 24px 56px;
+  }
+  .close {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
   }
   .row[data-selected]::before {
     background: var(--secondary-container);
