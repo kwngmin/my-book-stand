@@ -32,6 +32,14 @@
     visibility: hidden;
     opacity: 0;
   }
+  /* 내 서재 · 어워드처럼 위쪽 줄의 뒤에서부터 쓰고(bookshelf.module.css 의 .underBar), 첫 줄은 그 줄의 아래에서 시작한다 */
+  .panes {
+    top: 0;
+  }
+  .pane {
+    padding-top: var(--bar);
+    scroll-padding-top: var(--bar);
+  }
 }
 /* 더 보기 안에서 옮기면(MorePanes.tsx 의 useFadeThrough) 앞의 것이 다 사라진 뒤에 새것이 나타난다(Material 3 의 fade through 에서 크기 변화는 뺐다).
    빠르기는 .panes 의 두 값만 바꾼다 */
@@ -104,6 +112,10 @@
 }
 
 @media (min-width: 840px) and (min-height: 480.02px) {
+  /* 두 열은 위쪽 줄의 아래에서 시작해 그 뒤로 지나가는 것이 없다 */
+  .bar::before {
+    display: none;
+  }
   .panes {
     display: grid;
     grid-template-columns: minmax(280px, 360px) minmax(360px, 1fr);
