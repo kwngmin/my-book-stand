@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 시행일(YYYY-MM-DD). 여기서만 바꾼다. 방침이 바뀌면 이 값도 함께 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2026-12-30";
+export const PRIVACY_EFFECTIVE_DATE = "2026-12-31";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
@@ -108,9 +108,9 @@ export function PrivacyPolicy() {
   return (
     <div lang="ko" className="@container pt-5 leading-[1.75] break-keep wrap-anywhere">
       <p>
-        김광민(이하 &ldquo;운영자&rdquo;)은 {SERVICE_NAME}(https://my-book-stand.vercel.app)를 운영하면서
-        이용자의 개인정보를 「개인정보 보호법」에 따라 처리합니다. 어떤 정보를 왜 다루고 언제 지우는지 이
-        방침으로 알립니다.
+        김광민(이하 &ldquo;운영자&rdquo;)은 {SERVICE_NAME}(https://mybookstand.app)를 운영하면서 이용자의
+        개인정보를 「개인정보 보호법」에 따라 처리합니다. 어떤 정보를 왜 다루고 언제 지우는지 이 방침으로
+        알립니다.
       </p>
 
       <Section title="1. 처리하는 개인정보, 목적, 보유 기간">
