@@ -87,11 +87,11 @@
       max(0.75rem, var(--view-bottom, env(safe-area-inset-bottom))) max(1rem, env(safe-area-inset-left));
   }
 }
-/* 태블릿의 자판이 떠 있는 동안. 보이는 자리의 가운데에, 위아래로 16px 씩 비우고 선다. 붙이고 떼는 것과 그 사이의 움직임은 memo-seat.ts 가 한다 */
+/* 태블릿의 자판이 떠 있는 동안 크기는 그대로 두고 위로만 옮긴다. 얼마나 언제 옮기는지는 memo-seat.ts 가 정한다.
+   .popup 을 옮기면 안의 막과 표지(fixed)가 화면이 아니라 .popup 을 기준으로 서므로 바탕과 메모를 옮긴다 */
 @media (width >= 640px) and (height > 480px) {
-  .popup[data-seated] {
-    inset: var(--seat-top) 0 calc(100% - var(--seat-top) - var(--seat-height));
-    height: min(720px, 100dvh - 64px, var(--seat-height) - 32px);
+  .popup[data-lifted] > :is(.surface, .page) {
+    transform: translateY(calc(-1 * var(--lift)));
   }
 }
 /* 자판이 올라온 동안 끌어도 화면이 밀리지 않게 한다. 까닭은 components/phone-dialog.ts 의 phoneStill 에 있다.
