@@ -403,8 +403,6 @@ test("휴대폰에서 메모는 짧아도 끌기를 받아 페이지가 밀리�
   await context.close();
 });
 
-/** 눈에 보이는 메모 창. 자판을 피해 옮기는 것은 dialog 가 아니라 그 안의 바탕과 메모다 */
-const windowOf = (page: Page) => memo(page).locator("[data-turned]");
 /** 태블릿의 자판. 화면은 그대로이고 보이는 높이만 준다. 0 이면 내려간다 */
 const keyboard = (page: Page, height: number) =>
   page.evaluate((height) => {
@@ -413,91 +411,63 @@ const keyboard = (page: Page, height: number) =>
     view.dispatchEvent(new Event("resize"));
   }, height);
 
-for (const [width, height, tall, usual, size, lifted, fits] of [
-  [1024, 768, 400, 32, 704, 0, false],
-  [1180, 820, 400, 50, 720, 0, false],
-  [768, 1024, 320, 152, 720, 0, true],
-  [820, 1180, 320, 230, 720, 140, true],
+for (const [width, height, tall, y, size] of [
+  [1133, 656, 423, 32, 592],
+  [1024, 768, 400, 32, 704],
+  [768, 1024, 320, 152, 720],
 ] as const)
-  test(`${width}×${height} 의 메모는 자판(${tall}px)이 떠 있는 동안만 크기 그대로 한 번에 올라가고, 언제 올라오고 닫아도 이어진다`, async ({
+  test(`${width}×${height} 의 메모는 여는 중이든 다 열린 뒤든 닫는 중이든 자판(${tall}px)이 뜨고 내려가도 움직이지 않는다`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await signIn(page);
     const place = (await cover(page).boundingBox())!;
-    const [x, wide] = [(width - 512) / 2, 512];
-    const at = async () => (await windowOf(page).boundingBox())!;
-    const seatAt = (y: number) => ({ x, y, width: wide, height: size });
-    // 자판이 없으면 정가운데다
+    const seat = [(width - 512) / 2, y, 512, size].join();
+    /** 창의 바탕과 메모가 프레임마다 있던 자리. 닫힐 때까지 적는다 */
+    const follow = () =>
+      page.evaluate(() => {
+        const seats = new Set<string>();
+        Object.assign(window, { seats });
+        const look = () => {
+          const page = document.querySelector("[role=dialog] [data-turned]");
+          for (const el of page ? [page, page.closest("[role=dialog]")!] : []) {
+            const box = el.getBoundingClientRect();
+            seats.add([box.x, box.y, box.width, box.height].join());
+          }
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+    const seats = () => page.evaluate(() => [...(window as unknown as { seats: Set<string> }).seats]);
+
+    await follow();
     await cover(page).click();
     await opened(page);
-    expect(await at()).toEqual(seatAt(usual));
-    // 여러 번에 나눠 올라와도 한 번만, 크기는 그대로 위로만 간다
-    await windowOf(page).evaluate((el) => {
-      const seen: number[][] = [];
-      Object.assign(window, { places: seen });
-      const look = () => {
-        const { y, height } = el.getBoundingClientRect();
-        seen.push([y, height, el.getAnimations().length]);
-        if (el.isConnected) requestAnimationFrame(look);
-      };
-      look();
-    });
-    for (const part of [0.3, 0.6, 1]) {
+    // 여러 번에 나눠 올라오고 내려가도 그대로다
+    for (const part of [0.3, 0.6, 1, 0.5, 0]) {
       await keyboard(page, Math.round(tall * part));
-      await page.waitForTimeout(30);
+      await page.waitForTimeout(200);
     }
-    await expect.poll(at).toEqual(seatAt(lifted));
-    const places = await page.evaluate(() => (window as unknown as { places: number[][] }).places);
-    expect(places.every(([, height]) => Math.abs(height! - size) < 0.01)).toBe(true);
-    places.forEach(([y], i) => i && expect(y).toBeLessThanOrEqual(places[i - 1]![0]! + 0.01));
-    expect(places.filter(([, , moving], i) => moving && !places[i - 1]?.[2])).toHaveLength(1);
-    // 글 쓰는 줄은 언제나, 저장은 창이 들어갈 만하면 자판 위에 있다. 모자라면 자판이 덮는다
-    const [first, button] = [
-      (await field(page).boundingBox())!,
-      (await memo(page).getByRole("button", { name: "저장" }).boundingBox())!,
-    ];
-    expect(first.y + 40).toBeLessThan(height - tall);
-    expect(button.y + button.height <= height - tall).toBe(fits);
-    await keyboard(page, 0);
-    await expect.poll(at).toEqual(seatAt(usual));
+    expect(await seats()).toEqual([seat]);
     await page.keyboard.press("Escape");
     await expect(memo(page)).toHaveCount(0);
 
-    // 뒤집히는 도중에 올라오고(내용이 보이기 전과 뒤), 뜬 채로 닫는다
+    // 뒤집히는 도중에 올라오고(내용이 보이기 전과 뒤), 뜬 채로 닫는 도중에 내려간다
     for (const wait of [150, 500]) {
       await watch(page);
       await cover(page).click();
       await page.waitForTimeout(wait);
       await keyboard(page, tall);
       await opened(page);
-      await expect.poll(at).toEqual(seatAt(lifted));
+      await page.waitForTimeout(200);
       await page.keyboard.press("Escape");
       await page.waitForTimeout(60);
       await keyboard(page, 0);
       await expect(memo(page)).toHaveCount(0);
-      const seen = await watched(page);
-      const last = seen.at(-1)!;
+      const last = (await watched(page)).at(-1)!;
       for (const side of ["x", "y", "width", "height"] as const)
         expect(Math.abs(last[side] - place[side]), side).toBeLessThan(6);
       expect(await cover(page).boundingBox()).toEqual(place);
     }
+    expect(await seats()).toEqual([seat]);
   });
-
-test("자판 위로 미끄러지는 도중에 닫고, 닫히는 도중에 다시 열어도 제자리에 선다", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await signIn(page);
-  await cover(page).click();
-  await opened(page);
-  await keyboard(page, 400);
-  await page.waitForTimeout(230);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(120);
-  await page.keyboard.press("Enter");
-  await opened(page);
-  await expect.poll(() => windowOf(page).boundingBox()).toEqual({ x: 256, y: 0, width: 512, height: 704 });
-  const leafAt = () => page.locator("[data-leaf]").evaluate((el) => getComputedStyle(el).visibility);
-  expect(await leafAt()).toBe("hidden");
-  await keyboard(page, 0);
-  await expect.poll(() => windowOf(page).boundingBox()).toEqual({ x: 256, y: 32, width: 512, height: 704 });
-});
