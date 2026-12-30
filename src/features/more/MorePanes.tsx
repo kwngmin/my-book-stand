@@ -23,14 +23,17 @@ function useFade(at: string) {
   /** 브라우저가 스스로 움직여 보인(또는 그런지 알 수 없는) 뒤로 가기의 주소 */
   const moved = useRef<string>(null);
   useLayoutEffect(() => {
-    // Next 가 화면을 바꾸기 전에 듣는다
-    const note = (event: PopStateEvent) =>
-      (moved.current = event.hasUAVisualTransition === false ? null : location.pathname);
-    window.addEventListener("popstate", note, true);
     const panes = ref.current!;
+    const note = (event: PopStateEvent) => {
+      if (event.hasUAVisualTransition === false) return;
+      // Next 가 먼저 듣고 화면을 벌써 바꾸었을 수 있다. 아직 그리기 전이니 표시만 걷는다
+      if (from.current === location.pathname) panes.removeAttribute("data-fade");
+      else moved.current = location.pathname;
+    };
+    window.addEventListener("popstate", note);
     // 다른 화면으로 떠나 가려질 때 돈다
     return () => {
-      window.removeEventListener("popstate", note, true);
+      window.removeEventListener("popstate", note);
       from.current = null;
       panes.removeAttribute("data-fade");
     };

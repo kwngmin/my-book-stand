@@ -72,7 +72,9 @@ test("좁은 화면에서 목록과 내용은 제자리에서 투명도만 바�
     expect(frames.filter((f) => f.list >= 0 && f.detail >= 0)).toEqual([]);
     expect(frames.filter((f) => Math.max(f.list, f.detail) < 0.05)).toEqual([]);
     expect(faint(frames, other)).toBe(0);
-    expect(new Set(frames.map((f) => `${f.x},${f.y}`)).size).toBe(1);
+    // 두 열의 상자는 첫 줄의 바깥 여백만큼 다르다. 저마다 제자리인지 본다
+    const places = frames.filter((f) => f[pane] >= 0).map((f) => `${f.x},${f.y}`);
+    expect([...new Set(places)]).toHaveLength(1);
     expect(frames.at(-1)![pane]).toBe(1);
   };
   for (const [open, path] of [
