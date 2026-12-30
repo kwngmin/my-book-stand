@@ -9,7 +9,7 @@ export function Logo({ className }: { className?: string }) {
         className,
       )}
     >
-      My<span className="text-gold">Book</span>Standard
+      My<span className="text-gold">Book</span>Stand
     </span>
   );
 }

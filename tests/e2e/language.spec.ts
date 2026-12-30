@@ -57,7 +57,7 @@ test("고르지 않으면 브라우저의 언어와 상관없이 한국어다. �
     if (lang) await speak(page, lang);
     await page.goto("/rank");
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
-    await expect(page).toHaveTitle("어워드 · 마이북스탠다드");
+    await expect(page).toHaveTitle("어워드 · 마이북스탠드");
   }
   await context.close();
 });
@@ -66,9 +66,9 @@ test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내
   request,
 }) => {
   const titles = {
-    ko: "어워드 · 마이북스탠다드",
-    en: "Awards · MyBookStandard",
-    ja: "アワード · MyBookStandard",
+    ko: "어워드 · 마이북스탠드",
+    en: "Awards · MyBookStand",
+    ja: "アワード · MyBookStand",
   };
   // 섞어서 잇달아 물어도 저마다의 언어로 온다
   for (const lang of ["ko", "en", "ja", "ko", "ja", "en"] as const) {
@@ -138,7 +138,7 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await sheet.getByRole("button", { name: "English" }).tap();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(sheet).toHaveCount(0);
-  await expect(page).toHaveTitle("Book log · MyBookStandard");
+  await expect(page).toHaveTitle("Book log · MyBookStand");
   await expect(page.getByRole("button", { name: "2025, choose year" })).toHaveText("2025");
   expect(page.url()).toBe(url);
   // 새로 그린 것이 아니라 같은 책이 그대로 펼쳐져 있다
@@ -201,7 +201,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 �
   await expect(page.locator("main button.bar-title").filter({ visible: true })).toHaveText("2025年");
   await page.getByRole("link", { name: "アワード" }).click();
   await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
-  await expect(page).toHaveTitle("アワード · MyBookStandard");
+  await expect(page).toHaveTitle("アワード · MyBookStand");
   await expect(page.getByText("많이 읽은")).toHaveCount(0);
 
   // 되돌린다
@@ -270,9 +270,9 @@ for (const [name, options] of [
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("main").getByRole("alert")).toHaveText("Couldn't log in. Please try again");
     await expect(page).toHaveURL(/\/login\?error=1$/);
-    await expect(page).toHaveTitle("Log in · MyBookStandard");
+    await expect(page).toHaveTitle("Log in · MyBookStand");
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("MyBookStandard");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("MyBookStand");
 
     await page.goto("/login?bye=1");
     await pick("Choose language", "日本語");
@@ -344,7 +344,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
         books: { title: string; author: string }[];
       };
       const ours = [...new Set(books.flatMap(({ title, author }) => [title, author]))]
-        .concat("책마다 메모를 남길 수 있습니다", "마이북스탠다드를 엽니다") // 공지는 적은 그대로 보인다
+        .concat("책마다 메모를 남길 수 있습니다", "마이북스탠드를 엽니다") // 공지는 적은 그대로 보인다
         .concat("예시", "책 읽는 사람") // 예시 닉네임. 뒤의 것은 다른 테스트가 바꾼 이름이다
         .concat("책 읽는 고양이", ...SAMPLE_BOOKS.map(({ title }) => title)) // 다른 예시 계정의 닉네임과 소개 화면의 예시 책
         .sort((a, b) => b.length - a.length);

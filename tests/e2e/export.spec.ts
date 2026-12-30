@@ -21,7 +21,7 @@ test("누르면 서비스 이름과 날짜의 엑셀 파일을 받고, 다시 �
     const waiting = page.waitForEvent("download");
     await button(page).click();
     const download = await waiting;
-    expect(download.suggestedFilename()).toMatch(/^마이북스탠다드 \d{4}-\d\d-\d\d\.xlsx$/);
+    expect(download.suggestedFilename()).toMatch(/^마이북스탠드 \d{4}-\d\d-\d\d\.xlsx$/);
     const bytes = readFileSync(await download.path());
     expect(bytes.subarray(0, 2).toString()).toBe("PK");
     expect(bytes.toString("utf8")).toContain('<sheet name="내 서재" sheetId="1"');
