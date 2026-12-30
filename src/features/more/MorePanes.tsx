@@ -188,7 +188,7 @@ export function Panes({
   }, []);
   return (
     <main className="relative min-h-0 flex-1 overflow-hidden">
-      <div className={bars.bar}>
+      <div data-cover className={cn(bars.bar, styles.bar)}>
         {root ? (
           <h1 className={barTitle}>{title}</h1>
         ) : (
@@ -209,7 +209,7 @@ export function Panes({
       </div>
       <div ref={ref} data-view={root ? "list" : "detail"} className={styles.panes}>
         <div ref={listRef} className={styles.list}>
-          <Pane>{list}</Pane>
+          <Pane underBar={root}>{list}</Pane>
         </div>
         <div className={styles.detail}>
           {!root && (
@@ -227,9 +227,9 @@ export function Panes({
   );
 }
 
-/** 따로 스크롤되는 한 열 */
-export const Pane = ({ children }: { children: ReactNode }) => (
-  <KeptScroll className={styles.pane}>
+/** 따로 스크롤되는 한 열. 좁으면 위쪽 줄이 그 위에 떠 있다. 목록은 상세에 가려진 동안 underBar 를 끈다 */
+export const Pane = ({ children, underBar = true }: { children: ReactNode; underBar?: boolean }) => (
+  <KeptScroll underBar={underBar} className={styles.pane}>
     <div className={styles.inner}>{children}</div>
   </KeptScroll>
 );

@@ -155,3 +155,56 @@ test("넓은 화면의 더 보기는 고르기 전에 옆을 비워 두고, 고�
   await expect(rows).toHaveCount(2);
   await expect(article).toHaveCount(0);
 });
+
+test("한 화면씩 보일 때 더 보기의 위쪽 줄은 내 서재의 것과 같은 바탕으로 떠 있고, 두 열이면 뒤로 지나가는 것이 없다", async ({
+  page,
+}) => {
+  await page
+    .context()
+    .addCookies([{ name: "mbs-demo-user", value: "demo-reader-1", url: "http://127.0.0.1:3113" }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const bar = page.locator("main:visible [data-cover]");
+  const shade = () =>
+    bar.evaluate((el) => {
+      const { backgroundImage, height, opacity, display } = getComputedStyle(el, "::before");
+      return { backgroundImage, height, opacity, display };
+    });
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "화면" }).getByRole("link", { name: "내 서재" }).click();
+  await expect(page.locator("[data-library] li").first()).toBeVisible();
+  const shelf = await shade();
+  expect(shelf.backgroundImage).toContain("linear-gradient");
+
+  const pane = page.locator("main [data-view] > div > div").filter({ visible: true });
+  for (const path of ["/support", "/support/00000000-0000-4000-8000-0000000000a2", "/privacy"]) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    await expect(pane).toHaveCount(1);
+    await expect(pane.locator("li, article").first()).toBeVisible();
+    expect(await shade()).toEqual(shelf);
+    const line = (await bar.boundingBox())!;
+    const top = () =>
+      pane.evaluate((el) => el.firstElementChild!.firstElementChild!.getBoundingClientRect().y);
+    // 상자는 줄의 뒤에서부터 있고, 내용은 줄의 아래에서 시작한다
+    expect((await pane.boundingBox())!.y).toBe(line.y);
+    expect(await top()).toBeGreaterThanOrEqual(line.y + line.height);
+    // 공지가 많거나 글이 긴 때처럼 늘린다
+    await pane.evaluate((el) => {
+      const last = el.firstElementChild!.lastElementChild!;
+      for (let i = 0; i < 10; i++) last.after(last.cloneNode(true));
+      el.scrollTop = 120;
+    });
+    expect(await top()).toBeLessThan(line.y + line.height);
+    expect(await bar.boundingBox()).toEqual(line);
+    // 줄의 빈자리는 뒤의 내용이 받는다
+    const under = await pane.evaluate(
+      (el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)),
+      [line.x + line.width / 2, line.y + line.height / 2],
+    );
+    expect(under).toBe(true);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await shade()).display).toBe("none");
+    for (const box of await pane.all()) expect((await box.boundingBox())!.y).toBe(line.y + line.height);
+  }
+});
