@@ -420,7 +420,7 @@
   inset: auto 0 var(--source-bottom);
   pointer-events: none;
 }
-/* 시안: 목록 창의 목록이 제목 쪽에서 서서히 사라진다. 목록 위에 덮고 늘 켜 둔다. 제목과의 틈(12px)과 첫 줄의
+/* 목록 창의 목록이 제목 쪽에서 서서히 사라진다. 목록 위에 덮고 늘 켜 둔다. 제목과의 틈(12px)과 첫 줄의
    여백(16px)만 덮으므로 맨 위에서 첫 책을 흐리지 않는다 */
 .listEdge {
   --cover: var(--popover);
@@ -432,9 +432,12 @@
   height: 28px;
   pointer-events: none;
 }
-/* 아래 끝. 알약을 비켜난 자리만 덮으므로 끝까지 내리면 마지막 책을 흐리지 않는다 */
+/* 아래 끝. 알약의 아래(홈 막대의 자리)는 다 덮고 알약의 뒤에서 옅어져, 책의 제목이 지나가도 문구가 읽힌다.
+   목록이 비워 둔 자리만 덮으므로 끝까지 내리면 마지막 책을 흐리지 않는다 */
 .listEdge[data-end] {
   --to: 0deg;
+  --from: var(--source-bottom);
+  --fade: calc(100% - var(--source-bottom));
   inset: auto 0 0;
   height: var(--list-end);
 }

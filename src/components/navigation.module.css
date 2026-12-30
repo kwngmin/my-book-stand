@@ -188,6 +188,7 @@
   position: absolute;
   inset: auto 0 calc(var(--nav-bar) + var(--note-pad)) var(--side-nav);
   z-index: 20;
+  pointer-events: none;
 }
 
 /* 레일. 화면의 왼쪽 가장자리에 위에서 아래까지 서고, 메뉴 버튼은 화면 제목과 한 줄에(낮은 화면에서는 앱바와), 책 추가와 네 항목은 그 아래에 위쪽부터 선다.
