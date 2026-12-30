@@ -232,40 +232,44 @@ export function ShelfList(props: ShelfListProps) {
   }, []);
 
   return (
-    <div
-      ref={scrollRef}
-      tabIndex={-1}
-      aria-busy={waiting}
-      className={cn(
-        "relative min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none transition-opacity duration-150",
-        waiting && "opacity-30",
-      )}
-    >
-      <p className="sr-only" role="status">
-        {announcement}
-      </p>
-      <p id="reorder-help" hidden>
-        {t("list.reorderHelp")}
-      </p>
-      {shelf.books.length === 0 ? (
-        <p className="grid h-full place-items-center text-muted-foreground">
-          {t("list.empty", { year: shelf.year })}
+    <div className="relative isolate -mt-3 flex min-h-0 flex-1 flex-col overflow-hidden wide:rounded-b-xl">
+      <div
+        ref={scrollRef}
+        tabIndex={-1}
+        aria-busy={waiting}
+        className={cn(
+          "relative min-h-0 flex-1 scroll-pt-3 scroll-pb-(--list-end) overflow-y-auto pt-3 pb-(--list-end) overscroll-contain outline-none transition-opacity duration-150",
+          waiting && "opacity-30",
+        )}
+      >
+        <p className="sr-only" role="status">
+          {announcement}
         </p>
-      ) : (
-        <ul>
-          {shelf.books.map((book, i) => (
-            <Row
-              key={book.id}
-              book={book}
-              index={i}
-              onRate={rate}
-              onRemove={remove}
-              onGrab={onGrab}
-              onNudge={onNudge}
-            />
-          ))}
-        </ul>
-      )}
+        <p id="reorder-help" hidden>
+          {t("list.reorderHelp")}
+        </p>
+        {shelf.books.length === 0 ? (
+          <p className="grid h-full place-items-center text-muted-foreground">
+            {t("list.empty", { year: shelf.year })}
+          </p>
+        ) : (
+          <ul>
+            {shelf.books.map((book, i) => (
+              <Row
+                key={book.id}
+                book={book}
+                index={i}
+                onRate={rate}
+                onRemove={remove}
+                onGrab={onGrab}
+                onNudge={onNudge}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+      <div aria-hidden className={styles.listEdge} />
+      <div aria-hidden data-end className={styles.listEdge} />
     </div>
   );
 }

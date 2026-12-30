@@ -1,0 +1,45 @@
+/* 출처를 감싼 작은 알약. 화면(PageNote)과 기록부의 목록 창이 함께 쓴다. 자리는 쓰는 쪽이 정하고, 바탕색이 다르면 --pill 과 --pill-solid 로 준다 */
+.pill {
+  display: flex;
+  justify-content: center;
+  color: var(--signature);
+  font-size: clamp(12px, 0.75rem, 13px);
+  line-height: var(--note-pill);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* 뒤의 표지와 글자가 비친다. 이보다 옅으면 다크의 흰 표지 위에서 문구가 3:1 에 못 미친다. 흐림(backdrop-filter)은 스크롤이 끊길 수 있어 쓰지 않는다 */
+.pill > p {
+  position: relative;
+  padding-inline: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pill, var(--background)) var(--pill-solid, 70%), transparent);
+}
+.pill a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  outline: none;
+  pointer-events: auto;
+}
+/* 알약 전체가 눌린다 */
+.pill a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.pill a:focus-visible::after {
+  border-radius: 12px;
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.pill a:is(:hover, :focus-visible) {
+  color: var(--foreground);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .pill {
+    color: var(--foreground);
+  }
+  .pill > p {
+    background: var(--pill, var(--background));
+  }
+}

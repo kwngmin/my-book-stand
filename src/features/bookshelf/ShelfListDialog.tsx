@@ -11,12 +11,13 @@ import {
   type RefObject,
 } from "react";
 import { sheetClass, SheetHead, useSheet } from "@/components/BottomSheet";
-import { SourceNote } from "@/components/SourceNote";
+import { SourcePill } from "@/components/SourcePill";
 import { Toast } from "@/components/Toast";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useBookTitle } from "@/features/books/use-book-title";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import styles from "./bookshelf.module.css";
 import { warmRowHeights } from "./row-drawing";
 import { ShelfList } from "./ShelfList";
 
@@ -77,11 +78,20 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
         finalFocus={opener}
         overlayClassName={sheetClass.overlay}
         className={cn(
-          "flex h-[min(800px,calc(100dvh-4rem))] flex-col gap-3 px-0 sm:max-w-2xl",
+          "flex h-[min(800px,calc(100dvh-4rem))] flex-col gap-3 px-0 pb-0 sm:max-w-2xl",
           sheetClass.full,
+          // 목록이 창의 아래 끝까지 간다. 비켜날 자리는 목록이 안에 둔다
+          "phone:pb-0!",
+          styles.listWindow,
         )}
       >
-        <SheetHead closeLabel={t("list.close")} onClose={() => onOpenChange(false)} onGrab={grab}>
+        <SheetHead
+          closeLabel={t("list.close")}
+          onClose={() => onOpenChange(false)}
+          onGrab={grab}
+          // 제목 아래의 12px 로는 목록이 비쳐 지나가지만, 손가락은 여기서도 시트를 잡는다
+          className="phone:relative phone:z-1 phone:-mb-3 phone:pb-3"
+        >
           <DialogTitle className="px-4 text-lg font-bold">
             {t("year.value", { year: list.shelf.year })}
           </DialogTitle>
@@ -89,8 +99,10 @@ export function ShelfListDialog(props: ShelfListDialogProps) {
         <Activity mode={shown ? "visible" : "hidden"}>
           <ShelfList {...list} open={open} scrollRef={scrollRef} />
         </Activity>
-        <SourceNote demo={demo} className="px-4" />
-        <Toast text={toast} className="bottom-14" />
+        <div className={styles.listSource}>
+          <SourcePill demo={demo} />
+        </div>
+        <Toast text={toast} className="bottom-[calc(var(--list-end)+8px)]" />
       </DialogContent>
       {children}
     </Dialog>

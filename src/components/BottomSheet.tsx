@@ -76,12 +76,13 @@ interface SheetHeadProps {
   onGrab: (event: PointerEvent<HTMLElement>) => void;
   /** 손잡이 아래의 제목 */
   children: ReactNode;
+  className?: string;
 }
 
 /** 바텀시트의 손잡이와 제목. 어느 쪽을 잡아도 끌린다 */
-export function SheetHead({ closeLabel, onClose, onGrab, children }: SheetHeadProps) {
+export function SheetHead({ closeLabel, onClose, onGrab, children, className }: SheetHeadProps) {
   return (
-    <div className={styles.head} onPointerDown={onGrab}>
+    <div className={cn(styles.head, className)} onPointerDown={onGrab}>
       <button
         type="button"
         data-sheet-handle

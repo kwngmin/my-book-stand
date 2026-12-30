@@ -42,6 +42,9 @@ export function startRowDrag({
   const listeners = new AbortController();
   const { signal } = listeners;
   const { top: startTop, height } = row.getBoundingClientRect();
+  /** 목록의 위아래에서 제목 쪽과 출처 알약이 덮는 자리. 가장자리는 그 안쪽부터 잰다 */
+  const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(scroller);
+  const [covered, coveredEnd] = [parseFloat(scrollPaddingTop) || 0, parseFloat(scrollPaddingBottom) || 0];
   /** 줄의 윗변에서 잡은 곳까지 */
   const grip = clientY - startTop;
   let pointerY = clientY;
@@ -56,7 +59,7 @@ export function startRowDrag({
     const dt = Math.min(50, now - last);
     last = now;
     const view = scroller.getBoundingClientRect();
-    const into = Math.max(-1, Math.min(1, pull(pointerY, view.top, view.bottom)));
+    const into = Math.max(-1, Math.min(1, pull(pointerY, view.top + covered, view.bottom - coveredEnd)));
     if (into !== 0) scroller.scrollTop += Math.sign(into) * Math.max(1, Math.abs(into) * EDGE_SPEED * dt);
 
     const first = rows[0]!.offsetTop;

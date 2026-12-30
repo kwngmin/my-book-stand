@@ -227,6 +227,62 @@ test("목록은 열 때마다 첫 프레임부터 맨 위이고, 연 동안에�
   await expectTop("새로 열 때");
 });
 
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const)
+  test(`목록의 첫 책과 마지막 책은 그라데이션과 출처 알약에 덮이지 않고, 알약의 옆은 목록이 받는다 (${width}×${height})`, async ({
+    page,
+  }) => {
+    await actAs(page, "demo-me");
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.getByRole("button", { name: "목록 열기" }).click();
+    const list = page.locator("[role=dialog] [tabindex='-1']:has(ul)");
+    await expect(list).toHaveAttribute("data-awake", "");
+    await page.waitForTimeout(500);
+    const pill = page.getByRole("dialog").getByText("예시 책 정보", { exact: true });
+    // 예시 데이터에는 링크가 없다. 실제 화면과 같은 글과 링크를 넣는다
+    await pill.evaluate((el) => {
+      const link = Object.assign(document.createElement("a"), { href: "#", textContent: "예스24" });
+      link.dataset.source = "";
+      el.replaceChildren("도서 정보 제공: ", link);
+    });
+    const look = () =>
+      list.evaluate((el) => {
+        const [above, below] = [...el.parentElement!.querySelectorAll(":scope > [aria-hidden]")].map((edge) =>
+          edge.getBoundingClientRect(),
+        );
+        const rows = [...el.querySelectorAll("[data-row]")];
+        const pill = document.querySelector("[data-source]")!.parentElement!.getBoundingClientRect();
+        const at = (x: number) => {
+          const hit = document.elementFromPoint(x, pill.y + pill.height / 2);
+          return hit?.closest("[data-source]") ? "link" : el.contains(hit) ? "list" : hit?.tagName;
+        };
+        return {
+          fadeTop: above!.bottom,
+          fadeEnd: below!.top,
+          pill: pill.top,
+          first: Math.min(...[...rows[0]!.children].map((each) => each.getBoundingClientRect().top)),
+          last: rows.at(-1)!.getBoundingClientRect().bottom,
+          hits: [pill.left + 4, pill.right - 4, pill.left - 6, pill.right + 6].map(at),
+        };
+      });
+    const start = await look();
+    expect(start.fadeTop).toBeGreaterThan(0);
+    expect(start.first).toBeGreaterThanOrEqual(start.fadeTop - 0.5);
+    expect(start.hits).toEqual(["link", "link", "list", "list"]);
+    // 줄이 그려지며 높이가 정해지면 끝도 달라질 수 있다
+    await expect
+      .poll(async () => {
+        await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+        const { last, fadeEnd, pill } = await look();
+        return last <= Math.min(fadeEnd, pill) + 0.5;
+      })
+      .toBe(true);
+  });
+
 test("목록을 위로 스크롤해도 보던 줄이 밀리지 않는다. 그리기 전의 줄과 그린 뒤의 높이가 같다", async ({
   page,
 }) => {
