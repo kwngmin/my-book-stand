@@ -360,17 +360,17 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   const go = (name: string) => () => bar.getByRole("link", { name }).click();
   await record(page, "header, main h1, main h2:not([lang])");
   for (const [move, title, address] of [
-    [go("Awards"), "Awards · MyBookStandard", /\/rank/],
-    [go("My Library"), "Book log · MyBookStandard", /view=library/],
+    [go("Awards"), "Awards · MyBookStand", /\/rank/],
+    [go("My Library"), "Book log · MyBookStand", /view=library/],
     [
       async () => {
         await go("More")();
       },
-      "More · MyBookStandard",
+      "More · MyBookStand",
       /\/support$/,
     ],
-    [go("Awards"), "Awards · MyBookStandard", /\/rank/],
-    [go("Book Log"), "Book log · MyBookStandard", /\/s\//],
+    [go("Awards"), "Awards · MyBookStand", /\/rank/],
+    [go("Book Log"), "Book log · MyBookStand", /\/s\//],
   ] as const) {
     await move();
     await expect(page).toHaveURL(address);

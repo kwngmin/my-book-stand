@@ -33,7 +33,7 @@ test("로그인하지 않아도 더 보기와 로그인, 소개 화면에서 방
     await page.getByRole("link", { name: TITLES.ko }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(TITLES.ko);
-    await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠다드`);
+    await expect(page).toHaveTitle(`${TITLES.ko} · 마이북스탠드`);
   }
   await expect(page.locator("article time").filter({ visible: true })).toHaveAttribute(
     "datetime",

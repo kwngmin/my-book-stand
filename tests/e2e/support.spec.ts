@@ -7,12 +7,12 @@ test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온�
   const more = nav.getByRole("link", { name: "더 보기" });
   await more.click();
   await expect(page).toHaveURL(/\/support$/);
-  await expect(page).toHaveTitle("더 보기 · 마이북스탠다드");
+  await expect(page).toHaveTitle("더 보기 · 마이북스탠드");
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText("더 보기");
   const notices = page.locator("main li a").filter({ visible: true });
   await expect(notices).toHaveText([
     /^책마다 메모를 남길 수 있습니다2026년 12월 28일$/,
-    /^마이북스탠다드를 엽니다/,
+    /^마이북스탠드를 엽니다/,
   ]);
   await expect(more).toHaveAttribute("aria-current", "page");
   await notices.first().click();
@@ -20,7 +20,7 @@ test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온�
   await expect(article.getByRole("heading", { name: "책마다 메모를 남길 수 있습니다" })).toBeVisible();
   await expect(article).toContainText("<b>이 줄은 꾸밈 없이 그대로 보입니다</b>");
   await expect(article.getByRole("link")).toHaveAttribute("href", "https://example.com/notes");
-  await expect(page).toHaveTitle("책마다 메모를 남길 수 있습니다 · 마이북스탠다드");
+  await expect(page).toHaveTitle("책마다 메모를 남길 수 있습니다 · 마이북스탠드");
   // 안으로 들어가도 더 보기가 고른 상태이고, 돌아가는 링크와 더 보기 어느 쪽으로도 나온다
   await expect(nav.locator("[aria-current]")).toHaveText("더 보기");
   await page.locator("main").getByRole("link", { name: "더 보기" }).click();
@@ -131,7 +131,7 @@ test("넓은 화면의 더 보기는 고르기 전에 옆을 비워 두고, 고�
   await rows.nth(1).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/support\/./);
-  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠다드를 엽니다");
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠드를 엽니다");
   await expect(guide).toBeHidden();
   await expect(rows.nth(1)).toHaveAttribute("aria-current", "page");
   await expect(rows.first()).not.toHaveAttribute("aria-current");
@@ -140,7 +140,7 @@ test("넓은 화면의 더 보기는 고르기 전에 옆을 비워 두고, 고�
   await main.locator('a[href="/privacy"]').filter({ visible: true }).first().click();
   await expect(article.getByRole("heading", { level: 1 })).toHaveText("개인정보처리방침");
   await page.goBack();
-  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠다드를 엽니다");
+  await expect(article.getByRole("heading", { level: 1 })).toHaveText("마이북스탠드를 엽니다");
 
   // 좁히면 고른 공지만 남고, 돌아가는 링크로 목록에 간다. 다시 넓히면 나란하다
   await page.setViewportSize({ width: 768, height: 1024 });

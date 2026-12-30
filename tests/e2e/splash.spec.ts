@@ -164,7 +164,7 @@ for (const [name, viewport] of [
       expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(1);
       expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(1);
       await expect(splash(page)).toHaveAttribute("aria-hidden", "true");
-      await expect(splash(page)).toHaveText("MyBookStandard");
+      await expect(splash(page)).toHaveText("MyBookStand");
       const color = await splash(page).evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(color).toBe(theme === "dark" ? "rgb(23, 20, 17)" : "rgb(245, 244, 242)");
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${theme}.png` });

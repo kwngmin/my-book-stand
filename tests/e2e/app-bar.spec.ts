@@ -135,11 +135,11 @@ test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼
     ja: "書籍情報提供: YES24",
   };
   const BETA = {
-    ko: ["베타", "마이북스탠다드 베타 처음으로"],
-    en: ["Beta", "MyBookStandard Beta home"],
-    "zh-Hans": ["测试版", "MyBookStandard 测试版 首页"],
-    "zh-Hant": ["測試版", "MyBookStandard 測試版 首頁"],
-    ja: ["ベータ", "MyBookStandard ベータ ホーム"],
+    ko: ["베타", "마이북스탠드 베타 처음으로"],
+    en: ["Beta", "MyBookStand Beta home"],
+    "zh-Hans": ["测试版", "MyBookStand 测试版 首页"],
+    "zh-Hant": ["測試版", "MyBookStand 測試版 首頁"],
+    ja: ["ベータ", "MyBookStand ベータ ホーム"],
   };
   await actAs(page, "demo-reader-1");
   for (const [lang, [word, name]] of Object.entries(BETA)) {
