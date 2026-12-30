@@ -269,6 +269,7 @@ export function ShelfList(props: ShelfListProps) {
         )}
       </div>
       <div aria-hidden className={styles.listEdge} />
+      <div aria-hidden data-end className={styles.listEdge} />
     </div>
   );
 }
