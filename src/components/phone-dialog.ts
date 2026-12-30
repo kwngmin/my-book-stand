@@ -151,11 +151,8 @@ function focusInPlace(popup: HTMLElement) {
   };
 }
 
-/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다. onFit 은 잴 때마다 자판이 있는지와 함께 불린다 */
-export function followVisibleArea(
-  popup: HTMLDivElement | null,
-  onFit?: (keyboard: boolean, view: VisualViewport) => void,
-) {
+/** 자판이 올라와도 창의 높이(dvh)는 그대로다. 실제로 보이는 자리를 재서 창에 알린다 */
+export function followVisibleArea(popup: HTMLDivElement | null) {
   const view = window.visualViewport;
   if (!popup || !view) return;
   const fit = () => {
@@ -165,10 +162,8 @@ export function followVisibleArea(
     popup.style.setProperty("--view-top", `${view.offsetTop}px`);
     popup.style.setProperty("--view-height", `${view.height}px`);
     // 자판이 홈 막대를 덮고 있으면 비울 필요가 없다
-    const keyboard = window.innerHeight - view.height > KEYBOARD_MIN;
-    if (keyboard) popup.style.setProperty("--view-bottom", "0px");
+    if (window.innerHeight - view.height > KEYBOARD_MIN) popup.style.setProperty("--view-bottom", "0px");
     else popup.style.removeProperty("--view-bottom");
-    onFit?.(keyboard, view);
   };
   fit();
   const letGo = focusInPlace(popup);
@@ -185,7 +180,7 @@ export function followVisibleArea(
  * 보이는 높이가 이만큼(ms) 그대로면 자판이 다 올라온 것으로 본다. 높이를 여러 번에 나눠 알리는 브라우저도 있고,
  * 창은 알린 높이까지 100ms(DialogContent 의 duration-100) 걸려 줄어들므로 그보다 길어야 한다
  */
-export const KEYBOARD_QUIET = 150;
+const KEYBOARD_QUIET = 150;
 /**
  * 자판이 올라오지 않으면(하드웨어 자판, 막힌 자동 초점) 이만큼(ms)만 기다린다. 자판은 iOS 가 250ms(애플 포럼에 올라온
  * keyboardWillShow 기록), Android 가 285ms(AOSP InsetsController 의 ANIMATION_DURATION_SYNC_IME_MS) 동안 올라오고,

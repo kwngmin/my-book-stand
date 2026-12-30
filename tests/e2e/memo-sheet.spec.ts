@@ -175,15 +175,8 @@ test("넘기는 중에는 메모가 열리지 않고, 두 번 눌러도 창이 �
   await page.waitForTimeout(300);
   await expect(field(page)).toHaveValue("쓰던 글\n".repeat(60));
   await expect(save(page)).toBeInViewport({ ratio: 1 });
-  // 넓은 화면에서는 크기 그대로 위로 옮긴 창이고, 자판이 내려가면 가운데 창이다
-  const turned = memo(page).locator("[data-turned]");
-  await expect.poll(() => turned.boundingBox()).toEqual({ x: 189, y: 0, width: 512, height: 562 });
-  await page.evaluate(() => {
-    const view = window.visualViewport!;
-    Object.defineProperty(view, "height", { value: innerHeight, configurable: true });
-    view.dispatchEvent(new Event("resize"));
-  });
-  await expect.poll(() => turned.boundingBox()).toEqual({ x: 189, y: 32, width: 512, height: 562 });
+  // 넓은 화면에서는 가운데 창
+  expect(await memo(page).boundingBox()).toEqual({ x: 189, y: 32, width: 512, height: 562 });
   await context.close();
 });
 
