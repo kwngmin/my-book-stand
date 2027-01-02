@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { currentYear, EVERY_YEAR, OLDEST } from "./years";
 
 // 책장 기록을 바꾸는 시험은 서로 겹치지 않게 다른 연도의 책을 쓴다.
 
@@ -40,9 +41,9 @@ const closeList = async (page: Page) => {
   await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 };
-/** 2025년의 앞쪽 책들을 바꿔치기한다 */
+/** 작년의 앞쪽 책들을 바꿔치기한다 */
 const fakeBooks = (page: Page, fakes: object[]) =>
-  page.route("**/api/shelf/*/2025", async (route) => {
+  page.route(`**/api/shelf/*/${currentYear - 1}`, async (route) => {
     const response = await route.fetch();
     const body = (await response.json()) as { books: object[] };
     const books = body.books.map((book, i) => ({ ...book, ...fakes[i] }));
@@ -66,7 +67,7 @@ test("방향키로 넘기면 선택된 책이 낭독기에 전달되고 펼쳐�
 });
 
 test("별점은 새로고침해도 남고, 같은 점수를 다시 누르면 지워진다", async ({ page }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   const stars = page.locator("main").getByRole("group", { name: /별점$/ }).first();
   const four = stars.getByRole("button", { name: /^4점/ });
   await four.click();
@@ -79,8 +80,8 @@ test("별점은 새로고침해도 남고, 같은 점수를 다시 누르면 지
 });
 
 test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ page }) => {
-  await signIn(page, "?year=2024");
-  await expect(count(page, "2024년 4권")).toHaveCount(1);
+  await signIn(page, `?year=${currentYear - 2}`);
+  await expect(count(page, `${currentYear - 2}년 4권`)).toHaveCount(1);
   const title = await activeTitle(page).textContent();
 
   // 목록에서 빼면 초점이 다음 줄의 빼기 버튼으로 간다
@@ -96,16 +97,20 @@ test("목록에서 빼고, 플로팅 버튼으로 다시 꽂는다", async ({ pa
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(remove.first()).toHaveAttribute("aria-label", next!);
   await expect(remove.first()).toBeFocused();
-  await expect(count(page, "2024년 3권")).toHaveCount(1);
+  await expect(count(page, `${currentYear - 2}년 3권`)).toHaveCount(1);
 
   await closeList(page);
   await page.getByRole("button", { name: "책 추가" }).click();
   await page.getByRole("searchbox").fill(title!);
   await page.keyboard.press("Enter");
   await page.getByRole("list", { name: "검색 결과" }).getByRole("button").first().click();
-  await expect(addYear(page)).toHaveText("2024년");
-  await page.getByRole("group", { name: "2024년에 1권 추가" }).getByRole("button").last().click();
-  await expect(count(page, "2024년 4권")).toHaveCount(1);
+  await expect(addYear(page)).toHaveText(`${currentYear - 2}년`);
+  await page
+    .getByRole("group", { name: `${currentYear - 2}년에 1권 추가` })
+    .getByRole("button")
+    .last()
+    .click();
+  await expect(count(page, `${currentYear - 2}년 4권`)).toHaveCount(1);
   await expect(activeTitle(page)).toHaveText(title!);
 });
 
@@ -134,7 +139,7 @@ test("화살표로 넘기고, 양 끝에서는 그쪽을 누를 수 없다", asy
 });
 
 test("별점을 주면 효과가 나오고 사라진다. 지울 때와 동작 줄이기에서는 나오지 않는다", async ({ page }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   await page.getByRole("button", { name: "다음 책" }).click();
   const stars = page.locator("main").getByRole("group", { name: /별점$/ }).first();
   await page.waitForTimeout(600);
@@ -153,7 +158,7 @@ test("별점을 주면 효과가 나오고 사라진다. 지울 때와 동작 �
 });
 
 test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최근 연도에서 펼쳐진다", async ({ page }) => {
-  await signIn(page, "?year=2024");
+  await signIn(page, `?year=${currentYear - 2}`);
   const library = tab(page, "내 서재");
   await library.click();
   await expect(library).toHaveAttribute("aria-current", "page");
@@ -166,8 +171,8 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   expect(new Set(titles).size).toBe(titles.length);
   // 여러 해에 추가한 책도 한 줄이고, 연도를 최근 것부터 모두 적는다
   const years = page.locator("[data-library] li", { hasText: "월든" }).first().locator("[data-years]");
-  await expect(years.locator("[aria-hidden]")).toHaveText(/^#2026( #20\d\d)*$/);
-  await expect(years.locator(".sr-only")).toHaveText(/^2026년(, 20\d\d년)*에 추가$/);
+  await expect(years.locator("[aria-hidden]")).toHaveText(new RegExp(`^#${currentYear}( #20\\d\\d)*$`));
+  await expect(years.locator(".sr-only")).toHaveText(new RegExp(`^${currentYear}년(, 20\\d\\d년)*에 추가$`));
   const book = page.locator("[data-library] li", { hasText: "월든" }).first();
   // 행 전체가 책을 여는 버튼이다. 예스24 링크는 펼쳐진 책에 있다
   await expect(page.locator("[data-library]").getByRole("link")).toHaveCount(0);
@@ -175,7 +180,7 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   const row = (await book.boundingBox())!;
   expect((await book.getByRole("button").boundingBox())!.width).toBe(row.width);
   await page.mouse.click(row.x + row.width - 4, row.y + row.height / 2);
-  await expect(yearButton(page)).toHaveText("2026년");
+  await expect(yearButton(page)).toHaveText(`${currentYear}년`);
   await expect(activeTitle(page)).toHaveText("월든");
   await expect(page.getByRole("listbox")).toBeFocused();
   await expect(page.getByRole("link", { name: "월든 — 예스24에서 보기(새 창)" })).toBeVisible();
@@ -185,7 +190,7 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   await expect(page.locator("[data-library]")).toBeVisible();
   await page.goBack();
   await expect(tab(page, "기록부")).toHaveAttribute("aria-current", "page");
-  await expect(yearButton(page)).toHaveText("2024년");
+  await expect(yearButton(page)).toHaveText(`${currentYear - 2}년`);
   await page.goForward();
   await expect(page.locator("[data-library]")).toBeVisible();
 });
@@ -213,7 +218,7 @@ for (const [width, height] of [
     await page.route("**/api/library/*", async (route) => {
       const response = await route.fetch();
       const { books } = (await response.json()) as { books: { id: string; year: number }[] };
-      const chosen = books.filter((book) => book.year === 2026).slice(0, 3);
+      const chosen = books.filter((book) => book.year === currentYear).slice(0, 3);
       ids = chosen.map(({ id }) => id);
       const json = {
         books: chosen.map((book, i) => ({
@@ -223,7 +228,7 @@ for (const [width, height] of [
       };
       await route.fulfill({ response, json });
     });
-    await page.route("**/api/shelf/*/2026", async (route) => {
+    await page.route(`**/api/shelf/*/${currentYear}`, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as { books: { id: string; itemId: number }[] };
       const books = body.books.map((book) => {
@@ -234,7 +239,7 @@ for (const [width, height] of [
       await route.fulfill({ response, json: { ...body, books } });
     });
     await signIn(page);
-    await page.goto(`${new URL(page.url()).pathname}?year=2024&view=library`);
+    await page.goto(`${new URL(page.url()).pathname}?year=${currentYear - 2}&view=library`);
     // 다른 해의 책장으로 넘어가며 펼쳐지는 것(첫 책)과 그 해 안에서 펼쳐지는 것을 모두 본다
     for (const i of states.keys()) {
       await page.locator("[data-library-book]").nth(i).click();
@@ -436,7 +441,7 @@ test("세 화면을 오가도 내비게이션은 그대로 있고, 홈은 보던
   const place = await nav!.boundingBox();
   const add = page.getByRole("button", { name: "책 추가", exact: true });
   const addPlace = await add.boundingBox();
-  await pickYear(page, 2025);
+  await pickYear(page, currentYear - 1);
   await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
   await page.getByRole("listbox").focus();
   await page.keyboard.press("ArrowRight");
@@ -447,10 +452,10 @@ test("세 화면을 오가도 내비게이션은 그대로 있고, 홈은 보던
   await tab(page, "내 서재").click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await tab(page, "어워드").click();
-  await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
+  await expect(page.getByText(`${currentYear}년에 많이 읽은 책`)).toBeVisible();
   await expect(tab(page, "어워드")).toHaveAttribute("aria-current", "page");
   await expect(tab(page, "어워드")).toHaveText("어워드");
-  await expect(yearButton(page)).toHaveText("2026년");
+  await expect(yearButton(page)).toHaveText(`${currentYear}년`);
   expect(await add.boundingBox()).toEqual(addPlace);
   // 서버가 느려도 홈은 기다리지 않고 보인다
   await page.route("**/s/**", async (route) => {
@@ -460,7 +465,7 @@ test("세 화면을 오가도 내비게이션은 그대로 있고, 홈은 보던
   await tab(page, "기록부").click();
   await expect(page.getByRole("listbox")).toBeVisible({ timeout: 1500 });
   await expect(activeTitle(page)).toHaveText(book!);
-  await expect(yearButton(page)).toHaveText("2025년");
+  await expect(yearButton(page)).toHaveText(`${currentYear - 1}년`);
   expect(await page.getByRole("listbox").boundingBox()).toEqual(size);
   // 새로 그린 것이 아니라 같은 내비게이션이다
   expect(await nav!.isVisible()).toBe(true);
@@ -507,9 +512,9 @@ test("연도를 고르면 그 연도의 책만 나온다", async ({ page }) => {
   await signIn(page);
   const first = await page.getByRole("option").first().getAttribute("aria-setsize");
   expect(first).toBe("100");
-  await pickYear(page, 2025);
+  await pickYear(page, currentYear - 1);
   await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
-  await expect(page).toHaveURL(/year=2025/);
+  await expect(page).toHaveURL(new RegExp(`year=${currentYear - 1}`));
 });
 
 for (const size of [
@@ -528,7 +533,7 @@ for (const size of [
     // 제목이 길어도 두 줄까지다
     await fakeBooks(page, [{ title: "아주 긴 제목의 책 ".repeat(12) }]);
     await signIn(page);
-    await pickYear(page, 2025);
+    await pickYear(page, currentYear - 1);
     await expect(activeTitle(page)).toContainText("아주 긴 제목의 책");
     await page.waitForTimeout(1200);
     // 가장 낮은 화면은 예시 데이터를 알리는 띠만큼 길어 2px 스크롤된다. 끝까지 내리고 잰다
@@ -658,7 +663,7 @@ for (const width of [280, 320, 360, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await fakeBooks(page, [{ title: "두 줄이 되는 아주 긴 제목 ".repeat(6) }]);
     await signIn(page);
-    await pickYear(page, 2025);
+    await pickYear(page, currentYear - 1);
     await openList(page);
     await page.waitForTimeout(500);
     const rows = await page.locator("[data-row]").evaluateAll((els) =>
@@ -710,7 +715,7 @@ test("휴대폰의 연도 버튼은 평소 배경이 없고, 올리거나 누르
   await signIn(page);
   // 시트가 열린 동안에는 뒤의 버튼을 이름으로 찾을 수 없다
   const button = page.locator('main [aria-label$="연도 고르기"]');
-  await expect(button).toHaveText("2026년");
+  await expect(button).toHaveText(`${currentYear}년`);
   expect(await filled(button)).toBe(false);
   await button.hover();
   expect(await filled(button)).toBe(true);
@@ -873,7 +878,7 @@ for (const [width, height] of [
       { title: "보통 책", widthMm: 152, heightMm: 225 },
     ]);
     await signIn(page);
-    await pickYear(page, 2025);
+    await pickYear(page, currentYear - 1);
     await expect(activeTitle(page)).toHaveText("작은 책");
     await page.getByRole("listbox").focus();
     // 넘기는 내내 제목의 자리와, 보이는 책 정보를 책이 가리는지 적어 둔다
@@ -947,12 +952,12 @@ test("동작 줄이기에서는 곧장 바뀐다", async ({ page }) => {
   await tab(page, "내 서재").click();
   await page.locator("[data-library] li", { hasText: "월든" }).first().getByRole("button").click();
   await expect(activeTitle(page)).toHaveText("월든");
-  await pickYear(page, 2025);
+  await pickYear(page, currentYear - 1);
   await expect(page.getByRole("option").first()).toHaveAttribute("aria-setsize", "36");
 });
 
 test("책장에는 빼기 버튼이 없고, 구매 버튼은 넘기는 동안에는 사라진다", async ({ page }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
   const buy = page.locator("main").getByRole("link", { name: /알라딘에서 보기/ });
   await expect(buy).toBeVisible();
@@ -966,9 +971,9 @@ test("책장에는 빼기 버튼이 없고, 구매 버튼은 넘기는 동안에
 });
 
 test("목록 위의 확인 창에서는 Esc 와 바깥 누르기가 확인 창에만 듣는다", async ({ page }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   await openList(page);
-  const list = page.getByRole("dialog", { name: "2025년" });
+  const list = page.getByRole("dialog", { name: `${currentYear - 1}년` });
   const remove = list.getByRole("button", { name: /독서기록부에서 빼기$/ }).first();
   const asking = page.getByRole("alertdialog");
   await remove.click();
@@ -1375,9 +1380,9 @@ test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browse
 
 test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 세 권이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/rank?year=2025");
+  await page.goto(`/rank?year=${currentYear - 1}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("어워드");
-  await expect(page.getByText("2025년에 많이 읽은 책")).toBeVisible();
+  await expect(page.getByText(`${currentYear - 1}년에 많이 읽은 책`)).toBeVisible();
   const items = page.locator("main ol > li");
   await expect(items).toHaveCount(10);
   const boxes = await items.evaluateAll((els) =>
@@ -1411,7 +1416,7 @@ for (const width of [320, 390, 768, 1100, 1440])
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/rank?year=2025");
+    await page.goto(`/rank?year=${currentYear - 1}`);
     const cards = page.locator("[data-ranking] ol").first().locator("li");
     await expect(cards).toHaveCount(3);
     const sizes: number[][] = [];
@@ -1464,7 +1469,7 @@ for (const [width, columns] of [
 ] as const)
   test(`${width} 어워드의 4위부터는 한 줄에 ${columns}권이고, 순위는 표지 안에 있다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/rank?year=2025");
+    await page.goto(`/rank?year=${currentYear - 1}`);
     const items = page.locator("[data-ranking] ol").nth(1).locator("li");
     await expect(items).toHaveCount(7);
     const seen = await items.evaluateAll((els) =>
@@ -1520,7 +1525,7 @@ for (const [width, height] of [
     expect(await yearButton(page).evaluate(look)).toEqual(style);
     expect((await ranking.locator("ol").first().boundingBox())!.y).toBe(libraryTop);
     // 문구는 낭독기에만 들린다
-    expect((await page.getByText("2026년에 많이 읽은 책").boundingBox())!.width).toBe(1);
+    expect((await page.getByText(`${currentYear}년에 많이 읽은 책`).boundingBox())!.width).toBe(1);
 
     await ranking.evaluate((el) => el.scrollTo({ top: 300 }));
     await yearButton(page).click();
@@ -1529,11 +1534,16 @@ for (const [width, height] of [
       .or(page.getByRole("dialog", { name: "연도" }).locator("li button"));
     // 다른 테스트가 지난 연도에 책을 꽂으면 뒤에 더 생긴다
     await expect(items.nth(3)).toBeVisible();
-    expect((await items.allTextContents()).slice(0, 4)).toEqual(["2026년", "2025년", "2024년", "2023년"]);
+    expect((await items.allTextContents()).slice(0, 4)).toEqual([
+      `${currentYear}년`,
+      `${currentYear - 1}년`,
+      `${currentYear - 2}년`,
+      `${currentYear - 3}년`,
+    ]);
     await items.nth(1).click();
-    await expect(page).toHaveURL(/\/rank\?year=2025$/);
-    await expect(yearButton(page)).toHaveText("2025년");
-    await expect(page.getByText("2025년에 많이 읽은 책")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/rank\\?year=${currentYear - 1}$`));
+    await expect(yearButton(page)).toHaveText(`${currentYear - 1}년`);
+    await expect(page.getByText(`${currentYear - 1}년에 많이 읽은 책`)).toBeVisible();
     expect(await ranking.evaluate((el) => el.scrollTop)).toBe(0);
     // 연도를 바꾼 것은 뒤로 가기에 쌓이지 않는다
     await page.goBack();
@@ -1549,7 +1559,7 @@ test("끝의 책을 펼쳐 두고 목록을 열어도 첫 책부터 보이고, �
   await page.keyboard.press("End");
   await expect(selected(page)).toHaveAttribute("aria-posinset", "100");
   await openList(page);
-  const dialog = page.getByRole("dialog", { name: "2026년" });
+  const dialog = page.getByRole("dialog", { name: `${currentYear}년` });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("예시 책 정보")).toBeVisible();
   await expect(page.locator("[data-row]").first()).toBeInViewport();
@@ -1574,8 +1584,8 @@ test("마우스 휠 한 칸에 한 권씩 넘어간다", async ({ page }) => {
 });
 
 test("저장에 실패하면 되돌린다", async ({ page }) => {
-  await signIn(page, "?year=2025");
-  await expect(count(page, "2025년 36권")).toHaveCount(1);
+  await signIn(page, `?year=${currentYear - 1}`);
+  await expect(count(page, `${currentYear - 1}년 36권`)).toHaveCount(1);
   await openList(page);
   const title = await page.locator("[data-row] h3").first().textContent();
   await page.route("**/s/**", (route) =>
@@ -1586,23 +1596,23 @@ test("저장에 실패하면 되돌린다", async ({ page }) => {
   await remove.click();
   await page.getByRole("button", { name: "책 빼기" }).click();
   await expect(page.getByText("책을 빼지 못했습니다")).toBeVisible();
-  await expect(count(page, "2025년 36권")).toHaveCount(1);
+  await expect(count(page, `${currentYear - 1}년 36권`)).toHaveCount(1);
 });
 
 test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", async ({ page }) => {
   await signIn(page);
   await tab(page, "어워드").click();
   await page.waitForURL(/\/rank/); // 책장에도 같은 연도 버튼이 있다
-  await pickYear(page, 2023);
-  await expect(page.getByText("2023년에 많이 읽은 책")).toBeVisible();
+  await pickYear(page, currentYear - 3);
+  await expect(page.getByText(`${currentYear - 3}년에 많이 읽은 책`)).toBeVisible();
   await page.locator("[data-rank-book]").first().click();
   await page.getByRole("dialog").getByRole("button", { name: "기록부에 추가" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("추가됨");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await tab(page, "기록부").click();
-  await pickYear(page, 2023);
-  await expect(count(page, "2023년 1권")).toHaveCount(1);
+  await pickYear(page, currentYear - 3);
+  await expect(count(page, `${currentYear - 3}년 1권`)).toHaveCount(1);
 });
 
 const rowIds = (page: Page) =>
@@ -1671,8 +1681,11 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await signIn(page);
   const mine = new URL(page.url()).pathname;
   const yearsOf = async () =>
-    ((await (await page.request.get(`/api/shelf/${mine.slice(3)}/2026`)).json()) as { years: number[] })
-      .years;
+    (
+      (await (await page.request.get(`/api/shelf/${mine.slice(3)}/${currentYear}`)).json()) as {
+        years: number[];
+      }
+    ).years;
   await openEmpty(page, 2011);
   await expect(page.getByText("2011년에 추가한 책이 없습니다").filter({ visible: true })).toBeVisible();
   await expect(page).toHaveURL(/year=2011/);
@@ -1690,7 +1703,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await tab(page, "내 서재").click();
   await page.getByRole("button", { name: "책 추가", exact: true }).click();
   await pickBook(page);
-  await expect(addYear(page)).toHaveText("2026년");
+  await expect(addYear(page)).toHaveText(`${currentYear}년`);
   await page.keyboard.press("Escape");
   await tab(page, "기록부").click();
 
@@ -1710,7 +1723,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
 test("연도는 키보드로 골라도 초점이 남고, 책이 없는 앞선 해는 보는 동안에만 있다. 이상한 연도는 처음 연도로 연다", async ({
   page,
 }) => {
-  // 이 사람은 2023년부터 책이 있다
+  // 이 사람은 3년 전부터 책이 있다
   await signInAs(page, "demo-reader-19");
   const mine = new URL(page.url()).pathname;
   await page.goto(`${mine}?year=1951`);
@@ -1719,18 +1732,18 @@ test("연도는 키보드로 골라도 초점이 남고, 책이 없는 앞선 �
   await yearButton(page).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitemradio", { name: /^1951년/ })).toBeFocused();
-  expect(await years()).toEqual([2026, 2025, 2024, 2023, 1951]);
+  expect(await years()).toEqual([...EVERY_YEAR, 1951]);
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  await expect(yearButton(page)).toHaveText("2023년");
+  await expect(yearButton(page)).toHaveText(`${OLDEST}년`);
   await expect(yearButton(page)).toBeFocused();
   await expect(page.getByRole("menu")).toHaveCount(0);
   await yearButton(page).click();
-  await expect(page.getByRole("menuitemradio")).toHaveCount(4);
-  expect(await years()).toEqual([2026, 2025, 2024, 2023]);
-  for (const year of ["2027", "1949", "2020.5", "abc", ""]) {
+  await expect(page.getByRole("menuitemradio")).toHaveCount(EVERY_YEAR.length);
+  expect(await years()).toEqual(EVERY_YEAR);
+  for (const year of [`${currentYear + 1}`, "1949", "2020.5", "abc", ""]) {
     await page.goto(`${mine}?year=${year}`);
-    await expect(yearButton(page)).toHaveText("2026년");
+    await expect(yearButton(page)).toHaveText(`${currentYear}년`);
   }
 });
 
@@ -1747,10 +1760,10 @@ test("책 추가 창의 연도 메뉴는 고른 연도가 보이게 열리고, �
   await expect(item).toHaveAttribute("aria-checked", "true");
   // 보고 있는 해는 책이 없어도 있다
   const years = async () => (await page.getByRole("menuitemradio").allTextContents()).map((s) => parseInt(s));
-  expect(await years()).toEqual([2026, 2025, 2024, 2023, 1990]);
+  expect(await years()).toEqual([...EVERY_YEAR, 1990]);
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
-  await expect(addYear(page)).toHaveText("2023년");
+  await expect(addYear(page)).toHaveText(`${OLDEST}년`);
   await expect(addYear(page)).toBeFocused();
 });
 
@@ -1769,7 +1782,7 @@ test("휴대폰에서는 연도가 바텀시트로 뜨고, 목록을 밀어도 �
     await route.fulfill({ response, json: { ...body, counts: { ...long, ...body.counts } } });
   });
   await signIn(page);
-  await pickYear(page, 2025);
+  await pickYear(page, currentYear - 1);
   await pickYear(page, 1990);
   const sheet = page.getByRole("dialog", { name: "연도" });
   await yearButton(page).tap();
@@ -1805,9 +1818,9 @@ test("휴대폰에서는 연도가 바텀시트로 뜨고, 목록을 밀어도 �
 
   await yearButton(page).tap();
   await list.evaluate((el) => el.scrollTo({ top: 0 }));
-  await sheet.getByRole("button", { name: /^2025년/ }).tap();
+  await sheet.getByRole("button", { name: new RegExp(`^${currentYear - 1}년`) }).tap();
   await expect(sheet).toHaveCount(0);
-  await expect(count(page, "2025년 36권")).toHaveCount(1);
+  await expect(count(page, `${currentYear - 1}년 36권`)).toHaveCount(1);
   await expect(yearButton(page)).toBeFocused();
   await context.close();
 });
@@ -1839,28 +1852,28 @@ test("연도를 잇달아 빠르게 눌러도 마지막에 고른 연도만 나�
     await page.waitForTimeout(1300);
     return page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
   };
-  expect(await hurry(2025, 2024)).toEqual(["2026년", "2024년"]);
-  await expect(page).toHaveURL(/year=2024/);
+  expect(await hurry(currentYear - 1, currentYear - 2)).toEqual([`${currentYear}년`, `${currentYear - 2}년`]);
+  await expect(page).toHaveURL(new RegExp(`year=${currentYear - 2}`));
   // 지나간 연도는 처음 누른 것 말고는 묻지 않는다
   expect(asked.length).toBeLessThanOrEqual(2);
-  expect(await hurry(2025, 2026)).toEqual(["2024년", "2026년"]);
-  await expect(count(page, "2026년 100권")).toHaveCount(1);
+  expect(await hurry(currentYear - 1, currentYear)).toEqual([`${currentYear - 2}년`, `${currentYear}년`]);
+  await expect(count(page, `${currentYear}년 100권`)).toHaveCount(1);
   await expect(activeTitle(page)).toBeVisible();
   await expect(page.getByText(/^\d+년 독서기록부를 불러오는 중/)).toHaveCount(0);
 });
 
 test("연도를 바꾸는 중에 창을 열어도 고른 연도에 꽂는다", async ({ page }) => {
   await signIn(page);
-  await page.route("**/api/shelf/*/2024", async (route) => {
+  await page.route(`**/api/shelf/*/${currentYear - 2}`, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
-  await pickYear(page, 2024);
+  await pickYear(page, currentYear - 2);
   await page.getByRole("button", { name: "책 추가" }).click();
   await pickBook(page);
-  await expect(addYear(page)).toHaveText("2024년");
-  await expect(count(page, "2024년")).toHaveCount(1);
-  await expect(addYear(page)).toHaveText("2024년");
+  await expect(addYear(page)).toHaveText(`${currentYear - 2}년`);
+  await expect(count(page, `${currentYear - 2}년`)).toHaveCount(1);
+  await expect(addYear(page)).toHaveText(`${currentYear - 2}년`);
 });
 
 test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮겨 가고, 내 서재와 순위는 그대로 있는다", async ({
@@ -1879,13 +1892,16 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await expect(count(page, "2010년 1권")).toHaveCount(1);
   // 닫히는 창에도 연도 버튼이 있다. 다 닫힌 뒤에 누른다
   await expect(dialog).toHaveCount(0);
-  await pickYear(page, 2025);
+  await pickYear(page, currentYear - 1);
   // 홈에서는 보고 있는 연도가 골라져 있고, 바꿔도 고른 책은 남는다
   await add.click();
   await pick("햄릿");
-  await expect(year).toHaveText("2025년");
+  await expect(year).toHaveText(`${currentYear - 1}년`);
   await expect(
-    dialog.getByRole("group", { name: "2025년에 1권 추가" }).getByRole("button").last(),
+    dialog
+      .getByRole("group", { name: `${currentYear - 1}년에 1권 추가` })
+      .getByRole("button")
+      .last(),
   ).toBeVisible();
   await pickYear(page, 2010);
   await dialog.getByRole("group", { name: "2010년에 1권 추가" }).getByRole("button").last().click();
@@ -1898,17 +1914,17 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await add.click();
   await pick("변신");
-  await expect(year).toHaveText("2026년");
+  await expect(year).toHaveText(`${currentYear}년`);
   await pickYear(page, 2010);
   await dialog.getByRole("group", { name: "2010년에 1권 추가" }).getByRole("button").last().click();
   await expect(page.getByText("2010년에 1권을 추가했습니다")).toBeVisible();
   await expect(tab(page, "내 서재")).toHaveAttribute("aria-current", "page");
 
   await tab(page, "어워드").click();
-  await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
+  await expect(page.getByText(`${currentYear}년에 많이 읽은 책`)).toBeVisible();
   await add.click();
   await pick("월든");
-  await expect(year).toHaveText("2026년");
+  await expect(year).toHaveText(`${currentYear}년`);
   await pickYear(page, 2010);
   await dialog.getByRole("group", { name: "2010년에 1권 추가" }).getByRole("button").last().click();
   await expect(page.getByText("2010년에 1권을 추가했습니다")).toBeVisible();
@@ -1978,7 +1994,7 @@ test("목록에서 끌어 바꾼 순서가 저장되고 커버플로우에도 �
 });
 
 test("100권 목록의 가장자리로 끌면 저절로 스크롤되고, Esc 를 누르면 그대로다", async ({ page }) => {
-  await signIn(page, "?view=list&year=2026").catch(() => {});
+  await signIn(page, `?view=list&year=${currentYear}`).catch(() => {});
   await expect(page.locator("[data-row]").first()).toBeVisible();
   const before = await rowIds(page);
   const grip = page.locator("[data-grip]").first();
@@ -2014,7 +2030,7 @@ test("손잡이가 아닌 곳을 밀면 스크롤되고, 손잡이를 끌다 터
     isMobile: true,
   });
   const page = await context.newPage();
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   await openList(page);
   await page.waitForTimeout(400);
   const before = await rowIds(page);
@@ -2150,7 +2166,7 @@ test.describe("고해상도 화면", () => {
   test("순위의 1위는 XL, 4위부터는 L 을 받고, 목록은 XL 을 받지 않는다", async ({ page }) => {
     const requested: string[] = [];
     page.on("request", (r) => r.url().includes("/demo-image/") && requested.push(r.url()));
-    await page.goto("/rank?year=2025");
+    await page.goto(`/rank?year=${currentYear - 1}`);
     await expect(page.locator("main ol").first().locator('img[src$="/XL"]').first()).toBeVisible();
     const small = page.locator("main ol").nth(1).locator("img");
     for (const img of await small.all()) {

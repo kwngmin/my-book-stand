@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 // 기록부와 서재는 로그인한 본인만 본다. 예시 계정: demo-reader-1 = dem2nanum2, 닉네임 "책 읽는 고양이"
 const THEIRS = "dem2nanum2";
@@ -12,10 +13,10 @@ const shelfBox = (page: Page) => page.getByRole("listbox");
 
 const pathsOf = (id: string) => [
   `/s/${id}`,
-  `/s/${id}?year=2025`,
+  `/s/${id}?year=${currentYear - 1}`,
   `/s/${id}?view=list`,
   `/s/${id}?view=library`,
-  `/api/shelf/${id}/2026`,
+  `/api/shelf/${id}/${currentYear}`,
   `/api/shelf/${id}/1800`,
   `/api/library/${id}`,
   `/api/export/${id}`,
@@ -98,7 +99,7 @@ test("본인의 화면과 응답은 어디에도 저장되지 않는다", async 
 
 test("어워드의 응답에는 책별 인원과 평균만 있고 사람을 가리키는 값이 없다", async ({ request }) => {
   for (const headers of [{}, { rsc: "1" }] as Record<string, string>[]) {
-    const body = await (await request.get("/rank?year=2025", { headers })).text();
+    const body = await (await request.get(`/rank?year=${currentYear - 1}`, { headers })).text();
     expect(body).toContain("averageRating");
     expect(body).not.toMatch(
       /profileId|displayName|demo-reader|demo-me|dem2|책 읽는 고양이|"memo\\*"|createdAt/,
@@ -109,7 +110,7 @@ test("어워드의 응답에는 책별 인원과 평균만 있고 사람을 가�
 test("로그인하지 않고 기록부나 내비게이션을 누르면 로그인 화면으로, 로그인하면 내 기록부로 간다", async ({
   page,
 }) => {
-  await page.goto(`/s/${THEIRS}?year=2025`);
+  await page.goto(`/s/${THEIRS}?year=${currentYear - 1}`);
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/rank");
   for (const name of ["기록부", "내 서재"]) {

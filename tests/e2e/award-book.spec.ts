@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 /** 이 파일만 쓰는 예시 사용자. 시험끼리는 다른 연도에 추가한다 */
 const actAs = (page: Page, user = "demo-reader-8") =>
@@ -44,7 +45,7 @@ for (const [name, width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await actAs(page);
-    await page.goto("/rank?year=2025");
+    await page.goto(`/rank?year=${currentYear - 1}`);
     for (const n of [0, 4]) {
       const title = await page.locator("[data-ranking] h2").nth(n).textContent();
       await card(page, n).focus();
@@ -85,9 +86,9 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
 }) => {
   test.setTimeout(40_000);
   await actAs(page);
-  const have = await myTitles(page, 2024);
-  const have2025 = await myTitles(page, 2025);
-  await page.goto("/rank?year=2024");
+  const have = await myTitles(page, currentYear - 2);
+  const haveLastYear = await myTitles(page, currentYear - 1);
+  await page.goto(`/rank?year=${currentYear - 2}`);
   await page.waitForLoadState("networkidle");
   const titles = await page.locator("[data-ranking] h2").allTextContents();
   /** 순위에는 있고 내 독서기록부에는 없는 책 */
@@ -108,19 +109,19 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   await expect(addButton(page)).not.toHaveAttribute("aria-busy", "true");
   await close(page);
   // 저장하는 중에 연도도 바꾼다
-  await pickYear(page, 2025);
-  await expect(page).toHaveURL(/year=2025/);
+  await pickYear(page, currentYear - 1);
+  await expect(page).toHaveURL(new RegExp(`year=${currentYear - 1}`));
   await page.waitForTimeout(1700);
   const others = page.locator("[data-rank-book]:visible");
   for (let i = 0; i < Math.min(4, await others.count()); i++) {
     await others.nth(i).click();
-    const mine = have2025.includes((await dialog(page).getByRole("heading").textContent())!);
+    const mine = haveLastYear.includes((await dialog(page).getByRole("heading").textContent())!);
     await expect(added(page)).toHaveText(mine ? "추가됨" : "");
     await close(page);
   }
-  await pickYear(page, 2024);
-  await expect(page).toHaveURL(/year=2024/);
-  await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
+  await pickYear(page, currentYear - 2);
+  await expect(page).toHaveURL(new RegExp(`year=${currentYear - 2}`));
+  await expect(page.getByText(`${currentYear - 2}년에 많이 읽은 책`)).toBeAttached();
   await card(page, mark).click();
   await expect(added(page)).toHaveText("추가됨");
   await expect(addButton(page)).toBeDisabled();
@@ -131,10 +132,10 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "기록부" }).click();
   await expect(page.getByRole("listbox")).toBeVisible();
-  await pickYear(page, 2024);
+  await pickYear(page, currentYear - 2);
   await page.getByRole("button", { name: "목록 열기" }).click();
   // 연도가 바뀌기 전에 누르면 보던 해의 같은 책이 빠진다
-  await expect(dialog(page)).toHaveAccessibleName("2024년");
+  await expect(dialog(page)).toHaveAccessibleName(`${currentYear - 2}년`);
   const row = page.locator("[data-row]").filter({ hasText: titles[mark]! });
   await row.getByRole("button", { name: /독서기록부에서 빼기$/ }).click();
   await page.getByRole("button", { name: "책 빼기" }).click();
@@ -143,23 +144,23 @@ test("추가하면 버튼이 추가됨으로 바뀌고 다시 열어도 그대�
   await close(page);
   await nav.getByRole("link", { name: "어워드" }).click();
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
-  await pickYear(page, 2024);
-  await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
+  await pickYear(page, currentYear - 2);
+  await expect(page.getByText(`${currentYear - 2}년에 많이 읽은 책`)).toBeAttached();
   await card(page, mark).click();
   await expect(addButton(page)).toBeEnabled();
 });
 
 test("독서기록부에 있는 책은 추가됨으로 보이고 누를 수 없다", async ({ page }) => {
   await actAs(page);
-  const have = await myTitles(page, 2023);
-  await page.goto("/rank?year=2023");
+  const have = await myTitles(page, currentYear - 3);
+  await page.goto(`/rank?year=${currentYear - 3}`);
   await page.waitForLoadState("networkidle");
   const titles = await page.locator("[data-ranking] h2").allTextContents();
   const mark = titles.findIndex((title) => have.includes(title));
   await card(page, mark).click();
   await expect(addButton(page)).toHaveText("추가됨");
   await expect(addButton(page)).toBeDisabled();
-  await expect(yearHalf(page)).toHaveText("2023년");
+  await expect(yearHalf(page)).toHaveText(`${currentYear - 3}년`);
   // 꺼진 색은 글자색의 10%와 38%다. 버튼 전체를 흐리게 하지 않고, 켜져 있는 연도 쪽은 그대로다
   const look = (half: ReturnType<typeof addButton>) =>
     half.evaluate((el) => {
@@ -185,7 +186,7 @@ async function openAddable(page: Page) {
 
 test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ page }) => {
   await actAs(page);
-  await page.goto("/rank?year=2025");
+  await page.goto(`/rank?year=${currentYear - 1}`);
   await page.waitForLoadState("networkidle");
   await page.route("**/*", (route) =>
     "next-action" in route.request().headers() ? route.abort() : route.continue(),
@@ -197,7 +198,7 @@ test("연결이 끊기면 창에 알리고 다시 누를 수 있다", async ({ p
 });
 
 test("로그인하지 않은 사람이 추가를 누르면 로그인 화면으로 간다", async ({ page }) => {
-  await page.goto("/rank?year=2025");
+  await page.goto(`/rank?year=${currentYear - 1}`);
   await card(page, 0).click();
   await dialog(page).getByRole("link", { name: "기록부에 추가", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -270,32 +271,32 @@ test("추가 버튼의 연도는 실제로 담기는 연도다. 뒤로 · 앞으
     expect(sent.at(-1)!.year).toBe(label);
     await expect(button).toBeEnabled();
   };
-  await page.goto("/rank?year=2024");
-  await check(2024);
+  await page.goto(`/rank?year=${currentYear - 2}`);
+  await check(currentYear - 2);
   await close(page);
   // 연도를 바꾼 뒤에 연 창
-  await pickYear(page, 2025);
-  await expect(page.getByText("2025년에 많이 읽은 책")).toBeAttached();
-  await check(2025);
+  await pickYear(page, currentYear - 1);
+  await expect(page.getByText(`${currentYear - 1}년에 많이 읽은 책`)).toBeAttached();
+  await check(currentYear - 1);
   await close(page);
   // 올해의 순위에서 연 채로 뒤로 갔다가 앞으로 온다
   await nav.getByRole("link", { name: "기록부" }).click();
   await expect(page).toHaveURL(/\/s\//);
   await nav.getByRole("link", { name: "어워드" }).click();
-  await expect(page.getByText("2026년에 많이 읽은 책")).toBeAttached();
-  await check(2026);
+  await expect(page.getByText(`${currentYear}년에 많이 읽은 책`)).toBeAttached();
+  await check(currentYear);
   await page.goBack();
   await expect(page).toHaveURL(/\/s\//);
   await expect(dialog(page)).toHaveCount(0);
   await page.goForward();
   await expect(page).toHaveURL(/\/rank/);
-  await check(2026);
+  await check(currentYear);
   // 연 채로 주소의 연도만 바뀐다
-  await page.evaluate(() => {
+  await page.evaluate((year) => {
     const url = new URL(location.href);
-    url.searchParams.set("year", "2024");
+    url.searchParams.set("year", String(year));
     history.pushState(null, "", url);
-  });
+  }, currentYear - 2);
   await check();
   await page.goBack();
   await check();

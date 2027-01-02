@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 /** 어워드에 보이는 그림. 책등과 표지 모두 다 받았고 투명하지 않은지 */
 const shown = (page: Page) =>
@@ -10,7 +11,7 @@ const shown = (page: Page) =>
       return { spine: spine && seen(spine), cover: cover && seen(cover) };
     }),
   );
-/** 예시의 2025년 1위에는 책등 그림이 없다 */
+/** 예시의 작년 1위에는 책등 그림이 없다 */
 const ALL_SHOWN = [
   { spine: null, cover: true },
   { spine: true, cover: true },
@@ -31,7 +32,7 @@ async function hydrateLate(page: Page) {
 }
 
 test("어워드를 새로 고쳐 그림이 캐시에서 바로 와도 책등과 표지가 보인다", async ({ page }) => {
-  await page.goto("/rank?year=2025");
+  await page.goto(`/rank?year=${currentYear - 1}`);
   await expect.poll(() => shown(page)).toEqual(ALL_SHOWN);
   for (let i = 0; i < 3; i++) {
     await page.reload();
@@ -41,7 +42,7 @@ test("어워드를 새로 고쳐 그림이 캐시에서 바로 와도 책등과 
 
 test("그림이 hydration 보다 먼저 와도 책등과 표지가 보인다", async ({ page }) => {
   await hydrateLate(page);
-  await page.goto("/rank?year=2025", { waitUntil: "commit" });
+  await page.goto(`/rank?year=${currentYear - 1}`, { waitUntil: "commit" });
   await expect.poll(() => shown(page)).toEqual(ALL_SHOWN);
 });
 
@@ -51,7 +52,7 @@ for (const late of [false, true])
   }) => {
     await page.route("**/demo-image/**", (route) => route.fulfill({ status: 404 }));
     if (late) await hydrateLate(page);
-    await page.goto("/rank?year=2025", { waitUntil: "commit" });
+    await page.goto(`/rank?year=${currentYear - 1}`, { waitUntil: "commit" });
     const second = page.locator("[data-stand]").nth(1);
     await expect(second.locator("[data-spine]")).toHaveText("데미안");
     await expect(second.locator("[data-front]")).toHaveText("데미안");

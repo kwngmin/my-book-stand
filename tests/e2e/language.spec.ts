@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SAMPLE_BOOKS } from "../../src/features/intro/sample-books";
+import { currentYear } from "./years";
 
 const LANGUAGES = ["한국어", "English", "简体中文", "繁體中文", "日本語"];
 /** 언어마다 화면에서 찾을 이름. 책장 · 내 서재 · 어워드 · 메뉴의 언어 */
@@ -9,11 +10,29 @@ const WORDS = {
     library: "My Library",
     awards: "Awards",
     pick: "Language",
-    year: "2025",
+    year: `${currentYear - 1}`,
   },
-  "zh-Hans": { stand: "读书记录", library: "我的书房", awards: "榜单", pick: "语言", year: "2025年" },
-  "zh-Hant": { stand: "讀書紀錄", library: "我的書房", awards: "排行榜", pick: "語言", year: "2025年" },
-  ja: { stand: "読書記録", library: "マイ書斎", awards: "アワード", pick: "言語", year: "2025年" },
+  "zh-Hans": {
+    stand: "读书记录",
+    library: "我的书房",
+    awards: "榜单",
+    pick: "语言",
+    year: `${currentYear - 1}年`,
+  },
+  "zh-Hant": {
+    stand: "讀書紀錄",
+    library: "我的書房",
+    awards: "排行榜",
+    pick: "語言",
+    year: `${currentYear - 1}年`,
+  },
+  ja: {
+    stand: "読書記録",
+    library: "マイ書斎",
+    awards: "アワード",
+    pick: "言語",
+    year: `${currentYear - 1}年`,
+  },
 } as const;
 type Lang = keyof typeof WORDS;
 
@@ -99,7 +118,7 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
 }) => {
   const context = await browser.newContext(phone);
   const page = await context.newPage();
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   await page.getByRole("listbox").focus();
   for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
   await expect(selected(page)).toHaveAttribute("aria-posinset", "4");
@@ -139,7 +158,9 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(sheet).toHaveCount(0);
   await expect(page).toHaveTitle("Book log · MyBookStand");
-  await expect(page.getByRole("button", { name: "2025, choose year" })).toHaveText("2025");
+  await expect(page.getByRole("button", { name: `${currentYear - 1}, choose year` })).toHaveText(
+    `${currentYear - 1}`,
+  );
   expect(page.url()).toBe(url);
   // 새로 그린 것이 아니라 같은 책이 그대로 펼쳐져 있다
   expect(await book!.evaluate((el) => el.isConnected && el.ariaSelected)).toBe("true");
@@ -153,14 +174,14 @@ test("휴대폰에서 언어는 바텀시트로 뜨고, 다 닫힌 뒤에 바뀐
   const html = await (await context.request.get(url)).text();
   expect(html).toContain('<html lang="en"');
   await page.reload();
-  await expect(page.getByRole("button", { name: "2025, choose year" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `${currentYear - 1}, choose year` })).toBeVisible();
   await context.close();
 });
 
 test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 스크롤, 가려 둔 화면까지 이어진다", async ({
   page,
 }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   // 어워드와 책장을 모두 열어 둔다
   await page.getByRole("link", { name: "어워드" }).click();
   await page.waitForURL(/\/rank/);
@@ -198,15 +219,17 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 �
 
   // 가려져 있던 화면도 함께 바뀌어 있다
   await page.getByRole("link", { name: "読書記録" }).click();
-  await expect(page.locator("main button.bar-title").filter({ visible: true })).toHaveText("2025年");
+  await expect(page.locator("main button.bar-title").filter({ visible: true })).toHaveText(
+    `${currentYear - 1}年`,
+  );
   await page.getByRole("link", { name: "アワード" }).click();
-  await expect(page.getByText("2026年によく読まれた本")).toBeVisible();
+  await expect(page.getByText(`${currentYear}年によく読まれた本`)).toBeVisible();
   await expect(page).toHaveTitle("アワード · MyBookStand");
   await expect(page.getByText("많이 읽은")).toHaveCount(0);
 
   // 되돌린다
   await (await openLanguages(page, "言語")).getByRole("menuitemradio", { name: "한국어" }).click();
-  await expect(page.getByText("2026년에 많이 읽은 책")).toBeVisible();
+  await expect(page.getByText(`${currentYear}년에 많이 읽은 책`)).toBeVisible();
 });
 
 test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류 글도 고른 언어로 온다", async ({ page }) => {
@@ -225,9 +248,13 @@ test("바꾸지 못하면 알리고 쓰던 언어로 남는다. 서버의 오류
   await page.getByRole("searchbox").fill("변신 4");
   await page.keyboard.press("Enter");
   await page.getByRole("list", { name: "Search results" }).getByRole("button").first().click();
-  await page.getByRole("group", { name: "Add 1 book to 2026" }).getByRole("button").last().click();
+  await page
+    .getByRole("group", { name: `Add 1 book to ${currentYear}` })
+    .getByRole("button")
+    .last()
+    .click();
   await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
-    "You can't add more books to 2026 (up to 100 books)",
+    `You can't add more books to ${currentYear} (up to 100 books)`,
   );
 });
 
@@ -370,7 +397,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       await expect(page.getByRole("option").first()).toBeVisible();
       await check("소개");
       expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
-      await signIn(page, "?year=2025");
+      await signIn(page, `?year=${currentYear - 1}`);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await check("기록부");
       expect(await navigation()).toBe(korean);
