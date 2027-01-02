@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 /**
  * 화면은 왔지만 스크립트가 아직 붙지 않은 상태를 만든다. 스크립트를 모두 붙잡아 두고, release 를 불러야 내보낸다.
@@ -92,12 +93,12 @@ test("휴대폰에서 스크립트가 붙기 전에 누른 프로필 버튼도 �
   await context.close();
 });
 
-// 예시 계정의 책장. 2026년에 책이 가장 많고 2011년은 비어 있다
+// 예시 계정의 책장. 올해에 책이 가장 많고 2011년은 비어 있다
 const SHELF = "/s/dem2she2f2";
 const OPENERS = [
-  { name: "책 추가", path: `${SHELF}?year=2024`, year: "2024" },
+  { name: "책 추가", path: `${SHELF}?year=${currentYear - 2}`, year: `${currentYear - 2}` },
   { name: "첫 책 추가", path: `${SHELF}?year=2011`, year: "2011" },
-  { name: "목록 열기", path: `${SHELF}?year=2024`, year: null },
+  { name: "목록 열기", path: `${SHELF}?year=${currentYear - 2}`, year: null },
 ];
 for (const phone of [false, true])
   for (const { name, path, year } of OPENERS)

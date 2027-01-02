@@ -1,10 +1,11 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 // 메모 창 · 바텀시트 · 닉네임. 책장 기록을 바꾸는 시험은 서로 다른 책을 쓴다.
 const READER = "/s/dem2reader";
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
-async function signIn(page: Page, query = "?year=2025") {
+async function signIn(page: Page, query = `?year=${currentYear - 1}`) {
   await page.goto("/login");
   await page.getByRole("button", { name: /시작하기/ }).click();
   await page.waitForURL(/\/s\//);
@@ -22,7 +23,7 @@ const opened = async (page: Page) => {
   await expect(memo(page).locator("[data-turned]")).toHaveCount(1);
 };
 const save = (page: Page) => memo(page).getByRole("button", { name: "저장" });
-const sheet = (page: Page) => page.getByRole("dialog", { name: "2025년도 독서기록부" });
+const sheet = (page: Page) => page.getByRole("dialog", { name: `${currentYear - 1}년도 독서기록부` });
 const touchOn = async (context: BrowserContext, page: Page) => {
   const cdp = await context.newCDPSession(page);
   return (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) =>
@@ -92,7 +93,7 @@ test("메모는 본인에게만 가고, 닉네임을 정하지 않은 사람은 
   await page.waitForURL(/\/s\//);
   const [cookie] = (await page.context().cookies()).filter(({ value }) => value === "demo-me");
   await page.context().addCookies([{ ...cookie!, value: "demo-reader-0" }]);
-  await page.goto(`${READER}?year=2025`);
+  await page.goto(`${READER}?year=${currentYear - 1}`);
   // 닉네임을 정하지 않은 사람은 무작위 ID 대신 이렇게 보인다
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).toContainText("익명의 사용자");
   await expect(page.getByRole("button", { name: /프로필 메뉴/ })).not.toContainText(/님|dem2reader/);
@@ -109,18 +110,18 @@ test("메모는 본인에게만 가고, 닉네임을 정하지 않은 사람은 
   await field(page).fill("비밀메모-7391");
   await save(page).click();
   await expect(memo(page)).toHaveCount(0);
-  const mine = await page.request.get("/api/shelf/dem2reader/2025");
+  const mine = await page.request.get(`/api/shelf/dem2reader/${currentYear - 1}`);
   expect(await mine.text()).toContain("비밀메모-7391");
 
   // 로그인하지 않은 사람과 다른 계정으로 로그인한 사람
   const others: Record<string, string>[] = [{}, { cookie: `${cookie!.name}=demo-me` }];
   for (const headers of others) {
     for (const url of [
-      `${READER}?year=2025`,
-      `${READER}?year=2025&view=list`,
-      "/api/shelf/dem2reader/2025",
+      `${READER}?year=${currentYear - 1}`,
+      `${READER}?year=${currentYear - 1}&view=list`,
+      `/api/shelf/dem2reader/${currentYear - 1}`,
       "/api/library/dem2reader",
-      "/awards?year=2025",
+      `/awards?year=${currentYear - 1}`,
     ])
       for (const rsc of [false, true]) {
         const response = await request.get(url, { headers: rsc ? { ...headers, rsc: "1" } : headers });
@@ -391,7 +392,7 @@ for (const [width, height] of [
 ] as const) {
   test(`${width}×${height} 에서 긴 글자와 큰 책을 넣어도 겹치거나 넘치지 않는다`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.route("**/api/shelf/*/2025", async (route) => {
+    await page.route(`**/api/shelf/*/${currentYear - 1}`, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as { books: object[] };
       const title = "띄어쓰기없는아주긴제목".repeat(12);
@@ -401,12 +402,12 @@ for (const [width, height] of [
         author: "Longlonglong".repeat(9),
         heightMm: 297,
       }));
-      const years = Array.from({ length: 40 }, (_, i) => 2026 - i);
+      const years = Array.from({ length: 40 }, (_, i) => currentYear - i);
       await route.fulfill({ response, json: { ...body, books, years } });
     });
     await signIn(page, "");
     await page.getByRole("button", { name: /연도 고르기$/ }).click();
-    const name = /^2025년(?!, 연도)/;
+    const name = new RegExp(`^${currentYear - 1}년(?!, 연도)`);
     await page.getByRole("menuitemradio", { name }).or(page.getByRole("button", { name })).click();
     await expect(page.locator("[role=listbox] ~ div h2")).toContainText("띄어쓰기없는");
     await page.waitForTimeout(900);

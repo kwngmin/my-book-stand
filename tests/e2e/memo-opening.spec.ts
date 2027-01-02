@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 // 펼친 책의 표지가 뒤집혀 메모 창이 되는 움직임. 저장하지 않으므로 책장 기록은 바뀌지 않는다.
 const cover = (page: Page) => page.locator("[role=option][aria-selected=true] [data-face=cover]");
@@ -133,7 +134,7 @@ test("닫히는 중에 책을 다시 누르면 도로 열리고, 닫기를 두 �
 });
 
 test("쓰던 글이 있으면 뒤로 가기도 한 번 묻고, 글과 화면이 그대로 남는다", async ({ page }) => {
-  await signIn(page, "?year=2025");
+  await signIn(page, `?year=${currentYear - 1}`);
   const url = page.url();
   await cover(page).click();
   await field(page).fill("쓰던 글");
