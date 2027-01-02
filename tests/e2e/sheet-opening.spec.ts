@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 // 바텀시트는 언제 열어도 아래에서 올라온다. 중간 없이 다 열린 자리에 나타나지 않는다
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -50,7 +51,7 @@ test("어워드의 시트는 화면을 연 뒤 처음 누를 때도, 연도를 �
 }) => {
   await actAs(page, "demo-reader-9");
   const card = (n: number) => page.locator("[data-rank-book]:visible").nth(n);
-  await page.goto("/awards?year=2025");
+  await page.goto(`/awards?year=${currentYear - 1}`);
   await page.waitForLoadState("networkidle");
   await expectRise(page, () => card(0).tap());
   await close(page);
@@ -60,9 +61,9 @@ test("어워드의 시트는 화면을 연 뒤 처음 누를 때도, 연도를 �
   await page.getByRole("button", { name: /연도 고르기$/ }).tap();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /^2024년/ })
+    .getByRole("button", { name: new RegExp(`^${currentYear - 2}년`) })
     .tap();
-  await expect(page.getByText("2024년에 많이 읽은 책")).toBeAttached();
+  await expect(page.getByText(`${currentYear - 2}년에 많이 읽은 책`)).toBeAttached();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expectRise(page, () => card(0).tap());
   await close(page);
@@ -213,17 +214,17 @@ test("목록은 열 때마다 첫 프레임부터 맨 위이고, 연 동안에�
   expect(await top()).toBe(3000);
 
   // 연 채로 연도가 바뀌면 새 연도의 맨 위다
-  await page.evaluate(() => {
+  await page.evaluate((thisYear) => {
     const at = (year: number) => `${window.location.pathname}?view=list&year=${year}`;
-    window.history.replaceState(null, "", at(2025));
-    window.history.pushState(null, "", at(2026));
-  });
+    window.history.replaceState(null, "", at(thisYear - 1));
+    window.history.pushState(null, "", at(thisYear));
+  }, currentYear);
   await page.goBack();
   await expect(rows).toHaveCount(36);
   expect(await top()).toBe(0);
 
   // 목록이 열린 주소를 새로 열 때
-  await page.goto(`${new URL(page.url()).pathname}?view=list&year=2026`);
+  await page.goto(`${new URL(page.url()).pathname}?view=list&year=${currentYear}`);
   await expectTop("새로 열 때");
 });
 
@@ -345,7 +346,7 @@ test("목록을 연 뒤에 제목이 와도 보던 줄이 움직이지 않고, �
   const go: (() => void)[] = [];
   const gates = [0, 1].map(() => new Promise<void>((resolve) => go.push(resolve)));
   let asked = 0;
-  await page.route("**/api/shelf/*/2026", async (route) => {
+  await page.route(`**/api/shelf/*/${currentYear}`, async (route) => {
     const turn = asked++;
     if (turn > 0) await gates[turn - 1];
     const response = await route.fetch();
@@ -363,11 +364,11 @@ test("목록을 연 뒤에 제목이 와도 보던 줄이 움직이지 않고, �
   });
   await page.goto("/");
   await page.waitForURL(/\/s\//);
-  await page.goto(`${new URL(page.url()).pathname}?year=2025`);
+  await page.goto(`${new URL(page.url()).pathname}?year=${currentYear - 1}`);
   await page.getByRole("button", { name: /연도 고르기$/ }).tap();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /^2026년/ })
+    .getByRole("button", { name: new RegExp(`^${currentYear}년`) })
     .tap();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.locator("[data-row]").nth(99).waitFor({ state: "attached" });

@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { currentYear, EVERY_YEAR, OLDEST } from "./years";
 
-const currentYear = Number(
-  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric" }).format(new Date()),
-);
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 /** 책 추가 창을 열고, 찾아서 한 권을 고른다 */
@@ -22,11 +20,6 @@ async function pickIn(page: Page) {
   return dialog;
 }
 const yearsIn = (texts: string[]) => texts.map((text) => Number(text.slice(0, 4)));
-/** 올해부터 2024년까지와, 이 사람의 책이 있는 그 앞의 해 */
-const OLDEST = currentYear - 3;
-const EVERY_YEAR = [
-  ...new Set([...Array.from({ length: currentYear - 2023 }, (_, i) => currentYear - i), OLDEST]),
-];
 /** 초점이 있는 것에 테두리가 보이는지, 화면 끝에서 얼마나 떨어졌는지 */
 const ring = (page: Page) =>
   page.evaluate(() => {
@@ -52,7 +45,7 @@ test("데스크톱의 책 추가 창에서 연도는 메뉴로 뜨고, 올해부
   expect(yearsIn(await items.allTextContents())).toEqual(EVERY_YEAR);
   // 책이 있는 해에는 기록부처럼 권수가 붙는다
   await expect(items.first()).toHaveText(new RegExp(`^${currentYear}년\\d+권$`));
-  await expect(items.last()).toHaveText(new RegExp(`^${OLDEST}년\\d+권$`));
+  await expect(items.nth(3)).toHaveText(new RegExp(`^${currentYear - 3}년\\d+권$`));
   await items.last().click();
   await expect(year).toHaveText(`${OLDEST}년`);
   expect((await ring(page)).shown).toBe(false);

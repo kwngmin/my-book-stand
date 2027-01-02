@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { currentYear } from "./years";
 
 /** 바꾸는 시험이 없는 예시 사용자 */
 const actAs = (page: Page, id: string) =>
@@ -85,16 +86,16 @@ for (const [name, mark] of [
 }
 
 test("어워드의 연도를 늦게 바꾸면 스켈레톤이 순위를 덮고, 새 순위가 오면 사라진다", async ({ page }) => {
-  await page.goto("/awards?year=2025");
+  await page.goto(`/awards?year=${currentYear - 1}`);
   await page.waitForLoadState("networkidle");
   await slow(page, forScreen, 1200);
-  await pickYear(page, 2024);
+  await pickYear(page, currentYear - 2);
   const skeleton = page.locator("main [data-skeleton]");
   await expect(skeleton).toHaveCSS("opacity", "1");
   await expect(page.locator("[data-ranking]").locator("xpath=ancestor::div[1]")).toHaveCSS("opacity", "0");
   await expect(skeleton).toHaveCount(0);
   await expect(page.locator("[data-ranking]").locator("xpath=ancestor::div[1]")).toHaveCSS("opacity", "1");
-  await expect(page).toHaveURL(/year=2024/);
+  await expect(page).toHaveURL(new RegExp(`year=${currentYear - 2}`));
 });
 
 test("처음 찾을 때는 스켈레톤이, 다시 찾을 때는 옛 결과 위에 표시가 나오고 창의 크기는 그대로다", async ({

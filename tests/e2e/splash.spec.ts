@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { currentYear } from "./years";
 
 // 다른 사이트의 링크 · 주소창 · 즐겨찾기로 새로 들어올 때만 뜨는 로고 화면(components/entry.ts)
 const HOME = "http://127.0.0.1:3113";
@@ -80,8 +81,11 @@ test("새로고침 · 사이트 안의 이동 · 뒤로 가기 · 로그인에�
   await page.reload();
   await never(page);
   // 문서를 새로 받는 안쪽 이동
-  await page.evaluate(() => window.location.assign(window.location.pathname + "?year=2025"));
-  await page.waitForURL(/year=2025/);
+  await page.evaluate(
+    (year) => window.location.assign(window.location.pathname + "?year=" + year),
+    currentYear - 1,
+  );
+  await page.waitForURL(new RegExp(`year=${currentYear - 1}`));
   await never(page);
   await page.goto(OTHER);
   await page.goBack();
