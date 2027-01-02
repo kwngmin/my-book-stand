@@ -50,4 +50,3 @@ export const PreviousIcon = symbol(paths.chevron_left);
 export const SearchIcon = symbol(paths.search);
 export const SortIcon = symbol(paths.list_arrow);
 export const StarIcon = symbol(paths.star);
-export const TouchIcon = symbol(paths.touch_app);
