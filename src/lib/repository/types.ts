@@ -28,6 +28,8 @@ export interface LibraryEntry {
   /** 꽂은 연도 모두. 최근 연도부터 */
   years: number[];
   rating: number | null;
+  /** 이 책에 별점을 준 연도. rating 은 가장 최근 연도의 것이라, 앞선 해에만 준 별점은 여기에만 있다 */
+  ratedYears: number[];
 }
 
 /** 책장에 있는 연도와 꽂은 권수 */

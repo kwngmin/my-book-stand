@@ -8,6 +8,7 @@ const book = (id: string, over: Partial<LibraryBook> = {}): LibraryBook => ({
   year: 2026,
   years: [2026],
   rating: null,
+  ratedYears: [],
   title: id,
   author: "",
   publisher: "",

@@ -34,6 +34,8 @@ export type LibraryBook = Pick<
   years: number[];
   /** 그 기록의 별점 */
   rating: number | null;
+  /** 별점을 준 연도. 앞선 해에만 준 별점은 rating 에 없고 여기에만 있다 */
+  ratedYears: number[];
 };
 
 /** 책장 화면이 다시 물어볼 때 받는 응답. 그사이 새로 생긴 연도도 함께 온다 */
