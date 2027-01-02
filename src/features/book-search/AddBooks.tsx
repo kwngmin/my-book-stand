@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { noteChanged } from "@/components/fresh-screens";
 import { Toast } from "@/components/Toast";
 import type { AddedBooks } from "@/features/bookshelf/actions";
+import { syncLibrary } from "@/features/bookshelf/library-memory";
 import { currentYear, MIN_YEAR } from "@/features/bookshelf/limits";
 import { useToast } from "@/features/bookshelf/use-toast";
 import { noteAdded } from "@/features/ranking/adding";
@@ -65,8 +66,9 @@ export function AddBooks({
   const added = (result: AddedBooks) => {
     addedCounts.current[result.shelf.year] = result.shelf.books.length;
     const shelf = link.myShelf();
-    if (shelf) shelf.keep(result);
-    else noteChanged(); // 미리 받아 둔 책장에는 이 책이 없다
+    if (shelf) return shelf.keep(result);
+    noteChanged(); // 미리 받아 둔 책장에는 이 책이 없다
+    syncLibrary(shelfId, result.shelf);
   };
 
   useLayoutEffect(() => {

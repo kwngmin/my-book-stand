@@ -93,6 +93,9 @@ export const zhHans: Messages = {
   "rating.give": "{rating} 分",
   "rating.clear": "{rating} 分，再按一次可清除",
   "rating.failed": "评分保存失败",
+  "ratingHint.title": "来打个分吧",
+  "ratingHint.body": "点按星星后会立即保存。也可以更改或清除",
+  "ratingHint.close": "一周内不再显示",
 
   "shelf.title": "读书记录",
   "shelf.loading": "正在加载读书记录",

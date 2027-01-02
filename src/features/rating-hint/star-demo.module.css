@@ -1,0 +1,114 @@
+/* 별을 누르는 시범. transform 과 opacity 만 움직인다. 한 번이 2400ms 이고 두 번이라 5초 안에 끝난다.
+   늘 보이지 않는 모습이 바탕이라, 끝나거나 움직임이 없으면 빈 별만 남는다 */
+.demo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+/* 사람이 손을 대면 비운다 */
+.demo[data-stopped] {
+  opacity: 0;
+  transition: opacity 80ms linear;
+}
+/* StarRating 의 버튼과 같은 자리 */
+.place {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 48px;
+  min-width: 0;
+  height: var(--star-hit);
+}
+.star,
+.finger {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.star {
+  display: block;
+  /* 누른 별까지 왼쪽부터 차례로 찬다 */
+  animation: fill 2400ms linear calc(300ms + var(--i) * 50ms) 2;
+}
+.finger {
+  position: absolute;
+  z-index: 1;
+  /* 손가락 끝이 별의 가운데보다 조금 아래에 닿아 차오르는 별이 보인다 */
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -5px 0 0 -18px;
+  transform-origin: 41% 27%;
+  animation: press 2400ms linear 300ms 2;
+}
+.finger svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--foreground);
+  stroke: var(--popover);
+  stroke-width: 72px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+@keyframes fill {
+  0%,
+  25% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: ease-out;
+  }
+  31% {
+    opacity: 1;
+    transform: scale(1.25);
+    animation-timing-function: ease-in-out;
+  }
+  37%,
+  76% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: ease-in;
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes press {
+  0% {
+    opacity: 0;
+    transform: translate3d(22px, 14px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  19% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: ease-in;
+  }
+  25% {
+    transform: translate3d(0, 0, 0) scale(0.84);
+    animation-timing-function: ease-out;
+  }
+  33%,
+  54% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: ease-in;
+  }
+  66%,
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, 8px, 0) scale(1);
+  }
+}
+
+/* 동작 줄이기: 시범이 없다 */
+@media (prefers-reduced-motion: reduce) {
+  .demo {
+    display: none;
+  }
+}

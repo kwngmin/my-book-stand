@@ -36,6 +36,7 @@ const ICONS = {
   search: {},
   shelves: { fill: true },
   star: { fill: true },
+  touch_app: { fill: true },
   tune: {},
 };
 

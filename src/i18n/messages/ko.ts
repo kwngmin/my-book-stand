@@ -97,6 +97,9 @@ export const ko = {
   "rating.give": "{rating}점",
   "rating.clear": "{rating}점, 다시 누르면 지움",
   "rating.failed": "별점을 저장하지 못했습니다",
+  "ratingHint.title": "별점을 남겨보세요",
+  "ratingHint.body": "별을 누르면 바로 저장됩니다. 변경하거나 지울 수도 있습니다",
+  "ratingHint.close": "일주일 동안 보지 않기",
 
   "shelf.title": "기록부",
   "shelf.loading": "독서기록부를 불러오는 중",
