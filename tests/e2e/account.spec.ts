@@ -85,6 +85,7 @@ test("키보드만으로 메뉴를 열어 닉네임을 바꾸고, 탈퇴는 한 
 
   await dialog.getByRole("button", { name: "탈퇴하기" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("되돌릴 수 없습니다");
+  await expect(page.getByRole("alertdialog")).toContainText("마이게임스탠드");
   await page.getByRole("button", { name: "그대로 두기" }).click();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -523,6 +524,8 @@ test("이유를 고르기 전에는 탈퇴할 수 없고, 키보드로 골라 �
 });
 
 for (const [width, height, zoom] of [
+  [390, 844, 1],
+  [320, 568, 1],
   [390, 600, 1],
   [844, 390, 1],
   [390, 844, 2],

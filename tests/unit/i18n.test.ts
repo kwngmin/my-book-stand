@@ -86,7 +86,7 @@ test.each(Object.entries(TRANSLATIONS))(
 /** 책은 독서기록부에 추가하고 뺀다. 책장과 선반, 실제로 꽂는 듯한 말, 옛 화면 이름과 옛 서비스 이름, "평점"은 쓰지 않는다.
  * 없앤 기능(둘러보기 · 이웃 · 초대코드 · 공유하기)의 말도 남기지 않는다 */
 const OLD_WORDS: Record<Locale, RegExp> = {
-  ko: /공개 독서기록부|공개(됩니다|되고)|이웃|초대|둘러보|공유|꽂|책장|선반|모아보기|평점|(?<!마이북)스탠드|스탠다드|MyBookStandard/,
+  ko: /공개 독서기록부|공개(됩니다|되고)|이웃|초대|둘러보|공유|꽂|책장|선반|모아보기|평점|(?<!마이북|마이게임)스탠드|스탠다드|MyBookStandard/,
   en: /\bpublic\b|neighbou?r|friend|invit|explore|\bshar(e|ing)|shel(f|v)|^by year$|MyBookStandard/i,
   "zh-Hans": /公开|邻居|邀请|逛|分享|备注|摆|插|上架|书架|书柜|按年份$|MyBookStandard/,
   "zh-Hant": /公開|鄰居|邀請|逛|分享|備註|擺|插|上架|書架|書櫃|依年份$|MyBookStandard/,

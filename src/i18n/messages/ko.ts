@@ -1,4 +1,4 @@
-import { SERVICE_NAME } from "./service-name";
+import { GAME_SERVICE_NAME, SERVICE_NAME } from "./service-name";
 
 /**
  * 화면과 낭독기의 글. 이 파일이 기준이고, 다른 언어는 같은 키를 모두 갖는다(빠지면 타입 오류가 난다).
@@ -256,8 +256,7 @@ export const ko = {
   "account.nicknameCheck": "닉네임을 확인해 주세요",
   "account.leave": "탈퇴하기",
   "account.leaveTitle": "정말 탈퇴할까요?",
-  "account.leaveBody":
-    "독서기록부에 추가한 모든 책과 별점, 메모, 보낸 문의가 바로 지워지고 되돌릴 수 없습니다",
+  "account.leaveBody": `${SERVICE_NAME}와 ${GAME_SERVICE_NAME}는 계정을 함께 써서, 탈퇴하면 두 서비스의 기록이 모두 지워집니다. 독서기록부에 추가한 모든 책과 별점, 메모, 보낸 문의도 바로 지워지고 되돌릴 수 없습니다`,
   "account.leaveWhy": "탈퇴하는 이유를 골라 주세요",
   "account.leaveWhy.unused": "잘 쓰지 않게 됐어요",
   "account.leaveWhy.inconvenient": "쓰기 불편해요",

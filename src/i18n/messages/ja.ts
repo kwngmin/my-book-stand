@@ -1,5 +1,5 @@
 import type { Messages } from "../translate";
-import { SERVICE_NAME_LATIN } from "./service-name";
+import { GAME_SERVICE_NAME_LATIN, SERVICE_NAME_LATIN } from "./service-name";
 
 export const ja: Messages = {
   "app.name": SERVICE_NAME_LATIN,
@@ -251,8 +251,7 @@ export const ja: Messages = {
   "account.nicknameCheck": "ニックネームを確認してください",
   "account.leave": "退会する",
   "account.leaveTitle": "本当に退会しますか？",
-  "account.leaveBody":
-    "読書記録に追加したすべての本と評価、メモ、送ったお問い合わせがすぐに削除され、元に戻せません",
+  "account.leaveBody": `${SERVICE_NAME_LATIN} と ${GAME_SERVICE_NAME_LATIN} は同じアカウントを使うため、退会すると両方のサービスの記録がすべて削除されます。読書記録に追加したすべての本と評価、メモ、送ったお問い合わせもすぐに削除され、元に戻せません`,
   "account.leaveWhy": "退会する理由を選んでください",
   "account.leaveWhy.unused": "あまり使わなくなった",
   "account.leaveWhy.inconvenient": "使いにくい",

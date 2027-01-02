@@ -1,5 +1,5 @@
 import type { Messages } from "../translate";
-import { SERVICE_NAME_LATIN } from "./service-name";
+import { GAME_SERVICE_NAME_LATIN, SERVICE_NAME_LATIN } from "./service-name";
 
 export const en: Messages = {
   "app.name": SERVICE_NAME_LATIN,
@@ -267,8 +267,7 @@ export const en: Messages = {
   "account.nicknameCheck": "Please check the nickname",
   "account.leave": "Delete account",
   "account.leaveTitle": "Delete your account?",
-  "account.leaveBody":
-    "All the books in your book log, your ratings, notes, and any messages you sent us will be deleted immediately. This can't be undone",
+  "account.leaveBody": `${SERVICE_NAME_LATIN} and ${GAME_SERVICE_NAME_LATIN} use the same account, so deleting it erases your records in both. All the books in your book log, your ratings, notes, and any messages you sent us will also be deleted immediately. This can't be undone`,
   "account.leaveWhy": "Choose a reason for leaving",
   "account.leaveWhy.unused": "I don't use it much anymore",
   "account.leaveWhy.inconvenient": "It's hard to use",

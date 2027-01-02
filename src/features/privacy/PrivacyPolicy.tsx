@@ -1,9 +1,9 @@
-import { SERVICE_NAME } from "@/i18n/messages/service-name";
+import { GAME_SERVICE_NAME, SERVICE_NAME } from "@/i18n/messages/service-name";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 시행일(YYYY-MM-DD). 여기서만 바꾼다. 방침이 바뀌면 이 값도 함께 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2026-12-31";
+export const PRIVACY_EFFECTIVE_DATE = "2027-01-02";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
@@ -112,13 +112,23 @@ export function PrivacyPolicy() {
         개인정보를 「개인정보 보호법」에 따라 처리합니다. 어떤 정보를 왜 다루고 언제 지우는지 이 방침으로
         알립니다.
       </p>
+      <p className="pt-3">
+        {SERVICE_NAME}와 {GAME_SERVICE_NAME}(https://mygamestand.app)는 모두 운영자가 운영하며, 로그인 계정을
+        함께 씁니다. 이 방침은 {SERVICE_NAME}에서 다루는 정보를 알립니다. {GAME_SERVICE_NAME}에서 다루는
+        정보는 {GAME_SERVICE_NAME}의 개인정보처리방침에서 알립니다.
+      </p>
 
       <Section title="1. 처리하는 개인정보, 목적, 보유 기간">
         <Table
           name="처리하는 개인정보"
           head={["언제", "항목", "목적", "보유 기간"]}
           rows={[
-            ["카카오로 가입하고 로그인할 때", "카카오 회원번호", "본인 확인, 로그인", "탈퇴할 때까지"],
+            [
+              "카카오로 가입하고 로그인할 때",
+              "카카오 회원번호",
+              `본인 확인, ${SERVICE_NAME}와 ${GAME_SERVICE_NAME} 로그인`,
+              "탈퇴할 때까지",
+            ],
             [
               "로그인할 때 자동으로",
               "로그인 시각, 접속 IP 주소, 브라우저와 기기 정보",
@@ -146,6 +156,11 @@ export function PrivacyPolicy() {
           ]}
         />
         <List>
+          <li>
+            카카오 회원번호와 로그인 기록은 {GAME_SERVICE_NAME}와 함께 씁니다. 닉네임과 독서기록부의 기록은
+            함께 쓰지 않습니다.
+          </li>
+          <li>보유 기간의 &ldquo;탈퇴&rdquo;에는 {GAME_SERVICE_NAME}에서 탈퇴하는 것도 들어갑니다.</li>
           <li>
             처리 근거는 이용자와 맺은 서비스 이용계약의 이행(「개인정보 보호법」 제15조 제1항 제4호)입니다.
             접속 기록은 서비스의 안전한 운영을 위한 정당한 이익(같은 항 제6호)에 따릅니다.
@@ -240,6 +255,10 @@ export function PrivacyPolicy() {
       <Section title="6. 파기">
         <List>
           <li>프로필 메뉴의 내 정보에서 탈퇴하면 계정, 독서기록부, 메모, 보낸 문의를 바로 지웁니다.</li>
+          <li>
+            {SERVICE_NAME}와 {GAME_SERVICE_NAME}는 계정을 함께 씁니다. 한쪽에서 탈퇴하면 두 서비스의 기록을
+            모두 지웁니다.
+          </li>
           <li>
             탈퇴 이유와 간편 로그인 방식은 달마다 따로 센 개수만 남깁니다. 누구의 것인지는 남기지 않습니다.
           </li>
