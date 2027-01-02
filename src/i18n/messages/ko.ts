@@ -59,7 +59,7 @@ export const ko = {
   "login.failed": "로그인하지 못했습니다. 다시 시도해 주세요",
   "login.bye": "탈퇴했습니다. 기록을 모두 지웠습니다",
 
-  "intro.pageTitle": "읽은 책을 남기는 나의 독서기록부",
+  "intro.pageTitle": `독서기록부: ${SERVICE_NAME}`,
   "intro.title": "당신의 인생\u00a0책은 몇\u00a0권인가요?",
   "intro.lead": "읽은 책을 연도별로 기록하는 나의 독서기록부",
   "intro.description": `${SERVICE_NAME}는 읽은 책을 연도별로 기록하는 온라인 독서기록부입니다. 책마다 별점과 나만 보는 메모를 남길 수 있습니다`,

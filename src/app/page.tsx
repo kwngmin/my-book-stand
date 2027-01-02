@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
-    title: { absolute: `${t("app.name")} · ${t("intro.pageTitle")}` },
+    title: { absolute: t("intro.pageTitle") },
     description: t("intro.description"),
   };
 }
