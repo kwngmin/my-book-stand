@@ -80,11 +80,11 @@ test("서버가 느려도 다시 가는 화면은 스켈레톤 없이 바로 나
     ["어워드 → 더 보기", () => openSupport(page), notices],
     ["더 보기 → 공지", () => notices(page).first().click(), article],
     ["공지 → 내 서재", () => tab(page, "내 서재").click(), library],
-    ["내 서재 → 기록부", () => tab(page, "기록부").click(), shelf],
-    ["기록부 → 어워드", () => tab(page, "어워드").click(), cards],
-    ["어워드 → 기록부", () => tab(page, "기록부").click(), shelf],
+    ["내 서재 → 독서기록부", () => tab(page, "독서기록부").click(), shelf],
+    ["독서기록부 → 어워드", () => tab(page, "어워드").click(), cards],
+    ["어워드 → 독서기록부", () => tab(page, "독서기록부").click(), shelf],
     // 어워드에서 내비게이션으로 돌아온 것은 뒤로 간 것이라, 그 앞은 내 서재다
-    ["기록부 → 뒤로", () => page.goBack(), library],
+    ["독서기록부 → 뒤로", () => page.goBack(), library],
   ] as const) {
     await go();
     await expect(ready(page).first(), name).toBeVisible();
@@ -124,7 +124,7 @@ for (const [when, wait] of [
     await tab(page, "어워드").click();
     const card = page.locator("[data-ranking] li").filter({ hasText: title });
     const before = (await card.locator("[data-stats] .sr-only").textContent())!;
-    await tab(page, "기록부").click();
+    await tab(page, "독서기록부").click();
     await rested(page);
     await slowDown(page, 300);
 
@@ -147,14 +147,14 @@ for (const [when, wait] of [
     if (wait) expect(bones).toBe(0);
   });
 
-test("책을 빼고 여러 화면을 다녀와도 뺀 책이 기록부와 내 서재에 다시 보이지 않는다", async ({ page }) => {
+test("책을 빼고 여러 화면을 다녀와도 뺀 책이 독서기록부와 내 서재에 다시 보이지 않는다", async ({ page }) => {
   await actAs(page, "demo-reader-10");
   await page.goto("/?");
   await expect(shelf(page)).toBeVisible();
   await tab(page, "내 서재").click();
   await expect(library(page).first()).toBeVisible();
   const rows = await library(page).evaluateAll((all) => all.map((row) => row.textContent));
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await rested(page);
   await page.getByRole("button", { name: "목록 열기" }).click();
   const remove = page.locator("[data-row]").getByRole("button", { name: /독서기록부에서 빼기$/ });
@@ -171,7 +171,7 @@ test("책을 빼고 여러 화면을 다녀와도 뺀 책이 기록부와 내 �
 
   await visitAll(page);
   await slowDown(page, 700);
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(shelf(page)).toBeVisible();
   await isSameShelf(page);
   // 늦춘 답이 오기 전의 첫 모습이다
@@ -185,7 +185,7 @@ test("책을 빼고 여러 화면을 다녀와도 뺀 책이 기록부와 내 �
   // 여러 해에 있던 책이면 줄은 남는다. 목록은 한 번 뜬 뒤로 바뀌지 않는다
   expect(texts).toHaveLength(1);
   if (only) expect(texts[0]).not.toContain(title);
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(shelf(page).getByRole("option")).toHaveCount(size - 1);
 });
 
@@ -213,7 +213,7 @@ test("로그아웃하면 받아 둔 화면이 모두 버려진다. 다른 계정
   const asked: string[] = [];
   page.on("request", (request) => asked.push(new URL(request.url()).pathname));
   await record(page, "[role=listbox], [data-library-book]");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await tab(page, "내 서재").click();
   await expect(library(page).first()).toBeVisible();
   expect(new URL(page.url()).pathname).not.toBe(before);
@@ -249,7 +249,7 @@ test("본인의 기록이 담긴 미리 받기는 어디에도 저장되지 않�
     ahead++;
     if (!/no-store/.test(cache)) stored.push(`${response.url()} ${cache}`);
   });
-  await page.goto("/rank");
+  await page.goto("/awards");
   await expect(cards(page).first()).toBeVisible();
   await rested(page);
   await tab(page, "내 서재").click();
@@ -286,14 +286,14 @@ test("메모를 쓰거나 지우고 다른 화면에 다녀와도, 모든 화면
 
     await tab(page, "어워드").click();
     await expect(cards(page).first()).toBeVisible();
-    await tab(page, "기록부").click();
+    await tab(page, "독서기록부").click();
     await expect(shelf(page)).toBeVisible();
     await expect(await openMemo(page)).toHaveValue(text, { timeout: 1 });
     await page.keyboard.press("Escape");
     await closed(page);
 
     await visitAll(page);
-    await tab(page, "기록부").click();
+    await tab(page, "독서기록부").click();
     await expect(shelf(page)).toBeVisible();
     await isSameShelf(page);
     await expect(await openMemo(page)).toHaveValue(text, { timeout: 1 });
@@ -327,7 +327,7 @@ test("닉네임을 바꾸면 미리 받아 둔 화면의 앱바와 내 정보에
     () => tab(page, "어워드").click(),
     () => openSupport(page),
     () => tab(page, "내 서재").click(),
-    () => tab(page, "기록부").click(),
+    () => tab(page, "독서기록부").click(),
   ]) {
     await go();
     await expect(profile(page)).toContainText("새 이름");
@@ -360,7 +360,7 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   const go = (name: string) => () => bar.getByRole("link", { name }).click();
   await record(page, "header, main h1, main h2:not([lang])");
   for (const [move, title, address] of [
-    [go("Awards"), "Awards · MyBookStand", /\/rank/],
+    [go("Awards"), "Awards · MyBookStand", /\/awards/],
     [go("My Library"), "Book log · MyBookStand", /view=library/],
     [
       async () => {
@@ -369,7 +369,7 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
       "More · MyBookStand",
       /\/support$/,
     ],
-    [go("Awards"), "Awards · MyBookStand", /\/rank/],
+    [go("Awards"), "Awards · MyBookStand", /\/awards/],
     [go("Book Log"), "Book log · MyBookStand", /\/s\//],
   ] as const) {
     await move();
@@ -385,12 +385,12 @@ test("언어와 화면 모드를 바꾸면 미리 받아 둔 화면의 글, 제�
   expect(texts.filter((text) => /기록부|어워드|서재|더 보기|메뉴|언어/.test(text))).toEqual([]);
 });
 
-test("다른 기기에서 추가한 책은 미리 받아 둔 기록부와 내 서재를 열면 곧 보인다", async ({
+test("다른 기기에서 추가한 책은 미리 받아 둔 독서기록부와 내 서재를 열면 곧 보인다", async ({
   page,
   browser,
 }) => {
   await actAs(page, "demo-reader-12");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await expect(cards(page).first()).toBeVisible();
   await rested(page);
 
@@ -400,7 +400,7 @@ test("다른 기기에서 추가한 책은 미리 받아 둔 기록부와 내 �
   await other.goto("/");
   await expect(shelf(other)).toBeVisible();
   const before = await shelf(other).getByRole("option").count();
-  await other.goto("/rank");
+  await other.goto("/awards");
   const add = other.getByRole("dialog").getByRole("group").getByRole("button").last();
   for (let n = 0; ; n++) {
     await cards(other).nth(n).click();
@@ -414,7 +414,7 @@ test("다른 기기에서 추가한 책은 미리 받아 둔 기록부와 내 �
   await expect(other.getByRole("dialog").getByRole("status")).toBeVisible();
   await context.close();
 
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(shelf(page).getByRole("option")).toHaveCount(before + 1, { timeout: 3000 });
   await tab(page, "내 서재").click();
   // 다른 해에 이미 있던 책이어도 새로 꽂은 책이 맨 앞이다
@@ -427,7 +427,7 @@ test("다른 탭에서 로그아웃하면 이 탭을 만지지 않아도 앞사�
   await expect(shelf(page)).toBeVisible();
   await rested(page);
   const other = await page.context().newPage();
-  await other.goto("/rank");
+  await other.goto("/awards");
   await profile(other).click();
   await other
     .getByRole("dialog", { name: /프로필 메뉴$/ })

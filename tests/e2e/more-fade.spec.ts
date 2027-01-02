@@ -112,7 +112,7 @@ test("좁은 화면에서 앞의 것이 다 사라진 뒤에 새것이 제자리
   // 다른 화면에 다녀오는 것은 그대로다
   const nav = page.getByRole("navigation", { name: "화면" });
   await nav.getByRole("link", { name: "어워드" }).click();
-  await expect(page).toHaveURL(/\/rank/);
+  await expect(page).toHaveURL(/\/awards/);
   await nav.getByRole("link", { name: "더 보기" }).click();
   await expect(rows(page)).toHaveCount(2);
   await page.waitForTimeout(400);
@@ -130,9 +130,9 @@ test("좁은 화면에서 앞의 것이 다 사라진 뒤에 새것이 제자리
       },
       [first, second],
     );
-  await press("main li a", 'nav a[href^="/rank"]');
+  await press("main li a", 'nav a[href^="/awards"]');
   await page.waitForTimeout(600);
-  await expect(page).toHaveURL(/\/rank/);
+  await expect(page).toHaveURL(/\/awards/);
   await nav.getByRole("link", { name: "더 보기" }).click();
   await expect(rows(page)).toHaveCount(2);
   await page.waitForTimeout(400);

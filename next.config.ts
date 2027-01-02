@@ -19,8 +19,12 @@ const nextConfig: NextConfig = {
     bookMissing: { stale: 300, revalidate: 60 * 60 * 24, expire: 60 * 60 * 24 * 2 },
     bookSearch: { stale: 300, revalidate: 60 * 60, expire: 60 * 60 * 6 },
   },
-  // 없어진 둘러보기 화면. 로그인한 사람은 / 에서 제 책장으로 간다
-  redirects: async () => [{ source: "/friends", destination: "/", permanent: false }],
+  redirects: async () => [
+    // 없어진 둘러보기 화면. 로그인한 사람은 / 에서 제 책장으로 간다
+    { source: "/friends", destination: "/", permanent: false },
+    // 어워드의 옛 주소. 쿼리는 그대로 따라간다
+    { source: "/rank/:path*", destination: "/awards/:path*", permanent: true },
+  ],
   headers: async () => [
     {
       source: "/:path*",

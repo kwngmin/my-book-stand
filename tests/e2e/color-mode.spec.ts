@@ -53,7 +53,7 @@ for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: pho
       page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
       page.on("pageerror", (error) => problems.push(error.message));
       await recordFrames(page);
-      await page.goto("/rank");
+      await page.goto("/awards");
       await openMode(page);
       const radios = page.getByRole("radio");
       await expect(radios).toHaveCount(3);
@@ -94,7 +94,7 @@ for (const [where, options] of Object.entries({ 데스크톱: {}, 휴대폰: pho
 test("고르지 않으면 기기가 라이트여도 다크이고, 시스템을 골라 저장하면 기기를 따른다", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await recordFrames(page);
-  await page.goto("/rank");
+  await page.goto("/awards");
   expect(await seenColors(page)).toEqual([DARK]);
   expect(await chrome(page)).toEqual(["#171411", "dark"]);
   await openMode(page);
@@ -111,7 +111,7 @@ test("고르지 않으면 기기가 라이트여도 다크이고, 시스템을 �
 
 test("시스템이면 기기를 바로 따라가고, 고른 것이 있으면 따라가지 않는다", async ({ page }) => {
   await remember(page, "system");
-  await page.goto("/rank");
+  await page.goto("/awards");
   expect(await background(page)).toBe(DARK);
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(() => background(page)).toBe(LIGHT);
@@ -139,16 +139,16 @@ test("첫 그림과 화면 이동, 뒤로 가기에 다른 테마가 비치지 �
     await page.emulateMedia({ colorScheme: device });
     await page.context().clearCookies({ name: "theme" });
     if (mode) await remember(page, mode);
-    for (const path of ["/", "/login", "/rank", "/privacy", "/nowhere"]) {
+    for (const path of ["/", "/login", "/awards", "/privacy", "/nowhere"]) {
       await page.goto(path);
       await expect(page.locator("main").first()).toBeVisible();
       expect(await seenColors(page), `${mode} ${path}`).toEqual([color]);
     }
-    await page.goto("/rank");
+    await page.goto("/awards");
     await page.getByRole("link", { name: "더 보기" }).click();
     await page.waitForURL("**/support");
     await page.goBack();
-    await page.waitForURL("**/rank");
+    await page.waitForURL("**/awards");
     await page.goto("/login");
     await page.goBack();
     await expect(page.locator("main").first()).toBeVisible();
@@ -158,7 +158,7 @@ test("첫 그림과 화면 이동, 뒤로 가기에 다른 테마가 비치지 �
 
 test("바뀌는 순간 요소마다 따로 물들지 않는다", async ({ page }) => {
   await remember(page, "system");
-  await page.goto("/rank");
+  await page.goto("/awards");
   const button = page.getByRole("button", { name: "프로필 메뉴" });
   await expect(button).toBeVisible();
   // 색을 천천히 바꾸는 버튼(transition-all)의 색을 프레임마다 적는다. 가운데 색이 없어야 한다

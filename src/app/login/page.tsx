@@ -108,7 +108,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             </p>
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-x-6 text-sm underline underline-offset-4 *:flex *:min-h-12 *:items-center">
-            <Link href="/rank" className="text-muted-foreground">
+            <Link href="/awards" className="text-muted-foreground">
               <T k="login.awards" />
             </Link>
             <Link href="/privacy" className="font-bold">

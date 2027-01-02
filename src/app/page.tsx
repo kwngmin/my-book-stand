@@ -88,7 +88,7 @@ async function HomeOrShelf() {
             <T k="intro.madeUp" />
           </p>
           <nav>
-            <Link href="/rank">
+            <Link href="/awards">
               <T k="login.awards" />
             </Link>
             <Link href="/support">

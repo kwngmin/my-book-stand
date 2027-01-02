@@ -26,7 +26,7 @@ test("더 보기에 딸린 화면에서만 페이지가 위아래로 당겨지�
   const long = { ...short, spills: true };
   const main = page.locator("main");
 
-  await page.goto("/rank");
+  await page.goto("/awards");
   await expect(main.locator("ol").first()).toBeVisible();
   await expect.poll(() => edges(page)).toMatchObject(free);
 
@@ -44,9 +44,9 @@ test("더 보기에 딸린 화면에서만 페이지가 위아래로 당겨지�
   await expect.poll(() => edges(page)).toEqual(long);
 
   for (const [name, url] of [
-    ["기록부", /\/s\/[^?]*$/],
+    ["독서기록부", /\/s\/[^?]*$/],
     ["내 서재", /view=library/],
-    ["어워드", /\/rank/],
+    ["어워드", /\/awards/],
   ] as const) {
     await nav.getByRole("link", { name }).click();
     await expect(page).toHaveURL(url);
@@ -56,11 +56,11 @@ test("더 보기에 딸린 화면에서만 페이지가 위아래로 당겨지�
   }
 
   // 뒤로 가서 떠나고, 앞으로 와도 같다
-  await page.goto("/rank");
+  await page.goto("/awards");
   await nav.getByRole("link", { name: "더 보기" }).click();
   await expect.poll(() => edges(page)).toEqual(short);
   await page.goBack();
-  await expect(page).toHaveURL(/\/rank/);
+  await expect(page).toHaveURL(/\/awards/);
   await expect.poll(() => edges(page)).toMatchObject(free);
   await page.goForward();
   await expect.poll(() => edges(page)).toEqual(short);
