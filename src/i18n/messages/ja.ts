@@ -112,6 +112,7 @@ export const ja: Messages = {
 
   "list.open": "リストを開く",
   "list.close": "リストを閉じる",
+  "list.title": "{year}年の読書記録",
   "list.empty": "{year}年に追加した本はありません",
   "list.reorder": "{title} の並べ替え、現在{place}番目",
   "list.reorderHelp": "ドラッグするか、上下の矢印キーで並べ替えます",

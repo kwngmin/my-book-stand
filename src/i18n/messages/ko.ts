@@ -114,6 +114,7 @@ export const ko = {
 
   "list.open": "목록 열기",
   "list.close": "목록 닫기",
+  "list.title": "{year}년도 독서기록부",
   "list.empty": "{year}년에 추가한 책이 없습니다",
   "list.reorder": "{title} 순서 바꾸기, 지금 {place}번째",
   "list.reorderHelp": "끌거나 위아래 방향키로 순서를 바꿉니다",

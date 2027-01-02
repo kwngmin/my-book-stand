@@ -110,6 +110,7 @@ export const zhHans: Messages = {
 
   "list.open": "打开列表",
   "list.close": "关闭列表",
+  "list.title": "{year}年读书记录",
   "list.empty": "{year}年还没有添加图书",
   "list.reorder": "调整 {title} 的顺序，目前第 {place} 本",
   "list.reorderHelp": "拖动或用上下方向键调整顺序",
