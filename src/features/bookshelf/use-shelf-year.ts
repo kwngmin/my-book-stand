@@ -6,6 +6,7 @@ import { useT } from "@/i18n/client";
 import type { CoverFlowHandle } from "./CoverFlow";
 import { syncLibrary } from "./library-memory";
 import { fetchShelfYear } from "./shelf-client";
+import { isSaving, noteEdit, renew, showShelf, startReading } from "./shelf-saves";
 import type { ShelfFocus, ShelfYear } from "./types";
 
 const PENDING_RETRY_MS = 3000;
@@ -26,6 +27,16 @@ interface Left {
   books: RefObject<Map<number, ShelfYear>>;
 }
 let left: Left | null = null;
+
+/** 보던 연도만 남기고 다시 받게 한다. 저장하는 중인 연도는 서버가 아직 옛것이라 남긴다 */
+const carry = (books: Map<number, ShelfYear> | undefined, shown: ShelfYear) =>
+  new Map([...[...(books ?? [])].filter(([year]) => isSaving(year)), [shown.year, shown]]);
+
+/** 받은 책장과, 그것이 아직 새것인지 */
+interface Received {
+  next: ShelfYear;
+  isLatest: () => boolean;
+}
 
 interface Options {
   shelfId: string;
@@ -60,13 +71,12 @@ export function useShelfYear({
   const [selected, setSelected] = useState(initial.year);
   const [focus, setFocus] = useState<ShelfFocus | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const cache = useRef(new Map([[initial.year, initial]]));
-  const loading = useRef(new Map<number, Promise<ShelfYear>>());
+  const [opening] = useState(() => carry(known?.books.current, initial));
+  const cache = useRef(opening);
+  const loading = useRef(new Map<number, Promise<Received>>());
   const turn = useRef(0);
   const turnedAt = useRef(-Infinity);
   const shown = useRef(initial);
-  /** 내가 고친 횟수. 고치는 사이에 도착한 옛 응답을 버리는 데 쓴다 */
-  const edits = useRef(0);
 
   useEffect(() => {
     left = { shelfId, years, counts, books: cache };
@@ -87,15 +97,15 @@ export function useShelfYear({
     tally(next);
   };
 
-  const receive = async (year: number): Promise<ShelfYear> => {
-    const seen = edits.current;
+  const receive = async (year: number): Promise<Received> => {
+    const reading = startReading(year);
     const { years: latest, counts: latestCounts, ...next } = await fetchShelfYear(shelfId, year);
-    // 그사이 고쳤으면 옛 연도와 권수다
-    if (seen === edits.current) {
+    // 그사이 어느 연도든 고쳤거나 저장하는 중이면 옛 연도와 권수일 수 있다
+    if (reading.all()) {
       setYears((prev) => (latest.join() === prev.join() ? prev : latest));
       setCounts((prev) => (JSON.stringify(latestCounts) === JSON.stringify(prev) ? prev : latestCounts));
     }
-    return next;
+    return { next, isLatest: reading.year };
   };
 
   const load = (year: number) => {
@@ -109,10 +119,9 @@ export function useShelfYear({
   /** 누르기 전에 미리 받아 둔다. 실패는 누를 때 다시 알린다 */
   const prepare = (year: number) => {
     if (cache.current.has(year)) return;
-    const seen = edits.current;
     load(year).then(
-      (next) => {
-        if (seen === edits.current) cache.current.set(year, next);
+      ({ next, isLatest }) => {
+        if (isLatest() && !cache.current.has(year)) cache.current.set(year, next);
       },
       () => {},
     );
@@ -138,17 +147,20 @@ export function useShelfYear({
     const prepared = async () => {
       if (hurried) {
         await new Promise((resolve) => setTimeout(resolve, HURRY_MS));
-        if (mine !== turn.current) return null;
+        if (mine !== turn.current) return;
       }
-      const seen = edits.current;
-      const next = cache.current.get(year) ?? (await load(year));
+      if (cache.current.has(year)) return;
+      const { next, isLatest } = await load(year);
       // 받는 사이에 다른 해로 갔어도 돌아올 때 쓴다
-      if (seen === edits.current) cache.current.set(year, next);
-      return next;
+      if (!cache.current.has(year)) cache.current.set(year, next);
+      // 기다리게 하지 않고 먼저 보인 옛것이다
+      if (!isLatest()) renew(year);
     };
     try {
       const hiding = isFlowVisible() ? flow.current?.hide(direction) : undefined;
-      const [next] = await Promise.all([prepared(), hiding]);
+      await Promise.all([prepared(), hiding]);
+      // 책을 치우는 사이에 고친 것까지 보인다
+      const next = cache.current.get(year);
       if (mine !== turn.current || !next) return false;
       commit(next, nextFocus);
       remember(year);
@@ -178,7 +190,7 @@ export function useShelfYear({
 
   /** 지금 연도의 책을 고친다(평점 · 빼기 · 순서). 화면에 바로 보인다 */
   const edit = (year: number, change: (books: ShelfYear["books"]) => ShelfYear["books"]) => {
-    edits.current++;
+    noteEdit(year);
     const target = cache.current.get(year);
     if (!target) return;
     const books = change(target.books);
@@ -189,13 +201,15 @@ export function useShelfYear({
     if (shown.current.year === year) commit(next);
   };
 
-  /** 서버의 책장과 다시 맞춘다. 움직이는 중이면 멎은 뒤에 바꾼다 */
+  /** 서버의 책장과 다시 맞춘다. 움직이는 중이면 멎은 뒤에 바꾼다. 저장하는 중이면 묻지 않고 끝난 뒤로 미룬다 */
   const refresh = async (year: number) => {
-    const seen = edits.current;
-    const next = await receive(year).catch(() => null);
-    if (!next) return;
+    if (isSaving(year)) return renew(year);
+    if (!cache.current.has(year)) return; // 고를 때 새로 받는다
+    const received = await receive(year).catch(() => null);
+    if (!received) return;
     await flow.current?.whenIdle();
-    if (seen !== edits.current) return;
+    const { next, isLatest } = received;
+    if (!isLatest()) return renew(year);
     if (JSON.stringify(cache.current.get(year)) === JSON.stringify(next)) return;
     cache.current.set(year, next);
     if (shown.current.year === year) commit(next);
@@ -203,7 +217,7 @@ export function useShelfYear({
 
   // 새 책을 꽂아 돌아왔을 때 — 다른 연도였으면 그 연도로 넘어가고, 같은 연도면 그 자리에 떨어진다
   const accept = (next: ShelfYear, entryId: string) => {
-    edits.current++;
+    noteEdit(next.year);
     tally(next);
     syncLibrary(shelfId, next);
     if (shown.current.year === next.year && selected === next.year)
@@ -213,7 +227,7 @@ export function useShelfYear({
 
   /** 다른 화면에서 꽂은 책을 넣는다. 보던 연도와 책은 그대로 둔다 */
   const absorb = (next: ShelfYear) => {
-    edits.current++;
+    noteEdit(next.year);
     tally(next);
     syncLibrary(shelfId, next);
     if (shown.current.year === next.year) commit(next);
@@ -241,11 +255,13 @@ export function useShelfYear({
   // 그사이 다른 기기에서 바꾼 것이 있는지 확인한다
   const revisited = useRef(known !== null || !cameWithDocument(`/s/${shelfId}`));
   useEffect(() => {
+    const leave = showShelf((year) => void refresh(year));
     if (revisited.current) {
-      cache.current = new Map([[shown.current.year, shown.current]]);
-      void refresh(shown.current.year);
+      cache.current = carry(cache.current, shown.current);
+      renew(shown.current.year);
     }
     revisited.current = true;
+    return leave;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 화면에 다시 나타날 때만 돈다
   }, []);
 
@@ -262,7 +278,6 @@ export function useShelfYear({
     open,
     prepare,
     edit,
-    refresh,
     accept,
     absorb,
   };

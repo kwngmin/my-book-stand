@@ -42,6 +42,7 @@ import { MemoRehearsal, useMemoRehearsal } from "./MemoRehearsal";
 import { RemoveBookDialog } from "./RemoveBookDialog";
 import type { ShelfListHandle } from "./ShelfList";
 import { ShelfListDialog } from "./ShelfListDialog";
+import { renew, saveYear } from "./shelf-saves";
 import type { LibraryBook, ShelfBook, ShelfYear } from "./types";
 import { useElementSize } from "./use-element-size";
 import { useShelfYear } from "./use-shelf-year";
@@ -100,7 +101,6 @@ export function StandScreen(props: StandScreenProps) {
     open,
     prepare,
     edit,
-    refresh,
     accept,
     absorb,
   } = useShelfYear({
@@ -188,11 +188,13 @@ export function StandScreen(props: StandScreenProps) {
     };
     const before = book.rating;
     apply(rating);
-    const result = await whileSaving(shelfId, rateBook({ entryId: book.id, rating })).catch(() => null);
+    const result = await saveYear(year, whileSaving(shelfId, rateBook({ entryId: book.id, rating }))).catch(
+      () => null,
+    );
     if (!result?.ok) {
       apply(before);
       notify(result?.message ?? t("rating.failed"));
-      void refresh(year);
+      renew(year);
     } else {
       noteChanged(); // 어워드의 순위는 별점으로 정한다
     }
@@ -201,7 +203,9 @@ export function StandScreen(props: StandScreenProps) {
   /** 목록 창에서만 뺀다 */
   const remove = async (book: ShelfBook) => {
     const { year } = shelf;
-    const saving = whileSaving(shelfId, removeBook({ entryId: book.id }), true).catch(() => null);
+    const saving = saveYear(year, whileSaving(shelfId, removeBook({ entryId: book.id }), true)).catch(
+      () => null,
+    );
     const index = shelf.books.findIndex((b) => b.id === book.id);
     listRef.current?.capture();
     // 확인 창이 닫히며 초점을 옮길 때 다음 줄이 이미 제자리에 있게 한다
@@ -212,7 +216,7 @@ export function StandScreen(props: StandScreenProps) {
       listRef.current?.capture();
       edit(year, (books) => (books.some((b) => b.id === book.id) ? books : books.toSpliced(index, 0, book)));
       notify(result?.message ?? t("remove.failed"));
-      void refresh(year);
+      renew(year);
     } else {
       // 어워드에서 추가한 책이었으면 거기서 다시 추가할 수 있다
       noteRemoved(shelfId, shelf, book.isbn13);
@@ -241,7 +245,7 @@ export function StandScreen(props: StandScreenProps) {
     while (queue.next) {
       const sent = queue.next;
       queue.next = null;
-      const result = await reorderBooks({ year, order: sent }).catch(() => null);
+      const result = await saveYear(year, reorderBooks({ year, order: sent })).catch(() => null);
       if (result?.ok) queue.saved = result.order;
       if (queue.next) continue; // 그사이 또 옮겼다. 마지막 순서를 보낸 뒤에 맞춘다
       if (!result?.ok) {
@@ -250,7 +254,7 @@ export function StandScreen(props: StandScreenProps) {
       }
       apply(queue.saved);
       // 다른 기기에서 책을 넣거나 뺐으면 책장을 다시 받는다
-      if (!result?.ok || result.order.join() !== sent.join()) void refresh(year);
+      if (!result?.ok || result.order.join() !== sent.join()) renew(year);
     }
     ordering.current.delete(year);
   };
