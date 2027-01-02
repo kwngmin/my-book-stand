@@ -31,7 +31,7 @@ async function hydrateLate(page: Page) {
 }
 
 test("어워드를 새로 고쳐 그림이 캐시에서 바로 와도 책등과 표지가 보인다", async ({ page }) => {
-  await page.goto("/rank?year=2025");
+  await page.goto("/awards?year=2025");
   await expect.poll(() => shown(page)).toEqual(ALL_SHOWN);
   for (let i = 0; i < 3; i++) {
     await page.reload();
@@ -41,7 +41,7 @@ test("어워드를 새로 고쳐 그림이 캐시에서 바로 와도 책등과 
 
 test("그림이 hydration 보다 먼저 와도 책등과 표지가 보인다", async ({ page }) => {
   await hydrateLate(page);
-  await page.goto("/rank?year=2025", { waitUntil: "commit" });
+  await page.goto("/awards?year=2025", { waitUntil: "commit" });
   await expect.poll(() => shown(page)).toEqual(ALL_SHOWN);
 });
 
@@ -51,7 +51,7 @@ for (const late of [false, true])
   }) => {
     await page.route("**/demo-image/**", (route) => route.fulfill({ status: 404 }));
     if (late) await hydrateLate(page);
-    await page.goto("/rank?year=2025", { waitUntil: "commit" });
+    await page.goto("/awards?year=2025", { waitUntil: "commit" });
     const second = page.locator("[data-stand]").nth(1);
     await expect(second.locator("[data-spine]")).toHaveText("데미안");
     await expect(second.locator("[data-front]")).toHaveText("데미안");

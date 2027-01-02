@@ -109,7 +109,7 @@ for (const [name, role] of [
       await route.continue();
     });
     await actAs(page, "demo-reader-1");
-    await page.goto("/rank", { waitUntil: "commit" });
+    await page.goto("/awards", { waitUntil: "commit" });
     const button = page.getByRole("button", { name, exact: true });
     await expect(button).toBeVisible();
     // 로고 화면이 덮여 있을 수 있으므로 키보드로 누른다
@@ -142,15 +142,15 @@ for (const [width, height] of [
       return (await box(nav(page).getByRole("link").first())).y - button.y - button.height;
     };
     // 책 추가가 없는 사람의 레일에는 빈자리를 남기지 않는다
-    await page.goto("/rank");
+    await page.goto("/awards");
     await expect(nav(page)).toBeVisible();
     await expect(page.locator("[data-fab]")).toHaveCount(0);
     if (rail) expect(await gapUnderMenu()).toBe(40);
     await actAs(page, "demo-reader-1");
-    await open(page, "/rank");
+    await open(page, "/awards");
     await expect(page.locator("[data-fab]")).toBeVisible();
     const at = await places();
-    for (const path of ["/rank", "/support", "/"]) {
+    for (const path of ["/awards", "/support", "/"]) {
       await open(page, path);
       await expect(page.locator("[data-fab]")).toBeVisible();
       expect(await places(), path).toEqual(at);
@@ -181,7 +181,7 @@ for (const [width, height] of [
       expect(first.y - fab.y - fab.height).toBe(low ? 12 : height <= 480 ? 16 : 40);
     } else await expect(menu(page)).toBeHidden();
     // 고른 표시는 누르자마자 옮겨 간다
-    await page.route("**/rank**", () => {});
+    await page.route("**/awards**", () => {});
     await nav(page).getByRole("link", { name: "내 서재" }).click();
     await expect(nav(page).locator("[aria-current]")).toHaveText("내 서재");
   });
@@ -218,7 +218,7 @@ for (const [width, height] of [
     }
   });
 
-test("내 서재에서 공지 상세까지 들어갔다 나와도 기록부로 바로 간다", async ({ page }) => {
+test("내 서재에서 공지 상세까지 들어갔다 나와도 독서기록부로 바로 간다", async ({ page }) => {
   await actAs(page, "demo-reader-1");
   await open(page, "/");
   await nav(page).getByRole("link", { name: "더 보기" }).click();
@@ -232,7 +232,7 @@ test("내 서재에서 공지 상세까지 들어갔다 나와도 기록부로 �
     Object.assign(window, { paths });
     addEventListener("popstate", () => paths.push(location.pathname));
   });
-  await nav(page).getByRole("link", { name: "기록부" }).click();
+  await nav(page).getByRole("link", { name: "독서기록부" }).click();
   await expect(page).toHaveURL(/\/s\//);
   expect(await page.evaluate(() => (window as unknown as { paths: string[] }).paths)).toEqual([]);
 });
@@ -319,7 +319,7 @@ for (const [width, height] of [
     // 항목을 고르면 닫히며 옮겨 간다
     await menu(page).click();
     await nav(page).getByRole("link", { name: "어워드" }).click();
-    await expect(page).toHaveURL(/\/rank$/);
+    await expect(page).toHaveURL(/\/awards$/);
     await expect(menu(page)).toHaveAttribute("aria-expanded", "false");
     await still(page);
     await narrowRail(page);
@@ -330,7 +330,7 @@ test("빠르게 여러 번 눌러도 마지막 상태로 멎고, 휴대폰의 �
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await actAs(page, "demo-reader-1");
-  await open(page, "/rank");
+  await open(page, "/awards");
   for (let i = 0; i < 6; i++) await menu(page).click({ delay: 0 });
   await still(page);
   await narrowRail(page);
@@ -417,7 +417,7 @@ test("1199px 과 1200px 사이에서 내 서재 · 어워드 · 더 보기의 �
     );
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/rank");
+  await open(page, "/awards");
   const [fourth, fifth] = [
     await box(page.locator("[data-ranking] li").nth(3)),
     await box(page.locator("[data-ranking] li").nth(4)),
@@ -437,7 +437,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await actAs(page, "demo-reader-1");
-    for (const path of ["/", "/rank", "/support"]) {
+    for (const path of ["/", "/awards", "/support"]) {
       await open(page, path);
       await page.addStyleTag({ content: "::-webkit-scrollbar { width: 15px; height: 15px }" });
       await page.waitForTimeout(600);
@@ -476,7 +476,7 @@ test("동작 줄이기에서는 레일이 움직임 없이 바뀐다", async ({ 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 768, height: 500 });
   await actAs(page, "demo-reader-1");
-  await open(page, "/rank");
+  await open(page, "/awards");
   await menu(page).click();
   expect(await page.evaluate(() => document.querySelector("[data-part=sheet]")!.getAnimations().length)).toBe(
     0,
@@ -629,7 +629,7 @@ test("출처 알약은 어느 언어에서나 책 추가와 겹치지 않고, �
   ] as const) {
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
     await page.setViewportSize({ width: 320, height: 568 });
-    await open(page, "/rank");
+    await open(page, "/awards");
     await expect(page.locator("[data-fab]")).toBeVisible();
     // 예시 데이터에는 링크가 없다. 실제 화면과 같은 글과 링크를 넣는다
     await page.locator("footer p").evaluate((el, text) => {
@@ -666,7 +666,7 @@ for (const scheme of ["dark", "light"] as const)
     page,
   }) => {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/rank");
+    await page.goto("/awards");
     const pill = page.locator("footer p");
     await expect(pill).toBeVisible();
     await expect(pill).toHaveCSS("box-shadow", "none");
@@ -701,3 +701,14 @@ for (const scheme of ["dark", "light"] as const)
     expect(strong.through).toBeCloseTo(1, 2);
     expect(strong.worst).toBeGreaterThan(12);
   });
+
+test("어워드의 옛 주소는 쿼리까지 새 주소로 옮겨진다", async ({ request }) => {
+  for (const [from, to] of [
+    ["/rank", "/awards"],
+    ["/rank?year=2026", "/awards?year=2026"],
+    ["/rank/a/b?year=2026", "/awards/a/b?year=2026"],
+  ] as const) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect([response.status(), response.headers().location]).toEqual([308, to]);
+  }
+});

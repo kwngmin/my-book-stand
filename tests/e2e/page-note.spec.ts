@@ -32,7 +32,7 @@ for (const [width, height] of [
   [390, 844],
   [1440, 900],
 ] as const)
-  test(`출처는 더 보기에 딸린 화면에는 없고 기록부 · 내 서재 · 어워드에는 늘 있다 (${width}×${height})`, async ({
+  test(`출처는 더 보기에 딸린 화면에는 없고 독서기록부 · 내 서재 · 어워드에는 늘 있다 (${width}×${height})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -57,12 +57,12 @@ for (const [width, height] of [
       expect(more, path).toBeGreaterThan(0);
       expect(wrong, path).toEqual([]);
     }
-    await page.goto("/rank");
+    await page.goto("/awards");
     await expect(note).toBeVisible();
 
     // 오가기. 떠난 화면이 가려진 채 남아 있어도 지금 화면을 따른다
     for (const [name, books] of [
-      ["기록부", "main [data-book-id]"],
+      ["독서기록부", "main [data-book-id]"],
       ["내 서재", "[data-library-book]"],
       ["어워드", "[data-rank-book]"],
     ] as const) {

@@ -58,9 +58,9 @@ const pickYear = async (page: Page, year: number) => {
 
 for (const [name, mark] of [
   ["어워드", "[data-skeleton]"],
-  ["기록부", "[data-loading-indicator]"],
+  ["독서기록부", "[data-loading-indicator]"],
 ] as const) {
-  const from = name === "어워드" ? "/support" : "/rank";
+  const from = name === "어워드" ? "/support" : "/awards";
   const loading = (page: Page) => page.locator("main[aria-busy=true]").filter({ visible: true });
 
   test(`${name} 을(를) 늦게 열면 200ms 뒤에 표시가 나왔다가 내용으로 바뀌고, 아무것도 밀리지 않는다`, async ({
@@ -85,7 +85,7 @@ for (const [name, mark] of [
 }
 
 test("어워드의 연도를 늦게 바꾸면 스켈레톤이 순위를 덮고, 새 순위가 오면 사라진다", async ({ page }) => {
-  await page.goto("/rank?year=2025");
+  await page.goto("/awards?year=2025");
   await page.waitForLoadState("networkidle");
   await slow(page, forScreen, 1200);
   await pickYear(page, 2024);
@@ -215,7 +215,7 @@ test("동작 줄이기를 켜면 돌거나 깜빡이지 않는다", async ({ bro
   await expect(page.locator("main [data-skeleton]").last()).toHaveCSS("opacity", "1");
   expect(await moving()).toEqual([]);
   await expect(page.locator("main [data-skeleton]")).toHaveCount(0);
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(page.locator("[data-loading-indicator]")).toHaveCSS("opacity", "1");
   // 모양 하나만 천천히 옅어진다
   expect(await moving()).toHaveLength(1);

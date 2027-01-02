@@ -55,7 +55,7 @@ test("고르지 않으면 브라우저의 언어와 상관없이 한국어다. �
   const page = await context.newPage();
   for (const lang of ["", "xx"]) {
     if (lang) await speak(page, lang);
-    await page.goto("/rank");
+    await page.goto("/awards");
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
     await expect(page).toHaveTitle("어워드 · 마이북스탠드");
   }
@@ -72,7 +72,7 @@ test("첫 HTML 부터 고른 언어로 그리고, 그 언어의 문구만 보내
   };
   // 섞어서 잇달아 물어도 저마다의 언어로 온다
   for (const lang of ["ko", "en", "ja", "ko", "ja", "en"] as const) {
-    const response = await request.get("/rank", { headers: { Cookie: `lang=${lang}` } });
+    const response = await request.get("/awards", { headers: { Cookie: `lang=${lang}` } });
     const html = await response.text();
     expect(html).toContain(`<html lang="${lang}"`);
     // 링크를 미리 보여 주는 앱은 head 의 제목만 읽는다
@@ -163,7 +163,7 @@ test("넓은 화면에서 언어는 메뉴로 뜨고, 내 서재의 정렬과 �
   await signIn(page, "?year=2025");
   // 어워드와 책장을 모두 열어 둔다
   await page.getByRole("link", { name: "어워드" }).click();
-  await page.waitForURL(/\/rank/);
+  await page.waitForURL(/\/awards/);
   await page.getByRole("link", { name: "내 서재" }).click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();
   await page.getByRole("button", { name: "정렬하기" }).click();
@@ -244,7 +244,7 @@ for (const [name, options] of [
       const { x, y, width, height } = (await button.boundingBox())!;
       return { right: x + width, y, height };
     };
-    await page.goto("/rank");
+    await page.goto("/awards");
     const profile = page.locator("header button").filter({ visible: true }).last();
     await expect(profile).toBeVisible();
     const corner = await place(profile);
@@ -356,7 +356,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
         page
           .locator("nav:has(> a[aria-current])")
           .evaluate((nav) => [nav.clientWidth, nav.clientHeight, nav.querySelectorAll("a").length].join("×"));
-      await page.goto("/rank");
+      await page.goto("/awards");
       const korean = await navigation();
       await speak(page, lang);
 
@@ -372,7 +372,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
       expect(await page.locator('meta[name="description"]').getAttribute("content")).not.toMatch(/[가-힣]/);
       await signIn(page, "?year=2025");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await check("기록부");
+      await check("독서기록부");
       expect(await navigation()).toBe(korean);
       // 로고와 버튼들은 한 줄에 겹치지 않고 선다
       const parts = await page
@@ -478,7 +478,7 @@ for (const lang of Object.keys(WORDS) as Lang[])
 
 test("내비게이션의 이름은 다섯 언어 모두 어느 폭에서나 한 줄이고 버튼을 넘지 않는다", async ({ page }) => {
   const NAMES = {
-    ko: ["기록부", "내 서재", "어워드", "더 보기"],
+    ko: ["독서기록부", "내 서재", "어워드", "더 보기"],
     en: ["Book Log", "My Library", "Awards", "More"],
     "zh-Hans": ["读书记录", "我的书房", "榜单", "更多"],
     "zh-Hant": ["讀書紀錄", "我的書房", "排行榜", "更多"],
@@ -487,7 +487,7 @@ test("내비게이션의 이름은 다섯 언어 모두 어느 폭에서나 한 
   await signIn(page);
   const mine = new URL(page.url()).pathname;
   const places: Record<string, unknown> = {};
-  const visits = [mine, "/rank", "/s/dem2reader"];
+  const visits = [mine, "/awards", "/s/dem2reader"];
   for (const [lang, names] of Object.entries(NAMES))
     for (const path of visits) {
       await speak(page, lang);
@@ -537,7 +537,7 @@ test("화면 글자는 그 언어의 기기 글꼴로, 책 제목은 한국어 �
       .locator(selector)
       .first()
       .evaluate((el) => getComputedStyle(el).fontFamily);
-  await page.goto("/rank");
+  await page.goto("/awards");
   const korean = await fontOf("body");
   const title = await fontOf("[data-ranking] h2");
   for (const [lang, font] of [
@@ -547,7 +547,7 @@ test("화면 글자는 그 언어의 기기 글꼴로, 책 제목은 한국어 �
     ["ja", "Hiragino Sans"],
   ] as const) {
     await speak(page, lang);
-    await page.goto("/rank");
+    await page.goto("/awards");
     expect(await fontOf("body")).toContain(font);
     expect(await fontOf("[data-ranking] h2")).toBe(title);
     expect(await fontOf("[data-ranking] p[lang=ko]")).toBe(korean);
@@ -561,7 +561,7 @@ test("제목 줄은 다섯 언어 모두 좁은 화면에서도, 글자를 두 �
   const shelf = new URL(page.url()).pathname;
   for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"]) {
     await speak(page, lang);
-    for (const [path, width] of [shelf, `${shelf}?view=library`, "/rank"].flatMap((path) =>
+    for (const [path, width] of [shelf, `${shelf}?view=library`, "/awards"].flatMap((path) =>
       [280, 320, 390, 640, 1440].map((width) => [path, width] as const),
     )) {
       await page.setViewportSize({ width, height: 800 });
