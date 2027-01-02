@@ -108,6 +108,6 @@ test("어워드에서 추가하면 거기서는 뜨지 않고, 기록부로 갔�
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(LONG_ENOUGH);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await tab(page, "기록부");
+  await tab(page, "독서기록부");
   await appears(page);
 });
