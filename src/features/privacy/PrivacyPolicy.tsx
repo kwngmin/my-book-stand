@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** 시행일(YYYY-MM-DD). 여기서만 바꾼다. 방침이 바뀌면 이 값도 함께 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2027-02-01";
+export const PRIVACY_EFFECTIVE_DATE = "2027-01-02";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
