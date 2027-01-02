@@ -56,7 +56,7 @@ export const zhHans: Messages = {
   "login.failed": "登录失败，请重试",
   "login.bye": "账号已注销，所有记录均已删除",
 
-  "intro.pageTitle": "记下读过的书，我的读书记录",
+  "intro.pageTitle": `读书记录：${SERVICE_NAME_LATIN}`,
   "intro.title": "有多少本书，\u200b改变了你的人生？",
   "intro.lead": "按年份记下读过的书，我的读书记录",
   "intro.description": `${SERVICE_NAME_LATIN} 是按年份记下读过的书的在线读书记录。可以为每本书评分，写下仅自己可见的笔记`,

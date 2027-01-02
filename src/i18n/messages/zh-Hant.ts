@@ -57,7 +57,7 @@ export const zhHant: Messages = {
   "login.failed": "無法登入，請再試一次",
   "login.bye": "帳號已刪除，所有紀錄皆已清除",
 
-  "intro.pageTitle": "記下讀過的書，我的讀書紀錄",
+  "intro.pageTitle": `讀書紀錄：${SERVICE_NAME_LATIN}`,
   "intro.title": "有多少本書，\u200b改變了你的人生？",
   "intro.lead": "依年份記下讀過的書，我的讀書紀錄",
   "intro.description": `${SERVICE_NAME_LATIN} 是依年份記下讀過的書的線上讀書紀錄。可以為每本書評分，寫下只有自己看得到的筆記`,

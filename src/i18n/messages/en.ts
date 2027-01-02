@@ -56,7 +56,7 @@ export const en: Messages = {
   "login.failed": "Couldn't log in. Please try again",
   "login.bye": "Your account has been deleted, along with all your records",
 
-  "intro.pageTitle": "Your book log, year by year",
+  "intro.pageTitle": `Book Log: ${SERVICE_NAME_LATIN}`,
   "intro.title": "How many books have changed your\u00a0life?",
   "intro.lead": "Your book log for everything you read, year by year",
   "intro.description": `${SERVICE_NAME_LATIN} is an online book log for the books you read, year by year. Rate each one and keep notes only you can see`,
