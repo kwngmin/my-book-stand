@@ -23,6 +23,7 @@ import { YearSelect } from "@/components/YearSelect";
 import { Button } from "@/components/ui/button";
 import { useAddBooks } from "@/features/book-search/add-books";
 import { noteRemoved } from "@/features/ranking/adding";
+import { RatingHint, type RatingHintHandle } from "@/features/rating-hint/RatingHint";
 import { useT } from "@/i18n/client";
 import { sortByIds } from "@/lib/repository/library";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,7 @@ import { barButton, barTitle } from "./bar-button";
 import styles from "./bookshelf.module.css";
 import { CoverFlow, type CoverFlowHandle } from "./CoverFlow";
 import { Library } from "./Library";
-import { whileSaving } from "./library-memory";
+import { syncRating, whileSaving } from "./library-memory";
 import { MIN_YEAR, openYears } from "./limits";
 import { imageAt } from "./sharp-image";
 import { shelfIndicator } from "./ShelfLoading";
@@ -78,6 +79,7 @@ export function StandScreen(props: StandScreenProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<CoverFlowHandle>(null);
   const listRef = useRef<ShelfListHandle>(null);
+  const hintRef = useRef<RatingHintHandle>(null);
   const listButtonRef = useRef<HTMLButtonElement>(null);
   const measured = useElementSize(stageRef);
   const size = measured && {
@@ -173,10 +175,17 @@ export function StandScreen(props: StandScreenProps) {
     return () => window.removeEventListener("popstate", follow);
   }, [shelfId]);
 
-  const rate = async (book: ShelfBook, rating: number | null) => {
-    const { year } = shelf;
-    const apply = (value: number | null) =>
+  /** 별점 안내에서는 지금 보고 있지 않은 연도의 책에도 준다 */
+  const rate = async (
+    book: Pick<ShelfBook, "id" | "isbn13" | "rating">,
+    rating: number | null,
+    year = shelf.year,
+  ) => {
+    const apply = (value: number | null) => {
       edit(year, (books) => books.map((b) => (b.id === book.id ? { ...b, rating: value } : b)));
+      // 받아 두지 않은 연도는 위에서 고칠 것이 없다
+      if (year !== shelf.year) syncRating(shelfId, { id: book.id, isbn13: book.isbn13, year }, value);
+    };
     const before = book.rating;
     apply(rating);
     const result = await whileSaving(shelfId, rateBook({ entryId: book.id, rating })).catch(() => null);
@@ -288,15 +297,23 @@ export function StandScreen(props: StandScreenProps) {
   // 책 꽂기 창은 공통 틀에 있다. 순위에 가 있는 동안에도 꽂은 책을 받을 수 있게 떠날 때 지우지 않는다
   const addBooks = useAddBooks();
   const [version, setVersion] = useState(0);
+  const hintRating = ({ entryIds, shelf: { year, books } }: AddedBooks) => {
+    const book = books.find(({ id }) => id === entryIds[0]);
+    if (book) hintRef.current?.added({ id: book.id, isbn13: book.isbn13, year });
+  };
   useLayoutEffect(() => {
     const shelf = {
       years,
       counts,
       year: selected,
-      show: ({ entryIds, shelf: next }: AddedBooks) => accept(next, entryIds[0]!),
-      keep: ({ shelf: next }: AddedBooks) => {
-        absorb(next);
+      show: (added: AddedBooks) => {
+        accept(added.shelf, added.entryIds[0]!);
+        hintRating(added);
+      },
+      keep: (added: AddedBooks) => {
+        absorb(added.shelf);
         setVersion((n) => n + 1);
+        hintRating(added);
       },
     };
     addBooks.connect({ shelf });
@@ -481,6 +498,19 @@ export function StandScreen(props: StandScreenProps) {
         }
       />
       {rehearsal && !noting && <MemoRehearsal scene={rehearsal} demo={demo} />}
+
+      <RatingHint
+        ref={hintRef}
+        shelfId={shelfId}
+        view={inLibrary ? "library" : "flow"}
+        isBusy={() => waiting || selected !== shelf.year || flowRef.current?.isIdle() === false}
+        onRate={(book, rating) => void rate(book, rating, book.year)}
+        focusTarget={() =>
+          inLibrary
+            ? document.querySelector<HTMLElement>("[data-library]")
+            : (flowRef.current?.focusTarget() ?? null)
+        }
+      />
     </GaveUp>
   );
 }

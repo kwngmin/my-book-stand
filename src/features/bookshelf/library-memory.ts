@@ -66,6 +66,12 @@ export async function whileSaving<T>(shelfId: string, save: Promise<T>, refill =
   }
 }
 
+/** 그 연도의 별점에 맞춘 ratedYears. 그대로면 받은 것을 돌려준다 */
+const ratedIn = (years: number[], year: number, rating: number | null) => {
+  if (years.includes(year) === (rating !== null)) return years;
+  return rating === null ? years.filter((each) => each !== year) : [...years, year];
+};
+
 /**
  * 한 연도의 지금 모습을 서재의 목록에 넣는다. 책마다 기록은 가장 최근 연도의 것이고, 새로 꽂은 책이 맨 앞이다
  * (repository/library.ts 의 uniqueBooks 와 같은 규칙). 달라진 것이 없으면 받은 목록을 그대로 돌려준다
@@ -78,14 +84,17 @@ export function withYear(library: LibraryBook[], { year, books }: ShelfYear): Li
     if (!book.years.includes(year)) return [book];
     if (entry) {
       coming.delete(book.isbn13);
-      if (book.year !== year || (book.id === entry.id && book.rating === entry.rating)) return [book];
+      const ratedYears = ratedIn(book.ratedYears, year, entry.rating);
+      const own = book.year === year ? { id: entry.id, rating: entry.rating } : book;
+      if (own.id === book.id && own.rating === book.rating && ratedYears === book.ratedYears) return [book];
       changed = true;
-      return [{ ...book, id: entry.id, rating: entry.rating }];
+      return [{ ...book, id: own.id, rating: own.rating, ratedYears }];
     }
     changed = true;
     const years = book.years.filter((each) => each !== year);
     // 앞선 해의 기록과 별점은 모른다. 뒤에서 받는 목록이 채운다
-    return years.length > 0 ? [{ ...book, years, year: years[0]! }] : [];
+    const ratedYears = ratedIn(book.ratedYears, year, null);
+    return years.length > 0 ? [{ ...book, years, year: years[0]!, ratedYears }] : [];
   });
   // 이 연도에 새로 꽂은 책. 다른 해에 이미 있었으면 그 줄이 맨 앞으로 온다
   const fresh = books
@@ -94,9 +103,10 @@ export function withYear(library: LibraryBook[], { year, books }: ShelfYear): Li
       const known = rest.find(({ isbn13 }) => isbn13 === entry.isbn13);
       const { id, isbn13, rating, title, author, publisher, coverUrl, color, ink, status } = entry;
       const mine = { id, isbn13, year, rating, title, author, publisher, coverUrl, color, ink, status };
-      if (!known) return { ...mine, years: [year] };
+      const ratedYears = ratedIn(known?.ratedYears ?? [], year, rating);
+      if (!known) return { ...mine, years: [year], ratedYears };
       const years = [...known.years, year].sort((a, b) => b - a);
-      return known.year > year ? { ...known, years } : { ...mine, years };
+      return { ...(known.year > year ? known : mine), years, ratedYears };
     });
   if (fresh.length === 0) return changed ? rest : library;
   return [...fresh, ...rest.filter(({ isbn13 }) => !coming.has(isbn13))];
@@ -108,6 +118,26 @@ export function syncLibrary(shelfId: string, shelf: ShelfYear) {
   if (!books) return;
   edits++;
   keep(shelfId, withYear(books, shelf));
+}
+
+/** 책장에 펼쳐 두지 않은 연도의 책에 준 별점을 받아 둔 목록에 바로 넣는다 */
+export function syncRating(
+  shelfId: string,
+  { id, isbn13, year }: Pick<LibraryBook, "id" | "isbn13" | "year">,
+  rating: number | null,
+) {
+  const books = keptLibrary(shelfId);
+  if (!books) return;
+  edits++;
+  const rate = (book: LibraryBook) => ({
+    ...book,
+    rating: book.id === id ? rating : book.rating,
+    ratedYears: ratedIn(book.ratedYears, year, rating),
+  });
+  keep(
+    shelfId,
+    books.map((book) => (book.isbn13 === isbn13 ? rate(book) : book)),
+  );
 }
 
 /**

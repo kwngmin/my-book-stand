@@ -50,6 +50,7 @@ MBS_DEMO_ISBNS=.local/demo-isbns.json pnpm demo
 - `src/components/material-shapes.ts` — loading indicator 와 메달의 모양. Material 3 의 MaterialShapes(Apache License 2.0)에서 옮겼다
 - `src/features/books` — 예스24 연동, 이미지 판별, 책 크기와 색. 책 정보는 Next.js 캐시에만 둡니다
 - `src/features/ranking` · `book-search` · `account` — 어워드(순위) · 책 추가 · 로그인과 프로필 메뉴(내려받기 · 내 정보 · 언어 · 화면모드). 카카오에서는 회원번호만 받는다. 닉네임은 본인이 내 정보에서 정하고 본인에게만 보인다. 정하지 않으면 "익명의 사용자"다. 빈 닉네임 칸의 예시는 `src/i18n/messages/nickname-examples.ts` 에 있다. 내 정보의 값은 앱바와 함께 받아(`(screens)/layout.tsx`) 창을 열 때 서버에 묻지 않는다. 어워드의 카드를 누르면 그 책의 창(`RankBookDialog.tsx`, 휴대폰은 바텀시트)이 뜬다. 책마다 있어야 하는 예스24 상품 링크는 이 창에 있다
+- `src/features/rating-hint` — 별점을 준 적 없는 사람에게 별점을 안내하는 창. 누구에게 띄울지와 닫은 뒤 7일은 `rating-hint.ts` 에서만 정하고, 창과 움직임이 모두 끝나기를 기다리는 것은 `when-calm.ts`, 별을 누르는 시범은 `StarDemo.tsx` 에 있다. 별점을 준 적이 있는지는 받아 둔 내 서재의 목록(`ratedYears`)으로 알아 서버에 따로 묻지 않는다
 - `src/features/export` — 내려받기(프로필 메뉴 안). 기록을 엑셀 파일(.xlsx) 하나로 만든다. 책 이름은 몇 초씩 나눠 묻고(`api/export/[shelfId]`) 파일은 브라우저가 만들어 서버에 남지 않는다. 엑셀 라이브러리 없이 필요한 만큼만 `xlsx.ts` 에서 직접 적는다
 - `src/features/inquiry` — 문의하기. 로그인한 사람만 보낼 수 있고 `inquiries` 표에 쌓인다. 읽는 화면이나 API 는 없어 DB 에서 직접 본다. 도배를 막는 상한은 `limits.ts` 에 있다
 - `src/features/more` · `src/app/(screens)/(more)` — 더 보기 · 공지 상세 · 개인정보처리방침의 틀. 840px 부터는 목록과 고른 글이 나란히 서고, 그보다 좁으면 하나씩 보인다
