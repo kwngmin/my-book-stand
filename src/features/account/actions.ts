@@ -85,7 +85,8 @@ async function countLeaving(count: LeaveCount) {
 
 /**
  * 책장 기록 → 프로필 → 인증 계정 순서로 지운다. 뒤에서 실패해도 책장은 남지 않고, 다시 시도할 수 있다.
- * shelfId 는 창에 보이는 사람의 책장이다. 그사이 바뀐 다른 계정은 지우지 않는다
+ * shelfId 는 창에 보이는 사람의 책장이다. 그사이 바뀐 다른 계정은 지우지 않는다.
+ * 같은 계정을 쓰는 다른 서비스에서 이미 탈퇴했으면 지울 계정이 없다. 세지 않고 탈퇴한 것으로 끝낸다
  */
 export async function deleteAccount(shelfId: string, input: unknown): Promise<{ message: string }> {
   const reason = leaveReasonSchema.safeParse(input);
@@ -98,12 +99,16 @@ export async function deleteAccount(shelfId: string, input: unknown): Promise<{ 
     // 화면이 보낸 값이 아니라 검증된 로그인 정보에서 읽는다
     const provider = (await getAuthProvider()) ?? "other";
     await (await getRepository()).deleteProfile(id);
+    let alreadyGone = false;
     if (!isDemoMode()) {
       const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(id);
-      if (error) throw error;
+      alreadyGone = error?.code === "user_not_found";
+      if (error && !alreadyGone) throw error;
     }
-    await countLeaving({ kind: "reason", value: reason.data });
-    await countLeaving({ kind: "provider", value: provider });
+    if (!alreadyGone) {
+      await countLeaving({ kind: "reason", value: reason.data });
+      await countLeaving({ kind: "provider", value: provider });
+    }
     await clearSession();
   } catch (error) {
     console.error(error);
