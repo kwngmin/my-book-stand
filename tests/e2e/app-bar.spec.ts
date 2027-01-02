@@ -37,15 +37,15 @@ test("서버가 느려도 화면을 오가는 내내 프로필 버튼이 같은 
 
   const arrived = (path: RegExp) => expect(page).toHaveURL(path);
   await tab(page, "어워드").click();
-  await arrived(/\/rank/);
+  await arrived(/\/awards/);
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await arrived(/\/s\//);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("기록부");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("독서기록부");
   await tab(page, "내 서재").click();
   await arrived(/view=library/);
   await tab(page, "어워드").click();
-  await arrived(/\/rank/);
+  await arrived(/\/awards/);
   await expect(page.locator("[data-ranking]:visible")).toBeVisible();
   // 화면은 기다리지 않고 뜬다. 뒤늦게 오는 답까지 지켜본다
   await page.waitForTimeout(1000);
@@ -59,7 +59,7 @@ test("서버가 느려도 화면을 오가는 내내 프로필 버튼이 같은 
 
 test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면의 앱바에 바로 나온다", async ({ page }) => {
   await actAs(page, "demo-reader-3");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await expect(profile(page)).toHaveAccessibleName(/님의 프로필 메뉴$|익명.*프로필 메뉴$/);
   const before = await profile(page).textContent();
   await page.context().clearCookies();
@@ -80,14 +80,14 @@ test("다른 탭에서 로그아웃하거나 계정을 바꾸면 다음 화면�
 
 test("프로필 메뉴를 연 채로 뒤로 가면 메뉴가 닫힌다", async ({ page }) => {
   await actAs(page, "demo-reader-4");
-  await page.goto("/rank");
-  await tab(page, "기록부").click();
+  await page.goto("/awards");
+  await tab(page, "독서기록부").click();
   await expect(page.getByRole("listbox")).toBeVisible();
   await profile(page).click();
   const menu = page.getByRole("dialog", { name: /프로필 메뉴$/ });
   await expect(menu).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/rank/);
+  await expect(page).toHaveURL(/\/awards/);
   await expect(menu).toHaveCount(0);
 });
 
@@ -144,7 +144,7 @@ test("로고의 베타 뱃지는 다섯 언어 모두 언어 · 프로필 버튼
   await actAs(page, "demo-reader-1");
   for (const [lang, [word, name]] of Object.entries(BETA)) {
     await page.context().addCookies([{ name: "lang", value: lang, url: "http://127.0.0.1:3113" }]);
-    await page.goto("/rank");
+    await page.goto("/awards");
     await expect(page.getByRole("link", { name, exact: true })).toContainText(word!);
     await expect(page.locator("header button")).toHaveCount(3);
     for (const [width, height] of [

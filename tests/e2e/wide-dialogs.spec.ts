@@ -7,7 +7,7 @@ async function start(page: Page, width: number, height: number) {
   await page
     .context()
     .addCookies([{ name: "mbs-demo-user", value: "demo-reader-1", url: "http://127.0.0.1:3113" }]);
-  await page.goto("/rank");
+  await page.goto("/awards");
 }
 const NAMES = ["내 정보", "문의하기", "책 추가"] as const;
 async function openDialog(page: Page, name: (typeof NAMES)[number]) {

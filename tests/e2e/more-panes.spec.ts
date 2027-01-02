@@ -78,7 +78,7 @@ for (const [width, height] of [
     await expect(article(page)).toHaveCount(1);
     const nav = page.getByRole("navigation", { name: "화면" });
     await nav.getByRole("link", { name: "어워드" }).click();
-    await expect(page).toHaveURL(/\/rank/);
+    await expect(page).toHaveURL(/\/awards/);
     await page.goBack();
     await expect(article(page)).toHaveCount(1);
     await settle(page);

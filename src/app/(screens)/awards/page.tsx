@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("nav.awards") });
 
-export default function RankPage({ searchParams }: PageProps<"/rank">) {
+export default function RankPage({ searchParams }: PageProps<"/awards">) {
   return (
     <Suspense fallback={<RankFallback />}>
       <Ranking searchParams={searchParams} />
@@ -41,7 +41,7 @@ function RankFallback() {
   );
 }
 
-async function Ranking({ searchParams }: Pick<PageProps<"/rank">, "searchParams">) {
+async function Ranking({ searchParams }: Pick<PageProps<"/awards">, "searchParams">) {
   const { viewer, thisYear, years, year, ranked } = await loadRankingScreen(
     Number((await searchParams).year),
   );

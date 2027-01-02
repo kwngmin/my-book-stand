@@ -24,7 +24,7 @@ export const ko = {
 
   "nav.label": "화면",
   "nav.menu": "메뉴",
-  "nav.stand": "기록부",
+  "nav.stand": "독서기록부",
   "nav.library": "내 서재",
   "nav.awards": "어워드",
   "nav.more": "더 보기",
@@ -101,7 +101,7 @@ export const ko = {
   "ratingHint.body": "별을 누르면 바로 저장됩니다. 변경하거나 지울 수도 있습니다",
   "ratingHint.close": "일주일 동안 보지 않기",
 
-  "shelf.title": "기록부",
+  "shelf.title": "독서기록부",
   "shelf.loading": "독서기록부를 불러오는 중",
   "shelf.loadingYear": "{year}년 독서기록부를 불러오는 중",
   "shelf.loadFailed": "{year}년 독서기록부를 불러오지 못했습니다",
@@ -196,8 +196,8 @@ export const ko = {
   "awards.empty": "아직 {year}년 순위가 없습니다",
   "awards.place": "{rank}위",
   "awards.rating": "{count}명, 평균 별점 {rating}점",
-  "awards.add": "{year}년 기록부에 추가",
-  "awards.addHere": "기록부에 추가",
+  "awards.add": "{year}년 독서기록부에 추가",
+  "awards.addHere": "독서기록부에 추가",
   "awards.added": "추가됨",
   "awards.full": "가득 참",
 
@@ -217,7 +217,7 @@ export const ko = {
   /** 닉네임 뒤에 붙는 부름말. 없는 언어에서는 비운다 */
   "profile.suffix": "님",
   "profile.login": "로그인",
-  "profile.myShelf": "내 기록부",
+  "profile.myShelf": "내 독서기록부",
   "profile.info": "내 정보",
   /** 메뉴의 항목이자 열린 창의 제목 */
   "profile.export": "내려받기",
