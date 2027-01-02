@@ -10,11 +10,14 @@ let loading: { shelfId: string; request: Promise<LibraryBook[]> } | null = null;
 /** 저장하는 중인 일의 수와, 목록이 바뀐 횟수. 그사이 도착한 옛 응답을 버리는 데 쓴다 */
 let saving = 0;
 let edits = 0;
+/** 목록을 처음 받기 전에 고친 연도들의 지금 모습. 고치기 전에 읽은 첫 목록이 오면 여기에 맞춘다 */
+let early: { shelfId: string; years: Map<number, ShelfYear> } | null = null;
 const listeners = new Set<() => void>();
 
 const keep = (shelfId: string, books: LibraryBook[]) => {
   if (kept?.shelfId === shelfId && JSON.stringify(kept.books) === JSON.stringify(books)) return;
   kept = { shelfId, books };
+  early = null;
   for (const listener of listeners) listener();
 };
 
@@ -25,7 +28,11 @@ export const watchLibrary = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** 새로 받는다. 받는 사이에 고쳤으면 그 응답은 쓰지 않는다. 실패하면 던진다 */
+/** 고치기 전에 읽었을 수 있는 첫 목록에 그사이 고친 것을 넣는다 */
+const catchUp = (shelfId: string, books: LibraryBook[]) =>
+  early?.shelfId === shelfId ? [...early.years.values()].reduce(withYear, books) : books;
+
+/** 새로 받는다. 받는 사이에 고쳤으면 그 응답은 쓰지 않는다. 처음 받는 것이면 고친 것을 넣어 쓴다. 실패하면 던진다 */
 export function loadLibrary(
   shelfId: string,
   ask?: (url: string) => Promise<Response>,
@@ -34,8 +41,8 @@ export function loadLibrary(
   const seen = edits;
   const request = fetchLibrary(shelfId, ask)
     .then((books) => {
-      // 고치기 전에 처음 받는 것이면 견줄 것이 없으므로 그대로 쓴다. 저장이 끝나면 다시 받는다
-      if (!keptLibrary(shelfId) || (saving === 0 && seen === edits)) keep(shelfId, books);
+      if (saving === 0 && seen === edits) keep(shelfId, books);
+      else if (!keptLibrary(shelfId)) keep(shelfId, catchUp(shelfId, books));
       return keptLibrary(shelfId) ?? books;
     })
     .finally(() => {
@@ -114,10 +121,11 @@ export function withYear(library: LibraryBook[], { year, books }: ShelfYear): Li
 
 /** 독서기록부에서 고친 한 연도를 받아 둔 목록에 바로 넣는다 */
 export function syncLibrary(shelfId: string, shelf: ShelfYear) {
-  const books = keptLibrary(shelfId);
-  if (!books) return;
   edits++;
-  keep(shelfId, withYear(books, shelf));
+  const books = keptLibrary(shelfId);
+  if (books) return keep(shelfId, withYear(books, shelf));
+  if (early?.shelfId !== shelfId) early = { shelfId, years: new Map() };
+  early.years.set(shelf.year, shelf);
 }
 
 /** 책장에 펼쳐 두지 않은 연도의 책에 준 별점을 받아 둔 목록에 바로 넣는다 */
