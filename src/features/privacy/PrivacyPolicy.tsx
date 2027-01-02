@@ -113,9 +113,9 @@ export function PrivacyPolicy() {
         알립니다.
       </p>
       <p className="pt-3">
-        {SERVICE_NAME}와 {GAME_SERVICE_NAME}(TODO(game-launch))는 모두 운영자가 운영하며, 로그인 계정을 함께
-        씁니다. 이 방침은 {SERVICE_NAME}에서 다루는 정보를 알립니다. {GAME_SERVICE_NAME}에서 다루는 정보는{" "}
-        {GAME_SERVICE_NAME}의 개인정보처리방침에서 알립니다.
+        {SERVICE_NAME}와 {GAME_SERVICE_NAME}(https://mygamestand.app)는 모두 운영자가 운영하며, 로그인 계정을
+        함께 씁니다. 이 방침은 {SERVICE_NAME}에서 다루는 정보를 알립니다. {GAME_SERVICE_NAME}에서 다루는
+        정보는 {GAME_SERVICE_NAME}의 개인정보처리방침에서 알립니다.
       </p>
 
       <Section title="1. 처리하는 개인정보, 목적, 보유 기간">
