@@ -2,8 +2,8 @@ import { GAME_SERVICE_NAME, SERVICE_NAME } from "@/i18n/messages/service-name";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** 시행일(YYYY-MM-DD). 여기서만 바꾼다. 방침이 바뀌면 이 값도 함께 바꾼다. TODO(game-launch): 게임을 여는 때의 시행일로 바꾼다 */
-export const PRIVACY_EFFECTIVE_DATE = "2026-12-31";
+/** 시행일(YYYY-MM-DD). 여기서만 바꾼다. 방침이 바뀌면 이 값도 함께 바꾼다 */
+export const PRIVACY_EFFECTIVE_DATE = "2027-02-01";
 
 const effectiveDate = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(PRIVACY_EFFECTIVE_DATE),
