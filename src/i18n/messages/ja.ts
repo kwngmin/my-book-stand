@@ -56,7 +56,7 @@ export const ja: Messages = {
   "login.failed": "ログインできませんでした。もう一度お試しください",
   "login.bye": "退会しました。記録はすべて削除されました",
 
-  "intro.pageTitle": "読んだ本を残す、私の読書記録",
+  "intro.pageTitle": `読書記録: ${SERVICE_NAME_LATIN}`,
   "intro.title": "人生を変えた本は、\u200b何冊ありますか？",
   "intro.lead": "読んだ本を年ごとに残す、私の読書記録",
   "intro.description": `${SERVICE_NAME_LATIN} は、読んだ本を年ごとに残すオンラインの読書記録です。本ごとに評価と自分だけのメモを残せます`,
