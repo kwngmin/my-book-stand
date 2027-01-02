@@ -8,6 +8,8 @@ datasource db {
 }
 
 /// 사용자. id 는 Supabase Auth 사용자 id 와 같다. 밖으로는 publicId 만 드러낸다.
+/// 운영 DB 에는 id → auth.users 외래 키(ON DELETE CASCADE)가 있다. Prisma 는 다른 스키마를 가리키는 키를 여기에 적지 못하고,
+/// 그 DB 를 읽는 db pull 과 migrate diff 는 P4002 로 멈춘다. 견줄 때는 빈 임시 DB(shadow)로 migrate diff --from-migrations 를 쓴다.
 model Profile {
   id          String       @id @db.Uuid
   /// 책장 주소에 쓰는 짧은 무작위 ID. 가입할 때 한 번 만들고 바꾸지 않는다.
