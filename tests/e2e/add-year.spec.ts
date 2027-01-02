@@ -8,7 +8,7 @@ async function openAndPick(page: Page) {
   await page
     .context()
     .addCookies([{ name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" }]);
-  await page.goto("/rank");
+  await page.goto("/awards");
   return pickIn(page);
 }
 async function pickIn(page: Page) {
@@ -134,7 +134,7 @@ for (const colorScheme of ["light", "dark"] as const)
       { name: "mbs-demo-user", value: "demo-reader-18", url: "http://127.0.0.1:3113" },
     ]);
     const page = await context.newPage();
-    await page.goto("/rank");
+    await page.goto("/awards");
     await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), colorScheme);
     await pickIn(page);
     const year = page.locator('[role=dialog] [aria-label$="연도 고르기"]');

@@ -7,7 +7,7 @@ import { currentYear } from "./years";
  */
 async function openWithoutScripts(
   page: Page,
-  { path = "/rank", user = "demo-reader-20", name = /프로필 메뉴$/ as string | RegExp } = {},
+  { path = "/awards", user = "demo-reader-20", name = /프로필 메뉴$/ as string | RegExp } = {},
 ) {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));

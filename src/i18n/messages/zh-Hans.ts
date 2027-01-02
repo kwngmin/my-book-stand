@@ -93,6 +93,9 @@ export const zhHans: Messages = {
   "rating.give": "{rating} 分",
   "rating.clear": "{rating} 分，再按一次可清除",
   "rating.failed": "评分保存失败",
+  "ratingHint.title": "来打个分吧",
+  "ratingHint.body": "点按星星后会立即保存。也可以更改或清除",
+  "ratingHint.close": "一周内不再显示",
 
   "shelf.title": "读书记录",
   "shelf.loading": "正在加载读书记录",
@@ -110,6 +113,7 @@ export const zhHans: Messages = {
 
   "list.open": "打开列表",
   "list.close": "关闭列表",
+  "list.title": "{year}年读书记录",
   "list.empty": "{year}年还没有添加图书",
   "list.reorder": "调整 {title} 的顺序，目前第 {place} 本",
   "list.reorderHelp": "拖动或用上下方向键调整顺序",

@@ -23,7 +23,7 @@ const opened = async (page: Page) => {
   await expect(memo(page).locator("[data-turned]")).toHaveCount(1);
 };
 const save = (page: Page) => memo(page).getByRole("button", { name: "저장" });
-const sheet = (page: Page) => page.getByRole("dialog", { name: `${currentYear - 1}년` });
+const sheet = (page: Page) => page.getByRole("dialog", { name: `${currentYear - 1}년도 독서기록부` });
 const touchOn = async (context: BrowserContext, page: Page) => {
   const cdp = await context.newCDPSession(page);
   return (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) =>
@@ -121,7 +121,7 @@ test("메모는 본인에게만 가고, 닉네임을 정하지 않은 사람은 
       `${READER}?year=${currentYear - 1}&view=list`,
       `/api/shelf/dem2reader/${currentYear - 1}`,
       "/api/library/dem2reader",
-      `/rank?year=${currentYear - 1}`,
+      `/awards?year=${currentYear - 1}`,
     ])
       for (const rsc of [false, true]) {
         const response = await request.get(url, { headers: rsc ? { ...headers, rsc: "1" } : headers });
@@ -370,7 +370,7 @@ test("휴대폰에서는 프로필 메뉴가 바텀시트로 뜨고, 크기가 �
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await page.getByRole("link", { name: /어워드/ }).tap();
-  await page.waitForURL(/\/rank/);
+  await page.waitForURL(/\/awards/);
   await page.waitForTimeout(400);
   await open();
   await page.goBack();

@@ -19,7 +19,7 @@ export function RankPane({ years, year, children }: { years: number[]; year: num
     if (next === selected) return;
     start(() => {
       setSelected(next);
-      router.replace(`/rank?year=${next}`, { scroll: false });
+      router.replace(`/awards?year=${next}`, { scroll: false });
     });
   };
   return (

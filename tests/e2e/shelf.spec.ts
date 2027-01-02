@@ -34,7 +34,7 @@ async function pickYear(page: Page, year: number) {
   await expect(yearButton(page)).toHaveText(`${year}년`);
 }
 /** 세 화면을 오가는 내비게이션 */
-const tab = (page: Page, name: "기록부" | "내 서재" | "어워드") =>
+const tab = (page: Page, name: "독서기록부" | "내 서재" | "어워드") =>
   page.getByRole("navigation", { name: "화면" }).getByRole("link", { name });
 const openList = (page: Page) => page.getByRole("button", { name: "목록 열기" }).click();
 const closeList = async (page: Page) => {
@@ -189,7 +189,7 @@ test("내 서재는 같은 책을 한 번만 보여 주고, 누르면 가장 최
   await expect(library).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-library]")).toBeVisible();
   await page.goBack();
-  await expect(tab(page, "기록부")).toHaveAttribute("aria-current", "page");
+  await expect(tab(page, "독서기록부")).toHaveAttribute("aria-current", "page");
   await expect(yearButton(page)).toHaveText(`${currentYear - 2}년`);
   await page.goForward();
   await expect(page.locator("[data-library]")).toBeVisible();
@@ -360,7 +360,7 @@ test("다른 화면에 다녀와도 내 서재는 첫 프레임부터 보던 자
     [awards, library],
     [awards, back],
     [() => more.click(), library],
-    [() => tab(page, "기록부").click(), library],
+    [() => tab(page, "독서기록부").click(), library],
   ] as const) {
     await leave();
     await expect(list.filter({ visible: true })).toHaveCount(0);
@@ -462,7 +462,7 @@ test("세 화면을 오가도 내비게이션은 그대로 있고, 홈은 보던
     await new Promise((resolve) => setTimeout(resolve, 3000));
     await route.continue();
   });
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(page.getByRole("listbox")).toBeVisible({ timeout: 1500 });
   await expect(activeTitle(page)).toHaveText(book!);
   await expect(yearButton(page)).toHaveText(`${currentYear - 1}년`);
@@ -612,7 +612,7 @@ for (const size of [
     // 아이콘 버튼은 보이는 크기가 작아도 48×48 을 누를 수 있다(이웃 버튼에 빼앗기지 않는다)
     const small = await page.evaluate(() => {
       const names =
-        /(프로필 메뉴|연도 고르기)$|^(목록 열기|이전 책|다음 책|책 추가|기록부|내 서재|어워드|더 보기)$/;
+        /(프로필 메뉴|연도 고르기)$|^(목록 열기|이전 책|다음 책|책 추가|독서기록부|내 서재|어워드|더 보기)$/;
       return [...document.querySelectorAll<HTMLElement>("button, a")].flatMap((el) => {
         const name = el.ariaLabel ?? el.textContent;
         if (!names.test(name) || !el.checkVisibility()) return [];
@@ -808,7 +808,7 @@ for (const [width, height] of [
   });
 }
 
-test("넓은 화면에서 기록부 · 어워드의 연도와 내 서재 · 더 보기의 제목은 같은 모양으로 같은 세로선에 선다", async ({
+test("넓은 화면에서 독서기록부 · 어워드의 연도와 내 서재 · 더 보기의 제목은 같은 모양으로 같은 세로선에 선다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -816,7 +816,7 @@ test("넓은 화면에서 기록부 · 어워드의 연도와 내 서재 · 더 
   const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true });
   const look = async (name: string) => {
     await expect(heading).toHaveText(name);
-    const head = /기록부|어워드/.test(name) ? yearButton(page) : heading;
+    const head = /독서기록부|어워드/.test(name) ? yearButton(page) : heading;
     return head.evaluate((el) => {
       const range = document.createRange();
       range.selectNode([...el.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!);
@@ -825,7 +825,7 @@ test("넓은 화면에서 기록부 · 어워드의 연도와 내 서재 · 더 
       return { left: Math.round(left), middle: Math.round(top + height / 2), fontSize, fontWeight, color };
     });
   };
-  const shelf = await look("기록부");
+  const shelf = await look("독서기록부");
   const nav = page.getByRole("navigation", { name: "화면" });
   for (const name of ["내 서재", "어워드", "더 보기"]) {
     await nav.getByRole("link", { name }).click();
@@ -973,7 +973,7 @@ test("책장에는 빼기 버튼이 없고, 구매 버튼은 넘기는 동안에
 test("목록 위의 확인 창에서는 Esc 와 바깥 누르기가 확인 창에만 듣는다", async ({ page }) => {
   await signIn(page, `?year=${currentYear - 1}`);
   await openList(page);
-  const list = page.getByRole("dialog", { name: `${currentYear - 1}년` });
+  const list = page.getByRole("dialog", { name: `${currentYear - 1}년도 독서기록부` });
   const remove = list.getByRole("button", { name: /독서기록부에서 빼기$/ }).first();
   const asking = page.getByRole("alertdialog");
   await remove.click();
@@ -1274,7 +1274,7 @@ test("빈 연도의 목록은 비어 있다고 알린다", async ({ page }) => {
   await signIn(page);
   await openEmpty(page, 2014);
   await openList(page);
-  const list = page.getByRole("dialog", { name: "2014년" });
+  const list = page.getByRole("dialog", { name: "2014년도 독서기록부" });
   await expect(list).toContainText("2014년에 추가한 책이 없습니다");
   // 앱바는 가리지 않고 맞닿는다
   const bar = (await page.locator("header").boundingBox())!;
@@ -1380,7 +1380,7 @@ test("두 번째 손가락이 닿아도 끌기가 이어진다", async ({ browse
 
 test("순위는 1 · 2 · 3위가 크고 4위부터 한 줄에 세 권이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/rank?year=${currentYear - 1}`);
+  await page.goto(`/awards?year=${currentYear - 1}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("어워드");
   await expect(page.getByText(`${currentYear - 1}년에 많이 읽은 책`)).toBeVisible();
   const items = page.locator("main ol > li");
@@ -1416,7 +1416,7 @@ for (const width of [320, 390, 768, 1100, 1440])
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     const cards = page.locator("[data-ranking] ol").first().locator("li");
     await expect(cards).toHaveCount(3);
     const sizes: number[][] = [];
@@ -1469,7 +1469,7 @@ for (const [width, columns] of [
 ] as const)
   test(`${width} 어워드의 4위부터는 한 줄에 ${columns}권이고, 순위는 표지 안에 있다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     const items = page.locator("[data-ranking] ol").nth(1).locator("li");
     await expect(items).toHaveCount(7);
     const seen = await items.evaluateAll((els) =>
@@ -1505,7 +1505,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await signInAs(page, "demo-reader-10");
     const heading = page.getByRole("heading", { level: 1 }).filter({ visible: true });
-    await expect(heading).toHaveAccessibleName("기록부");
+    await expect(heading).toHaveAccessibleName("독서기록부");
     expect((await heading.boundingBox())!.width).toBe(1); // 이름은 낭독기에만 들린다
     const onShelf = (await yearButton(page).boundingBox())!;
     const look = (el: Element) => {
@@ -1516,7 +1516,7 @@ for (const [width, height] of [
     await tab(page, "내 서재").click();
     const libraryTop = (await page.locator("[data-library] ul").boundingBox())!.y;
     await tab(page, "어워드").click();
-    await page.waitForURL(/\/rank$/);
+    await page.waitForURL(/\/awards$/);
     const ranking = page.locator("[data-ranking]");
     await expect(ranking).toBeVisible();
     await expect(heading).toHaveText("어워드");
@@ -1541,7 +1541,7 @@ for (const [width, height] of [
       `${currentYear - 3}년`,
     ]);
     await items.nth(1).click();
-    await expect(page).toHaveURL(new RegExp(`/rank\\?year=${currentYear - 1}$`));
+    await expect(page).toHaveURL(new RegExp(`/awards\\?year=${currentYear - 1}$`));
     await expect(yearButton(page)).toHaveText(`${currentYear - 1}년`);
     await expect(page.getByText(`${currentYear - 1}년에 많이 읽은 책`)).toBeVisible();
     expect(await ranking.evaluate((el) => el.scrollTop)).toBe(0);
@@ -1559,7 +1559,7 @@ test("끝의 책을 펼쳐 두고 목록을 열어도 첫 책부터 보이고, �
   await page.keyboard.press("End");
   await expect(selected(page)).toHaveAttribute("aria-posinset", "100");
   await openList(page);
-  const dialog = page.getByRole("dialog", { name: `${currentYear}년` });
+  const dialog = page.getByRole("dialog", { name: `${currentYear}년도 독서기록부` });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("예시 책 정보")).toBeVisible();
   await expect(page.locator("[data-row]").first()).toBeInViewport();
@@ -1602,15 +1602,15 @@ test("저장에 실패하면 되돌린다", async ({ page }) => {
 test("순위에서 새 연도에 꽂고 돌아오면 그 연도가 보인다", async ({ page }) => {
   await signIn(page);
   await tab(page, "어워드").click();
-  await page.waitForURL(/\/rank/); // 책장에도 같은 연도 버튼이 있다
+  await page.waitForURL(/\/awards/); // 책장에도 같은 연도 버튼이 있다
   await pickYear(page, currentYear - 3);
   await expect(page.getByText(`${currentYear - 3}년에 많이 읽은 책`)).toBeVisible();
   await page.locator("[data-rank-book]").first().click();
-  await page.getByRole("dialog").getByRole("button", { name: "기록부에 추가" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "독서기록부에 추가" }).click();
   await expect(page.getByRole("dialog").getByRole("status")).toHaveText("추가됨");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await pickYear(page, currentYear - 3);
   await expect(count(page, `${currentYear - 3}년 1권`)).toHaveCount(1);
 });
@@ -1660,7 +1660,7 @@ test("별점을 주면 어워드에 들어가고, 지우면 다시 빠진다", a
         await expect(page.getByRole("menu")).toHaveCount(0, { timeout: 500 });
       }).toPass();
     }
-    await tab(page, "기록부").click();
+    await tab(page, "독서기록부").click();
     await expect(activeTitle(page)).toHaveText("햄릿");
   };
 
@@ -1705,7 +1705,7 @@ test("책이 없는 연도도 골라 꽂을 수 있고, 보기만 해서는 책�
   await pickBook(page);
   await expect(addYear(page)).toHaveText(`${currentYear}년`);
   await page.keyboard.press("Escape");
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
 
   await page.getByRole("button", { name: "첫 책 추가" }).click();
   await page.getByRole("searchbox").fill("햄릿");
@@ -1931,7 +1931,7 @@ test("책 추가 창에서 연도를 바꿔 꽂는다. 홈은 그 연도로 옮�
   await expect(tab(page, "어워드")).toHaveAttribute("aria-current", "page");
 
   // 홈의 책장에 바로 들어와 있다
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(yearButton(page)).toHaveText("2010년");
   await expect(count(page, "2010년 4권")).toHaveCount(1);
 });
@@ -2166,7 +2166,7 @@ test.describe("고해상도 화면", () => {
   test("순위의 1위는 XL, 4위부터는 L 을 받고, 목록은 XL 을 받지 않는다", async ({ page }) => {
     const requested: string[] = [];
     page.on("request", (r) => r.url().includes("/demo-image/") && requested.push(r.url()));
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     await expect(page.locator("main ol").first().locator('img[src$="/XL"]').first()).toBeVisible();
     const small = page.locator("main ol").nth(1).locator("img");
     for (const img of await small.all()) {

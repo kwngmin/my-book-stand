@@ -196,8 +196,16 @@ test("내 서재에는 같은 책이 한 번만, 가장 최근 연도의 기록�
   await repository.setRating(me, older, 1);
   await repository.setRating(me, two, 4);
   expect(await repository.listLibrary(me)).toEqual([
-    { id: latest, isbn13: isbn(1), itemId: 2, year: 2026, years: [2026, 2023], rating: null },
-    { id: two, isbn13: isbn(2), itemId: 3, year: 2025, years: [2025], rating: 4 },
+    {
+      id: latest,
+      isbn13: isbn(1),
+      itemId: 2,
+      year: 2026,
+      years: [2026, 2023],
+      rating: null,
+      ratedYears: [2023],
+    },
+    { id: two, isbn13: isbn(2), itemId: 3, year: 2025, years: [2025], rating: 4, ratedYears: [2025] },
   ]);
 });
 

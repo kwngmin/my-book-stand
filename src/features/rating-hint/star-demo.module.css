@@ -1,0 +1,241 @@
+/* 별을 누르는 시범. transform 과 opacity 만 움직인다. 한 번이 2400ms 이고 두 번 되풀이한다. 아래의 % 는 모두 그 안의 때다:
+   손가락이 들어와(0~) 누르고(21%) 물결이 퍼지며 별이 차례로 차고, 마지막 별에서 빛이 터지고(33%), 함께 비워진다(73~84%).
+   늘 보이지 않는 모습이 바탕이라, 끝나거나 움직임이 없으면 빈 별만 남는다 */
+.demo {
+  position: absolute;
+  /* 둘레의 빈 곳까지만 쓰고 넘치면 자른다. 창에 스크롤이 생기거나 제목과 버튼을 덮지 않는다 */
+  inset: -8px -16px -12px;
+  padding: 8px 16px 12px;
+  overflow: hidden;
+  display: flex;
+  pointer-events: none;
+}
+/* 사람이 손을 대면 비운다 */
+.demo[data-stopped] {
+  opacity: 0;
+  transition: opacity 80ms linear;
+}
+/* StarRating 의 버튼과 같은 자리 */
+.place {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 48px;
+  min-width: 0;
+  height: var(--star-hit);
+}
+.star,
+.ring,
+.spark,
+.ripple,
+.finger {
+  opacity: 0;
+}
+.star {
+  display: block;
+  /* 누른 별까지 왼쪽부터 차례로 찬다 */
+  animation: fill 2400ms linear calc(300ms + var(--i) * 60ms) 2;
+}
+/* 누르는 별의 가운데. 크기가 없어 자리를 밀지 않는다. 옆의 별보다 위에 그린다 */
+.touch {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+}
+
+/* 별점을 줄 때의 효과(star-rating.module.css)와 같은 모양과 곡선이고, 조금 작다 */
+.ring {
+  position: absolute;
+  inset: -26px;
+  border: 2px solid var(--star-on);
+  border-radius: 50%;
+  animation: ring 2400ms linear 300ms 2;
+}
+.spark {
+  position: absolute;
+  inset: -5px;
+  display: grid;
+  place-items: center;
+  animation: spark 2400ms linear 300ms 2;
+}
+.spark svg {
+  width: 10px;
+  height: 10px;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 손가락이 닿은 자리(아래의 finger 와 같다)에서 퍼지는 물결 */
+.ripple {
+  position: absolute;
+  inset: -18px -22px -26px;
+  border-radius: 50%;
+  background: var(--foreground);
+  animation: ripple 2400ms linear 300ms 2;
+}
+.second {
+  background: none;
+  border: 2px solid var(--foreground);
+  animation-delay: 420ms;
+}
+.finger {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  /* 손가락 끝을 잡고 누른다 */
+  transform-origin: 0 0;
+  animation: press 2400ms linear 300ms 2;
+}
+.finger svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* 손가락 끝을 상자의 왼쪽 위에 맞추고 오른쪽 아래에서 뻗은 손으로 기울인다. 움직이지 않는다 */
+  transform-origin: 38.5% 5%;
+  transform: translate(-38.5%, -5%) rotate(-28deg);
+}
+/* 별과 겹쳐도 보이게 창의 색으로 두른다 */
+.hand {
+  fill: var(--foreground);
+  stroke: var(--popover);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.creases {
+  fill: none;
+  stroke: var(--popover);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+
+@keyframes fill {
+  0%,
+  21% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  23% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.35);
+    animation-timing-function: ease-in-out;
+  }
+  33% {
+    transform: scale(0.93);
+    animation-timing-function: ease-in-out;
+  }
+  37%,
+  73% {
+    opacity: 1;
+    transform: scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes press {
+  0% {
+    opacity: 0;
+    transform: translate3d(30px, 3px, 0) scale(1.06);
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(3px, 2px, 0) scale(1.06);
+    animation-timing-function: ease-in;
+  }
+  21%,
+  24% {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  33%,
+  42% {
+    opacity: 1;
+    transform: translate3d(3px, 2px, 0) scale(1.06);
+    animation-timing-function: ease-in;
+  }
+  56%,
+  100% {
+    opacity: 0;
+    transform: translate3d(20px, 3px, 0) scale(1.06);
+  }
+}
+@keyframes ripple {
+  0%,
+  20.9% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  21% {
+    opacity: 0.32;
+    transform: scale(0.2);
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.3, 1);
+  }
+  43%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes ring {
+  0%,
+  33.2% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  33.3% {
+    opacity: 0.9;
+    transform: scale(0.2);
+    animation-timing-function: cubic-bezier(0.15, 0.8, 0.3, 1);
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@keyframes spark {
+  0%,
+  33.2% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-8px) scale(0.6);
+  }
+  33.3% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-8px) scale(0.6);
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+  46% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(var(--reach)) scale(1);
+    animation-timing-function: ease-in;
+  }
+  56%,
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(var(--reach)) scale(0.35);
+  }
+}
+
+/* 동작 줄이기: 시범이 없다 */
+@media (prefers-reduced-motion: reduce) {
+  .demo {
+    display: none;
+  }
+}

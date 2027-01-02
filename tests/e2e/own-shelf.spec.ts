@@ -99,7 +99,7 @@ test("본인의 화면과 응답은 어디에도 저장되지 않는다", async 
 
 test("어워드의 응답에는 책별 인원과 평균만 있고 사람을 가리키는 값이 없다", async ({ request }) => {
   for (const headers of [{}, { rsc: "1" }] as Record<string, string>[]) {
-    const body = await (await request.get(`/rank?year=${currentYear - 1}`, { headers })).text();
+    const body = await (await request.get(`/awards?year=${currentYear - 1}`, { headers })).text();
     expect(body).toContain("averageRating");
     expect(body).not.toMatch(
       /profileId|displayName|demo-reader|demo-me|dem2|책 읽는 고양이|"memo\\*"|createdAt/,
@@ -107,32 +107,32 @@ test("어워드의 응답에는 책별 인원과 평균만 있고 사람을 가�
   }
 });
 
-test("로그인하지 않고 기록부나 내비게이션을 누르면 로그인 화면으로, 로그인하면 내 기록부로 간다", async ({
+test("로그인하지 않고 독서기록부나 내비게이션을 누르면 로그인 화면으로, 로그인하면 내 독서기록부로 간다", async ({
   page,
 }) => {
   await page.goto(`/s/${THEIRS}?year=${currentYear - 1}`);
   await expect(page).toHaveURL(/\/login$/);
-  await page.goto("/rank");
-  for (const name of ["기록부", "내 서재"]) {
+  await page.goto("/awards");
+  for (const name of ["독서기록부", "내 서재"]) {
     await tab(page, name).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goBack();
-    await expect(page).toHaveURL(/\/rank$/);
+    await expect(page).toHaveURL(/\/awards$/);
   }
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await page.getByRole("button", { name: /시작하기/ }).click();
   await expect(page).toHaveURL(/\/s\/dem2she2f2$/);
   await expect(shelfBox(page)).toBeVisible();
 });
 
-test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 내비게이션으로 내 기록부에 간다. 프로필 메뉴에는 없다", async ({
+test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 내비게이션으로 내 독서기록부에 간다. 프로필 메뉴에는 없다", async ({
   page,
 }) => {
   await actAs(page, "demo-reader-0");
   const missing = page.getByRole("heading", { name: "찾을 수 없는 독서기록부입니다" });
   const ways = [
-    () => page.locator("main").getByRole("link", { name: "내 기록부" }).click(),
-    () => tab(page, "기록부").click(),
+    () => page.locator("main").getByRole("link", { name: "내 독서기록부" }).click(),
+    () => tab(page, "독서기록부").click(),
     () => tab(page, "내 서재").click(),
   ];
   for (const go of ways) {
@@ -154,7 +154,7 @@ test("남의 주소에서는 찾을 수 없다고 나오고, 버튼과 내비게
     ]);
   }
   await page.keyboard.press("Escape");
-  await tab(page, "기록부").click();
+  await tab(page, "독서기록부").click();
   await expect(page).toHaveURL(/\/s\/dem2reader/);
 });
 
@@ -175,8 +175,8 @@ const leaked = (page: Page) => page.evaluate(() => sessionStorage.getItem("leake
 test("로그아웃한 뒤 뒤로 가도 앞사람의 책장이 한 순간도 보이지 않는다", async ({ page }) => {
   await watchFor(page);
   await actAs(page, "demo-reader-16");
-  await page.goto("/rank");
-  await tab(page, "기록부").click();
+  await page.goto("/awards");
+  await tab(page, "독서기록부").click();
   await expect(shelfBox(page)).toBeVisible();
   await tab(page, "내 서재").click();
   await expect(page.locator("[data-library-book]").first()).toBeVisible();

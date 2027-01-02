@@ -51,7 +51,7 @@ test("어워드의 시트는 화면을 연 뒤 처음 누를 때도, 연도를 �
 }) => {
   await actAs(page, "demo-reader-9");
   const card = (n: number) => page.locator("[data-rank-book]:visible").nth(n);
-  await page.goto(`/rank?year=${currentYear - 1}`);
+  await page.goto(`/awards?year=${currentYear - 1}`);
   await page.waitForLoadState("networkidle");
   await expectRise(page, () => card(0).tap());
   await close(page);
@@ -85,13 +85,13 @@ test("어워드의 시트는 화면을 연 뒤 처음 누를 때도, 연도를 �
   await expectRise(page, () => card(2).tap());
 });
 
-test("기록부의 목록 시트도 처음 열 때와 연 채로 떠났다 왔을 때 아래에서 올라온다", async ({ page }) => {
+test("독서기록부의 목록 시트도 처음 열 때와 연 채로 떠났다 왔을 때 아래에서 올라온다", async ({ page }) => {
   await actAs(page, "demo-reader-9");
   // 어워드에서 시작해야 뒤로 갔을 때 기록부가 가려진 채 남는다
-  await page.goto("/rank");
+  await page.goto("/awards");
   await expect(page.locator("[data-rank-book]").first()).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await tab(page, "기록부");
+  await tab(page, "독서기록부");
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.waitForTimeout(1000);
   const list = page.getByRole("button", { name: "목록 열기" });

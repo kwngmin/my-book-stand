@@ -95,6 +95,9 @@ export const ja: Messages = {
   "rating.give": "{rating}点",
   "rating.clear": "{rating}点、もう一度押すと取り消し",
   "rating.failed": "評価を保存できませんでした",
+  "ratingHint.title": "評価をつけてみましょう",
+  "ratingHint.body": "星を押すとすぐに保存されます。変更や取り消しもできます",
+  "ratingHint.close": "1週間表示しない",
 
   "shelf.title": "読書記録",
   "shelf.loading": "読書記録を読み込み中",
@@ -112,6 +115,7 @@ export const ja: Messages = {
 
   "list.open": "リストを開く",
   "list.close": "リストを閉じる",
+  "list.title": "{year}年の読書記録",
   "list.empty": "{year}年に追加した本はありません",
   "list.reorder": "{title} の並べ替え、現在{place}番目",
   "list.reorderHelp": "ドラッグするか、上下の矢印キーで並べ替えます",

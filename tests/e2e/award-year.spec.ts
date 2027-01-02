@@ -37,7 +37,7 @@ test.describe("휴대폰", () => {
     await actAs(page, "demo-reader-13");
     await page.goto("/");
     await expect(page.getByRole("listbox")).toBeVisible();
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     await openAddable(page);
     const rest = await place(page);
     // 책 시트가 다시 만들어지지 않는지 본다
@@ -85,7 +85,7 @@ for (const [name, width, height] of [
     test.setTimeout(40_000);
     await page.setViewportSize({ width, height });
     await actAs(page, name === "시트" ? "demo-reader-14" : "demo-reader-7");
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     await openAddable(page);
     const title = (await book(page).getByRole("heading").textContent())!;
     // 두 해 모두 추가할 수 있게, 다른 해에 있는 같은 책은 빼 둔다
@@ -100,11 +100,11 @@ for (const [name, width, height] of [
     await page.getByRole("button", { name: "책 빼기" }).click();
     await removed;
     await expect(remove).toHaveCount(0);
-    await page.goto(`/rank?year=${currentYear - 1}`);
+    await page.goto(`/awards?year=${currentYear - 1}`);
     await openAddable(page);
     await expect(book(page).getByRole("heading")).toHaveText(title);
     const sent: { isbn13s: string[]; year: number }[] = [];
-    await page.route("**/rank**", async (route) => {
+    await page.route("**/awards**", async (route) => {
       if (!("next-action" in route.request().headers())) return route.continue();
       sent.push((route.request().postDataJSON() as typeof sent)[0]!);
       await new Promise((resolve) => setTimeout(resolve, 700));
@@ -116,7 +116,7 @@ for (const [name, width, height] of [
         .getByRole("menuitemradio", { name: new RegExp(`^${value}년`) })
         .or(years(page).getByRole("button", { name: new RegExp(`^${value}년`) }));
     await expect(year).toHaveText(`${currentYear - 1}년`);
-    await expect(add).toHaveText("기록부에 추가");
+    await expect(add).toHaveText("독서기록부에 추가");
 
     // 아직 추가하지 않은 다른 연도를 고른다
     await year.click();
@@ -143,7 +143,7 @@ for (const [name, width, height] of [
     await year.click();
     await expect(choice(other)).toContainText("추가됨");
     await choice(currentYear - 1).click();
-    await expect(add).toHaveText("기록부에 추가");
+    await expect(add).toHaveText("독서기록부에 추가");
     await expect(add).toBeEnabled();
     // 새로 열어도, 새로고침해도 추가한 것을 안다
     await page.reload();
@@ -178,7 +178,7 @@ for (const lang of ["ko", "en", "ja", "zh-Hans", "zh-Hant"])
       [1440, 900],
     ] as const) {
       await page.setViewportSize({ width, height });
-      await page.goto(`/rank?year=${currentYear - 1}`);
+      await page.goto(`/awards?year=${currentYear - 1}`);
       await page.locator("[data-fab]").click();
       await page.getByRole("searchbox").fill("a");
       await page.waitForTimeout(300);
@@ -292,7 +292,7 @@ for (const [name, width, height] of [
       await part.first().click();
     };
     // 로그인하지 않으면 책이 있는 해를 모른다
-    await page.goto("/rank");
+    await page.goto("/awards");
     await openRankBook();
     await listed(LISTED_YEARS);
 
@@ -329,11 +329,11 @@ for (const [name, width, height] of [
     // 어워드의 책 창. 새로 읽은 것으로도 같다
     await page.getByRole("link", { name: "어워드" }).click();
     for (const fresh of [false, true]) {
-      if (fresh) await page.goto("/rank");
+      if (fresh) await page.goto("/awards");
       await openRankBook();
       await listed(all);
       await choice(1987).click();
       await expect(part.first()).toHaveText("1987년");
-      await expect(part.last()).toHaveText("기록부에 추가");
+      await expect(part.last()).toHaveText("독서기록부에 추가");
     }
   });

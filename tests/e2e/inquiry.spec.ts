@@ -30,7 +30,7 @@ const signInAs = async (page: Page, user: string) => {
 
 test("보내기에 실패하면 글이 남아 다시 보내며, 두 번 눌러도 한 번만 간다", async ({ page }) => {
   await signInAs(page, "demo-reader-8");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await open(page);
   await expect(submit(page)).toBeDisabled();
   await expect(email(page)).toHaveValue("");
@@ -63,14 +63,14 @@ test("보내기에 실패하면 글이 남아 다시 보내며, 두 번 눌러�
   expect(await background()).not.toBe(resting);
   await email(page).fill("reader@example.com");
 
-  await page.route("**/rank*", (route) =>
+  await page.route("**/awards*", (route) =>
     route.request().method() === "POST" ? route.abort() : route.continue(),
   );
   await submit(page).click();
   await expect(inquiry(page).getByRole("alert")).toContainText("다시 보내 주세요");
   await expect(content(page)).toHaveValue("줄이 바뀌는\n문의 📚");
   await expect(email(page)).toHaveValue("reader@example.com");
-  await page.unroute("**/rank*");
+  await page.unroute("**/awards*");
 
   const posts: string[] = [];
   page.on("request", (r) => r.method() === "POST" && posts.push(r.url()));
@@ -88,7 +88,7 @@ test("보내기에 실패하면 글이 남아 다시 보내며, 두 번 눌러�
 });
 
 test("로그인하지 않으면 어느 화면의 메뉴에도 문의하기가 없다", async ({ page }) => {
-  for (const at of ["/rank", "/support", "/privacy"]) {
+  for (const at of ["/awards", "/support", "/privacy"]) {
     await page.goto(at);
     // 이름이 없어도 빈 버튼이 아니다
     await expect(page.getByRole("button", { name: "프로필 메뉴" })).toHaveText("메뉴");
@@ -100,7 +100,7 @@ test("로그인하지 않으면 어느 화면의 메뉴에도 문의하기가 �
 
 test("쓰는 사이에 로그인이 풀려도 글이 남고, 다시 로그인하면 그대로 보낸다", async ({ page }) => {
   await signInAs(page, "demo-reader-12");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await open(page);
   await content(page).fill("잃으면 안 되는 글");
   await page.context().clearCookies({ name: "mbs-demo-user" });
@@ -116,12 +116,12 @@ test("쓰는 사이에 로그인이 풀려도 글이 남고, 다시 로그인하
   await page.context().addCookies([{ name: "mbs-demo-user", value: "demo-reader-12", url }]);
   await submit(page).click();
   await expect(sent(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/rank/);
+  await expect(page).toHaveURL(/\/awards/);
 });
 
 test("로그인이 풀린 채 문의를 버리고 닫으면 앞사람의 문서도 버린다", async ({ page }) => {
   await signInAs(page, "demo-reader-13");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await open(page);
   await content(page).fill("버릴 글");
   await page.context().clearCookies({ name: "mbs-demo-user" });
@@ -136,7 +136,7 @@ test("로그인이 풀린 채 문의를 버리고 닫으면 앞사람의 문서�
 
 test("쓰던 글이 있으면 닫기 · 바깥 · 뒤로 가기에 한 번 묻고, 없으면 그냥 닫힌다", async ({ page }) => {
   await signInAs(page, "demo-reader-9");
-  await page.goto("/rank");
+  await page.goto("/awards");
   const url = page.url();
   await open(page);
   await page.keyboard.press("Escape");
@@ -170,7 +170,7 @@ test("사람에게 보이지 않는 칸이 채워져 오면 받지 않고, 한 �
 }) => {
   test.setTimeout(40_000);
   await signInAs(page, "demo-reader-5");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await open(page);
   await content(page).fill("자동으로 채운 문의");
   const trap = page.locator('input[name="inquiry-extra"]');
@@ -199,7 +199,7 @@ test("휴대폰에서는 화면을 다 쓰고, 자판이 올라와도 보내기�
   });
   const page = await context.newPage();
   await signInAs(page, "demo-reader-6");
-  await page.goto("/rank");
+  await page.goto("/awards");
   await open(page);
   await expect.poll(() => inquiry(page).boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
   // 로그인한 사람의 이메일을 채워 두지 않는다
@@ -245,7 +245,7 @@ for (const [width, height] of [
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await signInAs(page, "demo-reader-10");
-    await page.goto("/rank");
+    await page.goto("/awards");
     const profile = page.getByRole("button", { name: "프로필 메뉴" });
     await profile.tap();
     const item = page.getByRole("dialog", { name: "프로필 메뉴" }).getByRole("button", { name: "문의하기" });
@@ -324,7 +324,7 @@ test.describe("휴대폰에서 차례로 나타난다", () => {
       keyboard ? "자판이 다 올라온 뒤에 입력칸이 나타난다" : "자판이 없어도 오래 비어 있지 않다",
       async ({ page }) => {
         await signInAs(page, "demo-reader-11");
-        await page.goto("/rank");
+        await page.goto("/awards");
         await page.getByRole("button", { name: "프로필 메뉴" }).tap();
         await page.waitForTimeout(400);
         await watchSteps(page);
@@ -367,7 +367,7 @@ test.describe("휴대폰에서 차례로 나타난다", () => {
   test("동작 줄이기에서는 한 번에 나타난다", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await signInAs(page, "demo-reader-11");
-    await page.goto("/rank");
+    await page.goto("/awards");
     await page.getByRole("button", { name: "프로필 메뉴" }).tap();
     await watchSteps(page);
     await page.getByRole("dialog").getByRole("button", { name: "문의하기" }).tap();

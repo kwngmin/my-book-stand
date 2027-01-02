@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("더 보기는 누구나 보고, 공개한 공지만 글 그대로 나온다", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/rank");
+  await page.goto("/awards");
   const nav = page.getByRole("navigation", { name: "화면" });
   const more = nav.getByRole("link", { name: "더 보기" });
   await more.click();

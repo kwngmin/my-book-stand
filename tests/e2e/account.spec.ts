@@ -475,7 +475,7 @@ for (const lang of ["ko", "en", "zh-Hans", "zh-Hant", "ja"])
 test("로그인하지 않은 메뉴에는 문의하기 없이 로그인만 있고, 휴대폰에서는 언어 · 화면모드가 더 있다", async ({
   page,
 }) => {
-  await page.goto("/rank");
+  await page.goto("/awards");
   await openMenu(page);
   const parts = page.locator("[data-menu-body]").locator("h3, hr, li");
   await expect(parts).toHaveText(["로그인"]);

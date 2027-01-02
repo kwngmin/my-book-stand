@@ -94,6 +94,9 @@ export const zhHant: Messages = {
   "rating.give": "{rating} 分",
   "rating.clear": "{rating} 分，再按一次即可清除",
   "rating.failed": "無法儲存評分",
+  "ratingHint.title": "來打個分數吧",
+  "ratingHint.body": "點按星星後會立即儲存。也可以變更或清除",
+  "ratingHint.close": "一週內不再顯示",
 
   "shelf.title": "讀書紀錄",
   "shelf.loading": "正在載入讀書紀錄",
@@ -111,6 +114,7 @@ export const zhHant: Messages = {
 
   "list.open": "打開清單",
   "list.close": "關閉清單",
+  "list.title": "{year}年讀書紀錄",
   "list.empty": "{year}年還沒有加入書籍",
   "list.reorder": "調整 {title} 的順序，目前第 {place} 本",
   "list.reorderHelp": "拖曳或用上下方向鍵調整順序",

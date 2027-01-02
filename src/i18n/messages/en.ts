@@ -95,6 +95,9 @@ export const en: Messages = {
   "rating.give": "{rating} out of 5",
   "rating.clear": "{rating} out of 5, press again to clear",
   "rating.failed": "Couldn't save the rating",
+  "ratingHint.title": "Leave a star rating",
+  "ratingHint.body": "Press a star and it saves right away. You can change or clear it, too",
+  "ratingHint.close": "Don't show for a week",
 
   "shelf.title": "Book log",
   "shelf.loading": "Loading book log",
@@ -119,6 +122,7 @@ export const en: Messages = {
 
   "list.open": "Open list",
   "list.close": "Close list",
+  "list.title": "{year} Book Log",
   "list.empty": "No books added to {year}",
   "list.reorder": "Reorder {title}, now number {place}",
   "list.reorderHelp": "Drag, or use the up and down arrow keys, to change the order",

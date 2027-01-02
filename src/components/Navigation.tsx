@@ -105,7 +105,7 @@ export function Navigation({ viewerShelf }: NavigationProps) {
   /** 공지 상세와 개인정보처리방침은 더 보기 안의 화면이다. 네 항목에 없는 화면이면 null */
   const here = ((): Tab | null => {
     if (shelf) return params.get("view") === "library" ? "library" : "home";
-    if (pathname === "/rank") return "rank";
+    if (pathname === "/awards") return "rank";
     return /^\/(support|privacy)(\/|$)/.test(pathname) ? "more" : null;
   })();
   useEffect(() => noteViewer(viewerShelf), [viewerShelf]);
@@ -123,7 +123,7 @@ export function Navigation({ viewerShelf }: NavigationProps) {
   if (shelf && (last.shelf !== shelf || last.year !== year)) setLast({ shelf, year });
 
   const hrefOf = (tab: Tab) => {
-    if (tab === "rank") return "/rank";
+    if (tab === "rank") return "/awards";
     if (tab === "more") return "/support";
     if (!home) return "/login";
     const query = new URLSearchParams();

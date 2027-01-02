@@ -341,8 +341,11 @@ export class ShelfController {
     ]);
   }
 
+  /** 움직이지 않고 손가락도 대지 않았다 */
+  isIdle = () => this.raf === 0 && !this.motion.isHeld;
+
   whenIdle() {
-    return this.until(() => this.raf === 0 && !this.motion.isHeld);
+    return this.until(this.isIdle);
   }
 
   onKeyDown = (event: KeyboardEvent) => {
