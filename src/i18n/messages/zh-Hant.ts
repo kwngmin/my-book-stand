@@ -1,5 +1,5 @@
 import type { Messages } from "../translate";
-import { SERVICE_NAME_LATIN } from "./service-name";
+import { GAME_SERVICE_NAME_LATIN, SERVICE_NAME_LATIN } from "./service-name";
 
 /** 대만의 말을 따른다 */
 export const zhHant: Messages = {
@@ -250,7 +250,7 @@ export const zhHant: Messages = {
   "account.nicknameCheck": "請檢查暱稱",
   "account.leave": "刪除帳號",
   "account.leaveTitle": "確定要刪除帳號嗎？",
-  "account.leaveBody": "讀書紀錄中的所有書籍、評分、筆記，以及傳送過的詢問內容將立即刪除，且無法復原",
+  "account.leaveBody": `${SERVICE_NAME_LATIN} 和 ${GAME_SERVICE_NAME_LATIN} 使用同一個帳號，刪除後兩個服務的紀錄都會全部刪除。讀書紀錄中的所有書籍、評分、筆記，以及傳送過的詢問內容也將立即刪除，且無法復原`,
   "account.leaveWhy": "請選擇刪除帳號的原因",
   "account.leaveWhy.unused": "不太常用了",
   "account.leaveWhy.inconvenient": "用起來不方便",

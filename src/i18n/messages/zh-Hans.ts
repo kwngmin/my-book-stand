@@ -1,5 +1,5 @@
 import type { Messages } from "../translate";
-import { SERVICE_NAME_LATIN } from "./service-name";
+import { GAME_SERVICE_NAME_LATIN, SERVICE_NAME_LATIN } from "./service-name";
 
 export const zhHans: Messages = {
   "app.name": SERVICE_NAME_LATIN,
@@ -249,7 +249,7 @@ export const zhHans: Messages = {
   "account.nicknameCheck": "请检查昵称",
   "account.leave": "注销账号",
   "account.leaveTitle": "确定要注销账号吗？",
-  "account.leaveBody": "读书记录中的所有图书、评分、笔记，以及发送过的咨询内容将立即删除，且无法恢复",
+  "account.leaveBody": `${SERVICE_NAME_LATIN} 和 ${GAME_SERVICE_NAME_LATIN} 使用同一个账号，注销后两个服务的记录都会全部删除。读书记录中的所有图书、评分、笔记，以及发送过的咨询内容也将立即删除，且无法恢复`,
   "account.leaveWhy": "请选择注销原因",
   "account.leaveWhy.unused": "不怎么用了",
   "account.leaveWhy.inconvenient": "用起来不方便",
