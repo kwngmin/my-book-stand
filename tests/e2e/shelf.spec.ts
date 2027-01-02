@@ -968,7 +968,7 @@ test("책장에는 빼기 버튼이 없고, 구매 버튼은 넘기는 동안에
 test("목록 위의 확인 창에서는 Esc 와 바깥 누르기가 확인 창에만 듣는다", async ({ page }) => {
   await signIn(page, "?year=2025");
   await openList(page);
-  const list = page.getByRole("dialog", { name: "2025년" });
+  const list = page.getByRole("dialog", { name: "2025년도 독서기록부" });
   const remove = list.getByRole("button", { name: /독서기록부에서 빼기$/ }).first();
   const asking = page.getByRole("alertdialog");
   await remove.click();
@@ -1269,7 +1269,7 @@ test("빈 연도의 목록은 비어 있다고 알린다", async ({ page }) => {
   await signIn(page);
   await openEmpty(page, 2014);
   await openList(page);
-  const list = page.getByRole("dialog", { name: "2014년" });
+  const list = page.getByRole("dialog", { name: "2014년도 독서기록부" });
   await expect(list).toContainText("2014년에 추가한 책이 없습니다");
   // 앱바는 가리지 않고 맞닿는다
   const bar = (await page.locator("header").boundingBox())!;
@@ -1549,7 +1549,7 @@ test("끝의 책을 펼쳐 두고 목록을 열어도 첫 책부터 보이고, �
   await page.keyboard.press("End");
   await expect(selected(page)).toHaveAttribute("aria-posinset", "100");
   await openList(page);
-  const dialog = page.getByRole("dialog", { name: "2026년" });
+  const dialog = page.getByRole("dialog", { name: "2026년도 독서기록부" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("예시 책 정보")).toBeVisible();
   await expect(page.locator("[data-row]").first()).toBeInViewport();

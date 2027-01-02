@@ -122,6 +122,7 @@ export const en: Messages = {
 
   "list.open": "Open list",
   "list.close": "Close list",
+  "list.title": "{year} Book Log",
   "list.empty": "No books added to {year}",
   "list.reorder": "Reorder {title}, now number {place}",
   "list.reorderHelp": "Drag, or use the up and down arrow keys, to change the order",

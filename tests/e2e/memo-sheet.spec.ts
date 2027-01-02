@@ -22,7 +22,7 @@ const opened = async (page: Page) => {
   await expect(memo(page).locator("[data-turned]")).toHaveCount(1);
 };
 const save = (page: Page) => memo(page).getByRole("button", { name: "저장" });
-const sheet = (page: Page) => page.getByRole("dialog", { name: "2025년" });
+const sheet = (page: Page) => page.getByRole("dialog", { name: "2025년도 독서기록부" });
 const touchOn = async (context: BrowserContext, page: Page) => {
   const cdp = await context.newCDPSession(page);
   return (type: "touchStart" | "touchMove" | "touchEnd", points: { x: number; y: number }[]) =>

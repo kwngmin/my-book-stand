@@ -114,6 +114,7 @@ export const zhHant: Messages = {
 
   "list.open": "打開清單",
   "list.close": "關閉清單",
+  "list.title": "{year}年讀書紀錄",
   "list.empty": "{year}年還沒有加入書籍",
   "list.reorder": "調整 {title} 的順序，目前第 {place} 本",
   "list.reorderHelp": "拖曳或用上下方向鍵調整順序",
